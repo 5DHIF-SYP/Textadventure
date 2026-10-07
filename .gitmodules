@@ -1,0 +1,6 @@
+[submodule "Frontend"]
+	path = Frontend
+	url = https://github.com/5DHIF-SYP/Frontend.git
+[submodule "Backend"]
+	path = Backend
+	url = https://github.com/5DHIF-SYP/Backend.git
