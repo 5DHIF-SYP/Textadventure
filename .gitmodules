@@ -4,3 +4,7 @@
 [submodule "Backend"]
 	path = Backend
 	url = https://github.com/5DHIF-SYP/Backend.git
+[submodule "Story"]
+	path = Story
+	url = https://github.com/5DHIF-SYP/Story.git
+	branch = main
