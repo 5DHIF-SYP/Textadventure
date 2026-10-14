@@ -6,12 +6,13 @@ Java 21 + Spring Boot, gebaut mit Maven.
 ## Voraussetzungen
 
 - Java (JDK) 21
-- Maven 3.9 oder neuer (oder über IntelliJ)
+- Maven muss **nicht** installiert sein: Der Maven Wrapper (`mvnw` / `mvnw.cmd`) lädt die passende Version beim ersten Aufruf selbst herunter.
 
 ## Starten
 
 ```bash
-mvn spring-boot:run
+./mvnw spring-boot:run        # macOS / Linux / Git Bash
+.\mvnw spring-boot:run        # Windows PowerShell
 ```
 
 Das Backend läuft dann auf http://localhost:8080.
@@ -22,7 +23,7 @@ Das Backend läuft dann auf http://localhost:8080.
 ## Tests und Build
 
 ```bash
-mvn verify
+./mvnw verify                 # Windows PowerShell: .\mvnw verify
 ```
 
 Führt alle Tests aus und baut das ausführbare JAR nach `target/app.jar`.
