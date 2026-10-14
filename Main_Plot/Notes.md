@@ -12,6 +12,8 @@
   - Map 
 - Math lessons have to be attended 
   - if not at class in time you get zoned and lose like 1 h additionally to the class
+- resets 
+  - lose 1 h of time and 10% of your DS/LS
 
 ## Currencies 
 
@@ -36,8 +38,23 @@ Coins
   - if after a week you didn't pay it back, in a regular interval she will come haunt you setting you back to the main entrance.
     - the interval decreases every time she sets you back
     - every time she shows up you can either be set back or pay the bill
+# Storyline 
 
-# Chapter 1
+## General
+
+### Description
+
+In an attempt to solve the issue of a normed math test far beyond the students capabilities by stealing the a key sheet the protagonist finds out that something at this school is disturbingly wrong. 
+
+### Tags 
+
+- Horror
+- Supernatural
+- School 
+- Detective Story
+
+
+## Chapter 1
 
 Main plot: steal answer key from teachers room
 
@@ -50,7 +67,10 @@ Path:
   - talking to teachers 
   - wandering through the school
   - exploring generally
-- Eventually through multiple teachers information and some misleads you can find out 
+- Eventually through multiple teachers information and some misleads you can find out in which teachers room it is
+- To gain access to said teachers room you have to manipulate the lock so it doesn't perfectly close
+  - Now you can enter it any time 
+  - If you get caught you are reset  
 - On top of a shelf is the key sheet that can't be reached. 
 - In the bunker is a ladder 
   - GU randomly drops that in a conversation 
