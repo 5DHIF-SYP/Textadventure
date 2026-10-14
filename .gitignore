@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.local
+*.log
+
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+.DS_Store
+Thumbs.db
+
+.env
+.env.*
+!.env.example
