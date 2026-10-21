@@ -42,6 +42,37 @@ Coins
 
 ## General
 
+### Sketch
+
+SC on the way to god hood
+KU takes SC's position + is right hand = drugs people (with cowffee) + applies hypnosis to manipulate them 
+
+SC + KU, on their way to god hood they drug everybody to make a cult. 
+
+Math issue -> getting key -> getting solutions
+
+#### Clues 
+
+- Teacher act weird 
+- KU & SC have certain keywords used in speach when manipulating someone. 
+  - They can be seen but you don't really know what to do with it.
+- On the board their's symbols if the teacher who's the head of the class has been converted to the cult.
+  - crosses disappear
+    - sometimes without trace 
+    - sometimes by getting replaced with a symbol 
+- Strange symbols appear on walls, on the teachers office doors and on exits
+- Anything that is religious related makes a tense atmosphere if someone of the cult is in the room due.
+  - either returns "..." 
+  - or becomes really strange about it
+- The teachers that are cult members meet on a certain day in a class
+  - the class is locked you can't enter 
+  - the class is a different one each time 
+  - teachers are unavailable while in this cult meeting
+  - it's about 30 minutes long 
+  - if you interact with the door, you can spy into the class through the glass to see what teachers are inside
+    - they will not notice you, even if you knock
+  - If GU ever becomes part of the cult he will only respond in "I can't spoiler you..." 
+
 ### Description
 
 In an attempt to solve the issue of a normed math test far beyond the students capabilities by stealing the a key sheet the protagonist finds out that something at this school is disturbingly wrong. 
@@ -60,7 +91,7 @@ Main plot: steal answer key from teachers room
 
 Path: 
 
-- In math class WR tells you that there is normed math test coming up she has no control over 
+- In math class WL tells you that there is normed math test coming up she has no control over 
   - SC randomly drops that there's an answer key to it
   - The class decides that you should find it by spinning a bottle
 - To gather information about it you are sent out the class
