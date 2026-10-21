@@ -1,0 +1,24 @@
+schemaVersion: 1
+rooms:
+- key: main-hall
+  name: Main Hall
+  description: 'TODO: story team'
+  tiles:
+  - key: main-hall-0-0
+    x: 0
+    y: 0
+    z: 0
+    description: TODO
+  - key: main-hall-1-0
+    x: 1
+    y: 0
+    z: 0
+    description: TODO
+  connections:
+  - fromTileKey: main-hall-0-0
+    direction: EAST
+    toTileKey: main-hall-1-0
+    doorKey: null
+  objectKeys: []
+  npcKeys: []
+  eventKeys: []
