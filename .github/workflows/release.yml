@@ -27,22 +27,22 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
-          cache-dependency-path: backend/pom.xml
+          cache-dependency-path: Backend/pom.xml
 
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: Frontend/package-lock.json
 
       - name: Backend testen
-        working-directory: backend
+        working-directory: Backend
         run: |
           chmod +x mvnw
           ./mvnw -B verify
 
       - name: Frontend prüfen
-        working-directory: frontend
+        working-directory: Frontend
         run: |
           npm ci
           npm run lint
