@@ -1,0 +1,29 @@
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    # Backend-Adresse erst bei der Anfrage auflösen statt beim Start.
+    # So startet nginx auch dann, wenn das Backend (noch) nicht läuft.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+    set $backend ${BACKEND_URL};
+
+    # API-Aufrufe ans Backend weiterleiten
+    location /api/ {
+        proxy_pass $backend;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # Gebaute JS/CSS-Dateien haben einen Hash im Namen und dürfen lange gecacht werden
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Alles andere: Datei ausliefern, sonst index.html (für Client-Routing in React)
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

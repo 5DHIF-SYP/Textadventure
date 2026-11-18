@@ -1,0 +1,35 @@
+:root {
+  color-scheme: dark;
+  --bg: #0d0f0d;
+  --fg: #c8f7c5;
+  --error: #ff8a80;
+  font-family: ui-monospace, 'Cascadia Mono', 'Consolas', 'Menlo', monospace;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.terminal {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.banner {
+  margin: 0 0 1.5rem;
+  overflow-x: auto;
+}
+
+.error {
+  color: var(--error);
+}

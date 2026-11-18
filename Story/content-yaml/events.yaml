@@ -1,0 +1,14 @@
+schemaVersion: 1
+events:
+- key: chalk-found
+  name: Chalk Found
+  description: 'TODO: story team'
+  triggerType: ITEM_PICKED_UP
+  triggerConfig:
+    itemKey: chalk
+  chancePercent: 100
+  actions:
+  - type: SHOW_MESSAGE
+    config:
+      text: 'TODO: story team'
+  oncePerSession: true

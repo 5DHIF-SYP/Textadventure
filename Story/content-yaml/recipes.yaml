@@ -1,0 +1,11 @@
+schemaVersion: 1
+recipes:
+- key: charged-flashlight
+  name: Charge flashlight
+  inputItemKeys:
+  - flashlight
+  - battery
+  targetObjectKey: null
+  resultItemKey: working-flashlight
+  consumeInputs: true
+  description: 'TODO: story team'

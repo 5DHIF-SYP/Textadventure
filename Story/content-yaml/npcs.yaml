@@ -1,0 +1,11 @@
+schemaVersion: 1
+npcs:
+- key: teacher-01
+  name: The Teacher
+  description: 'TODO: story team'
+  initialRoomKey: main-hall
+  initialTileKey: main-hall-0-0
+  dialogKey: teacher-intro
+  scheduleKey: teacher-weekday
+  tags:
+  - teacher
