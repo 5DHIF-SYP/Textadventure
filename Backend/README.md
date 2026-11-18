@@ -1,6 +1,6 @@
 # Textadventure Backend
 
-Grundstruktur der REST-API für das Textadventure. Ein erster deterministischer Parser für `look` und Bewegungsrichtungen ist vorhanden; Bewegungsausführung, Datenbankanbindung und KI sind noch nicht implementiert.
+Grundstruktur der REST-API für das Textadventure. Ein deterministischer Parser für `look` und Bewegungsrichtungen sowie reine Tile-Bewegungsregeln sind vorhanden. Persistente Spielzustände, Datenbankanbindung und KI sind noch nicht implementiert.
 Java 21 + Spring Boot, gebaut mit Maven.
 
 ## Voraussetzungen
@@ -87,7 +87,13 @@ Dies setzt nur die HTTP-Annahme von Freitext um (`E01-01`, teilweise), mit Typ-/
 
 `command/CommandParser` übersetzt Eingaben bis 200 Zeichen in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left`. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Dieser Parser führt keine Bewegung aus und ist noch nicht an einen API-Endpunkt angeschlossen.
 
-Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01-03`, die Richtungsmenge aus `E02-03` sowie die Eingabelängenbegrenzung aus `NFR-06`. KI-Interpretation (`E01`), Spielzustand und Bewegungsvalidierung (`E02-04`) bleiben offen.
+Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01-03`, die Richtungsmenge aus `E02-03` sowie die Eingabelängenbegrenzung aus `NFR-06`. KI-Interpretation (`E01`) und Spielzustand bleiben offen.
+
+## Tile-Bewegungsregeln
+
+`domain/MovementRules` prüft eine einzelne Bewegung anhand einer unveränderlichen `WorldMap`: Die Verbindung in der angeforderten Himmelsrichtung muss existieren, das Ziel-Tile muss definiert und begehbar sein, darf nicht blockiert sein und darf nicht in der Menge belegter Tiles liegen. Das Ergebnis enthält entweder das Ziel-Tile samt Beschreibung oder einen eindeutigen Ablehnungsgrund. Bei Ablehnung gibt es kein Ziel-Tile; die aufrufende Anwendung muss dadurch die bisherige Spielerposition beibehalten.
+
+Die Regeln lesen Verbindungen aus einer Weltdefinition (wie `Story/content-yaml/rooms.yaml`), laden das YAML aber noch nicht selbst. Sie verändern oder speichern keinen Spielerzustand und sind noch nicht mit `/api/commands` verdrahtet. Damit ist der reine Validierungsteil von `E02-01`–`E02-04` implementiert; Speichern und Ausgabe nach erfolgreichem Zug (`E02-05`), Spawn (`E02-06`), Import und persistente Kollisionsermittlung bleiben offen. Die Ergebnisse sind als Statuscodes modelliert; playerfreundliche Meldungen müssen in der Anwendungsschicht ergänzt werden.
 
 ## Tests und Build
 
@@ -98,7 +104,7 @@ Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01
 Führt alle Tests aus und baut das ausführbare JAR nach `target/app.jar`.
 Starten mit `java -jar target/app.jar`.
 
-Die Tests prüfen den Anwendungsstart, `/api/hello` und die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Für `/api/commands` prüfen sie die unveränderte Weitergabe an den echten Dienst, die 501-Antwort, Unicode, das Längenlimit (1000/1001), ungültiges JSON, fehlende/leere Werte, falsche Typen und Content-Types. Abgewiesene Eingaben dürfen den Dienst nicht erreichen. Tests für Spiellogik, Persistenz und KI folgen mit deren Implementierung (`E17`).
+Die Tests prüfen den Anwendungsstart, `/api/hello` und die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Für `/api/commands` prüfen sie die unveränderte Weitergabe an den echten Dienst, die 501-Antwort, Unicode, das Längenlimit (1000/1001), ungültiges JSON, fehlende/leere Werte, falsche Typen und Content-Types. Abgewiesene Eingaben dürfen den Dienst nicht erreichen. Automatisierte Tests für die neuen Tile-Bewegungsregeln fehlen noch; auch Persistenz- und KI-Tests bleiben offen (`E17`).
 
 ## Aufbau
 
@@ -113,12 +119,11 @@ src/main/java/at/htl/textadventure/
 │       ├── HelpResponse.java
 │       ├── CommandRequest.java
 │       └── CommandResponse.java
-└── application/
-    ├── HelpService.java            Laden und Bereitstellen der Hilfe
-    └── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
-│   └── dto/HelpResponse.java        HTTP-Antwortformat
-├── application/HelpService.java     Laden und Bereitstellen der Hilfe
-└── command/                         Typisierte Befehle und deterministischer Parser
+├── application/
+│   ├── HelpService.java            Laden und Bereitstellen der Hilfe
+│   └── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
+├── command/                         Typisierte Befehle und deterministischer Parser
+└── domain/                          Tile-Weltmodell und Bewegungsregeln
 src/main/resources/
 ├── application.properties          Konfiguration
 ├── messages.properties             Englische Befehlsmeldungen
@@ -126,7 +131,7 @@ src/main/resources/
 src/test/java/...                   Tests
 ```
 
-Weitere Pakete wie `domain/`, `command/` und `persistence/` werden erst mit tatsächlichem Verhalten ergänzt. PostgreSQL/Flyway, YAML-Import, Tile-Bewegung (`E02`), Spielzeit (`E08`), KI (`E01`/`E14`), Multiplayer und persistenter Zustand (`E10`–`E12`) bleiben offen. Es werden keine Welt- oder Spielerzustände im Speicher simuliert.
+PostgreSQL/Flyway, YAML-Import, die Integration der Tile-Regeln in einen persistenten Spielablauf (`E02-05`–`E02-06`), Spielzeit (`E08`), KI (`E01`/`E14`), Multiplayer und persistenter Zustand (`E10`–`E12`) bleiben offen. Es werden keine Spielerzustände im Speicher simuliert.
 
 ## Konventionen
 
