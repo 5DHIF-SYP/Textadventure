@@ -1,6 +1,6 @@
 # Textadventure Backend
 
-Grundstruktur der REST-API für das Textadventure. Spiellogik, Datenbankanbindung und KI sind noch nicht implementiert.
+Grundstruktur der REST-API für das Textadventure. Ein erster deterministischer Parser für `look` und Bewegungsrichtungen ist vorhanden; Bewegungsausführung, Datenbankanbindung und KI sind noch nicht implementiert.
 Java 21 + Spring Boot, gebaut mit Maven.
 
 ## Voraussetzungen
@@ -44,6 +44,12 @@ Der Controller bildet nur die HTTP-Antwort ab. `application/HelpService` lädt d
 
 Dies ist eine kleine Grundlage für `E13-11`, noch kein spielinterner `help`-Befehl oder Spielerleitfaden. Die neue Hilfe liegt außerhalb des Java-Codes (`E13-02`); die bestehenden Frontend-Texte sind weiterhin fest im Code hinterlegt.
 
+## Command-Parser (erster Game-Logic-Schritt)
+
+`command/CommandParser` übersetzt Eingaben bis 200 Zeichen in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left`. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Dieser Parser führt keine Bewegung aus und ist noch nicht an einen API-Endpunkt angeschlossen.
+
+Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01-03`, die Richtungsmenge aus `E02-03` sowie die Eingabelängenbegrenzung aus `NFR-06`. KI-Interpretation (`E01`), Spielzustand und Bewegungsvalidierung (`E02-04`) bleiben offen.
+
 ## Tests und Build
 
 ```bash
@@ -64,7 +70,8 @@ src/main/java/at/htl/textadventure/
 │   ├── HelloController.java         Bestehender Verbindungstest
 │   ├── HelpController.java          API-Hilfe
 │   └── dto/HelpResponse.java        HTTP-Antwortformat
-└── application/HelpService.java     Laden und Bereitstellen der Hilfe
+├── application/HelpService.java     Laden und Bereitstellen der Hilfe
+└── command/                         Typisierte Befehle und deterministischer Parser
 src/main/resources/
 ├── application.properties          Konfiguration
 └── help/en.txt                     Englischer Hilfetext
