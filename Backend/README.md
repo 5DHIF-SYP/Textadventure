@@ -1,14 +1,48 @@
 # Textadventure Backend
 
-Grundstruktur der REST-API für das Textadventure. Spiellogik, Datenbankanbindung und KI sind noch nicht implementiert.
+REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung und Flyway. Spiellogik, Spieltabellen und KI sind noch nicht implementiert.
 Java 21 + Spring Boot, gebaut mit Maven.
 
 ## Voraussetzungen
 
 - Java (JDK) 21
+- Docker mit laufender Engine für PostgreSQL und die Integrationstests (unter Windows: Docker Desktop mit Linux-Containern)
 - Maven muss **nicht** installiert sein: Der Maven Wrapper (`mvnw` / `mvnw.cmd`) lädt die passende Version beim ersten Aufruf selbst herunter.
 
 ## Starten
+
+Alle folgenden Befehle werden in `Backend/` ausgeführt.
+
+### Backend und Datenbank mit Compose
+
+1. `.env.example` nach `.env` kopieren (PowerShell: `Copy-Item .env.example .env`, macOS/Linux: `cp .env.example .env`). Eine vorhandene `.env` beibehalten.
+2. In `.env` ein eigenes `POSTGRES_PASSWORD` setzen. Die Datei ist von Git und Docker-Build-Kontexten ausgeschlossen; nicht committen.
+3. `docker compose up --build` ausführen.
+
+Compose konfiguriert die Verbindung des Backends zur Datenbank und wartet auf deren Health-Check. Ohne Passwort bricht die Compose-Konfiguration ab. Der bestehende benannte Datenträger `db-data` bleibt erhalten. Der Datenbankport ist nur auf `127.0.0.1` veröffentlicht; das Backend erreicht PostgreSQL intern über `db:5432`.
+
+Bei einem bestehenden Datenträger müssen Datenbankname, Benutzer und Passwort zu dessen vorhandener Konfiguration passen. Geänderte `POSTGRES_*`-Werte ändern bestehende Datenbankkonten nicht. Keine Volumes löschen oder neu initialisieren, um Anmeldedaten zu ändern; Änderungen an bestehenden Konten separat abstimmen. `docker compose down` erhält den Datenträger; `down -v` würde ihn löschen.
+
+### Backend lokal mit Maven
+
+Zuerst PostgreSQL starten (`docker compose up -d db`) oder eine vorhandene PostgreSQL-Instanz verwenden. Dann diese Umgebungsvariablen im Prozess/IDE setzen:
+
+| Variable | Bedeutung |
+|---|---|
+| `SPRING_DATASOURCE_URL` | JDBC-URL, lokal z. B. `jdbc:postgresql://localhost:5432/textadventure` |
+| `SPRING_DATASOURCE_USERNAME` | Datenbankbenutzer |
+| `SPRING_DATASOURCE_PASSWORD` | Passwort dieses Benutzers |
+
+Es gibt keine im Anwendungscode hinterlegten Zugangsdaten und keinen eingebetteten Datenbank-Fallback. Compose liest `.env`; Maven, die IDE und `java -jar` laden sie **nicht** automatisch. Für Compose verwendet `.env` die folgenden Variablen:
+
+| Variable | Vorgabe / Zweck |
+|---|---|
+| `POSTGRES_DB` | `textadventure` |
+| `POSTGRES_USER` | `textadventure` |
+| `POSTGRES_PASSWORD` | Pflichtwert, keine Vorgabe |
+| `POSTGRES_PORT` | `5432`, veröffentlichter lokaler Datenbankport |
+
+Bei abweichendem Datenbanknamen oder Port die lokale JDBC-URL entsprechend anpassen. Danach starten:
 
 ```bash
 ./mvnw spring-boot:run        # macOS / Linux / Git Bash
@@ -22,7 +56,17 @@ Das Backend läuft dann auf http://localhost:8080.
 - `POST http://localhost:8080/api/commands` – Befehlstext an die Anwendungsschicht übergeben
 - http://localhost:8080/actuator/health – Health-Check (inkl. `/liveness` und `/readiness`)
 
-Für diese Endpunkte wird keine Datenbank benötigt. Der bestehende Frontend-Aufruf von `/api/hello` funktioniert weiterhin.
+Der Backend-Start benötigt jetzt eine erreichbare PostgreSQL-Datenbank mit gültigen Zugangsdaten. Die bestehenden API-Antworten und der Frontend-Aufruf von `/api/hello` bleiben gleich. `/actuator/health/readiness` berücksichtigt die Datenbankverbindung; Liveness prüft weiterhin nur den Prozesszustand. Health-Details und Zugangsdaten werden nicht öffentlich ausgegeben.
+
+## Datenbank und Migrationen
+
+Spring Boot konfiguriert den JDBC-Verbindungspool und führt Flyway vor erfolgreichem Start aus. Falsche Zugangsdaten, Verbindungs- oder Migrationsfehler verhindern den Start. Damit wird die Infrastruktur für `E12-01` / `E12-04` vorbereitet; persistente Spielzustände sind noch nicht implementiert.
+
+Produktionsmigrationen gehören nach `src/main/resources/db/migration/`, benannt z. B. `V1__create_agreed_schema.sql`. Das Verzeichnis ist aktuell bewusst leer: zuerst mit DB-/Game-Logic-Team das Datenmodell einschließlich UML/ER-Dokumentation (`E12-03`) abstimmen. Es gibt keine Spieltabellen, JPA-Entities oder Startup-Seeds. Flyway darf seine eigene `flyway_schema_history`-Tabelle verwalten.
+
+Flyway validiert bereits ausgeführte Migrationen; später stets eine neue Versionsdatei ergänzen, keine angewendete Datei ändern. `clean` ist deaktiviert, automatisches Baseline-Anlegen ebenfalls. Ein bereits befülltes Schema ohne Flyway-Historie benötigt eine ausdrücklich abgestimmte Übernahme; es wird nicht stillschweigend als migriert angenommen. Spring-SQL-Initialisierung ist deaktiviert. Es werden beim Start keine bestehenden Daten zurückgesetzt oder gelöscht (`E11`, Grundlage).
+
+Die Testmigration unter `src/test/resources/db/test-migration/` erstellt ausschließlich eine Testtabelle. Sie ist nicht Teil des Laufzeit-JARs und wird von der Anwendungskonfiguration nicht geladen.
 
 ## API-Hilfe
 
@@ -90,9 +134,11 @@ Dies setzt nur die HTTP-Annahme von Freitext um (`E01-01`, teilweise), mit Typ-/
 ```
 
 Führt alle Tests aus und baut das ausführbare JAR nach `target/app.jar`.
-Starten mit `java -jar target/app.jar`.
+Starten mit `java -jar target/app.jar` und denselben Datenbank-Umgebungsvariablen wie oben.
 
-Die Tests prüfen den Anwendungsstart, `/api/hello` und die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Für `/api/commands` prüfen sie die unveränderte Weitergabe an den echten Dienst, die 501-Antwort, Unicode, das Längenlimit (1000/1001), ungültiges JSON, fehlende/leere Werte, falsche Typen und Content-Types. Abgewiesene Eingaben dürfen den Dienst nicht erreichen. Tests für Spiellogik, Persistenz und KI folgen mit deren Implementierung (`E17`).
+Die Anwendungstests verwenden Testcontainers mit echten, kurzlebigen `postgres:17-alpine`-Containern. Eine laufende Docker-Engine ist erforderlich; fehlendes Docker führt zu einem Testfehler, nicht zu übersprungenen Datenbanktests. Lokale/Compose-Datenbanken und deren Volumes werden dabei nicht verwendet. Die Tests prüfen Verbindung und Readiness, Fehler bei falschen Zugangsdaten sowie einmalige Testmigrationen und Datenerhalt nach vollständigem Schließen und Neustarten des Spring-Kontexts (`E11-03` / `E12-01`, Infrastrukturgrundlage). Testcontainers entfernt die Testcontainer nach dem Lauf. CI kann weiterhin `./mvnw -B verify` auf einem Docker-fähigen Runner ausführen.
+
+Die MVC-Tests für `/api/hello`, `/api/help` und `/api/commands` benötigen selbst keine Datenbank. Sie prüfen die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Für `/api/commands` prüfen sie die unveränderte Weitergabe an den echten Dienst, die 501-Antwort, Unicode, das Längenlimit (1000/1001), ungültiges JSON, fehlende/leere Werte, falsche Typen und Content-Types. Abgewiesene Eingaben dürfen den Dienst nicht erreichen. Tests für Spielzustand-Persistenz, Spiellogik und KI folgen mit deren Implementierung (`E17`).
 
 ## Aufbau
 
@@ -113,11 +159,13 @@ src/main/java/at/htl/textadventure/
 src/main/resources/
 ├── application.properties          Konfiguration
 ├── messages.properties             Englische Befehlsmeldungen
+├── db/migration/                   Ort für spätere, abgestimmte SQL-Migrationen
 └── help/en.txt                     Englischer Hilfetext
 src/test/java/...                   Tests
+src/test/resources/db/test-migration/  Ausschließlich Testmigrationen
 ```
 
-Weitere Pakete wie `domain/`, `command/` und `persistence/` werden erst mit tatsächlichem Verhalten ergänzt. PostgreSQL/Flyway, YAML-Import, Tile-Bewegung (`E02`), Spielzeit (`E08`), KI (`E01`/`E14`), Multiplayer und persistenter Zustand (`E10`–`E12`) bleiben offen. Es werden keine Welt- oder Spielerzustände im Speicher simuliert.
+Weitere Pakete wie `domain/`, `command/` und `persistence/` werden erst mit tatsächlichem Verhalten ergänzt. YAML-Import, Tile-Bewegung (`E02`), Spielzeit (`E08`), KI (`E01`/`E14`), Multiplayer und persistenter Spielzustand (`E10`–`E12`) bleiben offen. PostgreSQL/JDBC und Flyway sind jetzt angebunden; die Spieltabellen folgen dem abgestimmten Datenmodell. Es werden keine Welt- oder Spielerzustände im Speicher simuliert.
 
 ## Konventionen
 
