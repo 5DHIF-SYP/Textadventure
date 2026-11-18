@@ -1,6 +1,6 @@
 # Textadventure Backend
 
-REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway und einem ersten deterministischen Parser für `look` und Bewegungsrichtungen. Bewegungsausführung, Spieltabellen und KI sind noch nicht implementiert.
+REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Die Ausführung von Spielbefehlen über die API, persistente Spielzustände, Spieltabellen und KI sind noch nicht implementiert.
 Java 21 + Spring Boot, gebaut mit Maven.
 
 ## Voraussetzungen
@@ -131,7 +131,13 @@ Dies setzt nur die HTTP-Annahme von Freitext um (`E01-01`, teilweise), mit Typ-/
 
 `command/CommandParser` übersetzt Eingaben bis 200 Zeichen in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left`. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Dieser Parser führt keine Bewegung aus und ist noch nicht an einen API-Endpunkt angeschlossen.
 
-Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01-03`, die Richtungsmenge aus `E02-03` sowie die Eingabelängenbegrenzung aus `NFR-06`. KI-Interpretation (`E01`), Spielzustand und Bewegungsvalidierung (`E02-04`) bleiben offen.
+Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01-03`, die Richtungsmenge aus `E02-03` sowie die Eingabelängenbegrenzung aus `NFR-06`. KI-Interpretation (`E01`) und Spielzustand bleiben offen.
+
+## Tile-Bewegungsregeln
+
+`domain/MovementRules` prüft eine einzelne Bewegung anhand einer unveränderlichen `WorldMap`: Die Verbindung in der angeforderten Himmelsrichtung muss existieren, das Ziel-Tile muss definiert und begehbar sein, darf nicht blockiert sein und darf nicht in der Menge belegter Tiles liegen. Das Ergebnis enthält entweder das Ziel-Tile samt Beschreibung oder einen eindeutigen Ablehnungsgrund. Bei Ablehnung gibt es kein Ziel-Tile; die aufrufende Anwendung muss dadurch die bisherige Spielerposition beibehalten.
+
+Die Regeln lesen Verbindungen aus einer Weltdefinition (wie `Story/content-yaml/rooms.yaml`), laden das YAML aber noch nicht selbst. Sie verändern oder speichern keinen Spielerzustand und sind noch nicht mit `/api/commands` verdrahtet. Damit ist der reine Validierungsteil von `E02-01`–`E02-04` implementiert; Speichern und Ausgabe nach erfolgreichem Zug (`E02-05`), Spawn (`E02-06`), Import und persistente Kollisionsermittlung bleiben offen. Die Ergebnisse sind als Statuscodes modelliert; playerfreundliche Meldungen müssen in der Anwendungsschicht ergänzt werden.
 
 ## Tests und Build
 
@@ -144,7 +150,7 @@ Starten mit `java -jar target/app.jar` und denselben Datenbank-Umgebungsvariable
 
 Die Anwendungstests verwenden Testcontainers mit echten, kurzlebigen `postgres:17-alpine`-Containern. Eine laufende Docker-Engine ist erforderlich; fehlendes Docker führt zu einem Testfehler, nicht zu übersprungenen Datenbanktests. Lokale/Compose-Datenbanken und deren Volumes werden dabei nicht verwendet. Die Tests prüfen Verbindung und Readiness, Fehler bei falschen Zugangsdaten sowie einmalige Testmigrationen und Datenerhalt nach vollständigem Schließen und Neustarten des Spring-Kontexts (`E11-03` / `E12-01`, Infrastrukturgrundlage). Testcontainers entfernt die Testcontainer nach dem Lauf. CI kann weiterhin `./mvnw -B verify` auf einem Docker-fähigen Runner ausführen.
 
-Die MVC-Tests für `/api/hello`, `/api/help` und `/api/commands` benötigen selbst keine Datenbank. Sie prüfen die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Für `/api/commands` prüfen sie die unveränderte Weitergabe an den echten Dienst, die 501-Antwort, Unicode, das Längenlimit (1000/1001), ungültiges JSON, fehlende/leere Werte, falsche Typen und Content-Types. Abgewiesene Eingaben dürfen den Dienst nicht erreichen. Tests für Spielzustand-Persistenz, Spiellogik und KI folgen mit deren Implementierung (`E17`).
+Die MVC-Tests für `/api/hello`, `/api/help` und `/api/commands` benötigen selbst keine Datenbank. Sie prüfen die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Für `/api/commands` prüfen sie die unveränderte Weitergabe an den echten Dienst, die 501-Antwort, Unicode, das Längenlimit (1000/1001), ungültiges JSON, fehlende/leere Werte, falsche Typen und Content-Types. Abgewiesene Eingaben dürfen den Dienst nicht erreichen. Automatisierte Tests für die neuen Tile-Bewegungsregeln fehlen noch; auch Tests für persistente Spielzustände und KI bleiben offen (`E17`).
 
 ## Aufbau
 
@@ -162,10 +168,16 @@ src/main/java/at/htl/textadventure/
 ├── application/
 │   ├── HelpService.java            Laden und Bereitstellen der Hilfe
 │   └── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
-└── command/                         Typisierte Befehle und deterministischer Parser
-    ├── CommandParser.java
+├── command/                         Typisierte Befehle und deterministischer Parser
+│   ├── CommandParser.java
+│   └── GameCommand.java
+└── domain/                          Tile-Weltmodell und Bewegungsregeln
     ├── Direction.java
-    └── GameCommand.java
+    ├── MovementResult.java
+    ├── MovementRules.java
+    ├── Tile.java
+    ├── TileConnection.java
+    └── WorldMap.java
 src/main/resources/
 ├── application.properties          Konfiguration
 ├── messages.properties             Englische Befehlsmeldungen
@@ -175,7 +187,7 @@ src/test/java/...                   Tests
 src/test/resources/db/test-migration/  Ausschließlich Testmigrationen
 ```
 
-Weitere Pakete wie `domain/` und `persistence/` werden erst mit tatsächlichem Verhalten ergänzt. Der Parser in `command/` ist noch nicht an die API angeschlossen. YAML-Import, Tile-Bewegung (`E02`), Spielzeit (`E08`), KI (`E01`/`E14`), Multiplayer und persistenter Spielzustand (`E10`–`E12`) bleiben offen. PostgreSQL/JDBC und Flyway sind jetzt angebunden; die Spieltabellen folgen dem abgestimmten Datenmodell. Es werden keine Welt- oder Spielerzustände im Speicher simuliert.
+Weitere Pakete wie `persistence/` werden erst mit tatsächlichem Verhalten ergänzt. Der Parser und die Tile-Regeln sind noch nicht an die API angeschlossen. YAML-Import, die Integration der Tile-Regeln in einen persistenten Spielablauf (`E02-05`–`E02-06`), Spielzeit (`E08`), KI (`E01`/`E14`), Multiplayer und persistenter Spielzustand (`E10`–`E12`) bleiben offen. PostgreSQL/JDBC und Flyway sind jetzt angebunden; die Spieltabellen folgen dem abgestimmten Datenmodell. Es werden keine Spielerzustände im Speicher simuliert.
 
 ## Konventionen
 

@@ -1,5 +1,7 @@
 package at.htl.textadventure.command;
 
+import at.htl.textadventure.domain.Direction;
+
 import java.util.Locale;
 import java.util.Optional;
 
