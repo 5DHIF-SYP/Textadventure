@@ -1,0 +1,119 @@
+name: Build & Release
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Backend testen
+        working-directory: backend
+        run: |
+          chmod +x mvnw
+          ./mvnw -B verify
+
+      - name: Frontend prüfen
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+
+      - name: Image-Namen und nächste Version bestimmen
+        id: version
+        run: |
+          IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
+          LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)
+          if [ -z "$LAST" ]; then
+            NEXT="v0.1.0"
+            RANGE="HEAD"
+          else
+            IFS=. read -r MAJOR MINOR PATCH <<< "${LAST#v}"
+            NEXT="v${MAJOR}.${MINOR}.$((PATCH + 1))"
+            RANGE="${LAST}..HEAD"
+          fi
+          {
+            echo "## Änderungen"
+            echo
+            git log "$RANGE" --no-merges --pretty='- %s (%h, %an)'
+            echo
+            echo "## Docker-Image"
+            echo
+            echo '```'
+            echo "docker pull ${IMAGE}:${NEXT#v}"
+            echo '```'
+          } > release-notes.md
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "docker_version=${NEXT#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Bei ghcr.io anmelden
+        if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags und Labels erzeugen
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.version.outputs.image }}
+          tags: |
+            type=raw,value=${{ steps.version.outputs.docker_version }}
+            type=sha,prefix=sha-
+            type=raw,value=latest
+
+      - name: Image bauen und veröffentlichen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Docker/Dockerfile
+          push: ${{ github.event_name == 'push' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: GitHub Release anlegen
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          gh release create "$VERSION" \
+            --title "Release $VERSION" \
+            --notes-file release-notes.md \
+            --target "$GITHUB_SHA"
