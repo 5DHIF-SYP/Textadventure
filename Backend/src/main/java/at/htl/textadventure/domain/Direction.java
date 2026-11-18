@@ -1,4 +1,4 @@
-package at.htl.textadventure.command;
+package at.htl.textadventure.domain;
 
 public enum Direction {
     NORTH,
