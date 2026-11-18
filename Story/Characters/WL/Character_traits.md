@@ -6,7 +6,8 @@
 
 ## Ticks
 
- - 
+ - complaints about OneNote not working
+ - asks where the bar table is so she can work standing
   
 
 ## Cult 
