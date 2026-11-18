@@ -1,13 +1,13 @@
 FROM node:22 AS frontend
 WORKDIR /app
-COPY frontend/package*.json ./
+COPY Frontend/package*.json ./
 RUN npm ci
-COPY frontend/ ./
+COPY Frontend/ ./
 RUN npm run build
 
 FROM eclipse-temurin:21-jdk AS backend
 WORKDIR /app
-COPY backend/ ./
+COPY Backend/ ./
 COPY --from=frontend /app/dist ./src/main/resources/static
 RUN chmod +x mvnw && ./mvnw -B -DskipTests package
 
