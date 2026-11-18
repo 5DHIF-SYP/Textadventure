@@ -1,0 +1,11 @@
+Backend/target/
+Frontend/node_modules/
+Frontend/dist/
+Frontend/*.local
+.idea/
+*.iml
+.vscode/
+.git/
+.github/
+.env
+**/.env
