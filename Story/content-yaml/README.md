@@ -4,19 +4,19 @@ These YAML files are the agreed source format for static game content and rules.
 
 ## What does each file contain?
 
-| File | Content | Related requirements |
-| --- | --- | --- |
-| `world.yaml` | World name, starting tile, and game time | World, starting position, and central game clock |
-| `rooms.yaml` | Rooms, tiles, and directional connections | Rooms, tile-based movement, and doors |
-| `items.yaml` | Item descriptions, weight, stack rules, and starting locations | Inventory, items, and weight |
-| `objects.yaml` | Objects in rooms, properties, and inspection text | Look-at and object interactions |
-| `npcs.yaml` | NPCs and references to dialogs and schedules | NPCs and characters |
-| `dialogs.yaml` | Dialog nodes and response choices | Conversations and dialog flows |
-| `schedules.yaml` | Days, times, and NPC locations | Time-dependent NPC behavior |
-| `events.yaml` | Triggers, conditions, and event actions | Fixed and random events |
-| `quests.yaml` | Quest objectives and rewards | Quest system |
-| `recipes.yaml` | Combination inputs and results | Item and object combinations |
-| `actions.yaml` | Allowed LLM actions and the response format | AI interpretation and handoff to game logic |
+| File             | Content                                                        | Related requirements                             |
+| ---------------- | -------------------------------------------------------------- | ------------------------------------------------ |
+| `world.yaml`     | World name, starting tile, and game time                       | World, starting position, and central game clock |
+| `rooms.yaml`     | Rooms, tiles, and directional connections                      | Rooms, tile-based movement, and doors            |
+| `items.yaml`     | Item descriptions, weight, stack rules, and starting locations | Inventory, items, and weight                     |
+| `objects.yaml`   | Objects in rooms, properties, and inspection text              | Look-at and object interactions                  |
+| `npcs.yaml`      | NPCs and references to dialogs and schedules                   | NPCs and characters                              |
+| `dialogs.yaml`   | Dialog nodes and response choices                              | Conversations and dialog flows                   |
+| `schedules.yaml` | Days, times, and NPC locations                                 | Time-dependent NPC behavior                      |
+| `events.yaml`    | Triggers, conditions, and event actions                        | Fixed and random events                          |
+| `quests.yaml`    | Quest objectives and rewards                                   | Quest system                                     |
+| `recipes.yaml`   | Combination inputs and results                                 | Item and object combinations                     |
+| `actions.yaml`   | Allowed LLM actions and the response format                    | AI interpretation and handoff to game logic      |
 
 ## Why does only `actions.yaml` have an output schema?
 
