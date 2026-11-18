@@ -1,0 +1,7 @@
+Welcome to Textadventure.
+
+Available requests:
+GET /api/hello - Check the backend connection.
+GET /api/help - Read this help.
+
+Gameplay commands are not available yet.
