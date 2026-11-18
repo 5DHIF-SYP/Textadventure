@@ -1,0 +1,16 @@
+export const uiText = {
+    title: 'Text Adventure',
+    history: 'Game history',
+    command: 'Command',
+    placeholder: 'Try “look” or “go north”',
+    send: 'Send',
+    sending: 'Sending…',
+    loading: 'Loading the game…',
+    offline: 'Could not load the current game view. Try again.',
+    uncertain: 'The command result is unknown. Refreshing the game view…',
+    invalid: 'Enter a valid command.',
+    retry: 'Reload game view',
+    fixtureMode: 'Local demo',
+    gameTime: (day: number, time: string) => `Day ${day} · ${time}`,
+    directions: { north: 'North', east: 'East', south: 'South', west: 'West' },
+} as const;

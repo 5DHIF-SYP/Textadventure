@@ -1,0 +1,41 @@
+import type { GameApi } from '../api/types';
+import views from './views.json' with { type: 'json' };
+export function createMockGameApi(
+    storage?: Pick<Storage, 'getItem' | 'setItem'>,
+): GameApi {
+    const key = 'textadventure-mock-location';
+    let location: keyof typeof views = storage?.getItem(key) === 'corridor' ? 'corridor' : 'start';
+
+    return {
+        async getView(signal) {
+            signal?.throwIfAborted();
+            return views[location];
+        },
+        async sendCommand({ text }, signal) {
+            signal?.throwIfAborted();
+            const command = text.trim().toLowerCase();
+
+            if (command === 'look') {
+                return { status: 'ok', message: 'You look around.', view: views[location] };
+            }
+
+            const goingNorth = ['n', 'north', 'go north'].includes(command);
+            const goingSouth = ['s', 'south', 'go south'].includes(command);
+            if ((goingNorth && location === 'start') || (goingSouth && location === 'corridor')) {
+                location = goingNorth ? 'corridor' : 'start';
+                storage?.setItem(key, location);
+                return {
+                    status: 'ok',
+                    message: goingNorth ? 'You walk north.' : 'You walk south.',
+                    view: views[location],
+                };
+            }
+
+            if (/^(?:go )?(?:n|north|e|east|s|south|w|west)$/.test(command)) {
+                return { status: 'rejected', code: 'MOVE_BLOCKED', message: "You can't go that way." };
+            }
+
+            return { status: 'rejected', code: 'UNKNOWN_COMMAND', message: "I don't understand that command." };
+        },
+    };
+}

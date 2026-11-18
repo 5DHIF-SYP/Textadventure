@@ -1,0 +1,54 @@
+:root {
+    color-scheme: dark;
+    background: #0c1816;
+    color: #edf9f1;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+body { margin: 0; }
+.ta-screen, .ta-screen * { box-sizing: border-box; }
+.ta-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(12rem, 1fr) auto auto;
+    gap: .8rem;
+    height: calc(100dvh - 2rem);
+    min-height: 25rem;
+    max-width: 54rem;
+    margin: 1rem auto;
+    padding: 0 1rem;
+}
+.ta-header { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; flex-wrap: wrap; }
+.ta-header h1 { margin: 0; font-size: clamp(1.4rem, 4vw, 2.1rem); }
+.ta-meta { display: flex; flex-wrap: wrap; gap: .8rem; color: #a8d9c5; }
+.ta-log {
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    padding: 1rem;
+    border: 1px solid #446b5f;
+    border-radius: .6rem;
+    background: #142723;
+    line-height: 1.55;
+}
+.ta-log p { margin: 0 0 .75rem; white-space: pre-wrap; }
+.ta-location { margin: 0 0 1rem; }
+.ta-location h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
+.ta-location dl { margin: 0; }
+.ta-location dl div { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); }
+.ta-location dt, .ta-entered { color: #9de0bd; }
+.ta-location dd { margin: 0; }
+.ta-status { min-height: 1.3em; color: #f2cd95; }
+.ta-form label { display: inline-block; margin-bottom: .4rem; }
+.ta-command-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
+.ta-screen input, .ta-screen button {
+    min-height: 2.8rem;
+    padding: .55rem .8rem;
+    border: 1px solid #557d70;
+    border-radius: .4rem;
+    font: inherit;
+}
+.ta-screen input { min-width: 0; background: #142723; color: inherit; }
+.ta-screen input::placeholder { color: #a7bcb3; }
+.ta-screen button { background: #a4ddbd; color: #11261d; cursor: pointer; }
+.ta-screen button:disabled { background: #344b42; color: #d4e3da; cursor: default; }
+.ta-screen :focus-visible { outline: 2px solid #f2cd95; outline-offset: 2px; }
+.ta-retry { justify-self: start; }
