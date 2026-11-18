@@ -6,7 +6,8 @@
 
 ## Ticks
 
- - 
+ - changes subject every two seconds
+ - sometimes spoilers parts of the story that don't make sense yet
   
 
 ## Cult 
