@@ -8,6 +8,8 @@ The backend now provides read-only API help at `GET /api/help`, alongside the ex
 
 The backend also has a deterministic command parser for `look` and directional movement phrases, plus pure tile movement rules that validate exits, walkability, blocking, and collisions. These rules do not update player state and are not yet connected to the command API or YAML importer. AI interpretation and persistent movement are not implemented. See the [parser](Backend/README.md#command-parser-erster-game-logic-schritt) and [movement rules](Backend/README.md#tile-bewegungsregeln) (`E01-02`, `E01-03`, `E02-01`–`E02-04`, `NFR-06`).
 
+`domain/TileLookRules` now builds a read-only tile view with the directly connected tiles in each cardinal direction. It provides the foundation for `look` (`E04-04` partial, `E13-05` partial); room details, objects, NPCs, runtime player state, and API wiring remain future work. See [tile look behavior](Backend/README.md#tile-ansicht-look).
+
 - [AGENTS.md](AGENTS.md) describes the repository structure, implementation rules, current gaps, known content/specification differences, and first backend milestone.
 - [Functional requirements](functional-requirements.md) define the intended product and its original priorities. Implementation policies, including the stricter AI state-change rule for `E14-01`, belong in AGENTS.md.
 - [Backend setup and verification](Backend/README.md): from `Backend/`, run `.\mvnw.cmd spring-boot:run` to start or `.\mvnw.cmd -B verify` to test/build on Windows; use `./mvnw` on macOS/Linux.
