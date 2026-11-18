@@ -49,10 +49,10 @@ Do not require extra planning/architecture/requirements files as a condition of 
 
 The current backend uses Maven, Spring Boot 3.5.6, Java 21, and the base package `at.htl.textadventure`. Keep backend code and tests under `Backend/`; do not create a second Maven project at the repository root. The suggested packages below belong inside that existing base package and should be added only as needed.
 
-- **Backend:** `GET /api/hello` is a static connectivity example. Actuator exposes health and liveness/readiness endpoints. There is no command/view API, game engine, player/session model, database integration, Flyway migration, YAML importer, or game clock yet (`E02`, `E08`, `E10`–`E12`). The POM currently contains web, actuator, and test starters; Compose datasource variables alone do not establish a database connection.
+- **Backend:** `GET /api/hello` is a static connectivity example. `GET /api/help` provides read-only API help through `api/HelpController`, `api/dto/HelpResponse`, and `application/HelpService`, using `Backend/src/main/resources/help/en.txt`. This is groundwork for `E13-11`, not an in-game help command. Actuator exposes health and liveness/readiness endpoints. There is no command/view API, game engine, player/session model, database integration, Flyway migration, YAML importer, or game clock yet (`E02`, `E08`, `E10`–`E12`). The POM currently contains web, actuator, and test starters; Compose datasource variables alone do not establish a database connection.
 - **Frontend:** `Frontend/src/App.tsx` displays the result of `/api/hello`; `Frontend/src/api/client.ts` owns that request. Vite proxies `/api` to the backend during development. There is no player command input, scrollable game history, or server-push integration yet (`E13-01`, `E13-07`, `E13-08`). Current display strings are hard-coded; moving them into content/resources remains work for `E13-02`.
 - **Content:** `Story/content-yaml/` is the existing authored YAML source. It contains examples and intentional story placeholders; no runtime code imports it. `actions.yaml` describes a proposed LLM response contract, not an implemented interpreter or validation pipeline (`E01`, `E12-05`, `E14`). Do not infer feature completion from these files.
-- **Tests:** the two existing backend tests check application-context startup and the hello endpoint only. Gameplay, persistence, clock, concurrency, and AI tests remain to be implemented as their behavior is added (`E17`). The frontend currently has lint/build scripts but no automated test script.
+- **Tests:** backend tests check application-context startup, the hello endpoint, and API help with the real service/text resource, including rejection of POST. Gameplay, persistence, clock, concurrency, and AI tests remain to be implemented as their behavior is added (`E17`). The frontend currently has lint/build scripts but no automated test script.
 - **Documentation:** keep root `README.md` as the project entry point. Update `Backend/README.md`, `Frontend/README.md`, and `Story/content-yaml/README.md` when their respective workflows or formats change, and link them from the root README.
 
 Run commands from their component directory:
@@ -114,7 +114,7 @@ persistence/         Entities, repositories, mappings
 config/              Spring infrastructure wiring
 ```
 
-These are suggested logical boundaries under `Backend/src/main/java/at/htl/textadventure/`, not mandatory package names or existing modules. Currently only the application entry point and `api/HelloController.java` exist. The domain/game engine must not depend on React, HTTP controllers, LLM vendor SDKs, or mutable global process state. Prefer clear ports/interfaces only where they solve a real boundary.
+These are suggested logical boundaries under `Backend/src/main/java/at/htl/textadventure/`, not mandatory package names or existing modules. The current scaffold has the application entry point, `api/` controllers and a response DTO, and `application/HelpService`; add further packages only when implementing their behavior. The domain/game engine must not depend on React, HTTP controllers, LLM vendor SDKs, or mutable global process state. Prefer clear ports/interfaces only where they solve a real boundary.
 
 ### Movement and world model — follow E02/E03, not older room-only MVP sketches
 
