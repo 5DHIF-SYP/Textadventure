@@ -3,7 +3,7 @@ services:
     image: ghcr.io/5dhif-syp/textadventure:latest
     container_name: textadventure
     ports:
-      - "8080:8080"
+      - "8367:8367"
     environment:
       SPRING_PROFILES_ACTIVE: prod
     restart: unless-stopped
