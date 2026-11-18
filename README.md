@@ -4,6 +4,8 @@ Text adventure project with a Java 21/Spring Boot backend scaffold, a React/Type
 
 The backend now provides read-only API help at `GET /api/help`, alongside the existing `/api/hello` connection check. This small step introduces a controller, response DTO, and application service, with English help loaded from a text resource. It is groundwork for `E13-11`, not an implemented in-game help command; see [backend API examples and tests](Backend/README.md#api-hilfe).
 
+`POST /api/commands` accepts `{"text":"go north"}` and forwards validated text to `application/GameCommandService`, the future game-engine integration point. The engine is not connected: valid submissions return `501` with an English message; invalid text/JSON returns `400`. No gameplay, parsing, or state changes occur. See [the command API contract and frontend example](Backend/README.md#befehle-entgegennehmen) (`E01-01` partial, `NFR-06`, `NFR-10`).
+
 The backend also has a first deterministic command parser for `look` and directional movement phrases. It returns typed command candidates only; movement execution, game state, and AI interpretation are not implemented. See [backend parser scope](Backend/README.md#command-parser-erster-game-logic-schritt) (`E01-02`, `E01-03`, `E02-03`, `NFR-06`).
 
 - [AGENTS.md](AGENTS.md) describes the repository structure, implementation rules, current gaps, known content/specification differences, and first backend milestone.

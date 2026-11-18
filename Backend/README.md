@@ -19,6 +19,7 @@ Das Backend läuft dann auf http://localhost:8080.
 
 - http://localhost:8080/api/hello – Test-Endpunkt
 - http://localhost:8080/api/help – Lese-Endpunkt mit englischer API-Hilfe
+- `POST http://localhost:8080/api/commands` – Befehlstext an die Anwendungsschicht übergeben
 - http://localhost:8080/actuator/health – Health-Check (inkl. `/liveness` und `/readiness`)
 
 Für diese Endpunkte wird keine Datenbank benötigt. Der bestehende Frontend-Aufruf von `/api/hello` funktioniert weiterhin.
@@ -34,7 +35,7 @@ Antwort (`200 OK`):
 
 ```json
 {
-  "message": "Welcome to Textadventure.\n\nAvailable requests:\nGET /api/hello - Check the backend connection.\nGET /api/help - Read this help.\n\nGameplay commands are not available yet."
+  "message": "Welcome to Textadventure.\n\nAvailable requests:\nGET /api/hello - Check the backend connection.\nGET /api/help - Read this help.\nPOST /api/commands - Submit command text (execution is not implemented).\n\nGameplay commands are not available yet."
 }
 ```
 
@@ -43,6 +44,44 @@ PowerShell: `Invoke-RestMethod http://localhost:8080/api/help`
 Der Controller bildet nur die HTTP-Antwort ab. `application/HelpService` lädt den Text beim Start aus `src/main/resources/help/en.txt` als UTF-8; `api/dto/HelpResponse` definiert das JSON-Format. Zum Aktualisieren die Textdatei bearbeiten und die Anwendung neu bauen/starten. Der Endpunkt nimmt keine Befehle entgegen; `POST /api/help` liefert `405 Method Not Allowed`.
 
 Dies ist eine kleine Grundlage für `E13-11`, noch kein spielinterner `help`-Befehl oder Spielerleitfaden. Die neue Hilfe liegt außerhalb des Java-Codes (`E13-02`); die bestehenden Frontend-Texte sind weiterhin fest im Code hinterlegt.
+
+## Befehle entgegennehmen
+
+```http
+POST /api/commands
+Content-Type: application/json
+
+{"text":"go north"}
+```
+
+Der Controller validiert die Anfrage und übergibt `text` unverändert an `application/GameCommandService.submit(String text)`. Diese Klasse ist der Einstiegspunkt für die spätere Anbindung des Parsers und der Game Engine. HTTP-DTOs bleiben in `api/dto/`; die Anwendungsschicht verwendet keine Controller oder HTTP-Antworttypen.
+
+Die Game Engine ist noch nicht angeschlossen. Jede gültige Anfrage erhält deshalb **`501 Not Implemented`**, keine Erfolgsbestätigung oder Warteschlangenzusage:
+
+```json
+{
+  "message": "Commands cannot be executed yet. The game engine is not connected."
+}
+```
+
+`text` muss ein JSON-String mit mindestens einem Nicht-Leerzeichen sein und darf höchstens 1000 UTF-16-Codeeinheiten lang sein (`String.length()` in Java). Leerzeichen werden nicht entfernt; das Limit gilt für den Originaltext. Fehlende, leere, überlange oder anders typisierte Werte sowie ungültiges JSON erhalten **`400 Bad Request`** mit einer festen englischen Meldung, ohne Eingabedaten oder technische Fehlerdetails zurückzugeben. Zahlen und Wahrheitswerte werden nicht in Text umgewandelt. Andere Content-Types wie `text/plain` erhalten `415 Unsupported Media Type`.
+
+Die beiden Befehlsmeldungen liegen in `src/main/resources/messages.properties`; das Limit ist in `api/dto/CommandRequest` definiert. Der Dienst parst und speichert nichts, ruft keine KI auf und führt keine Aktion aus. Es gibt noch keine Spieler-/Session-Zuordnung. Beim späteren Engine-Anschluss müssen Ergebnis-/HTTP-Statusbehandlung und serverseitige Spieleridentität ergänzt werden; Client-Text ist keine autorisierte Aktion.
+
+Beispiel für einen späteren Frontend-Aufruf (derzeit noch nicht in die Oberfläche eingebaut):
+
+```javascript
+const response = await fetch('/api/commands', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ text: 'go north' }),
+});
+const result = await response.json();
+// Auch bei 400/501 enthält die Antwort eine lesbare Meldung.
+console.log(response.status, result.message);
+```
+
+Dies setzt nur die HTTP-Annahme von Freitext um (`E01-01`, teilweise), mit Typ-/Längenvalidierung (`NFR-06`) und verständlichen Fehlern (`NFR-10`). Die Grenze zwischen Frontend, API und späterer Spiellogik bleibt serverseitig (`E13-09`, `NFR-05`). AI-Interpretation und Spielregeln sind weiterhin offen.
 
 ## Command-Parser (erster Game-Logic-Schritt)
 
@@ -59,7 +98,7 @@ Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01
 Führt alle Tests aus und baut das ausführbare JAR nach `target/app.jar`.
 Starten mit `java -jar target/app.jar`.
 
-Die Tests prüfen den Anwendungsstart, `/api/hello` und die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Tests für Spiellogik, Persistenz und KI folgen mit deren Implementierung (`E17`).
+Die Tests prüfen den Anwendungsstart, `/api/hello` und die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Für `/api/commands` prüfen sie die unveränderte Weitergabe an den echten Dienst, die 501-Antwort, Unicode, das Längenlimit (1000/1001), ungültiges JSON, fehlende/leere Werte, falsche Typen und Content-Types. Abgewiesene Eingaben dürfen den Dienst nicht erreichen. Tests für Spiellogik, Persistenz und KI folgen mit deren Implementierung (`E17`).
 
 ## Aufbau
 
@@ -69,11 +108,20 @@ src/main/java/at/htl/textadventure/
 ├── api/                            REST-Controller (alle unter /api/...)
 │   ├── HelloController.java         Bestehender Verbindungstest
 │   ├── HelpController.java          API-Hilfe
+│   ├── CommandController.java       HTTP-Annahme und Validierung von Befehlstext
+│   └── dto/                        HTTP-Anfrage- und Antwortformate
+│       ├── HelpResponse.java
+│       ├── CommandRequest.java
+│       └── CommandResponse.java
+└── application/
+    ├── HelpService.java            Laden und Bereitstellen der Hilfe
+    └── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
 │   └── dto/HelpResponse.java        HTTP-Antwortformat
 ├── application/HelpService.java     Laden und Bereitstellen der Hilfe
 └── command/                         Typisierte Befehle und deterministischer Parser
 src/main/resources/
 ├── application.properties          Konfiguration
+├── messages.properties             Englische Befehlsmeldungen
 └── help/en.txt                     Englischer Hilfetext
 src/test/java/...                   Tests
 ```
