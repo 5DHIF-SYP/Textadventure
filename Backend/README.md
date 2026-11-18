@@ -1,6 +1,6 @@
 # Textadventure Backend
 
-REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung und Flyway. Spiellogik, Spieltabellen und KI sind noch nicht implementiert.
+REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway und einem ersten deterministischen Parser für `look` und Bewegungsrichtungen. Bewegungsausführung, Spieltabellen und KI sind noch nicht implementiert.
 Java 21 + Spring Boot, gebaut mit Maven.
 
 ## Voraussetzungen
@@ -127,6 +127,12 @@ console.log(response.status, result.message);
 
 Dies setzt nur die HTTP-Annahme von Freitext um (`E01-01`, teilweise), mit Typ-/Längenvalidierung (`NFR-06`) und verständlichen Fehlern (`NFR-10`). Die Grenze zwischen Frontend, API und späterer Spiellogik bleibt serverseitig (`E13-09`, `NFR-05`). AI-Interpretation und Spielregeln sind weiterhin offen.
 
+## Command-Parser (erster Game-Logic-Schritt)
+
+`command/CommandParser` übersetzt Eingaben bis 200 Zeichen in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left`. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Dieser Parser führt keine Bewegung aus und ist noch nicht an einen API-Endpunkt angeschlossen.
+
+Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01-03`, die Richtungsmenge aus `E02-03` sowie die Eingabelängenbegrenzung aus `NFR-06`. KI-Interpretation (`E01`), Spielzustand und Bewegungsvalidierung (`E02-04`) bleiben offen.
+
 ## Tests und Build
 
 ```bash
@@ -153,9 +159,13 @@ src/main/java/at/htl/textadventure/
 │       ├── HelpResponse.java
 │       ├── CommandRequest.java
 │       └── CommandResponse.java
-└── application/
-    ├── HelpService.java            Laden und Bereitstellen der Hilfe
-    └── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
+├── application/
+│   ├── HelpService.java            Laden und Bereitstellen der Hilfe
+│   └── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
+└── command/                         Typisierte Befehle und deterministischer Parser
+    ├── CommandParser.java
+    ├── Direction.java
+    └── GameCommand.java
 src/main/resources/
 ├── application.properties          Konfiguration
 ├── messages.properties             Englische Befehlsmeldungen
@@ -165,7 +175,7 @@ src/test/java/...                   Tests
 src/test/resources/db/test-migration/  Ausschließlich Testmigrationen
 ```
 
-Weitere Pakete wie `domain/`, `command/` und `persistence/` werden erst mit tatsächlichem Verhalten ergänzt. YAML-Import, Tile-Bewegung (`E02`), Spielzeit (`E08`), KI (`E01`/`E14`), Multiplayer und persistenter Spielzustand (`E10`–`E12`) bleiben offen. PostgreSQL/JDBC und Flyway sind jetzt angebunden; die Spieltabellen folgen dem abgestimmten Datenmodell. Es werden keine Welt- oder Spielerzustände im Speicher simuliert.
+Weitere Pakete wie `domain/` und `persistence/` werden erst mit tatsächlichem Verhalten ergänzt. Der Parser in `command/` ist noch nicht an die API angeschlossen. YAML-Import, Tile-Bewegung (`E02`), Spielzeit (`E08`), KI (`E01`/`E14`), Multiplayer und persistenter Spielzustand (`E10`–`E12`) bleiben offen. PostgreSQL/JDBC und Flyway sind jetzt angebunden; die Spieltabellen folgen dem abgestimmten Datenmodell. Es werden keine Welt- oder Spielerzustände im Speicher simuliert.
 
 ## Konventionen
 
