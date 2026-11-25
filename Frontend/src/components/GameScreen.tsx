@@ -4,6 +4,7 @@ import type { GameView } from '../api/types';
 import type { GamePhase, HistoryEntry } from '../game/useGame';
 import { uiText } from './uiText';
 import { RoomContents } from './RoomContents';
+import { HistoryPresentation } from './HistoryPresentation';
 import './GameScreen.css';
 
 interface Props {
@@ -66,10 +67,13 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
             <div className="ta-log" ref={log} role="log" aria-label={uiText.history} tabIndex={0}>
                 {entries.map((entry) => (
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
-                        <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : undefined}>
-                            {entry.kind === 'command' && <span aria-hidden="true">&gt; </span>}
-                            {entry.text}
-                        </p>
+                        <div key={entry.id}>
+                            <p className={entry.kind === 'command' ? 'ta-entered' : undefined}>
+                                {entry.kind === 'command' && <span aria-hidden="true">&gt; </span>}
+                                {entry.text}
+                            </p>
+                            {entry.kind === 'message' && <HistoryPresentation presentation={entry.presentation} />}
+                        </div>
                 ))}
             </div>
 
