@@ -107,6 +107,24 @@ describe('GameScreen command form (E13-01)', () => {
         expect(screen.getByText(uiText.commandHint)).toBeTruthy();
     });
 
+    it('gives mobile keyboards a Send action without automatic capitalization', () => {
+        render(<GameScreen entries={[]} phase="ready" fixtureMode={false} onCommand={vi.fn()} onRetry={vi.fn()} />);
+
+        const input = screen.getByRole('textbox', { name: uiText.command });
+        expect(input.getAttribute('enterkeyhint')).toBe('send');
+        expect(input.getAttribute('autocapitalize')).toBe('none');
+    });
+
+    it.each(['loading', 'offline'] as const)('hides command prompts when the input is locked (%s)', (phase) => {
+        render(<GameScreen entries={[]} phase={phase} fixtureMode={false} onCommand={vi.fn()} onRetry={vi.fn()} />);
+
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        expect(input.readOnly).toBe(true);
+        expect(input.getAttribute('placeholder')).toBeNull();
+        expect(input.getAttribute('aria-describedby')).toBeNull();
+        expect(screen.queryByText(uiText.commandHint)).toBeNull();
+    });
+
     it('recalls earlier commands in order and restores the draft with ArrowDown (E13-01)', () => {
         const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(true);
         render(
