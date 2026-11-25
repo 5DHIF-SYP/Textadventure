@@ -47,6 +47,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
     const log = useRef<HTMLDivElement | null>(null);
     const input = useRef<HTMLInputElement | null>(null);
     const ready = phase === 'ready';
+    const canEdit = ready || phase === 'sending';
     const tooLong = command.length > maxCommandLength;
     const canSubmit = ready && !tooLong && Boolean(command.trim());
 
@@ -75,7 +76,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
     }
 
     function recallCommand(event: KeyboardEvent<HTMLInputElement>) {
-        if (!ready || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (!canEdit || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         if (event.key === 'Escape' && recall) {
             event.preventDefault();
             updateCommand(recall.draft);
@@ -170,7 +171,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                         value={command}
                         onChange={(event) => updateCommand(event.target.value)}
                         onKeyDown={recallCommand}
-                        readOnly={!ready}
+                        readOnly={!canEdit}
                         aria-invalid={tooLong || undefined}
                         aria-describedby={tooLong ? 'ta-command-hint ta-command-error' : 'ta-command-hint'}
                         placeholder={uiText.placeholder}
