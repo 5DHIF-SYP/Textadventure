@@ -10,7 +10,14 @@
       "south": "The entrance doors are closed.",
       "west": "A noticeboard hangs on the wall."
     },
-    "gameTime": { "day": 1, "time": "08:15" }
+    "gameTime": { "day": 1, "time": "08:15" },
+    "objects": [
+      {
+        "name": "Noticeboard",
+        "description": "A board covered in school announcements.",
+        "ascii": " +-----------+\n | NOTICES   |\n +-----------+"
+      }
+    ]
   },
   "corridor": {
     "location": {
