@@ -18,7 +18,7 @@ export const uiText = {
         npcs: 'People',
         players: 'Players',
         interactions: 'Possible interactions',
-        noObjects: 'Nothing catches your eye.',
+        noObjects: 'No visible objects.',
         noNpcs: 'No one is here.',
         visible: 'You can see',
     },
