@@ -56,6 +56,11 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
         setFollowHistory(true);
     }
 
+    function retry() {
+        input.current?.focus({ preventScroll: true });
+        onRetry();
+    }
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         if (onCommand(command)) {
@@ -109,7 +114,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
 
             {phase === 'offline' && (
                 <div className="ta-offline-actions">
-                    <button className="ta-retry" type="button" onClick={onRetry}>{uiText.retry}</button>
+                    <button type="button" onClick={retry}>{uiText.retry}</button>
                     <details className="ta-offline-help">
                         <summary>{uiText.offlineHelp}</summary>
                         <p>{fixtureMode ? helpText.demo : helpText.guide}</p>

@@ -26,3 +26,24 @@ it.each([
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command }).readOnly).toBe(true);
     expect(onCommand).not.toHaveBeenCalled();
 });
+
+it('returns keyboard focus to the command field when retry starts (E13-01)', () => {
+    const onRetry = vi.fn();
+    const props = { entries: [], fixtureMode: false, onCommand: vi.fn(), onRetry };
+    const { rerender } = render(<GameScreen {...props} phase="offline" />);
+    const retry = screen.getByRole('button', { name: uiText.retry });
+    retry.focus();
+
+    fireEvent.click(retry);
+    rerender(<GameScreen {...props} phase="loading" />);
+
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+    expect(onRetry).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('button', { name: uiText.retry })).toBeNull();
+    expect(document.activeElement).toBe(input);
+    expect(input.readOnly).toBe(true);
+
+    rerender(<GameScreen {...props} phase="ready" />);
+    expect(document.activeElement).toBe(input);
+    expect(input.readOnly).toBe(false);
+});
