@@ -58,6 +58,17 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
         if (followHistory && log.current) log.current.scrollTop = log.current.scrollHeight;
     }, [entries, followHistory]);
 
+    useLayoutEffect(() => {
+        const history = log.current;
+        if (!followHistory || !history || typeof ResizeObserver === 'undefined') return;
+
+        const observer = new ResizeObserver(() => {
+            history.scrollTop = history.scrollHeight;
+        });
+        observer.observe(history);
+        return () => observer.disconnect();
+    }, [followHistory]);
+
     function trackHistoryScroll(history: HTMLDivElement) {
         const distanceToEnd = history.scrollHeight - history.clientHeight - history.scrollTop;
         setFollowHistory(distanceToEnd <= latestScrollThreshold);

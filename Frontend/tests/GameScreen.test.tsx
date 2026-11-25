@@ -262,24 +262,66 @@ describe('GameScreen history scrolling (E13-01)', () => {
     const initial: HistoryEntry[] = [{ id: 1, kind: 'message', text: 'Old message' }];
     const updated: HistoryEntry[] = [...initial, { id: 2, kind: 'message', text: 'New message' }];
 
+    afterEach(() => vi.unstubAllGlobals());
+
+    function mockHistoryResize() {
+        let notifyResize: (() => void) | undefined;
+        const observe = vi.fn();
+        const disconnect = vi.fn(() => { notifyResize = undefined; });
+        vi.stubGlobal('ResizeObserver', class {
+            constructor(callback: () => void) { notifyResize = callback; }
+            observe = observe;
+            disconnect = disconnect;
+        });
+        return { observe, disconnect, resize: () => notifyResize?.() };
+    }
+
     function setHistoryHeight(log: HTMLElement, height: number) {
         Object.defineProperty(log, 'scrollHeight', { value: height, configurable: true });
     }
 
     function renderHistory() {
         const props = { phase: 'ready' as const, fixtureMode: false, onCommand: vi.fn(), onRetry: vi.fn() };
-        const { rerender } = render(<GameScreen {...props} entries={initial} />);
+        const { rerender, unmount } = render(<GameScreen {...props} entries={initial} />);
         const history = screen.getByRole('log', { name: uiText.history });
-        Object.defineProperty(history, 'clientHeight', { value: 100 });
+        Object.defineProperty(history, 'clientHeight', { value: 100, configurable: true });
         setHistoryHeight(history, 300);
         return {
             history,
+            unmount,
             appendMessage() {
                 setHistoryHeight(history, 400);
                 rerender(<GameScreen {...props} entries={updated} />);
             },
         };
     }
+
+    it('keeps the latest output visible when the history viewport shrinks', () => {
+        const { observe, disconnect, resize } = mockHistoryResize();
+        const { history, unmount } = renderHistory();
+        history.scrollTop = 200;
+        expect(observe).toHaveBeenCalledWith(history);
+
+        Object.defineProperty(history, 'clientHeight', { value: 50, configurable: true });
+        resize();
+
+        expect(history.scrollTop).toBeGreaterThanOrEqual(250);
+        unmount();
+        expect(disconnect).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the reading position when the history viewport shrinks after scrolling up', () => {
+        const { disconnect, resize } = mockHistoryResize();
+        const { history } = renderHistory();
+        history.scrollTop = 50;
+        fireEvent.scroll(history);
+
+        Object.defineProperty(history, 'clientHeight', { value: 50, configurable: true });
+        resize();
+
+        expect(disconnect).toHaveBeenCalledOnce();
+        expect(history.scrollTop).toBe(50);
+    });
 
     it('follows new output from near the bottom without moving focus', () => {
         const { history, appendMessage } = renderHistory();
