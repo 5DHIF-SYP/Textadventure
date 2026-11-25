@@ -73,7 +73,11 @@ export function useGame() {
                 const result = await api.sendCommand({ text: command }, controller.signal);
                 if (controller.signal.aborted) return;
 
-                append({ kind: 'message', text: result.message });
+                append({
+                    kind: 'message',
+                    text: result.message,
+                    ...(result.status === 'ok' && result.presentation ? { presentation: result.presentation } : {}),
+                });
                 if (result.status === 'ok') showView(result.view);
                 setPhase('ready');
             } catch (error) {
