@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchHello } from './api/client'
+import CommandHistory from './game/CommandHistory'
 
 type Status = 'loading' | 'ok' | 'error'
 
@@ -30,6 +31,7 @@ function App() {
       {status === 'error' && (
         <p className="error">&gt; Backend not reachable: {message}</p>
       )}
+      <CommandHistory />
     </main>
   )
 }
