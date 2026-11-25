@@ -344,7 +344,6 @@ PostgreSQL speichert alles, was zum Spielstand gehört: Position, Inventar, Ques
   table.header[Ziel][Zielwert][So wird es geprüft],
   [Verarbeitung in der Game Logic], [< 200 ms], [Zeitmessung je Befehl im Test],
   [Antwort inklusive KI], [95 % < 5 s], [Auswertung über die KI-Testmenge],
-  [Änderung für andere sichtbar], [< 1 s], [Zwei Clients im selben Raum],
   [Gleichzeitige Spielende], [≥ 20], [Lasttest mit parallelen Sitzungen],
   [Wiederanlauf nach Absturz], [< 60 s], [Container stoppen, Zeit bis „bereit“ messen],
 )
