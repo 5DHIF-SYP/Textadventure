@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+
+let vite;
+let GameScreen;
+
+before(async () => {
+  vite = await createServer({
+    configFile: 'vite.config.ts',
+    server: { middlewareMode: true },
+    appType: 'custom',
+  });
+  ({ GameScreen } = await vite.ssrLoadModule('/src/components/GameScreen.tsx'));
+});
+
+after(async () => {
+  await vite?.close();
+});
+
+const emptyRoom = {
+  location: { name: 'Quiet Hall', description: 'An empty hallway.' },
+  directions: { north: 'A door.', east: 'A wall.', south: 'The entrance.', west: 'A window.' },
+  gameTime: { day: 1, time: '08:15' },
+  objects: [],
+  npcs: [],
+  interactions: [],
+  players: [],
+};
+
+function renderView(view) {
+  return renderToStaticMarkup(React.createElement(GameScreen, {
+    view,
+    entries: [{ id: 1, kind: 'view', view }],
+    phase: 'ready',
+    fixtureMode: false,
+    onCommand: () => true,
+    onRetry: () => {},
+  }));
+}
+
+test('renders a room with empty object and player lists', () => {
+  const markup = renderView(emptyRoom);
+
+  assert.match(markup, /Quiet Hall/);
+  assert.match(markup, /North/);
+  assert.match(markup, /Nothing catches your eye\./);
+  assert.doesNotMatch(markup, /<h3>Players<\/h3>/);
+});
+
+test('renders objects, NPCs, interactions, and visible players', () => {
+  const markup = renderView({
+    ...emptyRoom,
+    objects: [{ name: 'Noticeboard', description: 'Covered in announcements.', ascii: '+--+' }],
+    npcs: [{ name: 'Hall Monitor', description: 'Watching the hall.' }],
+    interactions: ['Read the Noticeboard'],
+    players: [{ name: 'Alex', description: 'Looking around.' }],
+  });
+
+  for (const visibleText of ['Noticeboard', 'Covered in announcements.', '+--+', 'Hall Monitor', 'Read the Noticeboard', 'Alex']) {
+    assert.ok(markup.includes(visibleText), `expected room output to contain ${visibleText}`);
+  }
+});
