@@ -6,6 +6,7 @@ GET /api/help - Read this help.
 POST /api/sessions - Create a new player and receive a private session token.
 GET /api/sessions/current - Resume your player identity with your session token.
 DELETE /api/sessions/current - Revoke your session token.
+GET /api/realtime - Receive private resync/state-change notices with your session token (no gameplay events yet).
 POST /api/commands - Submit command text with your session token (execution is not implemented).
 
 Send your token in the Authorization: Bearer <token> header. Keep it private.

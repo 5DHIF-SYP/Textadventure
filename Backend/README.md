@@ -1,6 +1,6 @@
 # Textadventure Backend
 
-Delivery authentication groundwork (`E10-07`, `E13-08`, partial): `CurrentPlayerResolver.resolveHandle(request)` authenticates the existing single bearer header and returns an internal `PlayerSessionHandle`. It retains only a token digest and server-selected player ID, with redacted diagnostics. `PlayerSessionService.revalidate(handle)` rechecks storage, absolute expiry and unchanged identity binding. No raw token is retained by the handle or exposed in HTTP metadata. Session errors explicitly use JSON, including requests accepting SSE. Tests: `PlayerSessionHandleTest` and `SessionControllerTest`. The transport/publication step follows separately; this change adds no endpoint or gameplay producer.
+Authenticated SSE at `GET /api/realtime` and an after-commit publication boundary now provide delivery infrastructure. See [real-time delivery](#real-time-delivery) for its agreed API/session/persistence contracts and remaining dependencies; gameplay producers and the authorized view API are not implemented.
 
 REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, persistenten Spieleridentitäten/Sessions, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Die Persistenzschicht speichert Welt-/Raum-/Tile-Definitionen, Laufzeit-Welt-/Spielerpositionen und getrennte Authentifizierungsdaten. Die Ausführung von Spielbefehlen über die API und KI sind noch nicht implementiert.
 Java 21 + Spring Boot, gebaut mit Maven.
@@ -134,13 +134,13 @@ erDiagram
 | Versioned writes | `savePosition(playerId, worldKey, tileKey, expectedVersion)` changes only the position and atomically increments `version`. A missing/wrong-world/stale player fails with `OptimisticLockingFailureException`. Negative versions are rejected. No blind overwrite or automatic retry is provided. |
 | Transactions | All repository writes and `lockByKey` require an existing Spring transaction (`MANDATORY`). `WorldTransactions.inWorld(worldKey, callback)` starts/joins a transaction, locks the runtime world, then invokes the callback. Resolve state and validate rules **inside** that callback before writing. A propagated runtime exception rolls back all changes. |
 
-The intended engine integration is: resolve a trusted player ID, enter `WorldTransactions.inWorld`, load the latest state, let game logic validate its typed action, and persist approved changes using the loaded player version. When called as the outer transaction boundary, the method returns after commit; when joining a caller's transaction, the caller owns the final commit. The callback runs once. A rejected action can return without writing. Let persistence failures propagate; do not catch a failure and commit partial work. Use one world per write transaction and acquire its lock before any player/resource locks. Read-only view queries need no write lock; use a read-only application transaction with suitable isolation (for example `REPEATABLE_READ`) when several queries need one consistent snapshot. Do not call AI or other network services while holding the world lock. Publish future notifications after commit.
+The intended engine integration is: resolve a trusted player ID, enter `WorldTransactions.inWorld`, load the latest state, let game logic validate its typed action, and persist approved changes using the loaded player version. When called as the outer transaction boundary, the method returns after commit; when joining a caller's transaction, the caller owns the final commit. The callback runs once. A rejected action can return without writing. Let persistence failures propagate; do not catch a failure and commit partial work. Use one world per write transaction and acquire its lock before any player/resource locks. Read-only view queries need no write lock; use a read-only application transaction with suitable isolation (for example `REPEATABLE_READ`) when several queries need one consistent snapshot. Do not call AI or other network services while holding the world lock. Register invalidations through `AfterCommitNotificationPublisher` inside the successful write transaction; delivery is deferred until the final commit as documented below.
 
 World-level serialization is a deliberately simple initial concurrency policy across backend processes. Optimistic player versions additionally reject stale snapshots. It does not itself implement collision rules or unique-item pickup (`E10-04` remains partial); future writes must follow this same transaction protocol. No unique constraint is imposed on player tile occupancy, because whether players collide is decided by game logic.
 
 Definitions must be created together in an explicit transaction, ordered world → rooms → tiles → runtime world → optional players. Use Spring `TransactionTemplate` or an application `@Transactional` method for that initial setup; `inWorld` requires an existing runtime world. Subsequent definition synchronization must acquire that world's lock before updating definitions used by concurrent actions. The spawn foreign key is checked at commit, so an incomplete world cannot be saved. Room and player tile references must belong to the same world. Database constraints protect nonblank keys/names, required values, coordinates, references, and non-negative versions. Walkability, blocked state, adjacency, spawn suitability, and permitted actions remain importer/game-logic validations.
 
-There is **no startup seed, reset, importer, or gameplay HTTP endpoint**. Fresh startup creates empty tables; authenticated `/api/commands` still returns 501. Calling `createIfAbsent` again preserves runtime records. Definition upserts cannot overwrite player rows. Referenced definitions cannot be deleted; key renames/deletions need importer validation or an explicit versioned migration. No production gameplay delete API is provided. Runtime blocking, inventory, NPCs, quests, events and server push require later migrations/features. The independent persistent clock is implemented below. Session creation/revocation does not create, change or delete `player_state`.
+There is **no startup seed, reset, importer, or gameplay HTTP endpoint**. Fresh startup creates empty tables; authenticated `/api/commands` still returns 501. Calling `createIfAbsent` again preserves runtime records. Definition upserts cannot overwrite player rows. Referenced definitions cannot be deleted; key renames/deletions need importer validation or an explicit versioned migration. No production gameplay delete API is provided. Runtime blocking, inventory, NPCs, quests and gameplay events require later migrations/features. The independent persistent clock and SSE infrastructure are implemented below. Session creation/revocation does not create, change or delete `player_state`.
 
 The persistence task owns production migration numbering. Sessions use V2 and world clocks use V3 referencing `shared_world`; the future importer uses the definition tables. Reserve the next migration only after checking the branch being integrated; never edit a migration already applied to a persistent database.
 
@@ -261,7 +261,7 @@ Agreed code boundaries:
 - `domain/player/PlayerIdentity(UUID id, String playerName)` is server-assigned and has no HTTP dependency.
 - `application/session/PlayerSessionStore` atomically creates identity + hashed credential, looks up `StoredPlayerSession` by hash, and revokes a hash without deleting the player. `persistence/JdbcPlayerSessionStore` implements this boundary transactionally; only the persistence developer owns production migrations.
 - `application/session/PlayerSessionService` creates/authenticates/revokes tokens and checks expiry against an injectable `java.time.Clock`. It never reads or changes gameplay state. The raw token is returned only during creation; its Java `toString()` is redacted.
-- `api/session/CurrentPlayerResolver.resolve(HttpServletRequest)` strictly reads the bearer header, calls that service and returns the authenticated player + expiry. Commands already use it. Future view and HTTP streaming endpoints must reuse it; no view/push endpoints are introduced here. Future long-lived streams must revalidate expiry/revocation using the same service before authorized delivery; a native browser WebSocket cannot directly set an Authorization header, so its eventual handshake contract still needs agreement. Do not put the token in a WebSocket URL.
+- `api/session/CurrentPlayerResolver.resolve(HttpServletRequest)` strictly reads the bearer header and returns the authenticated player + expiry. Commands already use it; the future view API must reuse it. Streaming uses `resolveHandle(request)` and `PlayerSessionService.revalidate(handle)` before every frame/heartbeat. The internal `PlayerSessionHandle` retains only the digest and server-selected player ID, with redacted diagnostics; it cannot be constructed from HTTP input. No raw token is retained by the stream or exposed in metadata. Session errors explicitly use JSON even when the client accepts SSE.
 - `GameCommandService.submit(PlayerIdentity player, String text)` receives the server-resolved identity and original text. It still performs no parsing or execution.
 
 The current identity/session relationship (limited schema view, not the final gameplay UML/ER model):
@@ -299,6 +299,74 @@ Invoke-RestMethod http://localhost:8080/api/sessions/current -Headers $sessionHe
 ```
 
 For expiry smoke checks, start with `APP_SESSIONS_TTL=PT2S`, create a token, then repeat GET after two seconds; restore the default for normal development. Do not alter existing expiry rows to simulate reconnects.
+
+## Real-time delivery
+
+This slice provides infrastructure for `E10-01`–`E10-04`, `E10-07`, `E13-07`/`E13-08` and server authority (`NFR-05`). The API/session integration owner agreed the envelope and resolver, the persistence owner approved the after-commit contract, and the deployment owner agreed the SSE proxy requirements. SSE uses Spring MVC `SseEmitter`, needs no broker, and fits one-way invalidation alongside existing HTTP commands. No WebSocket endpoint or second command channel is added. No production migration is required or modified.
+
+`GET /api/realtime` requires the same single `Authorization: Bearer <token>` header as commands. It subscribes only to the server-resolved player; it accepts no query parameters, body, player/world IDs or topics. Missing/invalid/expired/revoked/duplicate credentials return `401` JSON with a Bearer challenge, selectors/bodies return `400`, other methods return `405`, and exhausted connection capacity returns `429` JSON with `Retry-After: 5`. Cookies, names and URL tokens never authenticate. API responses are `no-store`; cross-origin access is disabled. Use HTTPS and redact bearer headers at every proxy. Session storage is rechecked before each outgoing frame or heartbeat; expiry, revocation or a storage error closes the stream. An already authorized in-flight frame may finish during a concurrent revocation.
+
+Example after creating a session (PowerShell: use `curl.exe` and `$env:SESSION_TOKEN`):
+
+```bash
+curl -N -H "Authorization: Bearer $SESSION_TOKEN" -H 'Accept: text/event-stream' \
+  http://localhost:8080/api/realtime
+```
+
+The first frame on **every** connection is `resync-required`, including reconnects with `Last-Event-ID`. Example wire format (UUIDs/timestamp vary):
+
+```text
+id: 36ce059c-d2d7-4490-915c-46a036da9420:1
+event: resync-required
+data: {"protocolVersion":1,"streamId":"36ce059c-d2d7-4490-915c-46a036da9420","sequence":1,"type":"resync-required","notificationId":"51e92138-dc6d-43d6-929a-82fe19222fd5","emittedAt":"2026-11-25T12:00:00Z"}
+
+```
+
+Committed publications use `event: state-changed` and the same envelope with `type: "state-changed"`. The six fields above are the entire payload: no world contents, hidden state, player IDs, session IDs or secrets. `protocolVersion` versions the wire contract. `streamId` changes on reconnect; `sequence` starts at 1 and increases for each event on that connection. Heartbeats are comments (`:keepalive`), not events, and do not increment it. `notificationId` correlates one invalidation across its recipients, not a durable event record. Ordering means **delivery order on one connection**, not database revision or cross-player/commit order. Concurrent callbacks can arrive in a different order, so never apply these as state deltas.
+
+Clients must obtain their current **authorized** view after initial `resync-required`, reconnect, sequence gaps, and each `state-changed`. Open the stream before fetching; serialize/coalesce view requests and repeat a fetch if another invalidation arrives while it is in flight, so stale responses cannot replace newer state. `Last-Event-ID` is ignored: there is no retained history/replay. On EOF/network failure, reconnect with the same retained session token using bounded backoff/jitter; honor `Retry-After`, and stop on `401` until the session is resolved. Connections expire after 60 seconds by default to force periodic resynchronization without extending session lifetime. This also bounds recovery from a lost best-effort notification. **The authorized view endpoint is still a dependency, not an implemented recovery flow.** `GET /api/sessions/current` only restores identity and is not a game-state view.
+
+Use browser `fetch` streaming rather than native `EventSource`, which cannot attach this bearer header. A future client can open the stream as follows; it must implement the SSE parser, cancellation, reconnection and view refresh separately. A response chunk is not necessarily a complete SSE event.
+
+```javascript
+const controller = new AbortController();
+const response = await fetch('/api/realtime', {
+  headers: { Accept: 'text/event-stream', Authorization: `Bearer ${sessionToken}` },
+  cache: 'no-store', signal: controller.signal,
+});
+if (!response.ok) throw new Error(`Stream rejected: ${response.status}`);
+const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+// Consume and parse SSE blocks; controller.abort() disconnects.
+```
+
+The backend retains an opaque digest-only `PlayerSessionHandle` and reuses the session service for authorization. `RealtimeHub` manages bounded, instance-local connections. Four bounded writer threads perform socket writes and session-store reads; transaction callbacks only submit work. A separate two-thread executor completes sockets so slow closes cannot block heartbeat maintenance. Pending closes retain a global capacity slot until completion; its bounded queue covers the maximum 512 connections. Rejected completion tasks retain that reservation and rely on the servlet timeout, failing closed. Slow clients, full pending queues, rejected writer tasks, I/O failures and maximum connection age close streams or drop an unqueued invalidation, requiring resync. Do not supply inline/caller-runs executors when constructing the hub.
+
+| Spring property (normal environment binding supported) | Default | Allowed |
+|---|---|---|
+| `app.realtime.heartbeat-interval` | `15s` | `1s`–`60s` |
+| `app.realtime.max-connection-age` | `60s` | Greater than heartbeat, at most `10m` |
+| `app.realtime.max-connections` | `128` | `1`–`512` |
+| `app.realtime.max-connections-per-player` | `3` | `1`–`16`, at most global limit |
+| `app.realtime.pending-messages` | `32` | `1`–`256` per stream, including pending heartbeats |
+
+For example, `APP_REALTIME_MAXCONNECTIONS=64` overrides the global limit. Invalid settings fail startup. The writer task queue is fixed at 128. These are safety bounds, not verified latency/capacity promises. Configure properties in the backend environment or standard Spring configuration; Compose does not explicitly forward custom real-time settings yet.
+
+The trusted application publication contract is `AfterCommitNotificationPublisher.publishAfterCommit(Set<UUID> affectedPlayerIds)`. Call it **inside** the same successful writable Spring transaction that saves the state, after determining the authorized audience server-side. The immutable audience is a set of verified session-player UUIDs, not HTTP input or all connected clients. A future producer typically registers it inside `WorldTransactions.inWorld(...)` after accepted writes. No producer, audience rule or public publishing endpoint ships in this slice; test fixtures exercise it without fake gameplay.
+
+Publication requires an actual transaction with active synchronization and rejects read-only transactions. `TransactionSynchronization.afterCommit` queues only after the outer transaction commits; rollback, rollback-only and database commit failure queue nothing. Joined transactions wait for the final commit. Any Spring-managed savepoint rollback conservatively cancels already registered notices, including notices for valid outer writes; the periodic reconnect/resync repairs these omissions. Register a new invalidation after recovering from a savepoint when appropriate. Transport failure cannot undo a committed change and is logged without secrets. Workers do no network I/O or authorization queries on the commit callback thread. See Spring's [SSE emitter](https://docs.spring.io/spring-framework/docs/6.2.11/javadoc-api/org/springframework/web/servlet/mvc/method/annotation/SseEmitter.html) and [transaction synchronization](https://docs.spring.io/spring-framework/docs/6.2.11/javadoc-api/org/springframework/transaction/support/TransactionSynchronization.html) contracts.
+
+Delivery is **best effort on one backend process**. There is no durable outbox, replay log, cross-instance fan-out or atomic database-to-network guarantee. A crash after commit can lose a notice; restart discards connections/queues but preserves existing PostgreSQL sessions/state, and reconnect starts with resync. Deploy one backend instance until shared delivery is designed; database world locking alone does not make notifications cross-instance. Gameplay execution/producers, authorized view loading, affected-player visibility rules, frontend event history and end-to-end multiplayer remain deferred. Thus `E10`/`E13` are partial, and no gameplay event or schedule is implemented.
+
+Verification from `Backend/` (PowerShell: replace `./mvnw` with `.\mvnw.cmd`):
+
+```bash
+./mvnw -B -Dtest=PlayerSessionHandleTest,RealtimeHubTest,AfterCommitNotificationPublisherTest,RealtimeHttpTest,HelpControllerTest test
+# Real PostgreSQL commit/rollback/savepoint verification; Docker required:
+./mvnw -B -Dtest=RealtimePublicationIntegrationTest test
+./mvnw -B verify
+```
+
+`RealtimeHttpTest` uses a real embedded HTTP server and test-only session store/notifications to check unauthorized requests/subscriptions, selectors/bodies, duplicate credentials, CORS, capacity, metadata, isolation, delivery, revocation and reconnect. `RealtimeHubTest` uses injected time/controlled workers for expiry, ordering, multiple connections, queue overflow, rejection, I/O cleanup and a new server instance. `AfterCommitNotificationPublisherTest` exercises real Spring callbacks with a test transaction manager, including failed commit and savepoint cancellation. `RealtimePublicationIntegrationTest` uses production migrations and PostgreSQL transactions plus a test-only table/sink to verify committed rows are visible from another connection before publication, deferred commit failure, outer rollback, programmatic savepoints and nested rollback. It is never silently skipped when Docker is missing.
 
 ## API-Hilfe
 
@@ -373,7 +441,7 @@ Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01
 
 `engine/DefaultGameEngine` implements pure rules for tile look/movement, locked exits, item examination/pickup/drop, inventory weight/stack limits, recipes, and NPC dialogue progress (`E02`–`E06`, partial). `worlddefinition/GameContent` validates explicitly supplied static definitions; it is not a YAML loader. `EngineRequest` receives a typed `GameCommand` and immutable state snapshots; `EngineResult` returns a replacement snapshot or a rejection. English message keys resolve through `messages.properties`, alongside session/command messages.
 
-`engine/PlayerState` is the engine's inventory/dialogue snapshot, separate from `persistence/PlayerState`, the JDBC position/version snapshot. A future application adapter must resolve the verified session UUID, acquire the existing world transaction lock, load all authoritative state, execute the engine and persist accepted changes before responding. No such adapter, gameplay tables for items/dialogue, automatic spawn, view endpoint or `/api/game/**` controller is introduced by this merge. `/api/commands` retains its authenticated `501` contract; AI and real-time push remain deferred; the independent clock service is implemented above. [API.md](API.md) documents the Java library and clearly separates proposed HTTP/persistence formats from implemented contracts.
+`engine/PlayerState` is the engine's inventory/dialogue snapshot, separate from `persistence/PlayerState`, the JDBC position/version snapshot. A future application adapter must resolve the verified session UUID, acquire the existing world transaction lock, load all authoritative state, execute the engine and persist accepted changes before responding. No such adapter, gameplay tables for items/dialogue, automatic spawn, view endpoint or `/api/game/**` controller is introduced by this merge. `/api/commands` retains its authenticated `501` contract; AI and gameplay notification producers remain deferred; the independent clock service and SSE publication boundary are implemented above. [API.md](API.md) documents the Java library and clearly separates proposed HTTP/persistence formats from implemented contracts.
 
 Run `./mvnw -B '-Dtest=CommandParserGameplayTest,DefaultGameEngineTest,EngineMessagesTest,ItemCommandsTest,RecipeAndTalkTest,GameContentTest' test` (PowerShell: `.\mvnw.cmd`) for the new engine checks. The full existing verification commands below also include them. They cover rule results and unchanged input snapshots, not persistent multiplayer gameplay or crash recovery.
 
@@ -405,9 +473,9 @@ Session verification commands (from `Backend/`; replace `./mvnw` with `.\mvnw.cm
 ```bash
 ./mvnw -B verify
 # Explicit subset when Docker is unavailable; does NOT verify database persistence:
-./mvnw -B '-Dtest=!TextadventureApplicationTests,!JdbcPlayerSessionStoreTest,!PersistenceIntegrationTest,!JdbcGameClockStoreTest' test
+./mvnw -B '-Dtest=!TextadventureApplicationTests,!JdbcPlayerSessionStoreTest,!PersistenceIntegrationTest,!JdbcGameClockStoreTest,!RealtimePublicationIntegrationTest' test
 # PostgreSQL startup + session persistence/restart tests (Docker required):
-./mvnw -B -Dtest=TextadventureApplicationTests,JdbcPlayerSessionStoreTest,PersistenceIntegrationTest,JdbcGameClockStoreTest test
+./mvnw -B -Dtest=TextadventureApplicationTests,JdbcPlayerSessionStoreTest,PersistenceIntegrationTest,JdbcGameClockStoreTest,RealtimePublicationIntegrationTest test
 ```
 
 `PlayerSessionServiceTest` and `SessionControllerTest` cover creation, name types/lengths, canonical token validation, missing/invalid/duplicate credentials, exact expiry with injected clock, reconnect, revocation, same-name player isolation, client ID spoofing, no-store/secret redaction, no cookie/query/body authentication and denied cross-origin preflight. `PlayerSessionConfigurationTest` checks lifetime binding, startup rejection of invalid configuration and clock replacement; `MigrationResourcesTest` rejects duplicate production Flyway versions. `CommandControllerTest` keeps the unchanged-text/validation contract with a resolved identity; API help also advertises the session workflow. `JdbcPlayerSessionStoreTest` uses the production migrations and real PostgreSQL for atomic rollback, constraints, isolation, SHA-256-only storage, reconnect after complete context restart, persisted revocation and restart at expiry. `PersistenceIntegrationTest` covers world/player persistence; `TextadventureApplicationTests` covers V1-through-V3 upgrade preservation. These verify identity recovery and internal state persistence, not integrated gameplay position/inventory recovery (`E11-05` remains partial). Full verification must not silently skip PostgreSQL tests.
@@ -461,7 +529,7 @@ src/test/java/...                   Tests
 src/test/resources/db/test-migration/  Ausschließlich Testmigrationen
 ```
 
-Der Parser und die Tile-Regeln sind noch nicht an die API angeschlossen. Persistente Identitäten/Sessions, die Request-Zuordnung und die interne Welt-/Spielerpositionspersistenz sind implementiert. YAML-Import, die Integration in einen persistenten Spielablauf (`E02-05`–`E02-06`), zeitgesteuerte Regeln (`E08-04`, `E08-07`/`E08-08`), KI (`E01`/`E14`) und Echtzeit-Multiplayer/Push bleiben offen; die kontinuierliche Spielzeit selbst ist implementiert. Inventar, NPC-/Quest-/Event-Zustand und vollständige Anforderungen `E10`–`E12` sind weiterhin offen. Es werden keine Spielerzustände im Speicher simuliert.
+Der Parser und die Tile-Regeln sind noch nicht an die API angeschlossen. Persistente Identitäten/Sessions, die Request-Zuordnung, die interne Welt-/Spielerpositionspersistenz, die kontinuierliche Spielzeit und autorisierte SSE-Infrastruktur sind implementiert. YAML-Import, die Integration in einen persistenten Spielablauf (`E02-05`–`E02-06`), zeitgesteuerte Regeln (`E08-04`, `E08-07`/`E08-08`), KI (`E01`/`E14`), Gameplay-Produzenten, View-API und Frontend-Push bleiben offen. Inventar, NPC-/Quest-/Event-Zustand und vollständige Anforderungen `E10`–`E12` sind weiterhin offen. Es werden keine Spielerzustände im Speicher simuliert.
 
 ## Konventionen
 
