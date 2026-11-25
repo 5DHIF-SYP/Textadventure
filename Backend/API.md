@@ -74,6 +74,30 @@ Führt einen Befehl aus.
 
 `message` kann mehrere Zeilen haben, getrennt durch `\n`. Das Frontend zeigt sie mit `white-space: pre-wrap` richtig an. `view` hat genau das Format von `GET /api/game/view` und zeigt den Zustand **nach** dem Befehl.
 
+**Zusätzlich beim Befehl `inventory`:** Ist `status` gleich `"ok"` und war der Befehl `inventory` (`i`, `show backpack`, …), schickt das Backend ein weiteres Feld `inventory`. Damit zeichnet das Frontend den ASCII-Rahmen mit Gewicht selbst (E05-02, E05-04, E13-06):
+
+```json
+{
+  "status": "ok",
+  "message": "You are carrying: Battery (3), Flashlight.\nWeight: 0.8 / 20 kg",
+  "view": { "location": { "...": "..." }, "directions": { "...": "..." }, "gameTime": { "...": "..." } },
+  "inventory": {
+    "items": [
+      { "key": "battery", "name": "Battery", "amount": 3, "weightKg": 0.1 },
+      { "key": "flashlight", "name": "Flashlight", "amount": 1, "weightKg": 0.5 }
+    ],
+    "weightKg": 0.8,
+    "capacityKg": 20
+  }
+}
+```
+
+- `items`: nach `key` sortiert. `weightKg` eines Eintrags ist das Gewicht **pro Stück**, nicht für alle `amount` Stück. Leerer Rucksack: `"items": []`.
+- `weightKg` / `capacityKg`: Gesamtgewicht und Gewichtslimit als Zahl in kg, ungerundet. Zum Anzeigen rundet das Frontend selbst (der Text in `message` rundet auf höchstens zwei Nachkommastellen).
+- Die Werte kommen aus `GameEngine.inventory(...)` und derselben Gewichtsberechnung wie der Text in `message`. Text und Daten passen also immer zusammen.
+- Bei **allen anderen** Befehlen und bei `status: "rejected"` **fehlt** das Feld `inventory` ganz (es ist nicht `null`).
+- Es bricht nichts: `client.ts` ignoriert zusätzliche Felder, das jetzige Frontend zeigt weiter nur `message` an. Wer den Rahmen zeichnen will, ergänzt `inventory?` als optionales Feld in `types.ts`.
+
 **Response `200 OK`, Befehl nicht erlaubt (am Spielzustand ändert sich nichts):**
 
 ```json
@@ -167,6 +191,12 @@ Die Engine kennt weder HTTP noch die Datenbank noch die Spieluhr. Sie bekommt de
 public interface GameEngine {
     EngineResult execute(EngineRequest request);          // Befehl prüfen und ausführen
     Optional<TileLookResult> view(GameState gameState);   // für GET /api/game/view und "view"
+    InventoryView inventory(GameState gameState);         // für "inventory" beim Befehl inventory, read-only
+}
+
+// Rucksack für das Frontend; Items nach Key sortiert, Keys ohne Item-Definition fehlen
+public record InventoryView(List<Entry> items, double weightKg, double capacityKg) {
+    public record Entry(String key, String name, int amount, double weightKg) {}  // weightKg pro Stück
 }
 
 public record EngineRequest(GameState gameState, GameCommand command) {}
@@ -229,7 +259,8 @@ Frontend
       4. GameEngine.execute
       5. bei Accepted:           geänderte Teile speichern (alter und neuer Zustand vergleichen)
       6. GameEngine.view         + Spielzeit → view
-  → Response                     { status, message, view } bzw. { status, code, message }
+      7. nur bei Inventory:      GameEngine.inventory → inventory
+  → Response                     { status, message, view[, inventory] } bzw. { status, code, message }
 ```
 
 ### Persistenz
@@ -263,13 +294,13 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 
 ## Stand
 
-**Umgesetzt** (mit 74 eigenen Tests): alle Befehle aus der Tabelle oben, gemeinsame Welt, Gewichtslimit, `maxStack`, versperrte Wege, Dialoge mit Fortschritt pro Spieler, Rezepte, Prüfung der Inhalte beim Laden. Die bestehenden Tests vom Backend-Team (`CommandParserTest`) laufen weiter durch.
+**Umgesetzt** (mit 79 eigenen Tests): alle Befehle aus der Tabelle oben, gemeinsame Welt, Gewichtslimit, `maxStack`, versperrte Wege, Dialoge mit Fortschritt pro Spieler, Rezepte, Prüfung der Inhalte beim Laden, `GameEngine.inventory` für das strukturierte Inventar. Die bestehenden Tests vom Backend-Team (`CommandParserTest`) laufen weiter durch.
 
 **Noch nicht umgesetzt:** Controller und Service für `/api/game/**`, Laden und Speichern über die Datenbank, YAML-Import in `GameContent`, Spieluhr, Login, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06). Die Engine ist also noch nicht über HTTP erreichbar.
 
 **Offene Punkte zur Abstimmung:**
 
-- **Backend:** `GameCommand` und `CommandParser` wurden um die neuen Befehle erweitert. Look und Bewegung funktionieren genau wie vorher. Außerdem: `CommandController` auf `/api/game/commands` umstellen, Antwort auf `{ status, message, view }` bzw. `{ status, code, message }` umbauen, bei `400` zusätzlich `code: "INVALID_REQUEST"`, `GET /api/game/view` ergänzen.
+- **Backend:** `GameCommand` und `CommandParser` wurden um die neuen Befehle erweitert. Look und Bewegung funktionieren genau wie vorher. Außerdem: `CommandController` auf `/api/game/commands` umstellen, Antwort auf `{ status, message, view }` (beim Befehl `inventory` zusätzlich `inventory`) bzw. `{ status, code, message }` umbauen, bei `400` zusätzlich `code: "INVALID_REQUEST"`, `GET /api/game/view` ergänzen.
 - **DB:** Es fehlen Tabellen für Items, die in der Welt liegen (z. B. `session_items(session_id, tile_key, item_key, quantity)`), und für den Dialog-Fortschritt pro Spieler (z. B. `player_dialogs(session_id, player_id, npc_key, node_key)`). Außerdem `UNIQUE (session_id, tile_key)` auf `player_positions`, damit zwei Spieler nicht gleichzeitig auf dieselbe Kachel kommen. Die Migration muss nach `db/migration/` und `V1__…` heißen, sonst findet Flyway sie nicht.
 - **Story-Team:** Was genau ist `doorKey` in `connections`? Die Engine braucht pro versperrtem Weg den Key des Items, das ihn öffnet. Wenn `doorKey` auf ein Objekt (die Tür) zeigt, braucht das Objekt ein Feld wie `requiredItemKey`. Außerdem: Bei Dialogen geht `talk` immer zur ersten Antwort weiter. Wenn Spieler Antworten auswählen sollen, brauchen wir einen eigenen Befehl dafür.
 - **Frontend:** für Phase 2 einen Login-Screen und den `Authorization`-Header.
@@ -284,3 +315,4 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 - Der Zustand ist in Spieler und gemeinsame Welt aufgeteilt und liegt in den Tabellen des DB-Teams statt als JSONB pro User.
 - Login ist in Phase 2 verschoben, damit das Frontend ohne Änderungen weiter funktioniert.
 - Neu: alle Befehle aus der alten Game-Logic-Bibliothek, Inhalte aus `Story/content-yaml`.
+- Neu: Feld `inventory` (Items, Gewicht, Limit) in der Antwort auf den Befehl `inventory`, aus `GameEngine.inventory(...)`. Fehlt bei allen anderen Antworten.
