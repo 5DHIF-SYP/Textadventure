@@ -37,6 +37,18 @@ body { margin: 0; }
 .ta-location dt, .ta-entered { color: #9de0bd; }
 .ta-location dd { margin: 0; }
 .ta-status { min-height: 1.3em; color: #f2cd95; }
+.ta-processing { display: inline-flex; align-items: center; gap: .5em; }
+.ta-spinner {
+    width: .8em;
+    height: .8em;
+    border: .12em solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .ta-spinner { animation: ta-spin 850ms linear infinite; }
+}
+@keyframes ta-spin { to { transform: rotate(1turn); } }
 .ta-form label { display: inline-block; margin-bottom: .4rem; }
 .ta-command-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
 .ta-screen input, .ta-screen button {

@@ -73,7 +73,12 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
 
             <div className="ta-status" role="status">
                 {phase === 'loading' && uiText.loading}
-                {phase === 'sending' && uiText.sending}
+                {phase === 'sending' && (
+                    <span className="ta-processing">
+                        <span className="ta-spinner" aria-hidden="true" />
+                        {uiText.sending}
+                    </span>
+                )}
                 {phase === 'offline' && uiText.offline}
             </div>
 
