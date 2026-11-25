@@ -4,7 +4,7 @@ export const uiText = {
     command: 'Command',
     placeholder: 'Try “look” or “go north”',
     send: 'Send',
-    sending: 'Sending…',
+    sending: 'Processing command…',
     loading: 'Loading the game…',
     offline: 'Could not load the current game view. Try again.',
     uncertain: 'The command result is unknown. Refreshing the game view…',
