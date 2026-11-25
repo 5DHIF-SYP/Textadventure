@@ -2,6 +2,11 @@ package at.htl.textadventure.realtime;
 
 import at.htl.textadventure.api.RealtimeController;
 import at.htl.textadventure.api.SessionController;
+import at.htl.textadventure.api.GameViewController;
+import at.htl.textadventure.api.GameBoundaryExceptionHandler;
+import at.htl.textadventure.application.GameViewService;
+import at.htl.textadventure.application.game.GameView;
+import at.htl.textadventure.application.game.GameBoundaryException;
 import at.htl.textadventure.api.session.*;
 import at.htl.textadventure.application.session.*;
 import at.htl.textadventure.config.PlayerSessionConfiguration;
@@ -23,6 +28,8 @@ import java.time.*;
 import java.util.*;
 import java.util.concurrent.*;
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.any;
 
 /** Real HTTP/SSE sockets with test-only session storage; PostgreSQL tests remain separate. */
 @SpringBootTest(classes = RealtimeHttpTest.Fixture.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -33,12 +40,15 @@ class RealtimeHttpTest {
     @Autowired ObjectMapper json;
     @Autowired PlayerSessionService sessions;
     @Autowired RealtimeHub hub;
+    @Autowired GameViewService views;
 
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class, FlywayAutoConfiguration.class})
-    @Import({RealtimeController.class, SessionController.class, CurrentPlayerResolver.class, SessionExceptionHandler.class,
+    @Import({RealtimeController.class, SessionController.class, GameViewController.class, GameBoundaryExceptionHandler.class,
+            CurrentPlayerResolver.class, SessionExceptionHandler.class,
             SessionResponseProtection.class, PlayerSessionService.class, PlayerSessionConfiguration.class, RealtimeConfiguration.class})
     static class Fixture {
         @Bean PlayerSessionStore sessionStore() { return new RealtimeHubTest.MemoryStore(); }
+        @Bean GameViewService views() { return mock(GameViewService.class); }
     }
 
     private HttpRequest.Builder request(String path, String token) {
@@ -57,6 +67,13 @@ class RealtimeHttpTest {
                 assertThat(response.headers().firstValue("Content-Type").orElseThrow()).startsWith("application/json");
             }
             var alice = sessions.create("Same name"); var bob = sessions.create("Same name");
+            when(views.view(any())).thenThrow(new GameBoundaryException(GameBoundaryException.Reason.PLAYER_NOT_READY));
+            var unassociated = http.send(request("/api/game/view", alice.token()).setHeader("Accept", "application/json").GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(unassociated.statusCode()).isEqualTo(409);
+            assertThat(json.readTree(unassociated.body()).get("code").asText()).isEqualTo("PLAYER_NOT_READY");
+            doReturn(new GameView(new GameView.Location("Hall", "Original permitted location"), Map.of())).when(views).view(alice.player());
+            doReturn(new GameView(new GameView.Location("Private", "Bob-only fixture"), Map.of())).when(views).view(bob.player());
             assertThat(http.send(request("/api/realtime?token=" + alice.token(), null).GET().build(),
                     HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(401);
             assertThat(http.send(request("/api/realtime", null).header("Cookie", "session=" + alice.token()).GET().build(),
@@ -99,12 +116,20 @@ class RealtimeHttpTest {
                 assertThat(bobNotice.get("notificationId").asText()).isEqualTo(both.toString());
                 assertThat(bobNotice.get("sequence").asLong()).isEqualTo(2);
                 UUID previous = UUID.fromString(aReady.get("streamId").asText()); hub.unsubscribe(previous);
+                // Test-only view source simulates a change missed while disconnected; no gameplay rules.
+                doReturn(new GameView(new GameView.Location("Hall", "Latest permitted location"), Map.of())).when(views).view(alice.player());
+                hub.enqueue(new CommittedNotification(UUID.randomUUID(), Set.of(alice.player().id())));
                 var resumed = http.send(request("/api/realtime", alice.token()).header("Last-Event-ID", previous + ":3").GET().build(), HttpResponse.BodyHandlers.ofInputStream());
                 try (var returned = new BufferedReader(new InputStreamReader(resumed.body()))) {
                     JsonNode ready = event(returned);
                     assertThat(ready.get("type").asText()).isEqualTo("resync-required");
                     assertThat(ready.get("sequence").asLong()).isEqualTo(1);
                     assertThat(ready.get("streamId").asText()).isNotEqualTo(previous.toString());
+                    var restored = http.send(request("/api/game/view", alice.token()).setHeader("Accept", "application/json").GET().build(),
+                            HttpResponse.BodyHandlers.ofString());
+                    assertThat(restored.statusCode()).isEqualTo(200);
+                    assertThat(json.readTree(restored.body()).path("location").path("description").asText()).isEqualTo("Latest permitted location");
+                    assertThat(restored.body()).doesNotContain("Bob-only fixture");
                     var extra = http.send(request("/api/realtime", alice.token()).GET().build(), HttpResponse.BodyHandlers.ofInputStream());
                     try (var extraBody = extra.body()) {
                         assertThat(http.send(request("/api/realtime", alice.token()).GET().build(), HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(429);

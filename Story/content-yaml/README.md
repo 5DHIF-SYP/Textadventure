@@ -2,6 +2,25 @@
 
 These YAML files are the agreed source format for static game content and rules. They are input data for the backend importer, not LLM output. Stable keys link content across files; the importer should update content by key rather than create duplicates.
 
+## World and rooms import scope
+
+The backend's `WorldYamlLoader` supports world **schemaVersion: 2** (plus explicit legacy v1 support) and room **schemaVersion: 1** only (`E12-05`, partial). `WorldDefinitionSync` synchronizes that validated slice transactionally at startup when `APP_WORLD_CONTENT_PATH` is configured. Other files, including `actions.yaml`, are not loaded or claimed as implemented.
+
+- World requires `worldKey`, `name`, string `description`, and `startTileKey`. Optional `notes` is a list of strings. Optional `gameTime` requires a quoted ISO local `startDateTime` and a positive finite numeric `realSecondsPerGameDay` and positive integer `scaleVersion` in world v2. V2 rejects `realSecondsPerGameMinute` and mixed fields. Legacy world v1 accepts only the minute field and converts it exactly to day seconds (1440 times the value), with metadata scale version 1. Origins must have microsecond precision. This remains metadata, not effective runtime clock configuration.
+- Each room requires `key`, `name`, string `description`, nonempty `tiles`, and a `connections` list (possibly empty). Each tile requires `key`, 32-bit integer `x/y/z`, and string `description`; `walkable` defaults to `true` and must be a YAML boolean if supplied. Coordinates are world-relative and unique across rooms. `TODO` text is accepted.
+- Room/tile keys must be unique within the world. Keys/names cannot be blank, padded or contain control characters. Unknown fields and duplicate YAML mapping fields fail. Runtime fields such as player positions or dynamic `blocked` status are not accepted.
+- A connection requires `fromTileKey`, uppercase `NORTH/EAST/SOUTH/WEST`, and `toTileKey`. Its source must belong to the declaring room; the target may belong to another room. Self-loops, missing tiles and duplicate source/direction exits fail. Connections explicitly define adjacency: the importer does not infer geometry or create reverse exits.
+- `doorKey` must be omitted or null; non-null values fail until the door/key model is agreed. Reserved room `objectKeys`, `npcKeys`, `eventKeys` must be omitted or empty; nonempty lists fail rather than imply unsupported reference validation.
+- The spawn must exist and be walkable. Each document must be UTF-8, at most 1 MiB, and contain exactly one YAML mapping. Invalid input identifies the file and field/key; no partial import occurs.
+
+The authored world now matches the implemented 20-minute-day defaults exactly: `realSecondsPerGameDay: 1200`, `scaleVersion: 1`, and `startDateTime: "2000-09-01T08:00:00"`. Other YAML files retain schema 1. Imported hints are stored in definition metadata; runtime origin/rate/version come from backend configuration and persisted anchors. The content runner commits the world before the clock runner initializes it. Editing YAML alone never changes or resets a runtime clock; higher configured versions rebase through `GameClockService`, preserving elapsed time. See [the clock contract](../../Backend/README.md#persistent-game-clock).
+
+Synchronization preserves runtime state and rejects removed/renamed world, room, tile or exit identities; removal of previously imported time metadata also fails. Restore the stable keys or request an explicitly reviewed migration, even for currently unreferenced definitions. Text, valid coordinates (including swaps), walkability, associations, spawn and exit targets can change atomically. Initial shared-world creation occurs only when absent. Player creation is a separate trusted backend operation that preserves existing player progress; there is no automatic session/GET spawn or anonymous demo player.
+
+For local Maven/IDE/JAR startup, set `APP_WORLD_CONTENT_PATH` to this directory (absolute path recommended). No configured path means import is disabled; a configured missing/invalid source fails startup. Component and root Compose mount this directory read-only; the combined release Dockerfile copies only these two files into `/app/content` and sets its default path. No duplicate content source is added under Backend. Restart the backend to import authored updates; there is no live file watcher. See [loading arrangements and sync contracts](../../Backend/README.md#external-content-and-startup).
+
+Verification: from `Backend/`, run `.\mvnw.cmd -B verify` (`./mvnw` on Linux/macOS), with Docker running. Target `WorldYamlLoaderTest` for pure validation; `WorldDefinitionSyncIntegrationTest` and `WorldContentStartupIntegrationTest` cover PostgreSQL imports, rollback, unsafe removals, restarts and preservation of player/session state. This does not implement inventory, items, objects, NPCs, dialogue, recipes, quests, events, schedules, AI or a complete gameplay runtime. The backend clock service is implemented; HTTP time delivery remains separate.
+
 ## What does each file contain?
 
 | File             | Content                                                        | Related requirements                             |
@@ -17,26 +36,6 @@ These YAML files are the agreed source format for static game content and rules.
 | `quests.yaml`    | Quest objectives and rewards                                   | Quest system                                     |
 | `recipes.yaml`   | Combination inputs and results                                 | Item and object combinations                     |
 | `actions.yaml`   | Allowed LLM actions and the response format                    | AI interpretation and handoff to game logic      |
-
-## World clock format (E08-01–E08-03, E08-05)
-
-`world.yaml` uses `schemaVersion: 2`. Other content file types remain at version 1; a future importer must validate supported versions per file type. Version 2 replaces the old `realSecondsPerGameMinute` field with an exact duration for a full game day:
-
-```yaml
-schemaVersion: 2
-gameTime:
-  startDateTime: '2000-09-01T08:00:00'
-  realSecondsPerGameDay: 1200
-  scaleVersion: 1
-```
-
-`realSecondsPerGameDay: 1200` means **20 real minutes per game day**, or 72 game seconds per real second. This reconciles the former value `realSecondsPerGameMinute: 5`, which meant 120 real minutes per game day. The new field avoids rounding the equivalent fraction `5 / 6` real seconds per game minute. A version-2 importer must reject the legacy field instead of guessing its meaning or silently accepting both fields.
-
-`startDateTime` is the starting date/time in the fictional game calendar, without a timezone offset. It is separate from the real UTC reference instant persisted by the backend. `scaleVersion` identifies a scale configuration and starts at 1; it is independent of the YAML `schemaVersion`. Clock values are server-owned, never supplied by a player or the AI.
-
-The backend clock currently **does not load these YAML files**. Explicit backend configuration takes precedence over backend defaults when initializing a missing clock; the authored values above match those defaults. Existing clocks use their persisted UTC anchor, elapsed game time, starting date/time, scale and scale version. Replaying content must never overwrite those runtime fields. A changed duration with the same scale version is rejected. A higher configured scale version rebases at initialization, preserving time accrued under the old scale through that instant; lower versions and changes to an existing starting date/time are rejected. See [backend clock configuration and verification](../../Backend/README.md) for the implemented contract.
-
-When the importer is implemented, it must first validate and create the shared world, then call `GameClockService.initialize(worldKey)` within the agreed backend integration. It must not upsert clock-table columns directly or reset the reference instant during content synchronization. The mapping and precedence between authored settings and deployment overrides must be agreed before that import pipeline is added; editing this file alone does not change a running world's clock. NPC schedules, event rules and time-dependent access rules remain separate, deferred features.
 
 ## Why does only `actions.yaml` have an output schema?
 

@@ -59,14 +59,22 @@ class CommandParserTest {
     @Test
     @DisplayName("NFR-06: rejects text longer than the parser input limit")
     void rejectsOverlongInput() {
-        assertTrue(parser.parse("x".repeat(201)).isEmpty());
+        assertTrue(parser.parse("x".repeat(1001)).isEmpty());
     }
 
     @Test
     @DisplayName("NFR-06: accepts text at the parser input limit")
     void acceptsInputAtLengthLimit() {
-        String input = " ".repeat(196) + "look";
+        String input = " ".repeat(996) + "look";
 
         assertInstanceOf(GameCommand.Look.class, parser.parse(input).orElseThrow());
+    }
+
+    @Test
+    @DisplayName("NFR-06: 201-1000 code units are parsed; overlong input is never truncated to a valid command")
+    void sharesApiLengthLimitWithoutTruncation() {
+        assertInstanceOf(GameCommand.Look.class, parser.parse(" ".repeat(197) + "look").orElseThrow());
+        assertTrue(parser.parse("look" + " ".repeat(997)).isEmpty());
+        assertTrue(parser.parse("x".repeat(999) + "\uD83D\uDDDD").isEmpty());
     }
 }

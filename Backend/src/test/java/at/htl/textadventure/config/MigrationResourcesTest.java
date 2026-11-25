@@ -30,7 +30,7 @@ class MigrationResourcesTest {
                     .add(filename);
         }
         assertThat(filenames).contains("V1__world_and_player_persistence.sql", "V2__create_player_sessions.sql",
-                "V3__create_world_clock.sql");
+                "V3__create_world_clock.sql", "V4__world_definition_import.sql");
         assertThat(byVersion).allSatisfy((version, files) ->
                 assertThat(files).as("SQL files for Flyway version %s", version).hasSize(1));
     }
