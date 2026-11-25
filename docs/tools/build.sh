@@ -21,7 +21,8 @@ COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unbekannt)"
 if ! git -C "$ROOT" diff --quiet HEAD -- 2>/dev/null; then COMMIT="${COMMIT}+dirty"; fi
 DATE="$(date +%F)"
 SLUG="$(sed -n 's/^ *slug: *"\(.*\)",$/\1/p' "$DOCS/template/brand.typ")"
-OUT="$BUILD/${SLUG}-dokumentation-v${VERSION}.pdf"
+SUFFIX=""; [ "$ACCENT" = "amber" ] && SUFFIX="-bernstein"
+OUT="$BUILD/${SLUG}-dokumentation-v${VERSION}${SUFFIX}.pdf"
 
 PY="$DOCS/tools/.venv/bin/python"
 [ -x "$PY" ] || PY="python3"

@@ -76,7 +76,7 @@ Alle Kennzahlen stammen aus dem Repository; @fig-arch-glance zeigt die Architekt
 ) <fig-arch-glance>
 
 #summary(
-  [Schul-Adventure mit Detektiv- und Horror-Elementen, Spieltexte auf Englisch.],
+  [Text-Adventure im Schulsetting, Spieltexte auf Englisch.],
   [KI deutet, Game Logic entscheidet, PostgreSQL speichert.],
   [v#meta.version beschreibt die Zielfassung des Spiels.],
 )
