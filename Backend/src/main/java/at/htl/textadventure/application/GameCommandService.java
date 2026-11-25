@@ -19,8 +19,8 @@ public class GameCommandService {
         this.messages = messages;
     }
 
-    public String submit(PlayerIdentity player, String text) {
+    public GameCommandOutcome submit(PlayerIdentity player, String text) {
         // Future parser/engine orchestration belongs here, behind the HTTP boundary.
-        return messages.getMessage("command.unavailable", null, Locale.ENGLISH);
+        return new GameCommandOutcome.Unavailable(messages.getMessage("command.unavailable", null, Locale.ENGLISH));
     }
 }

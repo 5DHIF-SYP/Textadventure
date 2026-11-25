@@ -1,6 +1,17 @@
 package at.htl.textadventure.api.dto;
 
-public sealed interface CommandResponse permits CommandResponse.Rejected {
+import at.htl.textadventure.application.CommandDetails;
+import at.htl.textadventure.application.GameView;
+import com.fasterxml.jackson.annotation.JsonInclude;
+
+public sealed interface CommandResponse permits CommandResponse.Accepted, CommandResponse.Rejected {
+    record Accepted(String message, GameView view,
+                    @JsonInclude(JsonInclude.Include.NON_NULL) CommandDetails result) implements CommandResponse {
+        public String getStatus() {
+            return "ok";
+        }
+    }
+
     record Rejected(String code, String message) implements CommandResponse {
         public String getStatus() {
             return "rejected";

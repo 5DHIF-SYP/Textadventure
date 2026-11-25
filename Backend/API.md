@@ -72,6 +72,14 @@ Empfängt einen Befehl für den durch die Session identifizierten Spieler. Die f
 
 `message` kann mehrere Zeilen haben, getrennt durch `\n`. Das Frontend zeigt sie mit `white-space: pre-wrap` richtig an. `view` hat genau das Format von `GET /api/game/view` und zeigt den Zustand **nach** dem Befehl.
 
+Erfolgreiche Befehle können zusätzlich `result` liefern. Ohne zusätzliche Daten fehlt das Feld.
+
+| `result.kind` | Zusätzliche Felder |
+|---|---|
+| `inventory` | `inventory` mit `items` (jeweils `name` und `quantity`), `weightKg` und `capacityKg` |
+| `active-quests` | `quests` mit `title` und `objectives` (Liste von Texten) pro Quest |
+| `game-time` | `gameTime` mit `date` und `time` als Texte |
+
 **Response `200 OK`, Befehl nicht erlaubt (am Spielzustand ändert sich nichts):**
 
 ```json
@@ -190,18 +198,18 @@ public record EngineMessage(String key, List<String> args) {}   // Text-Key + We
 
 `WorldState.initial(content)` liefert einen initialen Snapshot: Items und NPCs auf ihren Startkacheln. `PlayerState.startingAt(content.startTileKey())` liefert den Snapshot eines neuen Spielers. Diese Methoden speichern nichts und werden beim Anwendungsstart nicht automatisch aufgerufen. Eine spätere Integration darf Initialzustände nur bei fehlenden Laufzeitdaten anlegen und niemals gespeicherten Fortschritt zurücksetzen.
 
-### Ablauf eines Befehls
+### Geplanter Ablauf mit angeschlossenem Spielbetrieb
 
 ```text
 Frontend
-  → GameController        POST /api/game/commands, prüft das JSON (sonst 400)
+  → CommandController     POST /api/game/commands, prüft das JSON (sonst 400)
+                           CurrentPlayerResolver: geprüfte Session-UUID
   → GameCommandService    alles in einer Transaktion:
-      1. Spieler bestimmen       CurrentPlayerResolver: geprüfte Session-UUID
-      2. CommandParser           Text → GameCommand, sonst Rejected(UNKNOWN_COMMAND)
-      3. GameState laden         unter WorldTransactions.inWorld: Spieler + gemeinsame Welt
-      4. GameEngine.execute
-      5. bei Accepted:           geänderte Teile speichern (alter und neuer Zustand vergleichen)
-      6. GameEngine.view         + Spielzeit → view
+      1. CommandParser           Text → GameCommand, sonst Rejected(UNKNOWN_COMMAND)
+      2. GameState laden         unter WorldTransactions.inWorld: Spieler + gemeinsame Welt
+      3. GameEngine.execute
+      4. bei Accepted:           geänderte Teile speichern (alter und neuer Zustand vergleichen)
+      5. GameEngine.view         + Spielzeit → view
   → Response                     { status, message, view } bzw. { status, code, message }
 ```
 
@@ -238,11 +246,13 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 
 **Als reine Java-Bibliothek umgesetzt:** Befehle aus der Tabelle oben, explizite Welt-Snapshots, Gewichtslimit, `maxStack`, versperrte Wege, Dialog-Snapshots pro Spieler, Rezepte und Validierung übergebener Inhalte. Die Engine besitzt keine autoritative Datenbankanbindung. Eigene Tests und die vorhandenen Parser-Tests prüfen dieses Bibliotheksverhalten; tatsächliche Verifikation und Befehle stehen in [README.md](README.md).
 
-**Noch nicht umgesetzt:** Controller und Engine-Orchestrierung für `/api/game/**`, Laden/Speichern der Engine-Snapshots über die Datenbank, YAML-Import in `GameContent`, Spieluhr, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06). Die Engine ist noch nicht über HTTP erreichbar. Spieler-Sessions und interne Positionspersistenz existieren bereits separat.
+**HTTP-Vertrag umgesetzt:** `POST /api/game/commands` validiert Eingaben und Sessions und serialisiert die typisierten Ergebnisse aus dem Application Layer. Die laufende Anwendung liefert bis zur Engine-Anbindung eine strukturierte `501`-Antwort. Controller-Tests prüfen auch die `200`-Antworten mit vorgegebenen Ergebnissen.
+
+**Noch nicht umgesetzt:** `GET /api/game/view`, Engine-Orchestrierung, Laden/Speichern der Engine-Snapshots über die Datenbank, YAML-Import in `GameContent`, Spieluhr, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06). Spieler-Sessions und interne Positionspersistenz existieren bereits separat.
 
 **Offene Punkte zur Abstimmung:**
 
-- **Backend:** `GameCommand` und `CommandParser` wurden um die neuen Befehle erweitert. Look und Bewegung funktionieren genau wie vorher. Außerdem: `CommandController` auf `/api/game/commands` umstellen, Antwort auf `{ status, message, view }` bzw. `{ status, code, message }` umbauen, bei `400` zusätzlich `code: "INVALID_REQUEST"`, `GET /api/game/view` ergänzen.
+- **Backend:** Engine und Spielzustand über die gemeinsame Befehls-API anbinden und `GET /api/game/view` ergänzen.
 - **DB:** Persistenz für Welt-Items, Inventar und Dialog-Fortschritt muss noch abgestimmt werden. Kollisionen bleiben eine Spielregel; eine zusätzliche Belegungs-Constraint darf nicht ohne Abstimmung ergänzt werden. Der Persistence-Entwickler besitzt Migrationen unter `db/migration/`; V1 und V2 sind bereits vergeben und bleiben unverändert. Neue Migrationen erhalten die nächste abgestimmte Versionsnummer.
 - **Story-Team:** Was genau ist `doorKey` in `connections`? Die Engine braucht pro versperrtem Weg den Key des Items, das ihn öffnet. Wenn `doorKey` auf ein Objekt (die Tür) zeigt, braucht das Objekt ein Feld wie `requiredItemKey`. Außerdem: Bei Dialogen geht `talk` immer zur ersten Antwort weiter. Wenn Spieler Antworten auswählen sollen, brauchen wir einen eigenen Befehl dafür.
 - **Frontend:** Session-Erstellung, private Token-Aufbewahrung, Reconnect und den `Authorization`-Header für den bestehenden Session-Vertrag integrieren.
@@ -251,8 +261,8 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 
 - Alle Pfade liegen jetzt unter `/api`.
 - Request `{ "command" }` heißt jetzt `{ "text" }`, Response `{ "response" }` heißt jetzt `{ "status", "message", "view" }`.
-- Neu: `GET /api/game/view`.
-- `POST /game` fällt weg. Spieler kommen beim ersten Aufruf automatisch in die gemeinsame Welt. Damit fällt auch `404 ohne aktive GameSession` weg.
+- Geplant: `GET /api/game/view`.
+- `POST /game` entfällt im Entwurf. Der erste Einstieg in die gemeinsame Welt bleibt Teil der späteren Engine-Anbindung.
 - Die Engine bekommt einen `GameCommand` statt eines Strings. `sendToBackend` fällt weg, das Umbauen in JSON macht die API-Schicht.
 - Der Zustand ist in Spieler und gemeinsame Welt aufgeteilt und liegt in den Tabellen des DB-Teams statt als JSONB pro User.
 - Die ursprünglich skizzierte LDAP-/JWT-Anmeldung wurde durch den bestehenden Spieler-Session-Vertrag ersetzt; eine Frontend-Anbindung fehlt noch.

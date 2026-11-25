@@ -2,8 +2,9 @@ package at.htl.textadventure.api;
 
 import at.htl.textadventure.api.dto.CommandRequest;
 import at.htl.textadventure.api.dto.CommandResponse;
-import at.htl.textadventure.application.GameCommandService;
 import at.htl.textadventure.api.session.CurrentPlayerResolver;
+import at.htl.textadventure.application.GameCommandOutcome;
+import at.htl.textadventure.application.GameCommandService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.context.MessageSource;
@@ -36,9 +37,14 @@ public class CommandController {
     @PostMapping
     public ResponseEntity<CommandResponse> submit(@Valid @RequestBody CommandRequest request, HttpServletRequest httpRequest) {
         var player = currentPlayer.resolve(httpRequest).player();
-        String message = gameCommandService.submit(player, request.text());
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
-                .body(new CommandResponse.Rejected("COMMANDS_UNAVAILABLE", message));
+        return switch (gameCommandService.submit(player, request.text())) {
+            case GameCommandOutcome.Accepted accepted -> ResponseEntity.ok(
+                    new CommandResponse.Accepted(accepted.message(), accepted.view(), accepted.details()));
+            case GameCommandOutcome.Rejected rejected -> ResponseEntity.ok(
+                    new CommandResponse.Rejected(rejected.code().name(), rejected.message()));
+            case GameCommandOutcome.Unavailable unavailable -> ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
+                    .body(new CommandResponse.Rejected("COMMANDS_UNAVAILABLE", unavailable.message()));
+        };
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
