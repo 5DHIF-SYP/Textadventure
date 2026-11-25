@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { GameView } from '../api/types';
 import type { GamePhase, HistoryEntry } from '../game/useGame';
+import { helpText } from '../content/help.en';
 import { uiText } from './uiText';
 import './GameScreen.css';
 
@@ -53,6 +54,11 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
     function jumpToLatest() {
         log.current?.focus({ preventScroll: true });
         setFollowHistory(true);
+    }
+
+    function retry() {
+        input.current?.focus({ preventScroll: true });
+        onRetry();
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -107,7 +113,13 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
             </div>
 
             {phase === 'offline' && (
-                <button className="ta-retry" type="button" onClick={onRetry}>{uiText.retry}</button>
+                <div className="ta-offline-actions">
+                    <button type="button" onClick={retry}>{uiText.retry}</button>
+                    <details className="ta-offline-help">
+                        <summary>{uiText.offlineHelp}</summary>
+                        <p>{fixtureMode ? helpText.demo : helpText.guide}</p>
+                    </details>
+                </div>
             )}
 
             <form className="ta-form" onSubmit={submit}>

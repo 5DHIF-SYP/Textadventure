@@ -33,7 +33,8 @@ Alle Aufrufe auf `/api/...` leitet der Vite-Dev-Server an das Backend auf http:/
   endgültigen Spiel-DTOs und die Implementierung der Spielansicht stehen noch aus.
 - Bei HTTP 404 oder 501 für die Spielansicht bleibt die Texteingabe verfügbar und der
   Verlauf zeigt, dass die Spielwelt fehlt. Bei anderen Startfehlern bietet die
-  Oberfläche einen erneuten Leseversuch an.
+  Oberfläche einen erneuten Leseversuch an. `Reload game view` setzt den Tastaturfokus
+  zurück ins Eingabefeld. Sobald die Ansicht geladen ist, lässt sich dort weiterschreiben.
 - Die Konsole akzeptiert nichtleeren Freitext bis zum aktuellen API-Limit von 1000
   UTF-16-Codeeinheiten. Sie zeigt verständliche Meldungen für abgelehnte Anfragen
   (`NFR-06`, `NFR-10`). Bei einem unklaren Befehlsresultat lädt der Client die
@@ -80,6 +81,8 @@ Neue Einträge scrollen mit, solange du am unteren Ende des Verlaufs bist. Beim 
 ## Hilfe im Spiel
 
 Ein Hinweis am Eingabefeld zeigt, wie du die Hilfe aufrufst. `help` zeigt im Verlauf eine kurze Anleitung zur Eingabe, zu `look` und zur Bewegung. Bei Verbindung zum Backend ergänzt `GET /api/help` die Anleitung mit dem Hilfetext des Servers. Schlägt der Abruf fehl, bleibt die Kurzanleitung verfügbar. Im lokalen Demo-Modus (`/?mock=1`) beschreibt `help` die verfügbaren Demo-Befehle.
+
+Wenn die Spielansicht gar nicht geladen werden kann, lässt sich die Kurzanleitung mit `Game help` neben `Reload game view` öffnen.
 
 ## Befehlsverarbeitung
 

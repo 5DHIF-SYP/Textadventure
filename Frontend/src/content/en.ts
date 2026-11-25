@@ -9,6 +9,7 @@ export const uiText = {
     sending: 'Processing command…',
     loading: 'Loading the game…',
     offline: 'Could not load the current game view. Try again.',
+    offlineHelp: 'Game help',
     uncertain: 'The command result is unknown. Refreshing the game view…',
     invalid: 'Enter a valid command.',
     tooLong: (max: number) => `Keep your command to ${max} characters or fewer.`,
