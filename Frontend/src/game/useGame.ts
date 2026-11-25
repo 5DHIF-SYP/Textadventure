@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameRequestError } from '../api/client';
 import { getGameApi, useLocalFixtures } from '../api/gameApi';
+import type { PlayerSession, PlayerSessionApi } from '../api/session';
+import { subscribeToGameEvents } from '../api/events';
 import { readHelp } from '../api/help';
 import { maxCommandLength, type GameView } from '../api/types';
 import { uiText } from '../components/uiText';
-import { commandHistoryEntry } from './history';
+import { commandHistoryEntry, questUpdateEntry } from './history';
 import type { HistoryEntry as Reply } from './history';
 
 type NewEntry =
     | { kind: 'command' | 'message'; text: string }
     | { kind: 'view'; view: GameView }
+    | { kind: 'event'; eventType: 'world' | 'message' | 'system'; text: string }
     | { kind: 'reply'; reply: Reply };
 
 export type HistoryEntry = NewEntry & { id: number };
@@ -23,10 +26,17 @@ const requestRejectionMessages = new Map<string, string>([
     ['RATE_LIMITED', uiText.commandRateLimited],
 ]);
 
-export function useGame(resolveApi = getGameApi) {
+export function useGame(
+    resolveApi = getGameApi,
+    sessionApi?: PlayerSessionApi,
+    enableRealtime = true,
+) {
     const [view, setView] = useState<GameView>();
     const [entries, setEntries] = useState<HistoryEntry[]>([]);
     const [phase, setPhase] = useState<GamePhase>('loading');
+    const [session, setSession] = useState<PlayerSession | null>(null);
+    const [sessionRequired, setSessionRequired] = useState(Boolean(sessionApi));
+    const [connected, setConnected] = useState(false);
     const activeRequest = useRef<AbortController | null>(null);
     const nextId = useRef(1);
 
@@ -74,20 +84,79 @@ export function useGame(resolveApi = getGameApi) {
         });
     }, [append, resolveApi, showView]);
 
+    const loadSession = useCallback(() => {
+        if (!sessionApi || activeRequest.current) return;
+        const controller = new AbortController();
+        activeRequest.current = controller;
+        setPhase('loading');
+        void sessionApi.getCurrent(controller.signal).then((current) => {
+            if (controller.signal.aborted) return;
+            setSession(current);
+            setSessionRequired(!current);
+            if (!current) {
+                setView(undefined);
+                setPhase('ready');
+                return;
+            }
+            activeRequest.current = null;
+            void requestView();
+        }).catch(() => {
+            if (!controller.signal.aborted) setPhase('offline');
+        }).finally(() => {
+            if (activeRequest.current === controller) activeRequest.current = null;
+        });
+    }, [requestView, sessionApi]);
+
     const loadView = useCallback(() => {
         if (activeRequest.current) return;
-
+        if (sessionApi && !session) return loadSession();
         setPhase('loading');
         return requestView();
-    }, [requestView]);
+    }, [loadSession, requestView, sessionApi, session]);
+
+    const startSession = useCallback(async (playerName: string) => {
+        const name = playerName.trim();
+        if (!sessionApi || !name || activeRequest.current) return false;
+        const controller = new AbortController();
+        activeRequest.current = controller;
+        setPhase('loading');
+        try {
+            const created = await sessionApi.create(name, controller.signal);
+            if (controller.signal.aborted) return false;
+            setSession(created);
+            setSessionRequired(false);
+            activeRequest.current = null;
+            await requestView();
+            return true;
+        } catch {
+            if (!controller.signal.aborted) setPhase('offline');
+            return false;
+        } finally {
+            if (activeRequest.current === controller) activeRequest.current = null;
+        }
+    }, [requestView, sessionApi]);
 
     useEffect(() => {
-        void requestView();
+        if (sessionApi) loadSession();
+        else requestView();
         return () => {
             activeRequest.current?.abort();
             activeRequest.current = null;
         };
-    }, [requestView]);
+    }, [loadSession, requestView, sessionApi]);
+
+    useEffect(() => {
+        if (!session || !sessionApi || !enableRealtime || useLocalFixtures) return;
+        const unsubscribe = subscribeToGameEvents((event) => {
+            if ('kind' in event && event.kind === 'quest-update') {
+                append({ kind: 'reply', reply: questUpdateEntry(event) });
+            } else if ('type' in event && 'message' in event) {
+                append({ kind: 'event', eventType: event.type, text: event.message });
+            }
+            if (event.view) setView(event.view);
+        }, setConnected);
+        return () => { unsubscribe(); setConnected(false); };
+    }, [append, enableRealtime, sessionApi, session]);
 
     const submit = useCallback((command: string) => {
         if (!command.trim() || phase !== 'ready' || activeRequest.current) return false;
@@ -140,5 +209,5 @@ export function useGame(resolveApi = getGameApi) {
         return true;
     }, [append, loadView, phase, resolveApi, showView]);
 
-    return { view, entries, phase, submit, loadView };
+    return { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected };
 }

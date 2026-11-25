@@ -2,7 +2,13 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
+import type { PlayerSessionApi } from '../src/api/session';
 import views from '../src/mocks/views.json';
+
+const signedInSession: PlayerSessionApi = {
+    getCurrent: async () => ({ playerName: 'Test player' }),
+    create: async (playerName) => ({ playerName }),
+};
 
 afterEach(() => {
     cleanup();
@@ -14,7 +20,7 @@ it('shows the requested help in the conversation without submitting a gameplay a
         .mockResolvedValueOnce(Response.json(views.start))
         .mockResolvedValueOnce(Response.json({ message: 'Gameplay instructions from the server.' }));
     vi.stubGlobal('fetch', request);
-    render(<App />);
+    render(<App sessionApi={signedInSession} />);
     await screen.findByText(views.start.location.name);
 
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: ' Help ' } });

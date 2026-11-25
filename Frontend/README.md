@@ -72,6 +72,14 @@ Ziele und Datumswerte direkt an. Ein zugestelltes Live-Ereignis
 
 In der lokalen Demo (`/?mock=1`) lassen sich alle drei Abfragen ausprobieren.
 
+## Spieler-Session und Live-Events (E10-02, E10-05, E10-07, E13-07, E13-08)
+
+Beim Start fragt das Frontend eine vorhandene Session über `GET /api/sessions/current` ab. Ohne gültige Session kann der Spieler einen Namen eingeben; `POST /api/sessions` liefert die Spieleridentität und ein Bearer-Token. Der Client legt das Token im `sessionStorage` ab und hängt es als `Authorization: Bearer ...` an Ansichts-, Befehls- und Event-Anfragen. So kann dieselbe Browser-Session nach einem Reload fortgesetzt werden. Das Backend bleibt zuständig für Identität und Spielstand.
+
+Der Client verbindet sich über `GET /api/events` mit einem authentifizierten SSE-Stream. Nachrichten werden im Verlauf angezeigt; Quest-Updates verwenden `{ kind: 'quest-update', quest: { title, objectives } }` und denselben Renderer wie Befehlsantworten. Mitgelieferte Views aktualisieren die Anzeige ohne Reload. Der Stream reconnectet mit wachsendem Abstand und sendet `Last-Event-ID` weiter. Vite leitet den Stream im Entwicklungsbetrieb weiter; Nginx deaktiviert das Buffering für `/api/events`.
+
+Der Backend-Stand enthält derzeit noch keinen `/api/events`-Endpunkt. Die Frontend-Anbindung kann deshalb erst end-to-end geprüft werden, wenn der Backend-Push-Vertrag bereitsteht. Für lokale UI-Demos wird nur die Session simuliert; Live-Ereignisse werden nicht erzeugt.
+
 ## Tests, Lint und Build
 
 ```bash

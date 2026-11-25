@@ -4,7 +4,13 @@ import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { createHttpGameApi } from '../src/api/client';
 import type { CommandDetails } from '../src/api/types';
+import type { PlayerSessionApi } from '../src/api/session';
 import views from '../src/mocks/views.json';
+
+const signedInSession: PlayerSessionApi = {
+    getCurrent: async () => ({ playerName: 'Test player' }),
+    create: async (playerName) => ({ playerName }),
+};
 
 afterEach(() => {
     cleanup();
@@ -19,7 +25,7 @@ it('keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)'
         .mockReturnValueOnce(commandResponse)
         .mockResolvedValueOnce(Response.json({ message: 'Help from the game server.' }));
     vi.stubGlobal('fetch', request);
-    render(<App />);
+    render(<App sessionApi={signedInSession} />);
     const log = within(screen.getByRole('log'));
     await log.findByText('The game world is currently unavailable.');
 

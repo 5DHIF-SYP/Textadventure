@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHttpGameApi, GameRequestError } from '../src/api/client';
 import { commandDeadlineMs } from '../src/api/requestDeadline';
 import type { GameApi, GameView } from '../src/api/types';
+import type { PlayerSessionApi } from '../src/api/session';
 import { uiText } from '../src/components/uiText';
 import { useGame } from '../src/game/useGame';
 
@@ -37,6 +38,40 @@ afterEach(() => {
 });
 
 describe('game console', () => {
+    it('requires a session before loading the view, then starts a named player session (E10-05)', async () => {
+        const { api, resolveApi } = setup();
+        const sessions: PlayerSessionApi = {
+            getCurrent: vi.fn().mockResolvedValue(null),
+            create: vi.fn(async (playerName) => ({ playerName })),
+        };
+        const { result } = renderHook(() => useGame(resolveApi, sessions, false));
+        await waitFor(() => expect(result.current.sessionRequired).toBe(true));
+        expect(api.getView).not.toHaveBeenCalled();
+
+        await act(async () => {
+            await expect(result.current.startSession('  Ari  ')).resolves.toBe(true);
+        });
+
+        expect(sessions.create).toHaveBeenCalledExactlyOnceWith('Ari', expect.any(AbortSignal));
+        expect(result.current.session).toEqual({ playerName: 'Ari' });
+        expect(result.current.sessionRequired).toBe(false);
+        expect(result.current.view).toEqual(entrance);
+    });
+
+    it('restores the existing session and its current view after reload (E10-07)', async () => {
+        const { api, resolveApi } = setup();
+        const sessions: PlayerSessionApi = {
+            getCurrent: vi.fn().mockResolvedValue({ playerName: 'Ari' }),
+            create: vi.fn(),
+        };
+        const { result } = renderHook(() => useGame(resolveApi, sessions, false));
+        await waitFor(() => expect(result.current.view).toEqual(entrance));
+
+        expect(result.current.session).toEqual({ playerName: 'Ari' });
+        expect(result.current.sessionRequired).toBe(false);
+        expect(api.getView).toHaveBeenCalledExactlyOnceWith(expect.any(AbortSignal));
+    });
+
     it('shows server-confirmed movement and discards a duplicate in-flight submission (E13-01)', async () => {
         const { api, resolveApi } = setup();
         const { result } = renderHook(() => useGame(resolveApi), { reactStrictMode: true });

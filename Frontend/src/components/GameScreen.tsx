@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { maxCommandLength, type GameView } from '../api/types';
 import type { GamePhase, HistoryEntry } from '../game/useGame';
+import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
 import { uiText } from './uiText';
 import HistoryReply from '../game/HistoryReply';
@@ -13,6 +14,10 @@ interface Props {
     entries: HistoryEntry[];
     phase: GamePhase;
     fixtureMode: boolean;
+    session?: PlayerSession | null;
+    sessionRequired?: boolean;
+    connected?: boolean;
+    onStartSession?(playerName: string): Promise<boolean>;
     onCommand(text: string): boolean;
     onRetry(): void;
 }
@@ -43,8 +48,9 @@ function LocationEntry({ view }: { view: GameView }) {
     );
 }
 
-export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRetry }: Props) {
+export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, onStartSession, onCommand, onRetry }: Props) {
     const [command, setCommand] = useState('');
+    const [playerName, setPlayerName] = useState('');
     const [recall, setRecall] = useState<CommandRecall>();
     const [followHistory, setFollowHistory] = useState(true);
     const [composing, setComposing] = useState(false);
@@ -129,6 +135,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                 <h1>{uiText.title}</h1>
                 <div className="ta-meta">
                     {fixtureMode && <span>{uiText.fixtureMode}</span>}
+                    {session && <span>{session.playerName}</span>}
+                    {session && <span>{connected ? uiText.liveConnected : uiText.liveReconnecting}</span>}
                     {view && <span>{uiText.gameTime(view.gameTime.day, view.gameTime.time)}</span>}
                 </div>
             </header>
@@ -144,7 +152,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                 {entries.map((entry) => (
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
                         entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={entry.reply} /> :
-                        <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : undefined}>
+                        <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : entry.kind === 'event' ? `ta-event ta-event-${entry.eventType}` : undefined}>
                             {entry.kind === 'command' && <span aria-hidden="true">&gt; </span>}
                             {entry.text}
                         </p>
@@ -177,6 +185,17 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                 </div>
             )}
 
+            {sessionRequired && onStartSession && phase !== 'offline' && (
+                <form className="ta-form" onSubmit={(event) => { event.preventDefault(); void onStartSession(playerName); }}>
+                    <label htmlFor="ta-player-name">{uiText.playerName}</label>
+                    <div className="ta-command-row">
+                        <input id="ta-player-name" value={playerName} onChange={(event) => setPlayerName(event.target.value)} maxLength={40} autoComplete="nickname" />
+                        <button disabled={phase === 'loading' || !playerName.trim()} type="submit">{uiText.startGame}</button>
+                    </div>
+                </form>
+            )}
+
+            {!sessionRequired && (
             <form className="ta-form" onSubmit={submit}>
                 <div className="ta-command-label">
                     <label htmlFor="ta-command">{uiText.command}</label>
@@ -205,6 +224,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                     {tooLong && uiText.tooLong(maxCommandLength)}
                 </p>
             </form>
+            )}
         </main>
     );
 }

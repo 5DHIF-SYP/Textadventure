@@ -42,4 +42,8 @@ export const uiText = {
         update: (quest: string) => `Quest update: ${quest}`,
     },
     gameTimeReply: (date: string, time: string) => `Game time: ${date}, ${time}`,
+    playerName: 'Player name',
+    startGame: 'Start or resume game',
+    liveConnected: 'Live updates connected',
+    liveReconnecting: 'Live updates reconnecting…',
 } as const;
