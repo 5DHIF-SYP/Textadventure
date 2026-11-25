@@ -12,7 +12,7 @@ The command field has a hint to type `help`. The help output explains how to ent
 
 The console shows a [processing status](Frontend/README.md#befehlsverarbeitung) while a command is in flight. The client uses [request deadlines](Frontend/README.md#befehls-api) so a stalled response does not hold the console indefinitely. The [history controls](Frontend/README.md#konsolenverlauf) let you read older entries or jump to the latest output.
 
-Press Up or Down in the command field to recall commands or return to your current draft. [Console history](Frontend/README.md#konsolenverlauf)
+Press Up or Down in the command field to recall commands. Press Esc while browsing commands to return directly to your draft. [Console history](Frontend/README.md#konsolenverlauf)
 
 The input preserves drafts above the command length limit and shows how to correct them. [Command API](Frontend/README.md#befehls-api)
 

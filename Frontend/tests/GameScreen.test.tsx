@@ -133,6 +133,29 @@ describe('GameScreen command form (E13-01)', () => {
         expect(input.value).toBe('go south');
     });
 
+    it('restores a draft with Escape only during history recall (E13-01)', () => {
+        render(
+            <GameScreen
+                entries={[{ id: 1, kind: 'command', text: 'look' }]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={vi.fn()}
+                onRetry={vi.fn()}
+            />,
+        );
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        fireEvent.change(input, { target: { value: 'my draft' } });
+        expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(true);
+        expect(input.value).toBe('my draft');
+
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input.value).toBe('look');
+        expect(fireEvent.keyDown(input, { key: 'Escape', isComposing: true })).toBe(true);
+        expect(input.value).toBe('look');
+        expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(false);
+        expect(input.value).toBe('my draft');
+    });
+
     it('locks the form while the game view loads', () => {
         render(
             <GameScreen

@@ -71,6 +71,11 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
 
     function recallCommand(event: KeyboardEvent<HTMLInputElement>) {
         if (!ready || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === 'Escape' && recall) {
+            event.preventDefault();
+            updateCommand(recall.draft);
+            return;
+        }
         if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
 
         const commands = entries.flatMap((entry) => entry.kind === 'command' ? [entry.text] : []);
