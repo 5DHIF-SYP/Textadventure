@@ -48,6 +48,10 @@ test('renders a room with empty object and player lists', () => {
 
   assert.match(markup, /Quiet Hall/);
   assert.match(markup, /North/);
+  assert.match(markup, /A door\./);
+  assert.match(markup, /A wall\./);
+  assert.match(markup, /The entrance\./);
+  assert.match(markup, /A window\./);
   assert.match(markup, /You can see/);
   assert.match(markup, /No visible objects\./);
   assert.doesNotMatch(markup, /<h3>Players<\/h3>/);
