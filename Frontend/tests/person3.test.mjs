@@ -70,7 +70,7 @@ test('E05-04, E13-06: weight is rounded for display from the server totals', asy
 test('E05-04: an overweight pickup shows the server rejection in history', async (t) => {
   const message = 'You cannot carry this item. It exceeds your weight limit.'
   const entry = await serverReply(t, 'pick up toolbox', {
-    status: 'rejected', code: 'OVERWEIGHT', message,
+    status: 'rejected', code: 'TOO_HEAVY', message,
   })
   assert.deepEqual(entry, { message, rejected: true })
 })

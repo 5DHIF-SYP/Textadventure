@@ -70,6 +70,7 @@ it('passes the active session to the game API and displays the structured invent
     render(<App resolveApi={async () => api} />);
     const log = within(screen.getByRole('log'));
     await log.findByText(views.start.location.name);
+    expect(log.queryByText(/Weight:/)).toBeNull();
     expect(log.queryByText(/Flashlight/)).toBeNull();
 
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'inventory' } });
@@ -87,4 +88,24 @@ it('passes the active session to the game API and displays the structured invent
             Accept: 'application/json', Authorization: 'Bearer updated-session-for-command', 'Content-Type': 'application/json',
         }],
     ]);
+});
+
+it.each([
+    ['The toolbox is too heavy.', 'The toolbox is too heavy.'],
+    ['', 'You cannot carry this item. It exceeds your weight limit.'],
+])('shows the engine weight rejection in the console (E05-04): %s', async (message, expected) => {
+    const request = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json(views.start))
+        .mockResolvedValueOnce(Response.json({ status: 'rejected', code: 'TOO_HEAVY', message }));
+    const api = createHttpGameApi(request);
+    render(<App resolveApi={async () => api} />);
+    const log = within(screen.getByRole('log'));
+    await log.findByText(views.start.location.name);
+
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'take toolbox' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect((await log.findByText(expected)).classList.contains('error')).toBe(true);
+    expect(log.queryByText(/Weight:/)).toBeNull();
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Command' }).readOnly).toBe(false);
 });

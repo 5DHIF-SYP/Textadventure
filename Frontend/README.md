@@ -29,9 +29,9 @@ Wiederholung.
 
 ## Befehls-API
 
-- `POST /api/commands` sendet den Freitext als JSON, z. B. `{"text":"go north"}` (`E01-01`, `E13-01`).
-  Der aktuelle Backend-Branch liefert bei ungültigen Anfragen HTTP 400 mit `{message}` und bei
-  gültigen Anfragen HTTP 501 mit `{message}`, solange der Game-Engine-Anschluss fehlt.
+- `POST /api/game/commands` sendet den Freitext als JSON, z. B. `{"text":"go north"}` (`E01-01`, `E13-01`).
+  Der Backend-Controller liefert HTTP 400 für ungültige Anfragen und HTTP 501,
+  solange der Game-Engine-Anschluss fehlt.
   Beide Statuscodes führen auch bei fehlendem oder ungültigem Antworttext zu einer englischen
   Konsolenmeldung. Die Konsole bleibt danach eingabebereit.
 - Der Client unterstützt für den späteren Spielbetrieb die vorgeschlagenen Antwortformen
@@ -50,6 +50,15 @@ Wiederholung.
 - Der Client wartet bis zu 30 Sekunden auf einen Befehl und bis zu 10 Sekunden auf die
   Spielansicht oder die Hilfe. Bei einem Befehls-Timeout liest er die Spielansicht erneut.
   Läuft die Hilfeanfrage ab, bleibt die lokale Kurzanleitung verfügbar.
+
+## Inventar (E05-02, E05-04, E05-09, E13-06)
+
+`show inventory` zeigt den Rucksack als ASCII-Block im Verlauf. Die Startansicht
+enthält keinen Inventarblock. Die erfolgreiche Befehlsantwort enthält optional
+das Feld `inventory` mit `items: [{ key, name, amount, weightKg }]`, `weightKg`
+und `capacityKg`. Das Gewicht eines Items gilt pro Stück. Für die Zeile
+`Weight: 8 / 20 kg` zeigt die Konsole die gelieferten Gesamtwerte an.
+Bei `TOO_HEAVY` erscheint die Ablehnung der Engine im Verlauf.
 
 ## Tests, Lint und Build
 

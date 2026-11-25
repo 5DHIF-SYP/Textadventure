@@ -22,4 +22,10 @@ export const uiText = {
     fixtureMode: 'Local demo',
     gameTime: (day: number, time: string) => `Day ${day} · ${time}`,
     directions: { north: 'North', east: 'East', south: 'South', west: 'West' },
+    inventory: {
+        title: 'Inventory',
+        empty: '(empty)',
+        weight: (used: string, capacity: string) => `Weight: ${used} / ${capacity} kg`,
+        tooHeavy: 'You cannot carry this item. It exceeds your weight limit.',
+    },
 } as const;
