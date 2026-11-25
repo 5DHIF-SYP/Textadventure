@@ -1,0 +1,95 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { commandHistoryEntry, questUpdateEntry } from '../src/game/history.ts'
+
+function serverReply(t, command, body, status = 200) {
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(body, { status }))
+
+  return commandHistoryEntry(command).then((entry) => {
+    assert.equal(fetch.mock.callCount(), 1)
+    const [url, request] = fetch.mock.calls[0].arguments
+    assert.equal(url, '/api/commands')
+    assert.equal(request.method, 'POST')
+    assert.deepEqual(JSON.parse(request.body), { text: command })
+    return entry
+  })
+}
+
+test('E05-02, E05-09, E13-06: empty inventory after a command', async (t) => {
+  const entry = await serverReply(t, 'show inventory', {
+    message: '',
+    result: { kind: 'inventory', inventory: { items: [], weightKg: 0, capacityKg: 20 } },
+  })
+  assert.equal(entry.inventory, [
+    '+---------------------+',
+    '| Inventory           |',
+    '| (empty)             |',
+    '| Weight: 0 / 20 kg   |',
+    '+---------------------+',
+  ].join('\n').replaceAll('   |', ' |').replaceAll('-----+', '---+'))
+})
+
+test('E05-04, E13-06: filled inventory uses server weight and keeps its ASCII frame', async (t) => {
+  const entry = await serverReply(t, 'inventory', {
+    message: '',
+    result: {
+      kind: 'inventory',
+      inventory: {
+        items: [{ name: 'Flashlight', quantity: 1 }, { name: 'Battery', quantity: 2 }],
+        weightKg: 8,
+        capacityKg: 20,
+      },
+    },
+  })
+  const rows = entry.inventory.split('\n')
+  assert.equal(rows[0], rows.at(-1))
+  assert.ok(rows.every((row) => row.length === rows[0].length))
+  assert.match(entry.inventory, /- Flashlight × 1/)
+  assert.match(entry.inventory, /- Battery × 2/)
+  assert.match(entry.inventory, /Weight: 8 \/ 20 kg/)
+})
+
+test('E05-04: an overweight pickup shows the server rejection in history', async (t) => {
+  const message = 'You cannot carry this item. It exceeds your weight limit.'
+  const entry = await serverReply(t, 'pick up toolbox', { message }, 409)
+  assert.deepEqual(entry, { message, rejected: true })
+})
+
+test('E09-06: the quest command displays server titles and objectives', async (t) => {
+  const entry = await serverReply(t, 'show quests', {
+    message: '',
+    result: {
+      kind: 'active-quests',
+      quests: [{ title: 'Find the key', objectives: ['Talk to Rosie', 'Check the office'] }],
+    },
+  })
+  assert.equal(entry.message, 'Active quests\n\nFind the key\n- Talk to Rosie\n- Check the office')
+})
+
+test('E09-06: an empty active quest list has a readable reply', async (t) => {
+  const entry = await serverReply(t, 'show quests', {
+    message: '',
+    result: { kind: 'active-quests', quests: [] },
+  })
+  assert.equal(entry.message, 'No active quests.')
+})
+
+test('E08-06: the time command renders the date and time exactly as supplied', async (t) => {
+  const entry = await serverReply(t, 'time', {
+    message: '',
+    result: { kind: 'game-time', gameTime: { date: 'Day 12', time: '07:04' } },
+  })
+  assert.equal(entry.message, 'Game time: Day 12, 07:04')
+})
+
+test('quest updates use the same objective format as quest command replies', () => {
+  assert.deepEqual(questUpdateEntry({
+    kind: 'quest-update',
+    quest: { title: 'Find the key', objectives: ['Check the office'] },
+  }), { message: 'Quest update: Find the key\n- Check the office' })
+})
+
+test('a text-only command reply does not produce an inventory frame', async (t) => {
+  const entry = await serverReply(t, 'look', { message: 'You are in the office.' })
+  assert.deepEqual(entry, { message: 'You are in the office.' })
+})
