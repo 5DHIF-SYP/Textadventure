@@ -43,8 +43,9 @@ Wiederholung.
   Oberfläche einen erneuten Leseversuch an. `Reload game view` setzt den Tastaturfokus
   zurück ins Eingabefeld. Sobald die Ansicht geladen ist, lässt sich dort weiterschreiben.
 - Die Konsole akzeptiert nichtleeren Freitext bis zum aktuellen API-Limit von 1000
-  UTF-16-Codeeinheiten. Sie zeigt verständliche Meldungen für abgelehnte Anfragen
-  (`NFR-06`, `NFR-10`). Bei einem unklaren Befehlsresultat lädt der Client die
+  UTF-16-Codeeinheiten. Bei zu langem Text zeigt sie den Hinweis am Eingabefeld und
+  behält den Entwurf zur Korrektur. Sie zeigt verständliche Meldungen für abgelehnte
+  Anfragen (`NFR-06`, `NFR-10`). Bei einem unklaren Befehlsresultat lädt der Client die
   Spielansicht neu. Eine erneute Befehlsanfrage löst der Spieler selbst aus.
 - Der Client wartet bis zu 30 Sekunden auf einen Befehl und bis zu 10 Sekunden auf die
   Spielansicht oder die Hilfe. Bei einem Befehls-Timeout liest er die Spielansicht erneut.
@@ -84,6 +85,8 @@ src/
 ## Konsolenverlauf
 
 Neue Einträge scrollen mit, solange du am unteren Ende des Verlaufs bist. Beim Lesen älterer Einträge bleibt deine Position erhalten. Mit `Jump to latest` springst du zur neuesten Ausgabe und aktivierst das Mit­scrollen wieder. Den Verlauf und die Schaltfläche erreichst du per Tab.
+
+Im Eingabefeld holt der Aufwärtspfeil zuvor gesendete Befehle aus dem Verlauf zurück. Mit dem Abwärtspfeil gelangst du wieder zum aktuellen Entwurf. Mit Esc kehrst du von jeder Stelle im Verlauf direkt zum Entwurf zurück. Du kannst einen zurückgeholten Befehl ändern und wie gewohnt absenden.
 
 ## Hilfe im Spiel
 

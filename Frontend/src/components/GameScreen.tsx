@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
-import type { GameView } from '../api/types';
+import type { FormEvent, KeyboardEvent } from 'react';
+import { maxCommandLength, type GameView } from '../api/types';
 import type { GamePhase, HistoryEntry } from '../game/useGame';
 import { helpText } from '../content/help.en';
 import { uiText } from './uiText';
@@ -17,6 +17,11 @@ interface Props {
 
 const directionOrder = ['north', 'east', 'south', 'west'] as const;
 const latestScrollThreshold = 24;
+
+interface CommandRecall {
+    index: number;
+    draft: string;
+}
 
 function LocationEntry({ view }: { view: GameView }) {
     return (
@@ -37,10 +42,13 @@ function LocationEntry({ view }: { view: GameView }) {
 
 export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRetry }: Props) {
     const [command, setCommand] = useState('');
+    const [recall, setRecall] = useState<CommandRecall>();
     const [followHistory, setFollowHistory] = useState(true);
     const log = useRef<HTMLDivElement | null>(null);
     const input = useRef<HTMLInputElement | null>(null);
     const ready = phase === 'ready';
+    const tooLong = command.length > maxCommandLength;
+    const canSubmit = ready && !tooLong && Boolean(command.trim());
 
     useLayoutEffect(() => {
         if (followHistory && log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -61,10 +69,38 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
         onRetry();
     }
 
+    function updateCommand(text: string) {
+        setCommand(text);
+        setRecall(undefined);
+    }
+
+    function recallCommand(event: KeyboardEvent<HTMLInputElement>) {
+        if (!ready || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === 'Escape' && recall) {
+            event.preventDefault();
+            updateCommand(recall.draft);
+            return;
+        }
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+
+        const commands = entries.flatMap((entry) => entry.kind === 'command' ? [entry.text] : []);
+        const currentIndex = recall?.index ?? commands.length;
+        const nextIndex = currentIndex + (event.key === 'ArrowUp' ? -1 : 1);
+        if (nextIndex < 0 || nextIndex > commands.length) return;
+
+        event.preventDefault();
+        if (nextIndex === commands.length) {
+            updateCommand(recall?.draft ?? '');
+        } else {
+            setRecall({ index: nextIndex, draft: recall?.draft ?? command });
+            setCommand(commands[nextIndex]);
+        }
+    }
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (onCommand(command)) {
-            setCommand('');
+        if (canSubmit && onCommand(command)) {
+            updateCommand('');
             input.current?.focus();
         }
     }
@@ -132,14 +168,19 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                         id="ta-command"
                         ref={input}
                         value={command}
-                        onChange={(event) => setCommand(event.target.value)}
+                        onChange={(event) => updateCommand(event.target.value)}
+                        onKeyDown={recallCommand}
                         readOnly={!ready}
-                        aria-describedby="ta-command-hint"
+                        aria-invalid={tooLong || undefined}
+                        aria-describedby={tooLong ? 'ta-command-hint ta-command-error' : 'ta-command-hint'}
                         placeholder={uiText.placeholder}
                         autoComplete="off"
                     />
-                    <button disabled={!ready || !command.trim()} type="submit">{uiText.send}</button>
+                    <button disabled={!canSubmit} type="submit">{uiText.send}</button>
                 </div>
+                <p className="ta-command-error" id="ta-command-error" aria-live="polite">
+                    {tooLong && uiText.tooLong(maxCommandLength)}
+                </p>
             </form>
         </main>
     );

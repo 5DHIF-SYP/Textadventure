@@ -8,6 +8,8 @@ export interface CommandRequest {
     text: string;
 }
 
+export const maxCommandLength = 1000;
+
 export type CommandResult =
     | { status: 'ok'; message: string; view: GameView }
     | { status: 'rejected'; code: string; message: string };
