@@ -18,6 +18,26 @@ These YAML files are the agreed source format for static game content and rules.
 | `recipes.yaml`   | Combination inputs and results                                 | Item and object combinations                     |
 | `actions.yaml`   | Allowed LLM actions and the response format                    | AI interpretation and handoff to game logic      |
 
+## World clock format (E08-01–E08-03, E08-05)
+
+`world.yaml` uses `schemaVersion: 2`. Other content file types remain at version 1; a future importer must validate supported versions per file type. Version 2 replaces the old `realSecondsPerGameMinute` field with an exact duration for a full game day:
+
+```yaml
+schemaVersion: 2
+gameTime:
+  startDateTime: '2000-09-01T08:00:00'
+  realSecondsPerGameDay: 1200
+  scaleVersion: 1
+```
+
+`realSecondsPerGameDay: 1200` means **20 real minutes per game day**, or 72 game seconds per real second. This reconciles the former value `realSecondsPerGameMinute: 5`, which meant 120 real minutes per game day. The new field avoids rounding the equivalent fraction `5 / 6` real seconds per game minute. A version-2 importer must reject the legacy field instead of guessing its meaning or silently accepting both fields.
+
+`startDateTime` is the starting date/time in the fictional game calendar, without a timezone offset. It is separate from the real UTC reference instant persisted by the backend. `scaleVersion` identifies a scale configuration and starts at 1; it is independent of the YAML `schemaVersion`. Clock values are server-owned, never supplied by a player or the AI.
+
+The backend clock currently **does not load these YAML files**. Explicit backend configuration takes precedence over backend defaults when initializing a missing clock; the authored values above match those defaults. Existing clocks use their persisted UTC anchor, elapsed game time, starting date/time, scale and scale version. Replaying content must never overwrite those runtime fields. A changed duration with the same scale version is rejected. A higher configured scale version rebases at initialization, preserving time accrued under the old scale through that instant; lower versions and changes to an existing starting date/time are rejected. See [backend clock configuration and verification](../../Backend/README.md) for the implemented contract.
+
+When the importer is implemented, it must first validate and create the shared world, then call `GameClockService.initialize(worldKey)` within the agreed backend integration. It must not upsert clock-table columns directly or reset the reference instant during content synchronization. The mapping and precedence between authored settings and deployment overrides must be agreed before that import pipeline is added; editing this file alone does not change a running world's clock. NPC schedules, event rules and time-dependent access rules remain separate, deferred features.
+
 ## Why does only `actions.yaml` have an output schema?
 
 The `outputSchema` in `actions.yaml` describes the **LLM response**. It defines the JSON structure of a recognized action, which fields it requires, and which values are allowed. The backend must validate this response, check keys against the current game state, and only then execute an action. The schema does not execute an action and is not automatically used by the LLM or backend.
