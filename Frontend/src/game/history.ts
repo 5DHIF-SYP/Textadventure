@@ -1,5 +1,5 @@
 import type { CommandResult } from '../api/types.ts'
-import { uiText } from '../content/en'
+import { uiText } from '../content/en.ts'
 import { formatGameTime } from './gameTime.ts'
 import { formatInventory } from './inventory.ts'
 import { formatActiveQuests, formatQuestUpdate } from './quests.ts'

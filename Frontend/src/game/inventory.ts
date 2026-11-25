@@ -1,4 +1,4 @@
-import { uiText } from '../content/en'
+import { uiText } from '../content/en.ts'
 
 export interface InventoryView {
   items: { key: string; name: string; amount: number; weightKg: number }[]
