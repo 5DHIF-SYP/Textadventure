@@ -4,9 +4,41 @@
 
 `worlddefinition/importer/WorldYamlLoader.load(Path)` reads external UTF-8 `world.yaml` and `rooms.yaml`, validates schema version 1 and returns immutable `ImportedWorld` definitions. Only these files are read. Each is limited to 1 MiB, with safe YAML construction, duplicate-map rejection and bounded nesting/collection aliases. Numeric/string/boolean fields are checked without coercion. Duplicate keys/coordinates/exits, missing references, invalid spawn and unsupported fields fail with file/key diagnostics before any database work (`E12-05`, `E02-06`, `E11-04`).
 
-This first step has no startup/import side effects. `gameTime` is optional authored metadata; it is validated, never interpreted as a running clock. The YAML's 5 real seconds per game minute still represents 120 minutes per game day, while the milestone default remains 20 minutes. No time default or anchor is changed.
+The loader has no database side effects. `gameTime` is optional authored metadata; it is validated, never interpreted as a running clock. The YAML's 5 real seconds per game minute still represents 120 minutes per game day, while the milestone default remains 20 minutes. No time default or anchor is changed.
 
 Verify from `Backend/`: `.\mvnw.cmd -B "-Dtest=WorldYamlLoaderTest" test` (Linux/macOS: `./mvnw`). See [the supported YAML slice](../Story/content-yaml/README.md#world-and-rooms-import-scope).
+
+## World definition synchronization
+
+The migration owner adds **V3** without changing V1/V2. `tile_connection_definition` stores `(world_key, from_tile_key, direction)` identities and target tile references. `world_time_definition` stores optional authored local date/time and scale hints, separately from any future runtime clock anchor. The existing tile-coordinate uniqueness constraint becomes deferred so valid coordinate swaps can commit atomically; uniqueness is still enforced at commit. No data is reset or seeded by the migration.
+
+```mermaid
+erDiagram
+    WORLD_DEFINITION ||--o| WORLD_TIME_DEFINITION : authors
+    TILE_DEFINITION ||--o{ TILE_CONNECTION_DEFINITION : source
+    TILE_DEFINITION ||--o{ TILE_CONNECTION_DEFINITION : destination
+    WORLD_TIME_DEFINITION {
+        text world_key PK,FK
+        timestamp start_date_time
+        numeric real_seconds_per_game_minute
+    }
+    TILE_CONNECTION_DEFINITION {
+        text world_key PK,FK
+        text from_tile_key PK,FK
+        text direction PK
+        text to_tile_key FK
+    }
+```
+
+`WorldDefinitionSync.synchronize(ImportedWorld)` revalidates the full supported snapshot, acquires PostgreSQL transaction advisory lock **8462030501** to serialize initial imports across backend instances, then locks the existing `shared_world` row before reading/updating definitions. It upserts definition-owned fields and calls `SharedWorldRepository.createIfAbsent`. The whole operation is one transaction; any validation, reference, SQL or commit failure rolls back every change. Existing engine commands continue using their world row lock. Imports must be top-level operations: never call them while already holding an engine/world lock.
+
+The policy is deliberately conservative: the configured import targets one shared world; a different existing world key, missing old room/tile key, missing `(from,direction)` exit, or removal of previously stored time metadata is rejected with an actionable restore-keys/migration message. This applies even if a definition currently has no runtime references. No implicit deletion, key rename, duplicate world, cascade, baseline, migration repair or runtime reset is performed. Adding definitions/exits, changing text, coordinates, room associations, walkability, spawn and exit targets is supported when the full snapshot remains valid. Reverse exits are authored explicitly.
+
+`WorldDefinitionSync.initializePlayer(worldKey, PlayerIdentity)` is a separate backend-only operation for a future engine/session integration owner. It requires an already imported world, locks the same transaction protocol, validates the stored spawn and invokes `PlayerStateRepository.createIfAbsent` using the trusted identity UUID. Repeated calls preserve name, position and version. It issues no token and is not called automatically by session creation, views or synchronization. There is no demo-player seed or new public initialization endpoint. This implements spawn/preservation groundwork for `E02-06`, not complete playable-session recovery.
+
+`WorldImportRepository` joins existing transactions for connection upserts/reads, definition-key inventory, authored time metadata and the import lock. Runtime ownership remains unchanged: players, inventory, item ownership, door state, NPC/dialogue/quest/event progress, session credentials and future clock anchors are not synchronized from these files. The existing `GameRuntime` is still unavailable; importing only map definitions does not supply its missing inventory/dialogue/NPC/item persistence.
+
+At this step synchronization is explicitly callable; startup/path/container wiring follows separately. Verify real PostgreSQL behavior with `.\mvnw.cmd -B "-Dtest=WorldDefinitionSyncIntegrationTest,PersistenceIntegrationTest,WorldYamlLoaderTest" test` from `Backend/` (Docker required; `./mvnw` on Linux/macOS). Tests cover first/repeated import, coordinate swaps, allowed updates, unsafe removals, invalid snapshots, rollback after a later SQL failure, initialization without resets, concurrent imports/world actions, and restart/session preservation.
 
 REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, persistenten Spieleridentitäten/Sessions, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Die Persistenzschicht speichert Welt-/Raum-/Tile-Definitionen, Laufzeit-Welt-/Spielerpositionen und getrennte Authentifizierungsdaten. Die Anwendungsgrenze und eine schreibgeschützte Positionsansicht sind implementiert; vollständige Runtime-/Content-Persistenz und KI fehlen. Produktionsbefehle liefern bis dahin weiterhin 501.
 Java 21 + Spring Boot, gebaut mit Maven.

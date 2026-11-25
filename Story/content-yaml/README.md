@@ -4,7 +4,7 @@ These YAML files are the agreed source format for static game content and rules.
 
 ## World and rooms import scope
 
-The backend's `WorldYamlLoader` supports **schemaVersion: 1** in `world.yaml` and `rooms.yaml` only (`E12-05`, partial). It currently validates and returns definitions; startup synchronization is a subsequent step. Other files, including `actions.yaml`, are not loaded or claimed as implemented.
+The backend's `WorldYamlLoader` supports **schemaVersion: 1** in `world.yaml` and `rooms.yaml` only (`E12-05`, partial). `WorldDefinitionSync` can synchronize that validated slice transactionally; startup/path wiring follows separately. Other files, including `actions.yaml`, are not loaded or claimed as implemented.
 
 - World requires `worldKey`, `name`, string `description`, and `startTileKey`. Optional `notes` is a list of strings. Optional `gameTime` requires a quoted ISO local `startDateTime` and a positive finite numeric `realSecondsPerGameMinute`; it is metadata, not an authoritative clock configuration.
 - Each room requires `key`, `name`, string `description`, nonempty `tiles`, and a `connections` list (possibly empty). Each tile requires `key`, 32-bit integer `x/y/z`, and string `description`; `walkable` defaults to `true` and must be a YAML boolean if supplied. Coordinates are world-relative and unique across rooms. `TODO` text is accepted.
@@ -15,7 +15,9 @@ The backend's `WorldYamlLoader` supports **schemaVersion: 1** in `world.yaml` an
 
 The current `gameTime` example (5 real seconds per game minute) represents 120 real minutes per day. The milestone's intended 20-minute day is unchanged. Clock integration must reconcile that choice explicitly; this importer does not silently activate either scale.
 
-Loader verification: from `Backend/`, run `.\mvnw.cmd -B "-Dtest=WorldYamlLoaderTest" test` (`./mvnw` on Linux/macOS). PostgreSQL synchronization and container loading remain separate work at this step.
+Synchronization preserves runtime state and rejects removed/renamed world, room, tile or exit identities; removal of previously imported time metadata also fails. Restore the stable keys or request an explicitly reviewed migration, even for currently unreferenced definitions. Text, valid coordinates (including swaps), walkability, associations, spawn and exit targets can change atomically. Initial shared-world creation occurs only when absent. Player creation is a separate trusted backend operation that preserves existing player progress; there is no automatic session/GET spawn or anonymous demo player.
+
+Loader verification: from `Backend/`, run `.\mvnw.cmd -B "-Dtest=WorldYamlLoaderTest" test` (`./mvnw` on Linux/macOS). Add `WorldDefinitionSyncIntegrationTest,PersistenceIntegrationTest` to the test selection for real PostgreSQL synchronization/restart/concurrency checks (Docker required). External path and container startup wiring remain separate work at this step.
 
 ## What does each file contain?
 
