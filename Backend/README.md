@@ -68,7 +68,7 @@ Der Backend-Start benötigt eine erreichbare PostgreSQL-Datenbank mit gültigen 
 
 Spring Boot konfiguriert den JDBC-Verbindungspool und führt Flyway vor erfolgreichem Start aus. Falsche Zugangsdaten, Verbindungs- oder Migrationsfehler verhindern den Start. Die Persistenzgrundlage für `E11-01`–`E11-05`, `E12-01`–`E12-04` und `E10-04` ist unten beschrieben; diese Anforderungen sind damit nicht vollständig erfüllt.
 
-Produktionsmigrationen gehören nach `src/main/resources/db/migration/`. `V1__world_and_player_persistence.sql` erstellt die fünf unten dokumentierten Welt-/Spielerzustandstabellen. Die vom Persistence-Entwickler integrierte `V2__create_player_sessions.sql` ergänzt Identitäten und Session-Metadaten ohne V1 zu verändern. Beide Migrationen fügen keine Inhalte oder Spieler ein. JDBC bleibt die verwendete Persistenztechnik; JPA wird dafür nicht zusätzlich benötigt. Weitere Schemaänderungen und die Nummerierung bleiben beim Persistence-Team. Flyway verwaltet seine eigene `flyway_schema_history`-Tabelle.
+Produktionsmigrationen gehören nach `src/main/resources/db/migration/`. V1 erstellt Welt-/Spielerzustandstabellen, V2 ergänzt Identitäten/Sessions und die vom Migration Owner bereitgestellte `V3__create_world_clock.sql` ergänzt Clock-Anker für bestehende Shared Worlds. V1/V2 bleiben unverändert. Keine Migration fügt Inhalte oder Spieler ein. JDBC bleibt die verwendete Persistenztechnik; JPA wird dafür nicht zusätzlich benötigt. Weitere Schemaänderungen und die Nummerierung bleiben beim Persistence-Team. Flyway verwaltet seine eigene `flyway_schema_history`-Tabelle.
 
 Flyway validiert bereits ausgeführte Migrationen; später stets eine neue Versionsdatei ergänzen, keine angewendete Datei ändern. `clean` ist deaktiviert, automatisches Baseline-Anlegen ebenfalls. Ein bereits befülltes Schema ohne Flyway-Historie benötigt eine ausdrücklich abgestimmte Übernahme; es wird nicht stillschweigend als migriert angenommen. Spring-SQL-Initialisierung ist deaktiviert. Es werden beim Start keine bestehenden Daten zurückgesetzt oder gelöscht (`E11`, Grundlage).
 
@@ -138,9 +138,9 @@ World-level serialization is a deliberately simple initial concurrency policy ac
 
 Definitions must be created together in an explicit transaction, ordered world → rooms → tiles → runtime world → optional players. Use Spring `TransactionTemplate` or an application `@Transactional` method for that initial setup; `inWorld` requires an existing runtime world. Subsequent definition synchronization must acquire that world's lock before updating definitions used by concurrent actions. The spawn foreign key is checked at commit, so an incomplete world cannot be saved. Room and player tile references must belong to the same world. Database constraints protect nonblank keys/names, required values, coordinates, references, and non-negative versions. Walkability, blocked state, adjacency, spawn suitability, and permitted actions remain importer/game-logic validations.
 
-There is **no startup seed, reset, importer, or gameplay HTTP endpoint**. Fresh startup creates empty tables; authenticated `/api/commands` still returns 501. Calling `createIfAbsent` again preserves runtime records. Definition upserts cannot overwrite player rows. Referenced definitions cannot be deleted; key renames/deletions need importer validation or an explicit versioned migration. No production gameplay delete API is provided. Runtime blocking, clock, inventory, NPCs, quests, events, and server push require later migrations/features. Session creation/revocation does not create, change or delete `player_state`.
+There is **no startup seed, reset, importer, or gameplay HTTP endpoint**. Fresh startup creates empty tables; authenticated `/api/commands` still returns 501. Calling `createIfAbsent` again preserves runtime records. Definition upserts cannot overwrite player rows. Referenced definitions cannot be deleted; key renames/deletions need importer validation or an explicit versioned migration. No production gameplay delete API is provided. Runtime blocking, inventory, NPCs, quests, events and server push require later migrations/features. The independent persistent clock is implemented below. Session creation/revocation does not create, change or delete `player_state`.
 
-The persistence task owns production migration numbering. Session integration uses V2; later clock work can extend/reference `shared_world`, and the importer uses the definition tables. Reserve the next migration only after checking the branch being integrated; never edit a migration already applied to a persistent database.
+The persistence task owns production migration numbering. Sessions use V2 and world clocks use V3 referencing `shared_world`; the future importer uses the definition tables. Reserve the next migration only after checking the branch being integrated; never edit a migration already applied to a persistent database.
 
 V2's `player_identity.id` and the runtime `player_state.player_id` share the server-assigned UUID contract, but there is deliberately no new foreign key or automatic backfill between those tables. Existing V1 runtime players are preserved and cannot be claimed by creating the same nickname. The future engine must explicitly initialize a runtime row for the authenticated UUID after world/spawn validation; session-only requests work without authored world data. A runtime row's stored display-name snapshot does not authorize access. Integrated position/inventory resume remains future work (`E11-05`, partial).
 
@@ -153,6 +153,75 @@ Verification from `Backend/` (Docker must be running):
 ```
 
 Use `./mvnw` on Linux/macOS. Integration tests use disposable PostgreSQL containers and the real production migration. They cover mapping, constraints, explicit/idempotent creation, definition updates without runtime resets, transaction rollback, optimistic concurrency, world-lock serialization, and restart preservation. They do not prove actual container crash recovery or gameplay requirements. No Docker-dependent test is silently skipped.
+
+## Persistent game clock
+
+`time/GameClockService` implements continuous server-derived date/time and persistent scaling (`E08-01`–`E08-03`, `E08-05`, `E08-09`, `NFR-11`). `current(trustedWorldKey)` is read-only and returns `GameTime(date, time, day, elapsed, scaleVersion)` for the future authorized view API and scheduling layer. This service contract was agreed with the API developer; no clock or view HTTP endpoint is added. Client/AI input cannot set time. The command endpoint retains its existing authenticated `501` behavior.
+
+The clock derives its value mathematically:
+
+```text
+elapsed = persistedBaseElapsed
+        + floor((realNowUTC - persistedReferenceUTC) * 86400 / persistedRealDayDuration)
+calendarDateTime = persistedStartDateTime + elapsed
+```
+
+Calculation uses integer nanoseconds with `BigInteger` intermediates, then returns a `Duration` with separate seconds/nanoseconds. This avoids floating-point drift and the approximately 292-game-year limit of a single nanosecond `long`. Fractional game nanoseconds are floored. The injected real `java.time.Clock` is sampled at microsecond precision, matching PostgreSQL timestamps on both reads and rebases. Reads never update the anchor or accumulate rounding error. There is no per-second task, tick table update, command-driven advancement or mutable process game clock. Inactivity and downtime are included in the UTC interval on the next read.
+
+The default is exactly **20 real minutes = one game day**, or 72 game seconds per real second. The fictional calendar starts at `2000-09-01T08:00:00`, matching the authored YAML. `day` starts at 1 on that calendar date and increments at midnight: 20 real minutes later the date is `2000-09-02`, time `08:00`, day 2 and elapsed time one day. The game calendar has no real timezone or DST rules; the persisted real reference is an absolute UTC instant.
+
+| Spring property | Environment alias | Default / behavior |
+|---|---|---|
+| `game.clock.real-day-duration` | `GAME_CLOCK_REAL_DAY_DURATION` | `PT20M`; positive real duration per game day, supported range one second through 365 days, including nanosecond fractions. |
+| `game.clock.scale-version` | `GAME_CLOCK_SCALE_VERSION` | `1`; positive integer identifying the persisted scale revision. |
+| `game.clock.start-date-time` | `GAME_CLOCK_START_DATE_TIME` | `2000-09-01T08:00:00`; ISO local game-calendar origin at microsecond precision. Used only when a clock is absent; changing an existing origin is rejected. |
+| `game.clock.initialize-on-startup` | No custom alias | `true`; initialize/reconcile clocks for existing shared-world rows after Flyway. `false` is for deliberate maintenance or isolated test schemas and does not disable validation or alter persisted clocks. |
+
+Explicit Spring configuration overrides the defaults; the listed environment aliases are expanded by `application.properties`, and command-line `--game.clock.*` settings can override them. For container deployments, explicitly pass the three clock variables to the backend process. For local Maven/JAR startup set variables in the process/IDE; Compose `.env` files are not automatically read by Maven. YAML is **not** a runtime configuration source in this slice. `Story/content-yaml/world.yaml` now has schema version 2, exact `realSecondsPerGameDay: 1200` and `scaleVersion: 1`; the obsolete `realSecondsPerGameMinute: 5` is removed. Other YAML types remain version 1. See [content documentation](../Story/content-yaml/README.md). A test parses the actual YAML and checks alignment with backend defaults; this does not package/import story content at runtime.
+
+Persisted anchors govern every read. Startup and `initialize(worldKey)` use the following transition rules under the existing `WorldTransactions.inWorld` lock:
+
+| Existing clock and requested settings | Result |
+|---|---|
+| Missing clock, existing shared world | Insert one anchor with elapsed zero and the configured date/rate/version. No world, player or authored content is created. |
+| Same version, same rate and origin | Preserve the entire anchor; initialization is idempotent and downtime continues to count. |
+| Same version, different rate | Reject and leave stored state unchanged. |
+| Strictly higher version, same origin | Derive all elapsed time at the old persisted rate through the transition instant; save that elapsed base plus a new UTC reference/rate/version. Subsequent time uses the new rate, with no calendar jump. |
+| Lower version or different origin | Reject and leave stored state unchanged; restore compatible settings rather than resetting data. |
+
+For example, set `GAME_CLOCK_REAL_DAY_DURATION=PT10M` **and** `GAME_CLOCK_SCALE_VERSION=2`, then restart to change an existing version-1 world to a ten-minute day. Time during shutdown is first counted at the old twenty-minute rate. Restarting again with the same settings writes nothing. An older instance reading `current()` still derives from the latest stored anchor; restarting it with lower-version configuration fails clearly. Properties are fixed for the lifetime of an application context: editing an environment/file is not a live refresh operation. Configuration changes never reinterpret the entire historical interval at a new rate.
+
+At startup, only existing `shared_world` rows are enumerated. A fresh empty database therefore has no clock rows and no seeded map. After the future importer validates/creates a world, it must call `initialize(worldKey)` explicitly; initialization of a nonexistent world fails. The future view layer must obtain the world key from authorized server state and call `current`; a read of an uninitialized clock fails instead of creating hidden runtime state. The importer must never upsert/reset the UTC anchor, elapsed base or scale during content replay. The YAML/importer developer agreed this boundary; loading YAML and mapping deployment overrides into that future import pipeline remain separate work.
+
+The migration owner supplied additive `V3__create_world_clock.sql`; V1/V2 are unchanged. `persistence/JdbcGameClockStore` requires a transaction for writes and checks the expected scale version and unchanged calendar origin during replacement. The world lock serializes concurrent initialization/rebases across backend processes. Elapsed seconds/nanoseconds are separate columns, real-day duration is bounded nanoseconds, and UTC/calendar timestamps use PostgreSQL microsecond precision. No migration or startup path deletes or resets player state.
+
+```mermaid
+erDiagram
+    shared_world ||--o| world_clock : has_clock
+    world_clock {
+        text world_key PK,FK
+        timestamptz reference_instant
+        bigint base_elapsed_seconds
+        int base_elapsed_nanos
+        timestamp start_date_time
+        bigint real_day_nanos
+        bigint scale_version
+    }
+```
+
+Wall-clock behavior is explicit: if UTC time precedes the persisted reference, reads/initialization fail without changing state. Ordinary backward host-clock adjustments that remain after the reference can move derived time backwards; a disciplined host UTC clock is required. There is no distributed monotonic-clock or scheduler guarantee in this slice. Time/date arithmetic overflow also fails rather than wrapping or resetting the world.
+
+Verification from `Backend/`:
+
+```powershell
+.\mvnw.cmd -B verify
+# Deterministic clock/configuration/YAML checks without Docker:
+.\mvnw.cmd -B "-Dtest=GameClockServiceTest,GameClockConfigurationTest,GameClockContentContractTest,MigrationResourcesTest" test
+# PostgreSQL clock persistence, downtime, scale transitions and concurrency (Docker required):
+.\mvnw.cmd -B "-Dtest=JdbcGameClockStoreTest,TextadventureApplicationTests" test
+```
+
+Use `./mvnw` on Linux/macOS. Unit/configuration tests cover 72× scaling, midnight/year rollover, fractional scaling, long elapsed values, inactivity, reconstructed services, persisted precedence, microsecond precision, version changes, rollback and invalid settings. PostgreSQL tests use injected clocks across application contexts for downtime/restart, unchanged row versions during reads/idempotent startup, concurrent initialization, CAS/constraints and safe scale transitions. Missing Docker is a test failure, never an automatic skip. NPC schedules (`E08-04`, `E06`), event execution/catch-up (`E07`), time-dependent access (`E08-07`/`E08-08`), YAML import and HTTP view integration remain deferred.
 
 ## Player identity and sessions
 
@@ -302,7 +371,7 @@ Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01
 
 `engine/DefaultGameEngine` implements pure rules for tile look/movement, locked exits, item examination/pickup/drop, inventory weight/stack limits, recipes, and NPC dialogue progress (`E02`–`E06`, partial). `worlddefinition/GameContent` validates explicitly supplied static definitions; it is not a YAML loader. `EngineRequest` receives a typed `GameCommand` and immutable state snapshots; `EngineResult` returns a replacement snapshot or a rejection. English message keys resolve through `messages.properties`, alongside session/command messages.
 
-`engine/PlayerState` is the engine's inventory/dialogue snapshot, separate from `persistence/PlayerState`, the JDBC position/version snapshot. A future application adapter must resolve the verified session UUID, acquire the existing world transaction lock, load all authoritative state, execute the engine and persist accepted changes before responding. No such adapter, gameplay tables for items/dialogue, automatic spawn, view endpoint or `/api/game/**` controller is introduced by this merge. `/api/commands` retains its authenticated `501` contract; AI, clock and real-time push remain deferred. [API.md](API.md) documents the Java library and clearly separates proposed HTTP/persistence formats from implemented contracts.
+`engine/PlayerState` is the engine's inventory/dialogue snapshot, separate from `persistence/PlayerState`, the JDBC position/version snapshot. A future application adapter must resolve the verified session UUID, acquire the existing world transaction lock, load all authoritative state, execute the engine and persist accepted changes before responding. No such adapter, gameplay tables for items/dialogue, automatic spawn, view endpoint or `/api/game/**` controller is introduced by this merge. `/api/commands` retains its authenticated `501` contract; AI and real-time push remain deferred; the independent clock service is implemented above. [API.md](API.md) documents the Java library and clearly separates proposed HTTP/persistence formats from implemented contracts.
 
 Run `./mvnw -B '-Dtest=CommandParserGameplayTest,DefaultGameEngineTest,EngineMessagesTest,ItemCommandsTest,RecipeAndTalkTest,GameContentTest' test` (PowerShell: `.\mvnw.cmd`) for the new engine checks. The full existing verification commands below also include them. They cover rule results and unchanged input snapshots, not persistent multiplayer gameplay or crash recovery.
 
@@ -334,12 +403,12 @@ Session verification commands (from `Backend/`; replace `./mvnw` with `.\mvnw.cm
 ```bash
 ./mvnw -B verify
 # Explicit subset when Docker is unavailable; does NOT verify database persistence:
-./mvnw -B '-Dtest=!TextadventureApplicationTests,!JdbcPlayerSessionStoreTest,!PersistenceIntegrationTest' test
+./mvnw -B '-Dtest=!TextadventureApplicationTests,!JdbcPlayerSessionStoreTest,!PersistenceIntegrationTest,!JdbcGameClockStoreTest' test
 # PostgreSQL startup + session persistence/restart tests (Docker required):
-./mvnw -B -Dtest=TextadventureApplicationTests,JdbcPlayerSessionStoreTest,PersistenceIntegrationTest test
+./mvnw -B -Dtest=TextadventureApplicationTests,JdbcPlayerSessionStoreTest,PersistenceIntegrationTest,JdbcGameClockStoreTest test
 ```
 
-`PlayerSessionServiceTest` and `SessionControllerTest` cover creation, name types/lengths, canonical token validation, missing/invalid/duplicate credentials, exact expiry with injected clock, reconnect, revocation, same-name player isolation, client ID spoofing, no-store/secret redaction, no cookie/query/body authentication and denied cross-origin preflight. `PlayerSessionConfigurationTest` checks lifetime binding, startup rejection of invalid configuration and clock replacement; `MigrationResourcesTest` rejects duplicate production Flyway versions. `CommandControllerTest` keeps the unchanged-text/validation contract with a resolved identity; API help also advertises the session workflow. `JdbcPlayerSessionStoreTest` uses production V1/V2 and real PostgreSQL for atomic rollback, constraints, isolation, SHA-256-only storage, reconnect after complete context restart, persisted revocation and restart at expiry. `PersistenceIntegrationTest` covers world/player persistence; `TextadventureApplicationTests` covers V1-to-V2 upgrade preservation. These verify identity recovery and internal state persistence, not integrated gameplay position/inventory recovery (`E11-05` remains partial). Full verification must not silently skip PostgreSQL tests.
+`PlayerSessionServiceTest` and `SessionControllerTest` cover creation, name types/lengths, canonical token validation, missing/invalid/duplicate credentials, exact expiry with injected clock, reconnect, revocation, same-name player isolation, client ID spoofing, no-store/secret redaction, no cookie/query/body authentication and denied cross-origin preflight. `PlayerSessionConfigurationTest` checks lifetime binding, startup rejection of invalid configuration and clock replacement; `MigrationResourcesTest` rejects duplicate production Flyway versions. `CommandControllerTest` keeps the unchanged-text/validation contract with a resolved identity; API help also advertises the session workflow. `JdbcPlayerSessionStoreTest` uses the production migrations and real PostgreSQL for atomic rollback, constraints, isolation, SHA-256-only storage, reconnect after complete context restart, persisted revocation and restart at expiry. `PersistenceIntegrationTest` covers world/player persistence; `TextadventureApplicationTests` covers V1-through-V3 upgrade preservation. These verify identity recovery and internal state persistence, not integrated gameplay position/inventory recovery (`E11-05` remains partial). Full verification must not silently skip PostgreSQL tests.
 
 Die MVC-Tests für `/api/hello`, `/api/help` und `/api/commands` benötigen selbst keine Datenbank. Sie prüfen die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Für `/api/commands` prüfen sie die unveränderte Weitergabe an den echten Dienst, die 501-Antwort, Unicode, das Längenlimit (1000/1001), ungültiges JSON, fehlende/leere Werte, falsche Typen und Content-Types. Abgewiesene Eingaben dürfen den Dienst nicht erreichen.
 
@@ -365,8 +434,8 @@ src/main/java/at/htl/textadventure/
 │   ├── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
 │   ├── WorldTransactions.java      Transaktionsgrenze mit Welt-Zeilensperre
 │   └── session/                    Session-Dienst und Persistence-Port
-├── config/                         Session-Laufzeit und injizierbare UTC-Clock
-├── persistence/                    JDBC-Repositories, Session-Adapter und Persistenz-Snapshots
+├── config/                         Session-/Game-Clock-Konfiguration und injizierbare UTC-Clock
+├── persistence/                    JDBC-Repositories, Session-/Clock-Adapter und Persistenz-Snapshots
 ├── command/                         Typisierte Befehle und deterministischer Parser
 │   ├── CommandParser.java
 │   └── GameCommand.java
@@ -384,13 +453,13 @@ src/main/java/at/htl/textadventure/
 src/main/resources/
 ├── application.properties          Konfiguration
 ├── messages.properties             Englische Befehlsmeldungen
-├── db/migration/                   V1: Welt-/Spielerzustand; V2: Identitäten/Sessions
+├── db/migration/                   V1: Welt/Spieler; V2: Sessions; V3: Clock-Anker
 └── help/en.txt                     Englischer Hilfetext
 src/test/java/...                   Tests
 src/test/resources/db/test-migration/  Ausschließlich Testmigrationen
 ```
 
-Der Parser und die Tile-Regeln sind noch nicht an die API angeschlossen. Persistente Identitäten/Sessions, die Request-Zuordnung und die interne Welt-/Spielerpositionspersistenz sind implementiert. YAML-Import, die Integration in einen persistenten Spielablauf (`E02-05`–`E02-06`), Spielzeit (`E08`), KI (`E01`/`E14`) und Echtzeit-Multiplayer/Push bleiben offen. Inventar, NPC-/Quest-/Event-Zustand und vollständige Anforderungen `E10`–`E12` sind weiterhin offen. Es werden keine Spielerzustände im Speicher simuliert.
+Der Parser und die Tile-Regeln sind noch nicht an die API angeschlossen. Persistente Identitäten/Sessions, die Request-Zuordnung und die interne Welt-/Spielerpositionspersistenz sind implementiert. YAML-Import, die Integration in einen persistenten Spielablauf (`E02-05`–`E02-06`), zeitgesteuerte Regeln (`E08-04`, `E08-07`/`E08-08`), KI (`E01`/`E14`) und Echtzeit-Multiplayer/Push bleiben offen; die kontinuierliche Spielzeit selbst ist implementiert. Inventar, NPC-/Quest-/Event-Zustand und vollständige Anforderungen `E10`–`E12` sind weiterhin offen. Es werden keine Spielerzustände im Speicher simuliert.
 
 ## Konventionen
 

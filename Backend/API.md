@@ -2,6 +2,8 @@
 
 Integrationsentwurf aus dem Game-Logic-Branch. Die Java-Engine ist als reine Bibliothek implementiert; die hier skizzierten `/api/game/**`-Endpunkte, Frontend-Typen, Import- und Persistenzadapter sind noch nicht implementiert oder abschließend abgestimmt. Aktuelle HTTP-, Session- und Datenbankverträge stehen in [README.md](README.md). `POST /api/commands` benötigt bereits eine geprüfte Bearer-Session und liefert weiterhin `501`, solange die Engine nicht angebunden ist.
 
+Die unabhängige Spieluhr ist inzwischen als `GameClockService.current(trustedWorldKey)` implementiert: Sie liefert `GameTime(date, time, day, elapsed, scaleVersion)` aus einem persistenten UTC-Anker, auch nach Inaktivität und Neustarts. Ein künftiger autorisierter View-Controller verwendet diesen Dienst; diese Änderung ergänzt keinen Clock-Endpunkt. Konfiguration, 20-Minuten-Standard und sichere Versionswechsel stehen in [README.md](README.md#persistent-game-clock). Die Engine erhält keine Zuständigkeit für die Uhr oder zeitgesteuerte Regeln.
+
 ## Grundannahmen
 
 - Es gibt **eine gemeinsame, persistente Welt** für alle Spieler (E10-01, E10-03). Jeder Spieler hat genau eine Position darin. Nimmt ein Spieler die Kreide, ist sie für alle weg (E10-04).
@@ -239,7 +241,7 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 
 **Als reine Java-Bibliothek umgesetzt:** Befehle aus der Tabelle oben, explizite Welt-Snapshots, Gewichtslimit, `maxStack`, versperrte Wege, Dialog-Snapshots pro Spieler, Rezepte und Validierung übergebener Inhalte. Die Engine besitzt keine autoritative Datenbankanbindung. Eigene Tests und die vorhandenen Parser-Tests prüfen dieses Bibliotheksverhalten; tatsächliche Verifikation und Befehle stehen in [README.md](README.md).
 
-**Noch nicht umgesetzt:** Controller und Engine-Orchestrierung für `/api/game/**`, Laden/Speichern der Engine-Snapshots über die Datenbank, YAML-Import in `GameContent`, Spieluhr, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06). Die Engine ist noch nicht über HTTP erreichbar. Spieler-Sessions und interne Positionspersistenz existieren bereits separat.
+**Noch nicht umgesetzt:** Controller und Engine-Orchestrierung für `/api/game/**`, Laden/Speichern der Engine-Snapshots über die Datenbank, YAML-Import in `GameContent`, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06) und zeitabhängige Zugangsregeln. Die Engine ist noch nicht über HTTP erreichbar. Spieler-Sessions, interne Positionspersistenz und die persistente Spieluhr existieren separat.
 
 **Offene Punkte zur Abstimmung:**
 
