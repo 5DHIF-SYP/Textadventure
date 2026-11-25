@@ -2,6 +2,7 @@
 #import "../template/components.typ": *
 #import "../template/data.typ": *
 #import "../diagrams/build-pipeline.typ": build-pipeline
+#import "../diagrams/deployment.typ": deployment
 
 = Infrastruktur, Build & Deployment <kap-infra>
 
@@ -85,9 +86,9 @@ Die Anwendung wird als Container ausgeliefert. Das Release-Image liegt in der Gi
 
 Im Betrieb laufen Frontend, Backend und Datenbank in getrennten Containern (#req("E15-01")). @fig-deployment zeigt die Verteilung; nginx leitet API-Aufrufe weiter (@lst-nginx). Die Daten liegen in einem persistenten Volume (#req("E15-04")); abgestürzte Container starten automatisch neu (#req("E15-05")).
 
-#diagram("deployment", width: 100%,
+#figure(deployment(), kind: image, supplement: [Abb.],
   caption: [Drei Container auf einem Docker-Host; nur das Backend spricht mit Datenbank und KI],
-  alt: "Deployment: Der Browser spricht HTTP mit dem frontend-Container (nginx). Dieser leitet /api an den backend-Container weiter. Das Backend nutzt den db-Container mit PostgreSQL 17 und dem Volume db-data sowie die externe Schul-KI. Umgebungsvariablen und Secrets konfigurieren das Backend.") <fig-deployment>
+) <fig-deployment>
 
 #listing("Frontend/nginx/default.conf.template", from: 10, to: 17, caption: [nginx leitet `/api` an das Backend weiter]) <lst-nginx>
 

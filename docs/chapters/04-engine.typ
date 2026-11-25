@@ -1,6 +1,7 @@
 #import "../template/brand.typ": *
 #import "../template/components.typ": *
 #import "../template/data.typ": *
+#import "../diagrams/sequence-input.typ": sequence-input
 
 = Spiel-Engine im Detail <kap-engine>
 
@@ -53,9 +54,9 @@ Die Anweisungen an die KI stehen in derselben Datei (@lst-llm). Sie behandeln Sp
 
 @fig-sequence zeigt den Weg einer Eingabe von der Tastatur bis zur Ausgabe. Das Beispiel verwendet die KI; erkennt der Parser die Eingabe selbst, entfällt dieser Schritt.
 
-#diagram("sequence-input", width: 100%,
-  caption: [Erst nach erfolgreicher Regelprüfung schreibt die Game Logic in die Datenbank],
-  alt: "Sequenzdiagramm: Spieler gibt Text ein, Frontend sendet ihn an die Backend-API, der Parser erkennt ihn nicht und fragt den KI-Adapter, dieser liefert MOVE EAST. Die Game Logic prüft die Zielkachel, speichert die Position in einer Transaktion und liefert die Raumbeschreibung zurück.") <fig-sequence>
+#figure(sequence-input(), kind: image, supplement: [Abb.], placement: auto,
+  caption: [Erst nach erfolgreicher Regelprüfung schreibt die Game Logic in die Datenbank; grün markiert ist der Weg der typisierten Aktion],
+) <fig-sequence>
 
 Die Antwort beschreibt den neuen Ort, die Richtungen und die sichtbaren Objekte (#req("E04-04"), #req("E13-05")); @tr-room zeigt ein Beispiel.
 

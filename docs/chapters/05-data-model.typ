@@ -14,11 +14,11 @@
 
 Ein Generator liest die YAML-Dateien und erzeugt daraus @fig-entity-world und @fig-entity-story. Sie zeigen deshalb immer die Felder, die tatsächlich im Content stehen. Felder mit `→ ref` verweisen per Key auf eine andere Entität.
 
-#diagram("entity-world", width: 100%,
+#diagram("entity-world", max-height: 190mm,
   caption: [Alles Räumliche hängt an der Kachel: Startpunkt, Items, Objekte und Verbindungen],
   alt: "Entity-Diagramm der Welt: World, Room, Tile, Connection, Item und Object mit ihren Feldern. Fast alle Beziehungen zeigen auf Tile.") <fig-entity-world>
 
-#diagram("entity-story", width: 100%,
+#diagram("entity-story", max-height: 190mm,
   caption: [NPCs, Dialoge, Zeitpläne, Quests, Events und Rezepte verweisen auf Items und Räume],
   alt: "Entity-Diagramm der Geschichte: NPC mit Dialog und Schedule, Dialog mit DialogNode, Quest mit Objective, Event und Recipe mit Verweisen auf Item und Room.") <fig-entity-story>
 

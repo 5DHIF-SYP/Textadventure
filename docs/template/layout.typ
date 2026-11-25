@@ -186,6 +186,10 @@
     ])
   }
   show figure: set block(above: g(2.5), below: g(2.5), breakable: true)
+  // keep caption and body of images, listings and transcripts together
+  show figure.where(kind: image): set block(breakable: false)
+  show figure.where(kind: raw): set block(breakable: false)
+  show figure.where(kind: "transcript"): set block(breakable: false)
   show figure: set align(left)
 
   // ------------------------------------------------------------ references

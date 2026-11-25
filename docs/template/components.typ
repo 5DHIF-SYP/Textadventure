@@ -16,7 +16,7 @@
   let s = status.at(kind)
   block(
     width: 100%,
-    breakable: true,
+    breakable: false,
     above: g(2), below: g(2),
     fill: s.tint,
     radius: (right: 3pt),
@@ -104,7 +104,7 @@
 // lines: array of strings. Lines starting with ">" are player input.
 #let transcript(title: "Beispielsitzung", caption: none, lines) = {
   let body = block(
-    width: 100%, breakable: true,
+    width: 100%, breakable: false,
     fill: term-bg, radius: 5pt,
     inset: (x: g(2.5), top: g(1.5), bottom: g(2)),
   )[
@@ -140,7 +140,7 @@
 // Include lines [from, to] (1-based, inclusive) of a repository file.
 // `path` is relative to the repository root (compile with --root ..).
 #let source-lines(path, from: none, to: none) = {
-  let all = read("/" + path).split("\n").map(l => l.replace(
+  let all = read("/" + path).replace("\r\n", "\n").split("\n").map(l => l.replace(
     regex("(:\s*)['\"]?TODO[^'\"]*['\"]?\s*$"), m => m.captures.at(0) + "…"))
   if all.len() > 0 and all.last() == "" { all = all.slice(0, -1) }
   let a = if from == none { 1 } else { from }
@@ -170,19 +170,25 @@
     inset: (x: g(1.5), y: g(1.25)),
     radius: (bottom: 4pt),
   )[
-    #set par(justify: false)
+    #set par(justify: false, leading: 0.5em)
+    #show grid: set block(above: 0.5em, below: 0em)
     #show raw.line: it => {
       if numbers {
-        box(width: 2.2em, align(right, text(fill: rgb("#A0A7B0"), str(it.number + src.from - 1))))
-        h(1.1em)
-      }
-      it.body
+        // wrapped continuation lines stay aligned with the code
+        grid(
+          columns: (2.2em, 1.1em, 1fr),
+          align(right, text(fill: rgb("#A0A7B0"), str(it.number + src.from - 1))),
+          [],
+          it.body,
+        )
+      } else { it.body }
     }
     #set text(font: font-mono, size: size-code)
     #raw(src.text, lang: language, block: true)
   ]
+  // short listings never split; long ones may break between lines
   let body = block(
-    width: 100%, breakable: true, stroke: 0.5pt + hairline, radius: 4pt, clip: true,
+    width: 100%, breakable: src.to - src.from > 30, stroke: 0.5pt + hairline, radius: 4pt, clip: true,
     stack(header, code),
   )
   if caption != none {
@@ -205,11 +211,19 @@
 
 // ---------------------------------------------------------------- diagrams
 // Diagrams are rendered by D2 into build/diagrams/<name>.svg.
-#let diagram(name, caption: none, alt: none, width: auto, scale: 0.66, placement: auto) = {
+#let diagram(name, caption: none, alt: none, width: auto, scale: 0.66, placement: auto, max-height: 125mm) = {
   let path = "/docs/build/diagrams/" + name + ".svg"
   let body = layout(size => {
-    let nat = measure(image(path)).width * scale
-    let w = if width == auto { calc.min(nat, size.width) } else { width }
+    let dims = measure(image(path))
+    let nat = dims.width * scale
+    // cap the height so a diagram never fills more than ~55 % of a page
+    let max-h = max-height
+    let by-h = max-h * (dims.width / dims.height)
+    let wanted = if width == auto { calc.min(nat, size.width) }
+      else if type(width) == ratio { width * size.width }
+      else if type(width) == relative { width.ratio * size.width + width.length }
+      else { width }
+    let w = calc.min(wanted, by-h)
     align(center, image(path, width: w, alt: alt))
   })
   figure(body, kind: image, supplement: [Abb.], caption: caption, placement: placement)

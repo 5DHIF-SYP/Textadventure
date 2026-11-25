@@ -25,7 +25,7 @@
   kpi(size: 15pt, [< 60 s], [Wiederanlauf], sub: [Zielwert #req("NFR-04")]),
 )
 
-Die Kennzahlen oben stammen direkt aus Anforderungen, Content und Story; @fig-arch-glance zeigt die Architektur in einem Bild.
+Alle Kennzahlen stammen aus dem Repository; @fig-arch-glance zeigt die Architektur.
 
 #v(g(0.5))
 #grid(
@@ -76,7 +76,7 @@ Die Kennzahlen oben stammen direkt aus Anforderungen, Content und Story; @fig-ar
 ) <fig-arch-glance>
 
 #summary(
-  [Text-Adventure im Schulsetting mit Detektiv- und Horror-Elementen; Spieltexte auf Englisch.],
-  [Klare Rollen: KI deutet, Game Logic entscheidet, PostgreSQL speichert.],
-  [Version v#meta.version dieser Dokumentation beschreibt die Zielfassung des Spiels.],
+  [Schul-Adventure mit Detektiv- und Horror-Elementen, Spieltexte auf Englisch.],
+  [KI deutet, Game Logic entscheidet, PostgreSQL speichert.],
+  [v#meta.version beschreibt die Zielfassung des Spiels.],
 )

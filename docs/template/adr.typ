@@ -47,10 +47,9 @@
   block(breakable: true, below: g(4))[
     #if id != none [#heading(level: 2, adr.title)#label(id)] else { heading(level: 2, adr.title) }
     #grid(
-      columns: (auto, auto, 1fr), column-gutter: g(1), align: horizon,
+      columns: (auto, 1fr), column-gutter: g(1), align: horizon,
       pill(status, color: accent),
       text(size: 8.5pt, fill: slate)[Festgehalten am #adr.meta.at("Datum", default: "") · Quelle: #inline-md(adr.meta.at("Quelle", default: ""))],
-      align(right, text(size: 8pt, fill: muted, font: font-mono, path.split("/").last())),
     )
     #v(g(1))
     #for s in adr.sections {
