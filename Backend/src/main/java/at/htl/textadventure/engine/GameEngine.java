@@ -24,4 +24,11 @@ public interface GameEngine {
      * Empty if the stored position does not exist in the world.
      */
     Optional<TileLookResult> view(GameState gameState);
+
+    /**
+     * Read-only backpack contents with weight and carry limit, sent to the frontend together
+     * with an accepted {@code inventory} command (E05-02, E05-04, E13-06). Uses the same weights
+     * as the text of that command.
+     */
+    InventoryView inventory(GameState gameState);
 }

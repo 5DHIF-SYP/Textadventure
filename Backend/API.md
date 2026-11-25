@@ -148,6 +148,11 @@ Die Engine kennt weder HTTP noch die Datenbank noch die Spieluhr. Sie bekommt de
 public interface GameEngine {
     EngineResult execute(EngineRequest request);          // Befehl prüfen und ausführen
     Optional<TileLookResult> view(GameState gameState);   // für GET /api/game/view und "view"
+    InventoryView inventory(GameState gameState);         // strukturierte Anzeige des Rucksacks (read-only)
+}
+
+public record InventoryView(List<Entry> items, double weightKg, double capacityKg) {
+    public record Entry(String key, String name, int amount, double weightKg) {}  // Gewicht pro Stück
 }
 
 public record EngineRequest(GameState gameState, GameCommand command) {}
