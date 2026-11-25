@@ -8,6 +8,8 @@ Text adventure project with a Java 21/Spring Boot backend scaffold, a React/Type
 - [Frontend setup](Frontend/README.md): from `Frontend/`, run `npm ci`, then `npm run dev`; verify with `npm run lint` and `npm run build`.
 - [YAML content format](Story/content-yaml/README.md): authored examples live in `Story/content-yaml/` and are not currently loaded by the backend.
 
+The console shows a [processing status](Frontend/README.md#befehlsverarbeitung) while a command is in flight.
+
 `Backend/docker-compose.yml` starts the backend/database scaffold with `docker compose up --build` from `Backend/`. The backend has no database integration yet. CI currently builds a combined frontend/backend release image using `Docker/Dockerfile`; the intended separate frontend/backend/database deployment remains future work (`E15`).
 
 The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). A documentation update does not implement or reprioritize those features.

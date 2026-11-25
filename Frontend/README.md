@@ -41,3 +41,7 @@ src/
 - Das Backend wird nur über relative Pfade aufgerufen (`fetch('/api/...')`), nie über eine feste URL.
   So funktioniert derselbe Code lokal, im Docker-Setup und später in Kubernetes.
 - Alle Backend-Aufrufe liegen in `src/api/`.
+
+## Befehlsverarbeitung
+
+Während der Client auf die Befehlsantwort wartet, zeigt die Konsole `Processing command…` und sperrt die Eingabe vorübergehend. Der Status bleibt auch bei einer längeren serverseitigen KI-Verarbeitung aktiv. Die Oberfläche zeigt den Zustand der gesamten Anfrage an. Wenn reduzierte Bewegung im Betriebssystem eingestellt ist, bleibt das Wartesymbol statisch.
