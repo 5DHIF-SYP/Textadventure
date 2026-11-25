@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { GameView } from '../api/types';
 import type { GamePhase, HistoryEntry } from '../game/useGame';
@@ -15,6 +15,7 @@ interface Props {
 }
 
 const directionOrder = ['north', 'east', 'south', 'west'] as const;
+const latestScrollThreshold = 24;
 
 function LocationEntry({ view }: { view: GameView }) {
     return (
@@ -35,13 +36,24 @@ function LocationEntry({ view }: { view: GameView }) {
 
 export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRetry }: Props) {
     const [command, setCommand] = useState('');
+    const [followHistory, setFollowHistory] = useState(true);
     const log = useRef<HTMLDivElement | null>(null);
     const input = useRef<HTMLInputElement | null>(null);
     const ready = phase === 'ready';
 
-    useEffect(() => {
-        if (log.current) log.current.scrollTop = log.current.scrollHeight;
-    }, [entries]);
+    useLayoutEffect(() => {
+        if (followHistory && log.current) log.current.scrollTop = log.current.scrollHeight;
+    }, [entries, followHistory]);
+
+    function trackHistoryScroll(history: HTMLDivElement) {
+        const distanceToEnd = history.scrollHeight - history.clientHeight - history.scrollTop;
+        setFollowHistory(distanceToEnd <= latestScrollThreshold);
+    }
+
+    function jumpToLatest() {
+        log.current?.focus({ preventScroll: true });
+        setFollowHistory(true);
+    }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -61,7 +73,14 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                 </div>
             </header>
 
-            <div className="ta-log" ref={log} role="log" aria-label={uiText.history} tabIndex={0}>
+            <div
+                className="ta-log"
+                ref={log}
+                role="log"
+                aria-label={uiText.history}
+                tabIndex={0}
+                onScroll={(event) => trackHistoryScroll(event.currentTarget)}
+            >
                 {entries.map((entry) => (
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
                         <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : undefined}>
@@ -71,15 +90,20 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                 ))}
             </div>
 
-            <div className="ta-status" role="status">
-                {phase === 'loading' && uiText.loading}
-                {phase === 'sending' && (
-                    <span className="ta-processing">
-                        <span className="ta-spinner" aria-hidden="true" />
-                        {uiText.sending}
-                    </span>
+            <div className="ta-console-status">
+                <div className="ta-status" role="status">
+                    {phase === 'loading' && uiText.loading}
+                    {phase === 'sending' && (
+                        <span className="ta-processing">
+                            <span className="ta-spinner" aria-hidden="true" />
+                            {uiText.sending}
+                        </span>
+                    )}
+                    {phase === 'offline' && uiText.offline}
+                </div>
+                {!followHistory && (
+                    <button className="ta-jump" type="button" onClick={jumpToLatest}>{uiText.jumpToLatest}</button>
                 )}
-                {phase === 'offline' && uiText.offline}
             </div>
 
             {phase === 'offline' && (

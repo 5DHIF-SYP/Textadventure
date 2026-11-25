@@ -36,6 +36,7 @@ body { margin: 0; }
 .ta-location dl div { display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); }
 .ta-location dt, .ta-entered { color: #9de0bd; }
 .ta-location dd { margin: 0; }
+.ta-console-status { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .ta-status { min-height: 1.3em; color: #f2cd95; }
 .ta-processing { display: inline-flex; align-items: center; gap: .5em; }
 .ta-spinner {
@@ -62,5 +63,6 @@ body { margin: 0; }
 .ta-screen input::placeholder { color: #a7bcb3; }
 .ta-screen button { background: #a4ddbd; color: #11261d; cursor: pointer; }
 .ta-screen button:disabled { background: #344b42; color: #d4e3da; cursor: default; }
+.ta-screen .ta-jump { margin-inline-start: auto; background: transparent; color: #9de0bd; }
 .ta-screen :focus-visible { outline: 2px solid #f2cd95; outline-offset: 2px; }
 .ta-retry { justify-self: start; }

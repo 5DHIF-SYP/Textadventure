@@ -1,6 +1,7 @@
 export const uiText = {
     title: 'Text Adventure',
     history: 'Game history',
+    jumpToLatest: 'Jump to latest',
     command: 'Command',
     placeholder: 'Try “look” or “go north”',
     send: 'Send',

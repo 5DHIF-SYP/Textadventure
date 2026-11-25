@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { GameScreen } from '../src/components/GameScreen';
 import { uiText } from '../src/components/uiText';
+import type { HistoryEntry } from '../src/game/useGame';
 
 afterEach(cleanup);
 
@@ -73,5 +74,76 @@ describe('GameScreen command form (E13-01)', () => {
         expect(input.readOnly).toBe(true);
         expect(send.disabled).toBe(true);
         expect(screen.getByRole('status').textContent).toContain(uiText.loading);
+    });
+});
+
+describe('GameScreen history scrolling (E13-01)', () => {
+    const initial: HistoryEntry[] = [{ id: 1, kind: 'message', text: 'Old message' }];
+    const updated: HistoryEntry[] = [...initial, { id: 2, kind: 'message', text: 'New message' }];
+
+    function setHistoryHeight(log: HTMLElement, height: number) {
+        Object.defineProperty(log, 'scrollHeight', { value: height, configurable: true });
+    }
+
+    function renderHistory() {
+        const props = { phase: 'ready' as const, fixtureMode: false, onCommand: vi.fn(), onRetry: vi.fn() };
+        const { rerender } = render(<GameScreen {...props} entries={initial} />);
+        const history = screen.getByRole('log', { name: uiText.history });
+        Object.defineProperty(history, 'clientHeight', { value: 100 });
+        setHistoryHeight(history, 300);
+        return {
+            history,
+            appendMessage() {
+                setHistoryHeight(history, 400);
+                rerender(<GameScreen {...props} entries={updated} />);
+            },
+        };
+    }
+
+    it('follows new output from near the bottom without moving focus', () => {
+        const { history, appendMessage } = renderHistory();
+        const command = screen.getByRole('textbox', { name: uiText.command });
+        command.focus();
+        history.scrollTop = 190;
+        fireEvent.scroll(history);
+
+        appendMessage();
+
+        expect(history.scrollTop).toBeGreaterThanOrEqual(300);
+        expect(document.activeElement).toBe(command);
+        expect(screen.queryByRole('button', { name: uiText.jumpToLatest })).toBeNull();
+    });
+
+    it('preserves the reading position and lets the player jump to the latest output', () => {
+        const { history, appendMessage } = renderHistory();
+        expect(history.tabIndex).toBe(0);
+        history.scrollTop = 50;
+        fireEvent.scroll(history);
+
+        appendMessage();
+
+        expect(history.scrollTop).toBe(50);
+        expect(within(history).getByText('New message')).toBeTruthy();
+
+        const jump = screen.getByRole('button', { name: uiText.jumpToLatest });
+        jump.focus();
+        fireEvent.click(jump);
+
+        expect(history.scrollTop).toBeGreaterThanOrEqual(300);
+        expect(screen.queryByRole('button', { name: uiText.jumpToLatest })).toBeNull();
+        expect(document.activeElement).toBe(history);
+    });
+
+    it('resumes following when the player scrolls back near the bottom', () => {
+        const { history, appendMessage } = renderHistory();
+        history.scrollTop = 20;
+        fireEvent.scroll(history);
+        history.scrollTop = 195;
+        fireEvent.scroll(history);
+
+        appendMessage();
+
+        expect(history.scrollTop).toBeGreaterThanOrEqual(300);
+        expect(screen.queryByRole('button', { name: uiText.jumpToLatest })).toBeNull();
     });
 });

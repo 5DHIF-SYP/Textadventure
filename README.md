@@ -10,7 +10,7 @@ Text adventure project with a Java 21/Spring Boot backend scaffold, a React/Type
 
 Type `help` in the console to see how to enter commands, look around, and move. See the [frontend guide](Frontend/README.md#hilfe-im-spiel) for demo and server help behavior.
 
-The console shows a [processing status](Frontend/README.md#befehlsverarbeitung) while a command is in flight.
+The console shows a [processing status](Frontend/README.md#befehlsverarbeitung) while a command is in flight. The [history controls](Frontend/README.md#konsolenverlauf) let you read older entries or jump to the latest output.
 
 `Backend/docker-compose.yml` starts the backend/database scaffold with `docker compose up --build` from `Backend/`. The backend has no database integration yet. CI currently builds a combined frontend/backend release image using `Docker/Dockerfile`; the intended separate frontend/backend/database deployment remains future work (`E15`).
 
