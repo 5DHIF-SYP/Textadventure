@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { createServer } from 'vite'
 import { commandHistoryEntry, questUpdateEntry } from '../src/game/history.ts'
 
 function serverReply(t, command, body, status = 200) {
@@ -92,4 +95,25 @@ test('quest updates use the same objective format as quest command replies', () 
 test('a text-only command reply does not produce an inventory frame', async (t) => {
   const entry = await serverReply(t, 'look', { message: 'You are in the office.' })
   assert.deepEqual(entry, { message: 'You are in the office.' })
+})
+
+test('E05-02, E13-06: initial app has no inventory, while a reply uses preformatted markup', async () => {
+  const server = await createServer({
+    configFile: false,
+    server: { middlewareMode: true, ws: false },
+    oxc: { jsx: { runtime: 'automatic' } },
+  })
+  try {
+    const { default: App } = await server.ssrLoadModule('/src/App.tsx')
+    const initial = renderToStaticMarkup(createElement(App))
+    assert.match(initial, /role="log"/)
+    assert.doesNotMatch(initial, /inventory-frame/)
+
+    const { default: HistoryReply } = await server.ssrLoadModule('/src/game/HistoryReply.tsx')
+    const inventory = '+---------+\n| Battery |\n+---------+'
+    const reply = renderToStaticMarkup(createElement(HistoryReply, { entry: { message: '', inventory } }))
+    assert.equal(reply, `<pre class="inventory-frame">${inventory}</pre>`)
+  } finally {
+    await server.close()
+  }
 })
