@@ -23,6 +23,11 @@
     </properties>
 
     <dependencies>
+        <!-- Authored content only; safe YAML loading, version managed by Spring Boot. -->
+        <dependency>
+            <groupId>org.yaml</groupId>
+            <artifactId>snakeyaml</artifactId>
+        </dependency>
         <!-- REST-Endpunkte -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -11,7 +11,6 @@ import java.util.regex.Pattern;
 
 public class CommandParser {
 
-    private static final int MAX_INPUT_LENGTH = 200;
     private static final Pattern PICK_SOMETHING_UP = Pattern.compile("pick (.+) up");
     private static final List<String> ARTICLES = List.of("the ", "a ", "an ", "my ");
 
@@ -25,7 +24,7 @@ public class CommandParser {
             new Rule(List.of("combine "), this::combineCommand));
 
     public Optional<GameCommand> parse(String input) {
-        if (input == null || input.isBlank() || input.length() > MAX_INPUT_LENGTH) {
+        if (!CommandText.isValid(input)) {
             return Optional.empty();
         }
 

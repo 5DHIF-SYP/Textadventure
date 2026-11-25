@@ -9,4 +9,15 @@ services:
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:?Set the JDBC URL of a reachable PostgreSQL database}
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:?Set the database username}
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set the database password}
+      GAME_CLOCK_REAL_DAY_DURATION: ${GAME_CLOCK_REAL_DAY_DURATION:-PT20M}
+      GAME_CLOCK_START_DATE_TIME: ${GAME_CLOCK_START_DATE_TIME:-2000-09-01T08:00:00}
+      GAME_CLOCK_SCALE_VERSION: ${GAME_CLOCK_SCALE_VERSION:-1}
+      APP_WORLD_CONTENT_PATH: /opt/textadventure/content
+    volumes:
+      - type: bind
+        source: ./Story/content-yaml
+        target: /opt/textadventure/content
+        read_only: true
+        bind:
+          create_host_path: false
     restart: unless-stopped

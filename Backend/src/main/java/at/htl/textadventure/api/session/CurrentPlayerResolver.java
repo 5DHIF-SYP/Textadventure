@@ -2,6 +2,7 @@ package at.htl.textadventure.api.session;
 
 import at.htl.textadventure.application.session.InvalidPlayerSessionException;
 import at.htl.textadventure.application.session.PlayerSessionService;
+import at.htl.textadventure.application.session.PlayerSessionHandle;
 import at.htl.textadventure.application.session.StoredPlayerSession;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
@@ -23,6 +24,10 @@ public class CurrentPlayerResolver {
 
     public void revoke(HttpServletRequest request) {
         sessions.revoke(bearerToken(request));
+    }
+
+    public PlayerSessionHandle resolveHandle(HttpServletRequest request) {
+        return sessions.openHandle(bearerToken(request));
     }
 
     private String bearerToken(HttpServletRequest request) {

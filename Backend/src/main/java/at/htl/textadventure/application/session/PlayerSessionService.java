@@ -48,7 +48,25 @@ public class PlayerSessionService {
 
     /** Re-checks persistence and absolute expiry on every call, including reconnects. */
     public StoredPlayerSession authenticate(String token) {
-        var session = store.findByTokenHash(validatedHash(token))
+        return authenticateHash(validatedHash(token));
+    }
+
+    public PlayerSessionHandle openHandle(String token) {
+        String tokenHash = validatedHash(token);
+        var session = authenticateHash(tokenHash);
+        return new PlayerSessionHandle(session.player().id(), tokenHash);
+    }
+
+    /** Re-read persistence on every delivery/heartbeat; revocation and expiry take effect. */
+    public StoredPlayerSession revalidate(PlayerSessionHandle handle) {
+        if (handle == null) { throw new InvalidPlayerSessionException(); }
+        var session = authenticateHash(handle.tokenHash());
+        if (!session.player().id().equals(handle.playerId())) { throw new InvalidPlayerSessionException(); }
+        return session;
+    }
+
+    private StoredPlayerSession authenticateHash(String tokenHash) {
+        var session = store.findByTokenHash(tokenHash)
                 .orElseThrow(InvalidPlayerSessionException::new);
         if (!clock.instant().isBefore(session.expiresAt())) {
             throw new InvalidPlayerSessionException();
