@@ -1,5 +1,5 @@
 import type { GameTime } from '../game/gameTime';
-import type { Inventory } from '../game/inventory';
+import type { InventoryView } from '../game/inventory';
 import type { Quest } from '../game/quests';
 
 export interface GameView {
@@ -15,12 +15,11 @@ export interface CommandRequest {
 export const maxCommandLength = 1000;
 
 export type CommandDetails =
-    | { kind: 'inventory'; inventory: Inventory }
     | { kind: 'active-quests'; quests: Quest[] }
     | { kind: 'game-time'; gameTime: GameTime };
 
 export type CommandResult =
-    | { status: 'ok'; message: string; view: GameView; result?: CommandDetails }
+    | { status: 'ok'; message: string; view: GameView; inventory?: InventoryView; result?: CommandDetails }
     | { status: 'rejected'; code: string; message: string };
 
 export interface GameApi {

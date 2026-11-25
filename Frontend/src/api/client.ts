@@ -1,5 +1,6 @@
 import { commandDeadlineMs, viewDeadlineMs, withinRequestDeadline } from './requestDeadline.ts';
 import type { CommandDetails, CommandResult, GameApi, GameView } from './types';
+import type { InventoryView } from '../game/inventory';
 
 const commandRejectionsWithoutBody = new Map([
   [401, 'AUTHENTICATION_REQUIRED'],
@@ -43,22 +44,32 @@ function isCommandResult(value: unknown): value is CommandResult {
   if (!isRecord(value) || typeof value.message !== 'string') return false;
 
   if (value.status === 'ok') {
-    return isGameView(value.view) && (value.result === undefined || isCommandDetails(value.result));
+    return isGameView(value.view) &&
+      (value.inventory === undefined || isInventoryView(value.inventory)) &&
+      (value.result === undefined || isCommandDetails(value.result));
   }
-  return value.status === 'rejected' && typeof value.code === 'string';
+  return value.status === 'rejected' && typeof value.code === 'string' && value.inventory === undefined;
+}
+
+function isNonnegativeWeight(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isInventoryView(value: unknown): value is InventoryView {
+  return isRecord(value) && isNonnegativeWeight(value.weightKg) &&
+    isNonnegativeWeight(value.capacityKg) && value.capacityKg > 0 &&
+    Array.isArray(value.items) && value.items.every((item: unknown) =>
+      isRecord(item) &&
+      typeof item.key === 'string' && item.key.trim().length > 0 &&
+      typeof item.name === 'string' && item.name.trim().length > 0 &&
+      typeof item.amount === 'number' && Number.isInteger(item.amount) && item.amount > 0 &&
+      isNonnegativeWeight(item.weightKg));
 }
 
 function isCommandDetails(value: unknown): value is CommandDetails {
   if (!isRecord(value)) return false;
 
   switch (value.kind) {
-    case 'inventory': {
-      const { inventory } = value;
-      return isRecord(inventory) && Number.isFinite(inventory.weightKg) &&
-        Number.isFinite(inventory.capacityKg) && Array.isArray(inventory.items) &&
-        inventory.items.every((item: unknown) =>
-          isRecord(item) && typeof item.name === 'string' && Number.isInteger(item.quantity));
-    }
     case 'active-quests':
       return Array.isArray(value.quests) && value.quests.every((quest: unknown) =>
         isRecord(quest) && typeof quest.title === 'string' && Array.isArray(quest.objectives) &&

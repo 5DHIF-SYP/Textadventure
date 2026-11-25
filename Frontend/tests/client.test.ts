@@ -60,6 +60,51 @@ describe('Game HTTP client', () => {
         await expect(createHttpGameApi(request).sendCommand({ text: 'north' })).resolves.toEqual(result);
     });
 
+    it('preserves the engine inventory fields from a successful response (E05-04)', async () => {
+        const inventory = {
+            items: [{ key: 'chalk', name: 'Chalk', amount: 2, weightKg: 0.1 }],
+            weightKg: 0.2,
+            capacityKg: 20,
+        };
+        const result = { status: 'ok', message: '', view, inventory };
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(result));
+
+        await expect(createHttpGameApi(request).sendCommand({ text: 'inventory' })).resolves.toEqual(result);
+    });
+
+    it.each([
+        null,
+        { items: [{ name: 'Chalk', quantity: 2 }], weightKg: 0.2, capacityKg: 20 },
+        { items: [{ key: 'chalk', name: 'Chalk', amount: 0, weightKg: 0.1 }], weightKg: 0, capacityKg: 20 },
+        { items: [{ key: 'chalk', name: 'Chalk', amount: 2 }], weightKg: 0.2, capacityKg: 20 },
+        { items: [], weightKg: -1, capacityKg: 20 },
+        { items: [], weightKg: 0, capacityKg: 0 },
+    ])('rejects a malformed engine inventory snapshot (E05-04)', async (inventory) => {
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+            status: 'ok', message: '', view, inventory,
+        }));
+
+        await expect(createHttpGameApi(request).sendCommand({ text: 'inventory' })).rejects.toThrow('Unexpected game response');
+    });
+
+    it('rejects the old nested inventory shape (E13-06)', async () => {
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+            status: 'ok', message: '', view,
+            result: { kind: 'inventory', inventory: { items: [], weightKg: 0, capacityKg: 20 } },
+        }));
+
+        await expect(createHttpGameApi(request).sendCommand({ text: 'inventory' })).rejects.toThrow('Unexpected game response');
+    });
+
+    it('rejects inventory attached to a failed command (E05-02)', async () => {
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+            status: 'rejected', code: 'TOO_HEAVY', message: 'The item is too heavy.',
+            inventory: { items: [], weightKg: 0, capacityKg: 20 },
+        }));
+
+        await expect(createHttpGameApi(request).sendCommand({ text: 'take box' })).rejects.toThrow('Unexpected game response');
+    });
+
     it('treats a gateway failure as an unknown result (NFR-10)', async () => {
         const request = vi.fn<typeof fetch>().mockResolvedValue(new Response('Technical details', { status: 502 }));
 
