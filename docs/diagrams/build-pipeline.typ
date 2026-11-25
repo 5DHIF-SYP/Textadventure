@@ -43,7 +43,7 @@
     (body: [ghcr.io +\ Release], kind: "artifact", edge: [nur Push]),
   )),
   lane([Dokumentation · `.github/workflows/docs.yml`], (
-    (body: [Manuell oder\ Tag `docs-v*`], kind: "trigger"),
+    (body: [Manuell\ „Run workflow“], kind: "trigger"),
     (body: [Generatoren]),
     (body: [Diagramme\ (D2)]),
     (body: [PDF\ (Typst)]),

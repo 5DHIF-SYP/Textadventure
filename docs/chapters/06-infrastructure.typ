@@ -56,7 +56,7 @@ Die Schritte gelten für macOS und Linux. Unter Windows ersetzt `.\mvnw.cmd` den
 
 == Build-Pipeline
 
-Zwei Workflows laufen nebeneinander. Der Anwendungs-Workflow prüft und veröffentlicht das Spiel; der Doku-Workflow baut dieses PDF (@fig-pipeline). @lst-ci zeigt die Prüfschritte vor dem Image-Build.
+Zwei Workflows laufen nebeneinander. Der Anwendungs-Workflow prüft und veröffentlicht das Spiel; der Doku-Workflow baut dieses PDF und läuft nur, wenn ihn jemand von Hand startet (@fig-pipeline). @lst-ci zeigt die Prüfschritte vor dem Image-Build.
 
 #figure(build-pipeline(), kind: image, supplement: [Abb.],
   caption: [Anwendung und Dokumentation haben getrennte Pipelines und getrennte Releases],

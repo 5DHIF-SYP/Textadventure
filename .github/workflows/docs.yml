@@ -1,12 +1,10 @@
 name: Documentation PDF
 
-# Builds and checks the PDF documentation only on demand (Actions tab →
-# "Run workflow") or when a documentation tag docs-vMAJOR.MINOR.PATCH is
-# pushed; a tag also attaches the PDF to a GitHub release.
+# Runs only when started by hand (Actions tab → "Run workflow"). Nothing
+# here reacts to pushes, pull requests or tags. Started on a tag
+# docs-vMAJOR.MINOR.PATCH, it also attaches the PDF to a GitHub release.
 on:
   workflow_dispatch:
-  push:
-    tags: ["docs-v*"]
 
 permissions:
   contents: read
@@ -68,7 +66,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: documentation-pdf
-          path: docs/build/*-v*.pdf
+          path: docs/build/*-dokumentation-v*.pdf
           if-no-files-found: error
 
   release:

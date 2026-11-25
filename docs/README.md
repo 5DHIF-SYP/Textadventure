@@ -5,7 +5,6 @@ Dieser Ordner enthält die technische Dokumentation als PDF-Quelle. Ein Befehl e
 ```bash
 make docs-setup   # einmalig: Python-Umgebung für die Generatoren
 make docs         # → docs/build/answer-key-dokumentation-v<version>.pdf
-                  #   und answer-key-projektvorstellung-v<version>.pdf (Kurzfassung)
 ```
 
 ## Voraussetzungen
@@ -28,6 +27,7 @@ macOS: `brew install typst d2 poppler languagetool lychee`
 | `make docs-amber` | dasselbe mit der Akzentfarbe Bernstein |
 | `make docs-check` | Verweise, Rechtschreibung (de-AT), Links, Schriften, Tags, Dateigröße |
 | `make docs-preview` | alle Seiten als PNG nach `docs/build/preview/` |
+| `make overview` | Projektvorstellung nach `docs/build/answer-key-projektvorstellung-v<version>.pdf` |
 | `make docs-clean` | löscht `build/` und `generated/` |
 
 Für `make docs-check` muss ein LanguageTool-Server laufen, z. B. `languagetool-server --port 8081`.
@@ -38,7 +38,7 @@ Mit `--input measured=true` im Typst-Aufruf erscheinen zusätzlich die Repositor
 ```
 docs/
   main.typ          Einstieg, bindet Kapitel ein
-  overview.typ      Projektvorstellung (Kurzfassung, gleiches Template)
+  overview.typ      Projektvorstellung (von Hand gepflegt, nur mit make overview)
   VERSION           Doku-Version (unabhängig von der Anwendung)
   template/         Brand-Tokens, Layout, Komponenten, Titelseite, ADR-Renderer
   chapters/         front, 00-summary … 09-roadmap, appendix
@@ -62,6 +62,25 @@ docs/
 
 Code-Ausschnitte bindet das Template direkt aus den Quelldateien ein, mit Datei- und Zeilenangabe.
 
+## Was automatisch passiert und was nicht
+
+**Automatisch passiert nichts.** Ein Commit, Push, Pull Request oder Merge baut kein PDF und startet keinen Workflow dieser Dokumentation. Es gibt keine Git-Hooks.
+
+| Was | Wann | Wie |
+|---|---|---|
+| Dokumentation bauen | nur auf Befehl | `make docs` lokal |
+| Dokumentation prüfen | nur auf Befehl | `make docs-check` lokal (braucht LanguageTool) |
+| Projektvorstellung bauen | nur auf Befehl | `make overview` lokal; nie in der CI |
+| Workflow auf GitHub | nur auf Knopfdruck | Actions → „Documentation PDF“ → „Run workflow“ |
+| Release mit PDF | nur auf Knopfdruck | den Workflow auf einem Tag `docs-v<version>` starten |
+| Version erhöhen, Tag setzen, pushen | immer von Hand | `docs/VERSION` ändern, Tag anlegen, pushen |
+
+Der Workflow (`.github/workflows/docs.yml`) installiert Typst, D2, Python und poppler, führt `docs/tools/build.sh` und `docs/tools/check.sh` aus, prüft die Links mit lychee und stellt das PDF als Download bereit. Wird er auf einem Tag `docs-v<version>` gestartet, der zu `docs/VERSION` passt, legt er zusätzlich ein Release „Dokumentation v<version>“ an.
+
+Die Projektvorstellung (`overview.typ`) enthält Grafiken, die von Hand gestaltet sind. Sie wird deshalb nie automatisch gebaut. Ändern sich Inhalte, wird sie bewusst überarbeitet und mit `make overview` neu erzeugt.
+
+Unabhängig davon läuft der Workflow des Teams `.github/workflows/release.yml` bei jedem Push und Pull Request auf `main` automatisch und legt bei einem Push auf `main` ein App-Release an. Er gehört nicht zur Dokumentation.
+
 ## Release
 
-Die Dokumentation hat eine eigene SemVer-Version in `VERSION`. GitHub Actions baut das PDF nur auf Anforderung („Run workflow“) oder für einen Tag `docs-v<version>` und hängt es dann an ein eigenes Release (`.github/workflows/docs.yml`). Ein normaler Push löst keinen Build aus.
+Die Dokumentation hat eine eigene SemVer-Version in `VERSION`. Für ein Release `docs/VERSION` erhöhen, committen, einen Tag `docs-v<version>` setzen und pushen und danach den Workflow auf diesem Tag von Hand starten.

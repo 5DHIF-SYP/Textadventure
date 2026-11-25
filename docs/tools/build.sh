@@ -60,12 +60,3 @@ typst compile \
 
 echo "✓ $OUT ($(du -h "$OUT" | cut -f1))"
 
-echo "› Projektvorstellung"
-SHORT="$BUILD/${SLUG}-projektvorstellung-v${VERSION}${SUFFIX}.pdf"
-typst compile \
-  --root "$ROOT" \
-  --font-path "$FONTS" --ignore-system-fonts \
-  --input version="$VERSION" --input commit="$COMMIT" --input date="$DATE" --input accent="$ACCENT" \
-  ${STD_ARGS[@]+"${STD_ARGS[@]}"} \
-  "$DOCS/overview.typ" "$SHORT"
-echo "✓ $SHORT ($(du -h "$SHORT" | cut -f1))"
