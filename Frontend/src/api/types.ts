@@ -1,7 +1,12 @@
+import type { GameTime } from '../game/gameTime';
+import type { InventoryView } from '../game/inventory';
+import type { Quest } from '../game/quests';
+
 export interface GameView {
     location: { name: string; description: string };
     directions: { north: string; east: string; south: string; west: string };
     gameTime: { day: number; time: string };
+    /** Optional view extensions; the current server contract may send visible items in command text instead. */
     objects?: VisibleEntity[];
     npcs?: VisibleEntity[];
     interactions?: string[];
@@ -23,14 +28,15 @@ export interface CommandRequest {
     text: string;
 }
 
-export type CommandResult =
-    | { status: 'ok'; message: string; view: GameView; presentation?: CommandPresentation }
-    | { status: 'rejected'; code: string; message: string };
+export const maxCommandLength = 1000;
 
-export type CommandPresentation =
-    | { type: 'text' | 'ai'; text: string }
-    | { type: 'object'; object: VisibleEntity }
-    | { type: 'animation'; animation: string };
+export type CommandDetails =
+    | { kind: 'active-quests'; quests: Quest[] }
+    | { kind: 'game-time'; gameTime: GameTime };
+
+export type CommandResult =
+    | { status: 'ok'; message: string; view: GameView; inventory?: InventoryView; result?: CommandDetails }
+    | { status: 'rejected'; code: string; message: string };
 
 export interface GameApi {
     getView(signal?: AbortSignal): Promise<GameView>;

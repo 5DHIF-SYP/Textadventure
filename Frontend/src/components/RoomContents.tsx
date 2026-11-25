@@ -27,8 +27,8 @@ function EntityList({ title, emptyText, entities }: {
 export function RoomContents({ view }: Props) {
     return (
         <>
-            <EntityList title={uiText.room.visible} emptyText={uiText.room.noObjects} entities={view.objects ?? []} />
-            <EntityList title={uiText.room.npcs} emptyText={uiText.room.noNpcs} entities={view.npcs ?? []} />
+            {view.objects && <EntityList title={uiText.room.visible} emptyText={uiText.room.noObjects} entities={view.objects} />}
+            {view.npcs && <EntityList title={uiText.room.npcs} emptyText={uiText.room.noNpcs} entities={view.npcs} />}
             {(view.players?.length ?? 0) > 0 && (
                 <section className="ta-room-section">
                     <h3>{uiText.room.players}</h3>

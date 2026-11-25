@@ -41,14 +41,26 @@ body { margin: 0; }
 .ta-room-section ul { margin: 0; padding-left: 1.25rem; }
 .ta-room-section p { margin: 0; }
 .ta-object-art { margin: .4rem 0; white-space: pre; }
-.ta-object-presentation { margin: .35rem 0 .75rem; }
-.ta-object-presentation h3 { margin: 0; font-size: .95rem; color: #a8d9c5; }
-.ta-object-presentation p { margin: .15rem 0; }
-.ta-object-presentation pre, .ta-animation { margin: .35rem 0; white-space: pre; }
-.ta-ai-response { border-left: 2px solid #a4ddbd; padding-left: .65rem; }
+.ta-animation { margin: .35rem 0; white-space: pre; }
+.ta-console-status { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .ta-status { min-height: 1.3em; color: #f2cd95; }
-.ta-form label { display: inline-block; margin-bottom: .4rem; }
+.ta-processing { display: inline-flex; align-items: center; gap: .5em; }
+.ta-spinner {
+    width: .8em;
+    height: .8em;
+    border: .12em solid currentColor;
+    border-inline-end-color: transparent;
+    border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .ta-spinner { animation: ta-spin 850ms linear infinite; }
+}
+@keyframes ta-spin { to { transform: rotate(1turn); } }
+.ta-command-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .7rem; margin-bottom: .4rem; }
+.ta-command-hint { color: #a7bcb3; font-size: .875rem; }
 .ta-command-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
+.ta-command-error { margin: 0; color: #f2cd95; font-size: .875rem; }
+.ta-command-error:not(:empty) { margin-block-start: .4rem; }
 .ta-screen input, .ta-screen button {
     min-height: 2.8rem;
     padding: .55rem .8rem;
@@ -60,5 +72,9 @@ body { margin: 0; }
 .ta-screen input::placeholder { color: #a7bcb3; }
 .ta-screen button { background: #a4ddbd; color: #11261d; cursor: pointer; }
 .ta-screen button:disabled { background: #344b42; color: #d4e3da; cursor: default; }
+.ta-screen .ta-jump { margin-inline-start: auto; background: transparent; color: #9de0bd; }
 .ta-screen :focus-visible { outline: 2px solid #f2cd95; outline-offset: 2px; }
-.ta-retry { justify-self: start; }
+.ta-offline-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; }
+.ta-offline-help { max-width: 100%; }
+.ta-offline-help summary { padding: .55rem 0; color: #9de0bd; cursor: pointer; }
+.ta-offline-help p { margin: .3rem 0 0; white-space: pre-wrap; }

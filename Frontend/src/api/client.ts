@@ -1,12 +1,20 @@
-import type { CommandResult, GameApi, GameView } from './types';
+import { commandDeadlineMs, viewDeadlineMs, withinRequestDeadline } from './requestDeadline.ts';
+import type { CommandDetails, CommandResult, GameApi, GameView } from './types';
+import type { InventoryView } from '../game/inventory';
+
+const commandRejectionsWithoutBody = new Map([
+  [401, 'AUTHENTICATION_REQUIRED'],
+  [403, 'ACCESS_DENIED'],
+  [429, 'RATE_LIMITED'],
+]);
 
 export class GameRequestError extends Error {
-  constructor(publicStatus: number, message: string) {
-    super(message);
-    this.status = publicStatus;
-  }
-
   readonly status: number;
+
+  constructor(status: number) {
+    super('Game request failed.');
+    this.status = status;
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -15,13 +23,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isVisibleEntity(value: unknown): boolean {
   return isRecord(value) && typeof value.name === 'string' &&
-      (value.description === undefined || typeof value.description === 'string') &&
-      (value.ascii === undefined || typeof value.ascii === 'string');
+    (value.description === undefined || typeof value.description === 'string') &&
+    (value.ascii === undefined || typeof value.ascii === 'string');
 }
 
 function isVisiblePlayer(value: unknown): boolean {
   return isRecord(value) && typeof value.name === 'string' &&
-      (value.description === undefined || typeof value.description === 'string');
+    (value.description === undefined || typeof value.description === 'string');
 }
 
 function isGameView(value: unknown): value is GameView {
@@ -39,11 +47,11 @@ function isGameView(value: unknown): value is GameView {
       Number.isInteger(gameTime.day) &&
       gameTime.day >= 1 &&
       typeof gameTime.time === 'string' &&
-      /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(gameTime.time)
-      && (value.objects === undefined || (Array.isArray(value.objects) && value.objects.every(isVisibleEntity)))
-      && (value.npcs === undefined || (Array.isArray(value.npcs) && value.npcs.every(isVisibleEntity)))
-      && (value.interactions === undefined || (Array.isArray(value.interactions) && value.interactions.every((item) => typeof item === 'string')))
-      && (value.players === undefined || (Array.isArray(value.players) && value.players.every(isVisiblePlayer)))
+      /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(gameTime.time) &&
+      (value.objects === undefined || (Array.isArray(value.objects) && value.objects.every(isVisibleEntity))) &&
+      (value.npcs === undefined || (Array.isArray(value.npcs) && value.npcs.every(isVisibleEntity))) &&
+      (value.interactions === undefined || (Array.isArray(value.interactions) && value.interactions.every((item) => typeof item === 'string'))) &&
+      (value.players === undefined || (Array.isArray(value.players) && value.players.every(isVisiblePlayer)))
   );
 }
 
@@ -51,60 +59,105 @@ function isCommandResult(value: unknown): value is CommandResult {
   if (!isRecord(value) || typeof value.message !== 'string') return false;
 
   if (value.status === 'ok') {
-    const validPresentation = value.presentation === undefined || (
-        isRecord(value.presentation) && (
-          ((value.presentation.type === 'text' || value.presentation.type === 'ai') &&
-            typeof value.presentation.text === 'string') ||
-          (value.presentation.type === 'object' && isVisibleEntity(value.presentation.object)) ||
-          (value.presentation.type === 'animation' && typeof value.presentation.animation === 'string')
-        )
-    );
-    return isGameView(value.view) && validPresentation;
+    return isGameView(value.view) &&
+      (value.inventory === undefined || isInventoryView(value.inventory)) &&
+      (value.result === undefined || isCommandDetails(value.result));
   }
-  return value.status === 'rejected' && typeof value.code === 'string';
+  return value.status === 'rejected' && typeof value.code === 'string' && value.inventory === undefined;
+}
+
+function isNonnegativeWeight(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isInventoryView(value: unknown): value is InventoryView {
+  return isRecord(value) && isNonnegativeWeight(value.weightKg) &&
+    isNonnegativeWeight(value.capacityKg) && value.capacityKg > 0 &&
+    Array.isArray(value.items) && value.items.every((item: unknown) =>
+      isRecord(item) &&
+      typeof item.key === 'string' && item.key.trim().length > 0 &&
+      typeof item.name === 'string' && item.name.trim().length > 0 &&
+      typeof item.amount === 'number' && Number.isInteger(item.amount) && item.amount > 0 &&
+      isNonnegativeWeight(item.weightKg));
+}
+
+function isCommandDetails(value: unknown): value is CommandDetails {
+  if (!isRecord(value)) return false;
+
+  switch (value.kind) {
+    case 'active-quests':
+      return Array.isArray(value.quests) && value.quests.every((quest: unknown) =>
+        isRecord(quest) && typeof quest.title === 'string' && Array.isArray(quest.objectives) &&
+        quest.objectives.every((objective: unknown) => typeof objective === 'string'));
+    case 'game-time':
+      return isRecord(value.gameTime) && typeof value.gameTime.date === 'string' &&
+        typeof value.gameTime.time === 'string';
+    default:
+      return false;
+  }
 }
 
 async function decode<T>(
     response: Response,
     isExpected: (value: unknown) => value is T,
 ): Promise<T> {
-  if (!response.ok && response.status !== 400) {
-    throw new GameRequestError(response.status, 'Game request failed.');
-  }
+  if (!response.ok) throw new GameRequestError(response.status);
 
   const payload: unknown = await response.json();
-  if (!response.ok) {
-    const message =
-        isRecord(payload) &&
-        payload.code === 'INVALID_REQUEST' &&
-        typeof payload.message === 'string'
-            ? payload.message
-            : '';
-    throw new GameRequestError(response.status, message);
-  }
-
   if (!isExpected(payload)) throw new Error('Unexpected game response.');
   return payload;
 }
 
-export function createHttpGameApi(request: typeof fetch = fetch): GameApi {
+async function decodeCommand(response: Response): Promise<CommandResult> {
+  const rejectionCode = commandRejectionsWithoutBody.get(response.status);
+  if (rejectionCode) {
+    return { status: 'rejected', code: rejectionCode, message: '' };
+  }
+
+  if (response.status === 400 || response.status === 501) {
+    const payload: unknown = await response.json().catch(() => undefined);
+    if (isCommandResult(payload) && payload.status === 'rejected') return payload;
+
+    return {
+      status: 'rejected',
+      code: response.status === 400 ? 'INVALID_REQUEST' : 'COMMANDS_UNAVAILABLE',
+      message: isRecord(payload) && typeof payload.message === 'string' ? payload.message : '',
+    };
+  }
+
+  return decode(response, isCommandResult);
+}
+
+export function createHttpGameApi(
+    request: typeof fetch = fetch,
+    getSessionToken?: () => string | undefined,
+): GameApi {
+  function requestHeaders(): Record<string, string> {
+    const token = getSessionToken?.();
+    return token ? { Accept: 'application/json', Authorization: `Bearer ${token}` } : { Accept: 'application/json' };
+  }
+
   return {
-    async getView(signal) {
-      const response = await request('/api/game/view', {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal,
+    getView(callerSignal) {
+      return withinRequestDeadline(callerSignal, viewDeadlineMs, async (signal) => {
+        const response = await request('/api/game/view', {
+          headers: requestHeaders(),
+          cache: 'no-store',
+          signal,
+        });
+        return decode(response, isGameView);
       });
-      return decode(response, isGameView);
     },
-    async sendCommand(command, signal) {
-      const response = await request('/api/game/commands', {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: command.text }),
-        signal,
+    sendCommand(command, callerSignal) {
+      return withinRequestDeadline(callerSignal, commandDeadlineMs, async (signal) => {
+        const response = await request('/api/game/commands', {
+          method: 'POST',
+          headers: { ...requestHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: command.text }),
+          signal,
+        });
+        return decodeCommand(response);
       });
-      return decode(response, isCommandResult);
     },
   };
 }
