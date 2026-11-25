@@ -4,6 +4,8 @@ export interface InventoryView {
   capacityKg: number
 }
 
+const kilograms = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, useGrouping: false })
+
 export function formatInventory(inventory: InventoryView): string {
   const items = inventory.items.map(({ name, amount }) =>
     `- ${name.replace(/\s+/g, ' ').trim()} × ${amount}`,
@@ -11,7 +13,7 @@ export function formatInventory(inventory: InventoryView): string {
   const rows = [
     'Inventory',
     ...(items.length > 0 ? items : ['(empty)']),
-    `Weight: ${inventory.weightKg} / ${inventory.capacityKg} kg`,
+    `Weight: ${kilograms.format(inventory.weightKg)} / ${kilograms.format(inventory.capacityKg)} kg`,
   ]
   const width = Math.max(...rows.map((row) => row.length))
   const border = `+-${'-'.repeat(width)}-+`

@@ -55,6 +55,18 @@ test('E05-04, E13-06: filled inventory uses server weight and keeps its ASCII fr
   assert.match(entry.inventory, /Weight: 8 \/ 20 kg/)
 })
 
+test('E05-04, E13-06: weight is rounded for display from the server totals', async (t) => {
+  const entry = await serverReply(t, 'inventory', {
+    message: '',
+    inventory: {
+      items: [{ key: 'chalk', name: 'Chalk', amount: 3, weightKg: 0.1 }],
+      weightKg: 0.30500000000000005,
+      capacityKg: 19.875,
+    },
+  })
+  assert.match(entry.inventory, /Weight: 0\.31 \/ 19\.88 kg/)
+})
+
 test('E05-04: an overweight pickup shows the server rejection in history', async (t) => {
   const message = 'You cannot carry this item. It exceeds your weight limit.'
   const entry = await serverReply(t, 'pick up toolbox', {
