@@ -2,24 +2,42 @@ package at.htl.textadventure.command;
 
 import at.htl.textadventure.domain.Direction;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class CommandParser {
 
     private static final int MAX_INPUT_LENGTH = 200;
+    private static final Pattern PICK_SOMETHING_UP = Pattern.compile("pick (.+) up");
+    private static final List<String> ARTICLES = List.of("the ", "a ", "an ", "my ");
+
+    private final List<Rule> rules = List.of(
+            new Rule(List.of("look at ", "examine ", "inspect ", "x "), rest -> target(rest).map(GameCommand.LookAt::new)),
+            new Rule(List.of("pick up ", "take ", "get ", "grab "), rest -> target(rest).map(GameCommand.PickUp::new)),
+            new Rule(List.of("put down ", "drop "), rest -> target(rest).map(GameCommand.Drop::new)),
+            new Rule(List.of("talk to ", "talk with ", "speak to ", "speak with ", "talk "),
+                    rest -> target(rest).map(GameCommand.Talk::new)),
+            new Rule(List.of("use "), this::useCommand),
+            new Rule(List.of("combine "), this::combineCommand));
 
     public Optional<GameCommand> parse(String input) {
         if (input == null || input.isBlank() || input.length() > MAX_INPUT_LENGTH) {
             return Optional.empty();
         }
 
-        String normalized = input.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+        String normalized = input.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ")
+                .replaceAll("[.!?]+$", "").trim();
         if (normalized.equals("look")) {
             return Optional.of(new GameCommand.Look());
         }
 
-        return directionFor(normalized).map(GameCommand.Move::new);
+        return directionFor(normalized)
+                .<GameCommand>map(GameCommand.Move::new)
+                .or(() -> gameplayCommandFor(normalized));
     }
 
     private Optional<Direction> directionFor(String input) {
@@ -30,5 +48,93 @@ public class CommandParser {
             case "west", "westward", "go west", "move west", "left", "to the left" -> Optional.of(Direction.WEST);
             default -> Optional.empty();
         };
+    }
+
+    /** Commands besides look and movement (E04, E05, E06, E13-11). */
+    private Optional<GameCommand> gameplayCommandFor(String input) {
+        return switch (input) {
+            case "look around", "l" -> Optional.of(new GameCommand.Look());
+            case "n" -> Optional.of(new GameCommand.Move(Direction.NORTH));
+            case "e" -> Optional.of(new GameCommand.Move(Direction.EAST));
+            case "s" -> Optional.of(new GameCommand.Move(Direction.SOUTH));
+            case "w" -> Optional.of(new GameCommand.Move(Direction.WEST));
+            case "inventory", "inv", "i", "backpack", "show inventory", "show backpack" ->
+                    Optional.of(new GameCommand.Inventory());
+            case "help", "commands" -> Optional.of(new GameCommand.Help());
+            default -> commandWithTarget(input);
+        };
+    }
+
+    private Optional<GameCommand> commandWithTarget(String input) {
+        Matcher pickUp = PICK_SOMETHING_UP.matcher(input);
+        if (pickUp.matches()) {
+            return target(pickUp.group(1)).map(GameCommand.PickUp::new);
+        }
+        // The extra space lets "talk to" match "talk to " with nothing after it.
+        String padded = input + " ";
+        for (Rule rule : rules) {
+            for (String prefix : rule.prefixes()) {
+                if (padded.startsWith(prefix)) {
+                    return rule.build().apply(padded.substring(prefix.length()));
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** "use chalk", "use chalk on blackboard", "use key with door". */
+    private Optional<GameCommand> useCommand(String rest) {
+        Optional<String[]> parts = splitOnce(rest, " on ", " with ");
+        if (parts.isEmpty()) {
+            return target(rest).map(item -> new GameCommand.UseItem(item, Optional.empty()));
+        }
+        Optional<String> item = target(parts.get()[0]);
+        Optional<String> on = target(parts.get()[1]);
+        if (item.isEmpty() || on.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(new GameCommand.UseItem(item.get(), on));
+    }
+
+    /** "combine flashlight with battery", "combine flashlight and battery". */
+    private Optional<GameCommand> combineCommand(String rest) {
+        return splitOnce(rest, " with ", " and ").flatMap(parts -> {
+            Optional<String> first = target(parts[0]);
+            Optional<String> second = target(parts[1]);
+            if (first.isEmpty() || second.isEmpty()) {
+                return Optional.empty();
+            }
+            return Optional.of(new GameCommand.CombineItems(first.get(), second.get()));
+        });
+    }
+
+    private static Optional<String[]> splitOnce(String text, String... separators) {
+        for (String separator : separators) {
+            int index = text.indexOf(separator);
+            if (index >= 0) {
+                return Optional.of(new String[] {text.substring(0, index), text.substring(index + separator.length())});
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** Removes leading articles; "the red chalk" becomes "red chalk", a lone "the" becomes nothing. */
+    private static Optional<String> target(String text) {
+        String result = text.trim() + " ";
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (String article : ARTICLES) {
+                if (result.startsWith(article)) {
+                    result = result.substring(article.length());
+                    changed = true;
+                }
+            }
+        }
+        result = result.trim();
+        return result.isEmpty() ? Optional.empty() : Optional.of(result);
+    }
+
+    private record Rule(List<String> prefixes, Function<String, Optional<GameCommand>> build) {
     }
 }

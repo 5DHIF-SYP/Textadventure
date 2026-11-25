@@ -292,9 +292,19 @@ Dies setzt nur die HTTP-Annahme von Freitext um (`E01-01`, teilweise), mit Typ-/
 
 ## Command-Parser (erster Game-Logic-Schritt)
 
+The parser now also recognizes examine, take/drop, use/combine, talk, inventory and help commands. Its existing 200-character parser limit is unchanged; the HTTP submission limit remains 1000 characters. No parser/engine execution is wired into the command endpoint yet. See the pure engine below for the added rule coverage.
+
 `command/CommandParser` übersetzt Eingaben bis 200 Zeichen in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left`. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Dieser Parser führt keine Bewegung aus und ist noch nicht an einen API-Endpunkt angeschlossen.
 
 Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01-03`, die Richtungsmenge aus `E02-03` sowie die Eingabelängenbegrenzung aus `NFR-06`. KI-Interpretation (`E01`) und Spielzustand bleiben offen.
+
+## Pure game engine
+
+`engine/DefaultGameEngine` implements pure rules for tile look/movement, locked exits, item examination/pickup/drop, inventory weight/stack limits, recipes, and NPC dialogue progress (`E02`–`E06`, partial). `worlddefinition/GameContent` validates explicitly supplied static definitions; it is not a YAML loader. `EngineRequest` receives a typed `GameCommand` and immutable state snapshots; `EngineResult` returns a replacement snapshot or a rejection. English message keys resolve through `messages.properties`, alongside session/command messages.
+
+`engine/PlayerState` is the engine's inventory/dialogue snapshot, separate from `persistence/PlayerState`, the JDBC position/version snapshot. A future application adapter must resolve the verified session UUID, acquire the existing world transaction lock, load all authoritative state, execute the engine and persist accepted changes before responding. No such adapter, gameplay tables for items/dialogue, automatic spawn, view endpoint or `/api/game/**` controller is introduced by this merge. `/api/commands` retains its authenticated `501` contract; AI, clock and real-time push remain deferred. [API.md](API.md) documents the Java library and clearly separates proposed HTTP/persistence formats from implemented contracts.
+
+Run `./mvnw -B '-Dtest=CommandParserGameplayTest,DefaultGameEngineTest,EngineMessagesTest,ItemCommandsTest,RecipeAndTalkTest,GameContentTest' test` (PowerShell: `.\mvnw.cmd`) for the new engine checks. The full existing verification commands below also include them. They cover rule results and unchanged input snapshots, not persistent multiplayer gameplay or crash recovery.
 
 ## Tile-Bewegungsregeln
 
