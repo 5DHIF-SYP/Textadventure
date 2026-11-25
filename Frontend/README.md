@@ -29,6 +29,8 @@ npm run build   # Typprüfung + Produktions-Build nach dist/
 
 Die Tests für die lokale Demo prüfen die Befehlsannahme, die Standortanzeige nach einer Bewegung, abgelehnte und abgebrochene Befehle sowie die Rückkehr zum Demo-Standort in derselben Browser-Sitzung. Sie laufen ohne Backend.
 
+Tests liegen in `tests/`. Vitest verwendet standardmäßig Node. Für Komponenten-Tests mit React Testing Library setzt die Testdatei `// @vitest-environment jsdom`. Der Build prüft auch die Typen der Testdateien.
+
 ## Aufbau
 
 ```
