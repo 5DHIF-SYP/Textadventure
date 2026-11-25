@@ -77,6 +77,8 @@ src/
 
 Neue Einträge scrollen mit, solange du am unteren Ende des Verlaufs bist. Beim Lesen älterer Einträge bleibt deine Position erhalten. Mit `Jump to latest` springst du zur neuesten Ausgabe und aktivierst das Mit­scrollen wieder. Den Verlauf und die Schaltfläche erreichst du per Tab.
 
+Im Eingabefeld holt der Aufwärtspfeil zuvor gesendete Befehle aus dem Verlauf zurück. Mit dem Abwärtspfeil gelangst du wieder zum aktuellen Entwurf. Du kannst einen zurückgeholten Befehl ändern und wie gewohnt absenden.
+
 ## Hilfe im Spiel
 
 Ein Hinweis am Eingabefeld zeigt, wie du die Hilfe aufrufst. `help` zeigt im Verlauf eine kurze Anleitung zur Eingabe, zu `look` und zur Bewegung. Bei Verbindung zum Backend ergänzt `GET /api/help` die Anleitung mit dem Hilfetext des Servers. Schlägt der Abruf fehl, bleibt die Kurzanleitung verfügbar. Im lokalen Demo-Modus (`/?mock=1`) beschreibt `help` die verfügbaren Demo-Befehle.

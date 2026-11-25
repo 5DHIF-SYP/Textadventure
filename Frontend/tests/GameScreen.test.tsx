@@ -76,6 +76,62 @@ describe('GameScreen command form (E13-01)', () => {
         expect(screen.getByText(uiText.commandHint)).toBeTruthy();
     });
 
+    it('recalls earlier commands in order and restores the draft with ArrowDown (E13-01)', () => {
+        const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(true);
+        render(
+            <GameScreen
+                entries={[
+                    { id: 1, kind: 'command', text: 'look' },
+                    { id: 2, kind: 'message', text: 'You look around.' },
+                    { id: 3, kind: 'command', text: '  go north  ' },
+                ]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={onCommand}
+                onRetry={vi.fn()}
+            />,
+        );
+
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        fireEvent.change(input, { target: { value: 'Can I open the ' } });
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input.value).toBe('  go north  ');
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input.value).toBe('look');
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input.value).toBe('look');
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        expect(input.value).toBe('  go north  ');
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        expect(input.value).toBe('Can I open the ');
+        expect(onCommand).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        fireEvent.click(screen.getByRole('button', { name: uiText.send }));
+        expect(onCommand).toHaveBeenCalledExactlyOnceWith('  go north  ');
+        expect(input.value).toBe('');
+    });
+
+    it('treats edits to a recalled command as a new draft', () => {
+        render(
+            <GameScreen
+                entries={[{ id: 1, kind: 'command', text: 'go north' }]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={vi.fn()}
+                onRetry={vi.fn()}
+            />,
+        );
+
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        fireEvent.change(input, { target: { value: 'go south' } });
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input.value).toBe('go north');
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        expect(input.value).toBe('go south');
+    });
+
     it('locks the form while the game view loads', () => {
         render(
             <GameScreen

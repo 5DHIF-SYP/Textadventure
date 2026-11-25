@@ -3,7 +3,7 @@ export const uiText = {
     history: 'Game history',
     jumpToLatest: 'Jump to latest',
     command: 'Command',
-    commandHint: 'Type “help” for instructions.',
+    commandHint: 'Type “help” for instructions. Use ↑ and ↓ to recall commands.',
     placeholder: 'Try “look” or “go north”',
     send: 'Send',
     sending: 'Processing command…',
