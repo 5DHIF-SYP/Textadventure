@@ -2,6 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { createMockGameApi } from '../src/mocks/mockGameApi';
 
 describe('Local demo command flow (E01-01, E02-05, E13-01)', () => {
+    it('returns the canonical inventory only in response to an inventory command (E05-02)', async () => {
+        const api = createMockGameApi();
+        const view = await api.getView();
+        expect(view).not.toHaveProperty('inventory');
+        await expect(api.sendCommand({ text: 'look' })).resolves.not.toHaveProperty('inventory');
+
+        await expect(api.sendCommand({ text: 'show backpack' })).resolves.toEqual({
+            status: 'ok', message: '', view,
+            inventory: {
+                items: [{ key: 'flashlight', name: 'Flashlight', amount: 1, weightKg: 1 }],
+                weightKg: 1, capacityKg: 20,
+            },
+        });
+    });
+
     it('returns the start view for look and the new view after movement', async () => {
         const api = createMockGameApi();
         const start = await api.getView();

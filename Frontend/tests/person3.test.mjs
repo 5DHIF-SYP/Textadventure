@@ -24,7 +24,7 @@ function serverReply(t, command, body) {
 test('E05-02, E05-09, E13-06: empty inventory after a command', async (t) => {
   const entry = await serverReply(t, 'show inventory', {
     message: '',
-    result: { kind: 'inventory', inventory: { items: [], weightKg: 0, capacityKg: 20 } },
+    inventory: { items: [], weightKg: 0, capacityKg: 20 },
   })
   assert.equal(entry.inventory, [
     '+---------------------+',
@@ -38,13 +38,13 @@ test('E05-02, E05-09, E13-06: empty inventory after a command', async (t) => {
 test('E05-04, E13-06: filled inventory uses server weight and keeps its ASCII frame', async (t) => {
   const entry = await serverReply(t, 'inventory', {
     message: '',
-    result: {
-      kind: 'inventory',
-      inventory: {
-        items: [{ name: 'Flashlight', quantity: 1 }, { name: 'Battery', quantity: 2 }],
-        weightKg: 8,
-        capacityKg: 20,
-      },
+    inventory: {
+      items: [
+        { key: 'battery', name: 'Battery', amount: 2, weightKg: 2 },
+        { key: 'flashlight', name: 'Flashlight', amount: 1, weightKg: 4 },
+      ],
+      weightKg: 8,
+      capacityKg: 20,
     },
   })
   const rows = entry.inventory.split('\n')

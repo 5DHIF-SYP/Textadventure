@@ -121,7 +121,7 @@ export function useGame(resolveApi = getGameApi) {
                     : result;
                 append({ kind: 'reply', reply: commandHistoryEntry(reply) });
                 if (result.status === 'ok') {
-                    if (result.result) setView(result.view);
+                    if (result.inventory || result.result) setView(result.view);
                     else showView(result.view);
                 }
                 setPhase('ready');

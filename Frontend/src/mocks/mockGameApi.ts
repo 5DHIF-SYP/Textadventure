@@ -22,12 +22,14 @@ export function createMockGameApi(
             const command = text.trim().toLowerCase();
             const view = views[location];
 
-            if (command === 'show inventory' || command === 'inventory') {
+            if (['inventory', 'inv', 'i', 'backpack', 'show inventory', 'show backpack'].includes(command)) {
                 return {
                     status: 'ok', message: '', view,
-                    result: { kind: 'inventory', inventory: {
-                        items: [{ name: 'Flashlight', quantity: 1 }], weightKg: 1, capacityKg: 20,
-                    } },
+                    inventory: {
+                        items: [{ key: 'flashlight', name: 'Flashlight', amount: 1, weightKg: 1 }],
+                        weightKg: 1,
+                        capacityKg: 20,
+                    },
                 };
             }
 

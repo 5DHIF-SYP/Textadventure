@@ -50,15 +50,17 @@ it('keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)'
 });
 
 it('passes the active session to the game API and displays the structured inventory reply (E10-05, E13-06)', async () => {
+    const message = 'The backpack buckle clicks.\nYou unfold the pouch.';
     const request = vi.fn<typeof fetch>()
         .mockResolvedValueOnce(Response.json(views.start))
         .mockResolvedValueOnce(Response.json({
             status: 'ok',
-            message: '',
+            message,
             view: views.start,
-            result: {
-                kind: 'inventory',
-                inventory: { items: [{ name: 'Flashlight', quantity: 1 }], weightKg: 1, capacityKg: 20 },
+            inventory: {
+                items: [{ key: 'flashlight', name: 'Flashlight', amount: 1, weightKg: 1 }],
+                weightKg: 1,
+                capacityKg: 20,
             },
         }));
     const getSessionToken = vi.fn<() => string>()
@@ -75,7 +77,10 @@ it('passes the active session to the game API and displays the structured invent
 
     const inventory = await log.findByText(/Flashlight/);
     expect(inventory.tagName).toBe('PRE');
+    expect(inventory.textContent).toContain('Flashlight × 1');
     expect(inventory.textContent).toContain('Weight: 1 / 20 kg');
+    expect(log.getByText(/The backpack buckle clicks/).textContent).toBe(message);
+    expect(log.getAllByText(views.start.location.name)).toHaveLength(1);
     expect(request.mock.calls.map(([url, options]) => [url, options?.headers])).toEqual([
         ['/api/game/view', { Accept: 'application/json', Authorization: 'Bearer session-at-start' }],
         ['/api/game/commands', {

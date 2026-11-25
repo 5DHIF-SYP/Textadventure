@@ -23,15 +23,14 @@ export function commandHistoryEntry(response: CommandResult): HistoryEntry {
   const { message } = response
   if (response.status === 'rejected') return { message, rejected: true }
 
-  const { result } = response
+  const { inventory, result } = response
+  const entry = inventory ? { message, inventory: formatInventory(inventory) } : { message }
   switch (result?.kind) {
-    case 'inventory':
-      return { message, inventory: formatInventory(result.inventory) }
     case 'active-quests':
-      return { message: [message, formatActiveQuests(result.quests)].filter(Boolean).join('\n') }
+      return { ...entry, message: [message, formatActiveQuests(result.quests)].filter(Boolean).join('\n') }
     case 'game-time':
-      return { message: [message, formatGameTime(result.gameTime)].filter(Boolean).join('\n') }
+      return { ...entry, message: [message, formatGameTime(result.gameTime)].filter(Boolean).join('\n') }
     default:
-      return { message }
+      return entry
   }
 }
