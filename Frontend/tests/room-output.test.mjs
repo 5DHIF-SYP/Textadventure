@@ -100,6 +100,24 @@ test('renders a reusable ASCII animation from command history', () => {
   assert.match(markup, /______|\[door_open\]/);
 });
 
+test('renders plain text and AI responses in the history', () => {
+  const markup = renderToStaticMarkup(React.createElement(GameScreen, {
+    view: emptyRoom,
+    entries: [
+      { id: 4, kind: 'message', text: 'A room description.' },
+      { id: 5, kind: 'message', text: 'The AI understood your request.', presentation: { type: 'ai', text: 'A helpful answer.' } },
+    ],
+    phase: 'ready',
+    fixtureMode: false,
+    onCommand: () => true,
+    onRetry: () => {},
+  }));
+
+  assert.match(markup, /A room description\./);
+  assert.match(markup, /A helpful answer\./);
+  assert.match(markup, /ta-ai-response/);
+});
+
 test('shows the destination tile returned after a valid move', async () => {
   const api = createMockGameApi({ getItem: () => null, setItem: () => {} });
   const result = await api.sendCommand({ text: 'go north' });
