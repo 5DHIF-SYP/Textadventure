@@ -77,7 +77,7 @@ Math issue -> getting key -> getting solutions
     - sometimes without trace 
     - sometimes by getting replaced with a symbol 
 - Strange symbols appear on walls, on the teachers office doors and on exits
-- Anything that is religious related makes a tense atmosphere if someone of the cult is in the room due.
+- Anything that is religious related makes a tense atmosphere if someone of the cult is in the room.
   - either returns "..." 
   - or becomes really strange about it
 - The teachers that are cult members meet on a certain day in a class
