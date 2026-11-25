@@ -46,7 +46,8 @@ test('renders a room with empty object and player lists', () => {
 
   assert.match(markup, /Quiet Hall/);
   assert.match(markup, /North/);
-  assert.match(markup, /Nothing catches your eye\./);
+  assert.match(markup, /You can see/);
+  assert.match(markup, /No visible objects\./);
   assert.doesNotMatch(markup, /<h3>Players<\/h3>/);
 });
 
@@ -59,7 +60,7 @@ test('renders objects, NPCs, interactions, and visible players', () => {
     players: [{ name: 'Alex', description: 'Looking around.' }],
   });
 
-  for (const visibleText of ['Noticeboard', 'Covered in announcements.', '+--+', 'Hall Monitor', 'Read the Noticeboard', 'Alex']) {
+  for (const visibleText of ['You can see', 'Noticeboard', 'Covered in announcements.', '+--+', 'Hall Monitor', 'Read the Noticeboard', 'Alex']) {
     assert.ok(markup.includes(visibleText), `expected room output to contain ${visibleText}`);
   }
 });
