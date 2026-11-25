@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import type { GameView } from '../api/types';
 import type { GamePhase, HistoryEntry } from '../game/useGame';
 import { uiText } from './uiText';
+import { RoomContents } from './RoomContents';
 import './GameScreen.css';
 
 interface Props {
@@ -29,6 +30,7 @@ function LocationEntry({ view }: { view: GameView }) {
                     </div>
                 ))}
             </dl>
+            <RoomContents view={view} />
         </div>
     );
 }
