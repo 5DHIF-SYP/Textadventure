@@ -14,6 +14,14 @@ type NewEntry =
     | { kind: 'view'; view: GameView };
 export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
 
+const requestRejectionMessages = new Map<string, string>([
+    ['INVALID_REQUEST', uiText.invalid],
+    ['COMMANDS_UNAVAILABLE', uiText.commandsUnavailable],
+    ['AUTHENTICATION_REQUIRED', uiText.sessionUnavailable],
+    ['ACCESS_DENIED', uiText.commandAccessDenied],
+    ['RATE_LIMITED', uiText.commandRateLimited],
+]);
+
 export function useGame(resolveApi = getGameApi) {
     const [view, setView] = useState<GameView>();
     const [entries, setEntries] = useState<HistoryEntry[]>([]);
@@ -111,9 +119,7 @@ export function useGame(resolveApi = getGameApi) {
                     append({ kind: 'message', text: result.message });
                     showView(result.view);
                 } else {
-                    const friendlyMessage = result.code === 'INVALID_REQUEST' ? uiText.invalid
-                        : result.code === 'COMMANDS_UNAVAILABLE' ? uiText.commandsUnavailable
-                        : result.message;
+                    const friendlyMessage = requestRejectionMessages.get(result.code) ?? result.message;
                     append({ kind: 'message', text: friendlyMessage });
                 }
                 setPhase('ready');

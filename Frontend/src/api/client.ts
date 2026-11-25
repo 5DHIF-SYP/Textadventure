@@ -1,6 +1,12 @@
 import { commandDeadlineMs, viewDeadlineMs, withinRequestDeadline } from './requestDeadline';
 import type { CommandResult, GameApi, GameView } from './types';
 
+const commandRejectionsWithoutBody = new Map([
+  [401, 'AUTHENTICATION_REQUIRED'],
+  [403, 'ACCESS_DENIED'],
+  [429, 'RATE_LIMITED'],
+]);
+
 export class GameRequestError extends Error {
   readonly status: number;
 
@@ -52,6 +58,11 @@ async function decode<T>(
 }
 
 async function decodeCommand(response: Response): Promise<CommandResult> {
+  const rejectionCode = commandRejectionsWithoutBody.get(response.status);
+  if (rejectionCode) {
+    return { status: 'rejected', code: rejectionCode, message: '' };
+  }
+
   if (response.status === 400 || response.status === 501) {
     const payload: unknown = await response.json().catch(() => undefined);
 
