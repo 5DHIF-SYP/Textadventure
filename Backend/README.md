@@ -23,6 +23,10 @@ Compose konfiguriert die Verbindung des Backends zur Datenbank und wartet auf de
 
 Bei einem bestehenden Datenträger müssen Datenbankname, Benutzer und Passwort zu dessen vorhandener Konfiguration passen. Geänderte `POSTGRES_*`-Werte ändern bestehende Datenbankkonten nicht. Keine Volumes löschen oder neu initialisieren, um Anmeldedaten zu ändern; Änderungen an bestehenden Konten separat abstimmen. `docker compose down` erhält den Datenträger; `down -v` würde ihn löschen.
 
+### Published image from repository root
+
+The repository-root `compose.yaml` instead runs the published combined image on port 8367 with `unless-stopped` restart behavior. It requires all three `SPRING_DATASOURCE_*` values below from the shell or a private root `.env`; its database must already exist and be reachable from the container. Run `docker compose config --quiet` before `docker compose up -d` from the root. It does not build this checkout or create PostgreSQL. Use the component Compose setup above for local backend/database builds. Private `.env` and `.env.*` files are excluded from the backend build context (`E15-03`).
+
 ### Backend lokal mit Maven
 
 Zuerst PostgreSQL starten (`docker compose up -d db`) oder eine vorhandene PostgreSQL-Instanz verwenden. Dann diese Umgebungsvariablen im Prozess/IDE setzen:

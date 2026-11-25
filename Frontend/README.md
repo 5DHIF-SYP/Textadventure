@@ -38,6 +38,8 @@ src/
 
 ## Konventionen
 
+Private `.env` and `.env.*` files are excluded from the frontend Docker build context; `.env.example` may contain public examples only. Keep deployment credentials in the backend environment. The repository-root `compose.yaml` serves the published combined image on port 8367; see the root README for its external PostgreSQL configuration. This does not add a frontend session interface or gameplay (`E15-03`, partial).
+
 - Das Backend wird nur über relative Pfade aufgerufen (`fetch('/api/...')`), nie über eine feste URL.
   So funktioniert derselbe Code lokal, im Docker-Setup und später in Kubernetes.
 - Alle Backend-Aufrufe liegen in `src/api/`.
