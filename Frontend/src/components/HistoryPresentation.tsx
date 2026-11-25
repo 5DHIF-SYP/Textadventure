@@ -1,7 +1,27 @@
+import { useEffect, useState } from 'react';
 import type { CommandPresentation } from '../api/types';
+import { asciiAnimations } from './asciiAnimations';
 
 interface Props {
     presentation?: CommandPresentation;
+}
+
+function AnimationPresentation({ name }: { name: string }) {
+    const animation = asciiAnimations[name];
+    const [frame, setFrame] = useState(0);
+
+    useEffect(() => {
+        setFrame(0);
+        if (!animation || animation.frames.length < 2) return;
+        const timer = window.setInterval(() => {
+            setFrame((previous) => (previous + 1) % animation.frames.length);
+        }, animation.intervalMs);
+        return () => window.clearInterval(timer);
+    }, [animation]);
+
+    return <pre className="ta-animation" aria-label={`${name} animation`}>
+        {animation?.frames[frame] ?? `[${name}]`}
+    </pre>;
 }
 
 export function HistoryPresentation({ presentation }: Props) {
@@ -16,5 +36,5 @@ export function HistoryPresentation({ presentation }: Props) {
             {presentation.object.ascii && <pre>{presentation.object.ascii}</pre>}
         </section>;
     }
-    return null;
+    return <AnimationPresentation name={presentation.animation} />;
 }
