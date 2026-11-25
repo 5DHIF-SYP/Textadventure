@@ -5,26 +5,63 @@ React + TypeScript, gebaut mit Vite.
 
 ## Voraussetzungen
 
-- Node.js 22 oder neuer
+- Node.js 22.12 oder neuer (Node.js 22 LTS oder aktuelle LTS-Version)
 
 ## Starten
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
 Das Frontend läuft dann auf http://localhost:5173.
 
 Alle Aufrufe auf `/api/...` leitet der Vite-Dev-Server an das Backend auf http://localhost:8080 weiter
-(siehe `vite.config.ts`). Die gemeinsame Konsole lädt ihre Startansicht über `GET /api/game/view`.
+(siehe `vite.config.ts`). Die lokale Demo mit vorbereiteten Ansichten startet unter
+`http://localhost:5173/?mock=1`. Der Produktionsbuild ruft das Backend auf.
 
-## Lint und Build
+Die Demo merkt sich den Standort im Sitzungsspeicher des Browsers. Wenn der Zugriff darauf
+gesperrt ist, bleibt der Standort für die geöffnete Seite im Speicher. Nach dem Neuladen
+kann die Demo dann am Eingang starten. Prüfe dies mit `go north` und `look` in der Demo.
+Nach einem fehlgeschlagenen Demo-Start stößt `Reload game view` die Initialisierung erneut
+an. Ein automatisierter Test simuliert einen fehlgeschlagenen Start und eine erfolgreiche
+Wiederholung.
+
+## Befehls-API
+
+- `POST /api/commands` sendet den Freitext als JSON, z. B. `{"text":"go north"}` (`E01-01`, `E13-01`).
+  Der aktuelle Backend-Branch liefert bei ungültigen Anfragen HTTP 400 mit `{message}` und bei
+  gültigen Anfragen HTTP 501 mit `{message}`, solange der Game-Engine-Anschluss fehlt.
+  Beide Statuscodes führen auch bei fehlendem oder ungültigem Antworttext zu einer englischen
+  Konsolenmeldung. Die Konsole bleibt danach eingabebereit.
+- Der Client unterstützt für den späteren Spielbetrieb die vorgeschlagenen Antwortformen
+  `{status:"ok", message, view}` und `{status:"rejected", code, message}`. Die dazu passende
+  Spielansicht wird über den vorgeschlagenen Endpunkt `GET /api/game/view` geladen. Die
+  endgültigen Spiel-DTOs und die Implementierung der Spielansicht stehen noch aus.
+- Bei HTTP 404 oder 501 für die Spielansicht bleibt die Texteingabe verfügbar und der
+  Verlauf zeigt, dass die Spielwelt fehlt. Bei anderen Startfehlern bietet die
+  Oberfläche einen erneuten Leseversuch an. `Reload game view` setzt den Tastaturfokus
+  zurück ins Eingabefeld. Sobald die Ansicht geladen ist, lässt sich dort weiterschreiben.
+- Die Konsole akzeptiert nichtleeren Freitext bis zum aktuellen API-Limit von 1000
+  UTF-16-Codeeinheiten. Bei zu langem Text zeigt sie den Hinweis am Eingabefeld und
+  behält den Entwurf zur Korrektur. Sie zeigt verständliche Meldungen für abgelehnte
+  Anfragen (`NFR-06`, `NFR-10`). Bei einem unklaren Befehlsresultat lädt der Client die
+  Spielansicht neu. Eine erneute Befehlsanfrage löst der Spieler selbst aus.
+- Der Client wartet bis zu 30 Sekunden auf einen Befehl und bis zu 10 Sekunden auf die
+  Spielansicht oder die Hilfe. Bei einem Befehls-Timeout liest er die Spielansicht erneut.
+  Läuft die Hilfeanfrage ab, bleibt die lokale Kurzanleitung verfügbar.
+
+## Tests, Lint und Build
 
 ```bash
+npm test        # Frontend-Tests mit Vitest
 npm run lint    # Code prüfen (oxlint)
 npm run build   # Typprüfung + Produktions-Build nach dist/
 ```
+
+Die Tests für die lokale Demo prüfen die Befehlsannahme, die Standortanzeige nach einer Bewegung, abgelehnte und abgebrochene Befehle sowie die Rückkehr zum Demo-Standort in derselben Browser-Sitzung. Sie laufen ohne Backend.
+
+Tests liegen in `tests/`. Vitest verwendet standardmäßig Node. Für Komponenten-Tests mit React Testing Library setzt die Testdatei `// @vitest-environment jsdom`. Der Build prüft auch die Typen der Testdateien.
 
 ## Aufbau
 
@@ -32,51 +69,39 @@ npm run build   # Typprüfung + Produktions-Build nach dist/
 src/
 ├── main.tsx        Einstiegspunkt
 ├── App.tsx         Startseite
-├── index.css       Globale Styles
-└── api/client.ts   Alle Aufrufe ans Backend
+├── api/            HTTP-Clients und API-Typen
+├── components/     Konsolenoberfläche
+├── content/        Englische Oberflächentexte und Spielanleitung
+├── game/           Anfragen und Verlauf der Konsole
+└── mocks/          Entwicklungsdemo und Testdaten
 ```
-
-## Inventar, Quests und Spielzeit
-
-Nach dem Start zeigt der Verlauf die Startansicht. Mit einem Backend, das die
-strukturierten Antworten liefert, zeigen zum Beispiel `show inventory`,
-`show quests` und `time` Inventar samt Traglast, aktive Quests samt Zielen
-oder das aktuelle Spieldatum mit Uhrzeit im Verlauf an. Der Server interpretiert
-den eingegebenen Text, prüft die Traglast und liefert die Ablehnung als Meldung.
-
-### Vorschlag für die Integration mit Backend und Person 1
-
-Die gemeinsame API in `src/api/client.ts` verwendet `POST /api/game/commands`
-mit `{"text":"show inventory"}`. Erfolgreiche Antworten mit `status: "ok"`,
-`message` und `view` können zusätzlich `result` enthalten.
-
-| `result.kind` | Weitere Felder in `result` |
-| --- | --- |
-| `inventory` | `inventory: { items: [{ name, quantity }], weightKg, capacityKg }` |
-| `active-quests` | `quests: [{ title, objectives }]` mit Zielen als Liste von Texten |
-| `game-time` | `gameTime: { date, time }` mit beiden Angaben als Anzeigetext |
-
-Leere Inventare und Questlisten werden als leere Arrays geliefert.
-Bei Überlast kann das Backend wie bei anderen abgelehnten Aktionen
-`{"status":"rejected","code":"OVERWEIGHT","message":"You cannot carry this item."}`
-als Befehlsantwort liefern. Die UI zeigt die Meldung im Verlauf.
-
-Im Entwicklungsserver zeigt `http://localhost:5173/?mock=1` die drei Abfragen
-mit lokalen Beispieldaten. Für den regulären Betrieb liefert das Backend die Daten.
-
-### Vorschlag für die Integration mit Person 4
-
-Für ein zugestelltes Ereignis
-`{ kind: 'quest-update', quest: { title, objectives } }` erzeugt
-`questUpdateEntry(event)` aus `src/game/history.ts` einen Verlaufseintrag.
-Person 4 hängt diesen an den gemeinsamen Verlauf an. `HistoryReply` rendert
-den Eintrag. Abfrage und Update verwenden dasselbe Format für die Questziele.
-
-Aus `Frontend/` führt `npm run test:person3` die Tests mit simulierten
-HTTP-Antworten und einem Rendering-Test für den Startzustand aus.
 
 ## Konventionen
 
 - Das Backend wird nur über relative Pfade aufgerufen (`fetch('/api/...')`), nie über eine feste URL.
   So funktioniert derselbe Code lokal, im Docker-Setup und später in Kubernetes.
 - Alle Backend-Aufrufe liegen in `src/api/`.
+
+## Konsolenverlauf
+
+Neue Einträge scrollen mit, solange du am unteren Ende des Verlaufs bist. Beim Lesen älterer Einträge bleibt deine Position erhalten. Mit `Jump to latest` springst du zur neuesten Ausgabe und aktivierst das Mit­scrollen wieder. Den Verlauf und die Schaltfläche erreichst du per Tab.
+
+Im Eingabefeld holt der Aufwärtspfeil zuvor gesendete Befehle aus dem Verlauf zurück. Mit dem Abwärtspfeil gelangst du wieder zum aktuellen Entwurf. Mit Esc kehrst du von jeder Stelle im Verlauf direkt zum Entwurf zurück. Du kannst einen zurückgeholten Befehl ändern und wie gewohnt absenden.
+
+## Hilfe im Spiel
+
+Ein Hinweis am Eingabefeld zeigt, wie du die Hilfe aufrufst. `help` zeigt im Verlauf eine kurze Anleitung zur Eingabe, zu `look` und zur Bewegung. Bei Verbindung zum Backend ergänzt `GET /api/help` die Anleitung mit dem Hilfetext des Servers. Schlägt der Abruf fehl, bleibt die Kurzanleitung verfügbar. Im lokalen Demo-Modus (`/?mock=1`) beschreibt `help` die verfügbaren Demo-Befehle.
+
+Wenn die Spielansicht gar nicht geladen werden kann, lässt sich die Kurzanleitung mit `Game help` neben `Reload game view` öffnen.
+
+## Befehlsverarbeitung
+
+Während der Client auf die Befehlsantwort wartet, zeigt die Konsole `Processing command…` und sperrt die Eingabe vorübergehend. Der Status bleibt auch bei einer längeren serverseitigen KI-Verarbeitung aktiv. Die Oberfläche zeigt den Zustand der gesamten Anfrage an. Wenn reduzierte Bewegung im Betriebssystem eingestellt ist, bleibt das Wartesymbol statisch.
+
+## Englische Texte (E13-02)
+
+Die erste Version verwendet englische Texte. Frontend-eigene Beschriftungen, Statusmeldungen und die Formatierung der Spielzeit werden in `src/content/en.ts` gepflegt und über `src/components/uiText.ts` eingebunden. Der Titel in `index.html` ist der statische Browsertitel. Die Ortsbeschreibungen und Befehlsantworten im Spiel stammen aus der Spielansicht bzw. dem API-Ergebnis.
+
+Mit `npm run dev` und `http://localhost:5173/?mock=1` lassen sich Beschriftungen, Richtungen und Spielzeit lokal prüfen.
+
+Die lokale Demo bezieht englische Ortsbeschreibungen aus `src/mocks/views.json` und Befehlsantworten aus `src/mocks/messages.en.json`. In der Vorschau zeigen etwa `look`, `go north` und `go east` die Ausgabe für einen gültigen Befehl, eine Bewegung und einen blockierten Weg.

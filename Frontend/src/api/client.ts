@@ -1,12 +1,20 @@
+import { commandDeadlineMs, viewDeadlineMs, withinRequestDeadline } from './requestDeadline.ts';
 import type { CommandDetails, CommandResult, GameApi, GameView } from './types';
+import type { InventoryView } from '../game/inventory';
+
+const commandRejectionsWithoutBody = new Map([
+  [401, 'AUTHENTICATION_REQUIRED'],
+  [403, 'ACCESS_DENIED'],
+  [429, 'RATE_LIMITED'],
+]);
 
 export class GameRequestError extends Error {
-  constructor(publicStatus: number, message: string) {
-    super(message);
-    this.status = publicStatus;
-  }
-
   readonly status: number;
+
+  constructor(status: number) {
+    super('Game request failed.');
+    this.status = status;
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -36,22 +44,32 @@ function isCommandResult(value: unknown): value is CommandResult {
   if (!isRecord(value) || typeof value.message !== 'string') return false;
 
   if (value.status === 'ok') {
-    return isGameView(value.view) && (value.result === undefined || isCommandDetails(value.result));
+    return isGameView(value.view) &&
+      (value.inventory === undefined || isInventoryView(value.inventory)) &&
+      (value.result === undefined || isCommandDetails(value.result));
   }
-  return value.status === 'rejected' && typeof value.code === 'string';
+  return value.status === 'rejected' && typeof value.code === 'string' && value.inventory === undefined;
+}
+
+function isNonnegativeWeight(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0;
+}
+
+function isInventoryView(value: unknown): value is InventoryView {
+  return isRecord(value) && isNonnegativeWeight(value.weightKg) &&
+    isNonnegativeWeight(value.capacityKg) && value.capacityKg > 0 &&
+    Array.isArray(value.items) && value.items.every((item: unknown) =>
+      isRecord(item) &&
+      typeof item.key === 'string' && item.key.trim().length > 0 &&
+      typeof item.name === 'string' && item.name.trim().length > 0 &&
+      typeof item.amount === 'number' && Number.isInteger(item.amount) && item.amount > 0 &&
+      isNonnegativeWeight(item.weightKg));
 }
 
 function isCommandDetails(value: unknown): value is CommandDetails {
   if (!isRecord(value)) return false;
 
   switch (value.kind) {
-    case 'inventory': {
-      const { inventory } = value;
-      return isRecord(inventory) && Number.isFinite(inventory.weightKg) &&
-        Number.isFinite(inventory.capacityKg) && Array.isArray(inventory.items) &&
-        inventory.items.every((item: unknown) =>
-          isRecord(item) && typeof item.name === 'string' && Number.isInteger(item.quantity));
-    }
     case 'active-quests':
       return Array.isArray(value.quests) && value.quests.every((quest: unknown) =>
         isRecord(quest) && typeof quest.title === 'string' && Array.isArray(quest.objectives) &&
@@ -68,43 +86,63 @@ async function decode<T>(
     response: Response,
     isExpected: (value: unknown) => value is T,
 ): Promise<T> {
-  if (!response.ok && response.status !== 400) {
-    throw new GameRequestError(response.status, 'Game request failed.');
-  }
+  if (!response.ok) throw new GameRequestError(response.status);
 
   const payload: unknown = await response.json();
-  if (!response.ok) {
-    const message =
-        isRecord(payload) &&
-        payload.code === 'INVALID_REQUEST' &&
-        typeof payload.message === 'string'
-            ? payload.message
-            : '';
-    throw new GameRequestError(response.status, message);
-  }
-
   if (!isExpected(payload)) throw new Error('Unexpected game response.');
   return payload;
 }
 
-export function createHttpGameApi(request: typeof fetch = fetch): GameApi {
+async function decodeCommand(response: Response): Promise<CommandResult> {
+  const rejectionCode = commandRejectionsWithoutBody.get(response.status);
+  if (rejectionCode) {
+    return { status: 'rejected', code: rejectionCode, message: '' };
+  }
+
+  if (response.status === 400 || response.status === 501) {
+    const payload: unknown = await response.json().catch(() => undefined);
+    if (isCommandResult(payload) && payload.status === 'rejected') return payload;
+
+    return {
+      status: 'rejected',
+      code: response.status === 400 ? 'INVALID_REQUEST' : 'COMMANDS_UNAVAILABLE',
+      message: isRecord(payload) && typeof payload.message === 'string' ? payload.message : '',
+    };
+  }
+
+  return decode(response, isCommandResult);
+}
+
+export function createHttpGameApi(
+    request: typeof fetch = fetch,
+    getSessionToken?: () => string | undefined,
+): GameApi {
+  function requestHeaders(): Record<string, string> {
+    const token = getSessionToken?.();
+    return token ? { Accept: 'application/json', Authorization: `Bearer ${token}` } : { Accept: 'application/json' };
+  }
+
   return {
-    async getView(signal) {
-      const response = await request('/api/game/view', {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal,
+    getView(callerSignal) {
+      return withinRequestDeadline(callerSignal, viewDeadlineMs, async (signal) => {
+        const response = await request('/api/game/view', {
+          headers: requestHeaders(),
+          cache: 'no-store',
+          signal,
+        });
+        return decode(response, isGameView);
       });
-      return decode(response, isGameView);
     },
-    async sendCommand(command, signal) {
-      const response = await request('/api/game/commands', {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: command.text }),
-        signal,
+    sendCommand(command, callerSignal) {
+      return withinRequestDeadline(callerSignal, commandDeadlineMs, async (signal) => {
+        const response = await request('/api/game/commands', {
+          method: 'POST',
+          headers: { ...requestHeaders(), 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: command.text }),
+          signal,
+        });
+        return decodeCommand(response);
       });
-      return decode(response, isCommandResult);
     },
   };
 }

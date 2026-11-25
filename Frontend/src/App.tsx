@@ -1,13 +1,10 @@
+import { GameScreen } from './components/GameScreen';
+import { useLocalFixtures } from './api/gameApi';
+import type { GameApi } from './api/types';
+import { useGame } from './game/useGame';
 
-import {GameScreen} from "./components/GameScreen.tsx";
-import {useLocalFixtures} from "./api/gameApi.ts";
-import {useGame} from "./game/useGame.ts";
-
-
-function App() {
-
-
-    const { view, entries, phase, submit, loadView } = useGame();
+function App({ resolveApi }: { resolveApi?: () => Promise<GameApi> }) {
+    const { view, entries, phase, submit, loadView } = useGame(resolveApi);
 
     return (
         <GameScreen
@@ -21,4 +18,4 @@ function App() {
     );
 }
 
-export default App
+export default App;

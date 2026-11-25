@@ -6,3 +6,5 @@ dist/
 .git/
 .env
 *.local
+.env.*
+!.env.example

@@ -1,10 +1,16 @@
 import type { GameApi } from '../api/types';
+import messages from './messages.en.json' with { type: 'json' };
 import views from './views.json' with { type: 'json' };
 export function createMockGameApi(
     storage?: Pick<Storage, 'getItem' | 'setItem'>,
 ): GameApi {
     const key = 'textadventure-mock-location';
-    let location: keyof typeof views = storage?.getItem(key) === 'corridor' ? 'corridor' : 'start';
+    let location: keyof typeof views = 'start';
+    try {
+        if (storage?.getItem(key) === 'corridor') location = 'corridor';
+    } catch {
+        // The demo can start normally when browser storage cannot be read.
+    }
 
     return {
         async getView(signal) {
@@ -16,12 +22,14 @@ export function createMockGameApi(
             const command = text.trim().toLowerCase();
             const view = views[location];
 
-            if (command === 'show inventory' || command === 'inventory') {
+            if (['inventory', 'inv', 'i', 'backpack', 'show inventory', 'show backpack'].includes(command)) {
                 return {
                     status: 'ok', message: '', view,
-                    result: { kind: 'inventory', inventory: {
-                        items: [{ name: 'Flashlight', quantity: 1 }], weightKg: 1, capacityKg: 20,
-                    } },
+                    inventory: {
+                        items: [{ key: 'flashlight', name: 'Flashlight', amount: 1, weightKg: 1 }],
+                        weightKg: 1,
+                        capacityKg: 20,
+                    },
                 };
             }
 
@@ -44,26 +52,30 @@ export function createMockGameApi(
             }
 
             if (command === 'look') {
-                return { status: 'ok', message: 'You look around.', view: views[location] };
+                return { status: 'ok', message: messages.look, view: views[location] };
             }
 
             const goingNorth = ['n', 'north', 'go north'].includes(command);
             const goingSouth = ['s', 'south', 'go south'].includes(command);
             if ((goingNorth && location === 'start') || (goingSouth && location === 'corridor')) {
                 location = goingNorth ? 'corridor' : 'start';
-                storage?.setItem(key, location);
+                try {
+                    storage?.setItem(key, location);
+                } catch {
+                    // Keep the current demo location in memory if storage is unavailable.
+                }
                 return {
                     status: 'ok',
-                    message: goingNorth ? 'You walk north.' : 'You walk south.',
+                    message: goingNorth ? messages.moveNorth : messages.moveSouth,
                     view: views[location],
                 };
             }
 
             if (/^(?:go )?(?:n|north|e|east|s|south|w|west)$/.test(command)) {
-                return { status: 'rejected', code: 'MOVE_BLOCKED', message: "You can't go that way." };
+                return { status: 'rejected', code: 'MOVE_BLOCKED', message: messages.moveBlocked };
             }
 
-            return { status: 'rejected', code: 'UNKNOWN_COMMAND', message: "I don't understand that command." };
+            return { status: 'rejected', code: 'UNKNOWN_COMMAND', message: messages.unknownCommand };
         },
     };
 }
