@@ -58,6 +58,24 @@ describe('GameScreen command form (E13-01)', () => {
         expect(input.value).toBe('look');
     });
 
+    it('describes the help command next to the input (E13-11)', () => {
+        render(
+            <GameScreen
+                entries={[]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={vi.fn()}
+                onRetry={vi.fn()}
+            />,
+        );
+
+        expect(screen.getByRole('textbox', {
+            name: uiText.command,
+            description: uiText.commandHint,
+        })).toBeTruthy();
+        expect(screen.getByText(uiText.commandHint)).toBeTruthy();
+    });
+
     it('locks the form while the game view loads', () => {
         render(
             <GameScreen

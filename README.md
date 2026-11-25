@@ -8,7 +8,7 @@ Text adventure project with a Java 21/Spring Boot backend scaffold, a React/Type
 - From `Frontend/`, run `npm ci` and `npm run dev`. Open `http://localhost:5173/?mock=1` for the local console demo. Run `npm test`, `npm run lint` and `npm run build` to verify. The console targets `POST /api/commands`. Live gameplay requires the server's command execution and game view. [Frontend setup](Frontend/README.md)
 - [YAML content format](Story/content-yaml/README.md): authored examples live in `Story/content-yaml/` and are not currently loaded by the backend.
 
-Type `help` in the console to see how to enter commands, look around, and move. See the [frontend guide](Frontend/README.md#hilfe-im-spiel) for demo and server help behavior.
+The command field has a hint to type `help`. The help output explains how to enter commands, look around, and move. See the [frontend guide](Frontend/README.md#hilfe-im-spiel) for demo and server help behavior.
 
 The console shows a [processing status](Frontend/README.md#befehlsverarbeitung) while a command is in flight. The [history controls](Frontend/README.md#konsolenverlauf) let you read older entries or jump to the latest output.
 

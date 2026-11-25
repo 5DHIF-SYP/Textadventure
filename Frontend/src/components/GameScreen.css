@@ -50,7 +50,8 @@ body { margin: 0; }
     .ta-spinner { animation: ta-spin 850ms linear infinite; }
 }
 @keyframes ta-spin { to { transform: rotate(1turn); } }
-.ta-form label { display: inline-block; margin-bottom: .4rem; }
+.ta-command-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .7rem; margin-bottom: .4rem; }
+.ta-command-hint { color: #a7bcb3; font-size: .875rem; }
 .ta-command-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
 .ta-screen input, .ta-screen button {
     min-height: 2.8rem;

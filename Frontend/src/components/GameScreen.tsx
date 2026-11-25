@@ -111,7 +111,10 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
             )}
 
             <form className="ta-form" onSubmit={submit}>
-                <label htmlFor="ta-command">{uiText.command}</label>
+                <div className="ta-command-label">
+                    <label htmlFor="ta-command">{uiText.command}</label>
+                    <span className="ta-command-hint" id="ta-command-hint">{uiText.commandHint}</span>
+                </div>
                 <div className="ta-command-row">
                     <input
                         id="ta-command"
@@ -119,6 +122,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                         value={command}
                         onChange={(event) => setCommand(event.target.value)}
                         readOnly={!ready}
+                        aria-describedby="ta-command-hint"
                         placeholder={uiText.placeholder}
                         autoComplete="off"
                     />
