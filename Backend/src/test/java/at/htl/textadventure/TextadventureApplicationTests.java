@@ -1,5 +1,12 @@
 package at.htl.textadventure;
 
+import at.htl.textadventure.persistence.PlayerState;
+import at.htl.textadventure.persistence.PlayerStateRepository;
+import at.htl.textadventure.persistence.RoomDefinition;
+import at.htl.textadventure.persistence.SharedWorldRepository;
+import at.htl.textadventure.persistence.TileDefinition;
+import at.htl.textadventure.persistence.WorldDefinition;
+import at.htl.textadventure.persistence.WorldDefinitionRepository;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -9,6 +16,7 @@ import org.springframework.boot.actuate.health.Status;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -16,6 +24,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -34,12 +43,14 @@ class TextadventureApplicationTests {
             assertThat(jdbc.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT current_database()", String.class))
                     .isEqualTo(postgres.getDatabaseName());
-            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(1);
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(2);
             assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
             // Production migrations create empty tables, never authored content or runtime seeds.
             assertThat(jdbc.queryForObject("SELECT count(*) FROM world_definition", Long.class)).isZero();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM shared_world", Long.class)).isZero();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM player_state", Long.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_identity", Integer.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_session", Integer.class)).isZero();
 
             var health = context.getBean(HealthEndpoint.class);
             assertThat(health.healthForPath("readiness", "db").getStatus()).isEqualTo(Status.UP);
@@ -66,6 +77,50 @@ class TextadventureApplicationTests {
             assertThat(jdbc.queryForObject("SELECT count(*) FROM database_probe", Integer.class)).isEqualTo(1);
             assertThat(context.getBean(Flyway.class).info().applied()).hasSize(1);
             assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
+        }
+    }
+
+    @Test
+    @DisplayName("E11-01/E11-03/E11-05: adding session V2 preserves the applied world V1 and existing player state")
+    void sessionMigrationPreservesExistingWorldAndPlayerState() {
+        String worldKey = "upgrade-world";
+        UUID playerId = UUID.randomUUID();
+        PlayerState saved;
+        Integer originalChecksum;
+        try (var context = startApplication(Map.of("spring.flyway.target", "1"))) {
+            var definitions = context.getBean(WorldDefinitionRepository.class);
+            var worlds = context.getBean(SharedWorldRepository.class);
+            var players = context.getBean(PlayerStateRepository.class);
+            var transaction = context.getBean(TransactionTemplate.class);
+            saved = transaction.execute(status -> {
+                definitions.upsertWorld(new WorldDefinition(worldKey, "Existing world", "World text", "start"));
+                definitions.upsertRoom(new RoomDefinition(worldKey, "hall", "Existing hall", "Room text"));
+                definitions.upsertTile(new TileDefinition(worldKey, "start", "hall", 0, 0, 0, "Start", true));
+                definitions.upsertTile(new TileDefinition(worldKey, "saved", "hall", 1, 0, 0, "Saved tile", true));
+                worlds.createIfAbsent(worldKey);
+                players.createIfAbsent(playerId, worldKey, "Existing player", "start");
+                return players.savePosition(playerId, worldKey, "saved", 0);
+            });
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(1);
+            originalChecksum = context.getBean(JdbcTemplate.class).queryForObject(
+                    "SELECT checksum FROM flyway_schema_history WHERE version = '1' AND success", Integer.class);
+        }
+
+        try (var context = startApplication(Map.of())) {
+            var jdbc = context.getBean(JdbcTemplate.class);
+            assertThat(context.getBean(PlayerStateRepository.class).findById(playerId)).contains(saved);
+            assertThat(context.getBean(WorldDefinitionRepository.class).findWorld(worldKey))
+                    .contains(new WorldDefinition(worldKey, "Existing world", "World text", "start"));
+            assertThat(context.getBean(WorldDefinitionRepository.class).findTile(worldKey, "saved"))
+                    .contains(new TileDefinition(worldKey, "saved", "hall", 1, 0, 0, "Saved tile", true));
+            assertThat(context.getBean(SharedWorldRepository.class).findByKey(worldKey)).isPresent();
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(2);
+            assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
+            assertThat(jdbc.queryForObject(
+                    "SELECT checksum FROM flyway_schema_history WHERE version = '1' AND success", Integer.class))
+                    .isEqualTo(originalChecksum);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_identity", Integer.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_session", Integer.class)).isZero();
         }
     }
 

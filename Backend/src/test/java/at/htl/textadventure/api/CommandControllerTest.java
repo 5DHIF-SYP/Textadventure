@@ -1,6 +1,9 @@
 package at.htl.textadventure.api;
 
 import at.htl.textadventure.application.GameCommandService;
+import at.htl.textadventure.api.session.CurrentPlayerResolver;
+import at.htl.textadventure.application.session.StoredPlayerSession;
+import at.htl.textadventure.domain.player.PlayerIdentity;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -11,12 +14,18 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Map;
+import java.util.UUID;
+import java.time.Instant;
 import java.util.stream.Stream;
 
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -36,6 +45,16 @@ class CommandControllerTest {
     @MockitoSpyBean
     private GameCommandService gameCommandService;
 
+    @MockitoBean
+    private CurrentPlayerResolver currentPlayer;
+
+    private final PlayerIdentity player = new PlayerIdentity(UUID.randomUUID(), "Explorer");
+
+    @BeforeEach
+    void authenticatedPlayer() {
+        when(currentPlayer.resolve(any())).thenReturn(new StoredPlayerSession(player, Instant.MAX));
+    }
+
     @ParameterizedTest
     @MethodSource("validCommands")
     @DisplayName("E01-01 (partial) / E13-09: forwards raw text to the application boundary")
@@ -48,7 +67,7 @@ class CommandControllerTest {
                 .andExpect(jsonPath("$.message").value(
                         "Commands cannot be executed yet. The game engine is not connected."));
 
-        verify(gameCommandService).submit(text);
+        verify(gameCommandService).submit(player, text);
     }
 
     static Stream<String> validCommands() {

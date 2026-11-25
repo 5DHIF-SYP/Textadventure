@@ -332,7 +332,7 @@ class PersistenceIntegrationTest {
         assertThat(players.findById(playerId)).contains(saved);
         assertThat(definitions.findTile(worldKey, "east")).contains(tile(worldKey, "east", 1));
         assertThat(worlds.findByKey(worldKey)).contains(new SharedWorld(worldKey));
-        assertThat(context.getBean(Flyway.class).info().applied()).hasSize(1);
+        assertThat(context.getBean(Flyway.class).info().applied()).hasSize(2);
         assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
         transaction.executeWithoutResult(status -> players.createIfAbsent(playerId, worldKey, "Reset?", "start"));
         assertThat(players.findById(playerId)).contains(saved);

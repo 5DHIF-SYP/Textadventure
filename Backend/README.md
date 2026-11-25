@@ -1,6 +1,6 @@
 # Textadventure Backend
 
-REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Eine minimale Persistenzschicht speichert Welt-/Raum-/Tile-Definitionen und getrennte Laufzeit-Welt-/Spielerpositionen. Die Ausführung von Spielbefehlen über die API und KI sind noch nicht implementiert.
+REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, persistenten Spieleridentitäten/Sessions, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Die Persistenzschicht speichert Welt-/Raum-/Tile-Definitionen, Laufzeit-Welt-/Spielerpositionen und getrennte Authentifizierungsdaten. Die Ausführung von Spielbefehlen über die API und KI sind noch nicht implementiert.
 Java 21 + Spring Boot, gebaut mit Maven.
 
 ## Voraussetzungen
@@ -53,20 +53,24 @@ Das Backend läuft dann auf http://localhost:8080.
 
 - http://localhost:8080/api/hello – Test-Endpunkt
 - http://localhost:8080/api/help – Lese-Endpunkt mit englischer API-Hilfe
-- `POST http://localhost:8080/api/commands` – Befehlstext an die Anwendungsschicht übergeben
+- `POST http://localhost:8080/api/sessions` – Neue Spieleridentität und Session anlegen
+- `GET/DELETE http://localhost:8080/api/sessions/current` – Session fortsetzen bzw. widerrufen (Bearer-Header)
+- `POST http://localhost:8080/api/commands` – Befehlstext mit authentifizierter Spieleridentität übergeben
 - http://localhost:8080/actuator/health – Health-Check (inkl. `/liveness` und `/readiness`)
 
-Der Backend-Start benötigt jetzt eine erreichbare PostgreSQL-Datenbank mit gültigen Zugangsdaten. Die bestehenden API-Antworten und der Frontend-Aufruf von `/api/hello` bleiben gleich. `/actuator/health/readiness` berücksichtigt die Datenbankverbindung; Liveness prüft weiterhin nur den Prozesszustand. Health-Details und Zugangsdaten werden nicht öffentlich ausgegeben.
+Der Backend-Start benötigt eine erreichbare PostgreSQL-Datenbank mit gültigen Zugangsdaten. `/api/hello` und `/api/help` bleiben öffentlich; `/api/commands` benötigt jetzt eine gültige Session. `/actuator/health/readiness` berücksichtigt die Datenbankverbindung; Liveness prüft weiterhin nur den Prozesszustand. Health-Details und Zugangsdaten werden nicht öffentlich ausgegeben.
 
 ## Datenbank und Migrationen
 
 Spring Boot konfiguriert den JDBC-Verbindungspool und führt Flyway vor erfolgreichem Start aus. Falsche Zugangsdaten, Verbindungs- oder Migrationsfehler verhindern den Start. Die Persistenzgrundlage für `E11-01`–`E11-05`, `E12-01`–`E12-04` und `E10-04` ist unten beschrieben; diese Anforderungen sind damit nicht vollständig erfüllt.
 
-Produktionsmigrationen gehören nach `src/main/resources/db/migration/`. `V1__world_and_player_persistence.sql` erstellt die fünf unten dokumentierten Tabellen, ohne Inhalte oder Spieler einzufügen. JDBC bleibt die verwendete Persistenztechnik; JPA wird dafür nicht zusätzlich benötigt. Flyway verwaltet seine eigene `flyway_schema_history`-Tabelle.
+Produktionsmigrationen gehören nach `src/main/resources/db/migration/`. `V1__world_and_player_persistence.sql` erstellt die fünf unten dokumentierten Welt-/Spielerzustandstabellen. Die vom Persistence-Entwickler integrierte `V2__create_player_sessions.sql` ergänzt Identitäten und Session-Metadaten ohne V1 zu verändern. Beide Migrationen fügen keine Inhalte oder Spieler ein. JDBC bleibt die verwendete Persistenztechnik; JPA wird dafür nicht zusätzlich benötigt. Weitere Schemaänderungen und die Nummerierung bleiben beim Persistence-Team. Flyway verwaltet seine eigene `flyway_schema_history`-Tabelle.
 
 Flyway validiert bereits ausgeführte Migrationen; später stets eine neue Versionsdatei ergänzen, keine angewendete Datei ändern. `clean` ist deaktiviert, automatisches Baseline-Anlegen ebenfalls. Ein bereits befülltes Schema ohne Flyway-Historie benötigt eine ausdrücklich abgestimmte Übernahme; es wird nicht stillschweigend als migriert angenommen. Spring-SQL-Initialisierung ist deaktiviert. Es werden beim Start keine bestehenden Daten zurückgesetzt oder gelöscht (`E11`, Grundlage).
 
 Die Testmigration unter `src/test/resources/db/test-migration/` erstellt ausschließlich eine Testtabelle. Sie ist nicht Teil des Laufzeit-JARs und wird von der Anwendungskonfiguration nicht geladen.
+
+The merge keeps backend's existing V1 unchanged and adds sessions as V2. An existing backend V1 database receives only the additive session tables; existing definitions and runtime player rows are preserved. A database initialized using the standalone `player-sessions` branch's former `V1__create_player_sessions.sql` has a different migration history and needs explicitly reviewed reconciliation before running this merged backend. Do not run `repair`, change history/checksums, drop tables or reset volumes automatically. Rebuild once with `.\mvnw.cmd -B clean verify` (Linux/macOS: `./mvnw -B clean verify`) after switching from that branch so stale V1 session resources are removed from `target/`.
 
 ## Persistence contracts and ER model
 
@@ -120,7 +124,7 @@ erDiagram
 | `WorldDefinitionRepository` | `upsertWorld`, `upsertRoom`, `upsertTile` update only definition columns; `findWorld`, `findRoom`, `findTile` return immutable persistence snapshots. These low-level methods are not a YAML importer or a game-rule validator. |
 | `SharedWorldRepository` | `createIfAbsent(worldKey)` creates one runtime row per definition only when absent. `findByKey` reads it; `lockByKey` obtains a PostgreSQL row lock until transaction completion. The application will select one shared world; there are no world-selection HTTP endpoints. |
 | `PlayerStateRepository` | `createIfAbsent(playerId, worldKey, displayName, initialTileKey)` inserts version 0 only when absent. Existing position, name, and version are preserved; reassigning an existing ID to a different world fails. `findById` restores the stored snapshot. Names are nonblank display text, not unique identities. |
-| Player identity | `player_id` is a UUID supplied by trusted backend code (`UUID.randomUUID()` for a new identity, a stable server-owned ID for explicit demo initialization). Session developers must map verified sessions to this ID. Neither a name nor a client-selected UUID authorizes access. No session endpoint is implemented here. |
+| Player identity | `player_id` is supplied by trusted backend code. The verified session's `PlayerIdentity.id` is the ID to use for future runtime state creation/lookup; a server-owned ID may still be used for explicit demo initialization. Neither a name nor a client-selected UUID authorizes access. Session endpoints are documented below. |
 | Versioned writes | `savePosition(playerId, worldKey, tileKey, expectedVersion)` changes only the position and atomically increments `version`. A missing/wrong-world/stale player fails with `OptimisticLockingFailureException`. Negative versions are rejected. No blind overwrite or automatic retry is provided. |
 | Transactions | All repository writes and `lockByKey` require an existing Spring transaction (`MANDATORY`). `WorldTransactions.inWorld(worldKey, callback)` starts/joins a transaction, locks the runtime world, then invokes the callback. Resolve state and validate rules **inside** that callback before writing. A propagated runtime exception rolls back all changes. |
 
@@ -130,9 +134,11 @@ World-level serialization is a deliberately simple initial concurrency policy ac
 
 Definitions must be created together in an explicit transaction, ordered world → rooms → tiles → runtime world → optional players. Use Spring `TransactionTemplate` or an application `@Transactional` method for that initial setup; `inWorld` requires an existing runtime world. Subsequent definition synchronization must acquire that world's lock before updating definitions used by concurrent actions. The spawn foreign key is checked at commit, so an incomplete world cannot be saved. Room and player tile references must belong to the same world. Database constraints protect nonblank keys/names, required values, coordinates, references, and non-negative versions. Walkability, blocked state, adjacency, spawn suitability, and permitted actions remain importer/game-logic validations.
 
-There is **no startup seed, reset, importer, or new HTTP endpoint**. Fresh startup creates empty tables; `/api/commands` still returns 501. Calling `createIfAbsent` again preserves runtime records. Definition upserts cannot overwrite player rows. Referenced definitions cannot be deleted; key renames/deletions need importer validation or an explicit versioned migration. No production delete API is provided. Runtime blocking, clock, sessions, inventory, NPCs, quests, events, and server push require later migrations/features.
+There is **no startup seed, reset, importer, or gameplay HTTP endpoint**. Fresh startup creates empty tables; authenticated `/api/commands` still returns 501. Calling `createIfAbsent` again preserves runtime records. Definition upserts cannot overwrite player rows. Referenced definitions cannot be deleted; key renames/deletions need importer validation or an explicit versioned migration. No production gameplay delete API is provided. Runtime blocking, clock, inventory, NPCs, quests, events, and server push require later migrations/features. Session creation/revocation does not create, change or delete `player_state`.
 
-The persistence task owns production migration numbering and final integration. Other tasks should submit schema requests here: sessions reference `player_id`, the clock extends/references `shared_world`, and the importer uses the definition tables. Reserve the next migration only after checking the branch being integrated; never edit a migration already applied to a persistent database. No other developers' branches have been merged by this change.
+The persistence task owns production migration numbering. Session integration uses V2; later clock work can extend/reference `shared_world`, and the importer uses the definition tables. Reserve the next migration only after checking the branch being integrated; never edit a migration already applied to a persistent database.
+
+V2's `player_identity.id` and the runtime `player_state.player_id` share the server-assigned UUID contract, but there is deliberately no new foreign key or automatic backfill between those tables. Existing V1 runtime players are preserved and cannot be claimed by creating the same nickname. The future engine must explicitly initialize a runtime row for the authenticated UUID after world/spawn validation; session-only requests work without authored world data. A runtime row's stored display-name snapshot does not authorize access. Integrated position/inventory resume remains future work (`E11-05`, partial).
 
 Verification from `Backend/` (Docker must be running):
 
@@ -143,6 +149,81 @@ Verification from `Backend/` (Docker must be running):
 ```
 
 Use `./mvnw` on Linux/macOS. Integration tests use disposable PostgreSQL containers and the real production migration. They cover mapping, constraints, explicit/idempotent creation, definition updates without runtime resets, transaction rollback, optimistic concurrency, world-lock serialization, and restart preservation. They do not prove actual container crash recovery or gameplay requirements. No Docker-dependent test is silently skipped.
+
+## Player identity and sessions
+
+This slice implements `E10-05`, identity reconnects for `E10-07`, server-controlled request identity (`NFR-05`), and minimal identity data (`NFR-07`). `E11-05` is **partial**: returning requests resolve the existing UUID, and an internal position repository exists, but integrated position/inventory recovery and game rules are not implemented. The school-specific data-protection policy remains to be clarified. No account, password, email, IP address, user-agent or AI integration is added.
+
+| Request | Contract |
+|---|---|
+| `POST /api/sessions` | JSON `{"playerName":"Explorer"}` creates a new player and credential atomically; returns `201` with `player`, `token`, `expiresAt`. No prior session is needed. |
+| `GET /api/sessions/current` | Requires `Authorization: Bearer <token>`; returns `200` with `player` and `expiresAt`, never a token/hash. Reuse this on reconnect. |
+| `DELETE /api/sessions/current` | Requires the bearer header; returns `204` and revokes only that credential. Player records and future saved state are preserved. |
+| `POST /api/commands` | Requires the bearer header in addition to the existing command JSON. The resolved identity reaches the application service. Execution remains `501`. |
+
+Creation response (illustrative; never put a real token in documentation or logs):
+
+```json
+{
+  "player": { "id": "8dd332fb-8826-4491-96c2-76ca8420d001", "playerName": "Explorer" },
+  "token": "<secret returned only by creation>",
+  "expiresAt": "2026-12-25T12:00:00Z"
+}
+```
+
+`playerName` must be a JSON string of 1–64 UTF-16 code units before trimming, contain a non-whitespace character and contain no ISO control characters. Leading/trailing Unicode whitespace is stripped. Nicknames are sufficient; do not enter personal details. Invalid types, names or JSON return `400` with a fixed English message. Non-JSON bodies return `415`. Names are nonunique display labels: **a name or UUID never authorizes access**. Extra identity fields in command JSON/query parameters cannot override the server-resolved player. Creation always creates a new UUID, including for a previously used name; clients must not use it as a reconnect operation.
+
+Each token contains 32 cryptographically random bytes encoded as unpadded base64url. The server stores its SHA-256 hash only. Clients send it solely in a single Authorization header (scheme is case-insensitive); malformed, duplicate, missing, unknown, expired and revoked credentials get the same `401` message with `WWW-Authenticate: Bearer`. Cookies, body fields and URL/query tokens do not authenticate. Command body/type validation can return `400`/`415` before session resolution. Invalid requests never automatically create a player or fall back to a demo identity.
+
+Expiry is absolute: the credential is invalid when `now >= expiresAt`, with no sliding extension on requests or restarts. The default lifetime is 30 days; set `APP_SESSIONS_TTL` (Spring property `app.sessions.ttl`) to e.g. `PT24H` or `30d`. Accepted values span one second to 365 days; invalid configuration fails startup. Configuration changes apply only to newly issued sessions. Timestamps use UTC and PostgreSQL microsecond precision. Local Maven/JAR processes read the variable directly; for Compose, pass it into the backend container using a Compose environment override (the current Compose file does not forward arbitrary host variables).
+
+The returning client retains its token privately and calls `GET /api/sessions/current`, then uses the same header for commands. This resumes the UUID across connection loss, client restart and backend restart until expiry. **Lost, expired or revoked tokens cannot recover an identity by name.** There is no refresh, recovery or cross-device transfer workflow; creating a new session creates a different player. Expired rows and abandoned identities are retained; a retention/cleanup policy is future work and must preserve saved state.
+
+Use HTTPS for any deployment beyond loopback development; configure TLS at the trusted reverse proxy or server and redact Authorization headers and creation response bodies in infrastructure logs. The backend's default port 8080 is plain HTTP for local development, so deployment must provide TLS. The API sets `Cache-Control: no-store` and `X-Content-Type-Options: nosniff` on API responses, including session errors. It issues no cookies and enables no cross-origin access. Bearer headers are explicitly attached by clients, so authentication does not rely on ambient cookie credentials. Keep tokens out of URLs, logs, shared files and AI context. Browser persistence remains a frontend decision: in-memory storage ends at reload; private retained storage is required for restart recovery and must account for script/XSS exposure. The frontend scaffold has no session UI/storage yet. Token possession grants access until expiry or revocation. There is no rate limiting on anonymous session creation in this slice. The bearer transport follows the header/security guidance in [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750).
+
+Agreed code boundaries:
+
+- `domain/player/PlayerIdentity(UUID id, String playerName)` is server-assigned and has no HTTP dependency.
+- `application/session/PlayerSessionStore` atomically creates identity + hashed credential, looks up `StoredPlayerSession` by hash, and revokes a hash without deleting the player. `persistence/JdbcPlayerSessionStore` implements this boundary transactionally; only the persistence developer owns production migrations.
+- `application/session/PlayerSessionService` creates/authenticates/revokes tokens and checks expiry against an injectable `java.time.Clock`. It never reads or changes gameplay state. The raw token is returned only during creation; its Java `toString()` is redacted.
+- `api/session/CurrentPlayerResolver.resolve(HttpServletRequest)` strictly reads the bearer header, calls that service and returns the authenticated player + expiry. Commands already use it. Future view and HTTP streaming endpoints must reuse it; no view/push endpoints are introduced here. Future long-lived streams must revalidate expiry/revocation using the same service before authorized delivery; a native browser WebSocket cannot directly set an Authorization header, so its eventual handshake contract still needs agreement. Do not put the token in a WebSocket URL.
+- `GameCommandService.submit(PlayerIdentity player, String text)` receives the server-resolved identity and original text. It still performs no parsing or execution.
+
+The current identity/session relationship (limited schema view, not the final gameplay UML/ER model):
+
+```mermaid
+erDiagram
+    player_identity ||--o{ player_session : authenticates
+    player_identity {
+        uuid id PK
+        varchar64 player_name "nonunique nickname"
+    }
+    player_session {
+        varchar64 token_hash PK "SHA-256 hex; never raw token"
+        uuid player_id FK
+        timestamptz created_at
+        timestamptz expires_at
+    }
+```
+
+Foreign keys restrict identity deletion while sessions reference it; checks enforce nonblank/trimmed names, lowercase 64-digit hashes, and expiry after creation. V2 is additive and runs once; startup performs no identity/session resets, seeds or upserts. Resume never writes or overwrites player state.
+
+PowerShell smoke check after starting PostgreSQL/backend (do not print `$session.token` or retain it in source files):
+
+```powershell
+$session = Invoke-RestMethod http://localhost:8080/api/sessions -Method Post -ContentType application/json -Body '{"playerName":"Explorer"}'
+$sessionHeaders = @{ Authorization = "Bearer $($session.token)" }
+Invoke-RestMethod http://localhost:8080/api/sessions/current -Headers $sessionHeaders
+# Restart only the backend, retaining the PostgreSQL volume and this private token.
+Invoke-RestMethod http://localhost:8080/api/sessions/current -Headers $sessionHeaders
+# This authenticated command currently returns HTTP 501; it performs no action.
+Invoke-RestMethod http://localhost:8080/api/commands -Method Post -Headers $sessionHeaders -ContentType application/json -Body '{"text":"look"}'
+Invoke-RestMethod http://localhost:8080/api/sessions/current -Method Delete -Headers $sessionHeaders
+# This now returns HTTP 401:
+Invoke-RestMethod http://localhost:8080/api/sessions/current -Headers $sessionHeaders
+```
+
+For expiry smoke checks, start with `APP_SESSIONS_TTL=PT2S`, create a token, then repeat GET after two seconds; restore the default for normal development. Do not alter existing expiry rows to simulate reconnects.
 
 ## API-Hilfe
 
@@ -155,7 +236,7 @@ Antwort (`200 OK`):
 
 ```json
 {
-  "message": "Welcome to Textadventure.\n\nAvailable requests:\nGET /api/hello - Check the backend connection.\nGET /api/help - Read this help.\nPOST /api/commands - Submit command text (execution is not implemented).\n\nGameplay commands are not available yet."
+  "message": "Welcome to Textadventure.\n\nAvailable requests:\nGET /api/hello - Check the backend connection.\nGET /api/help - Read this help.\nPOST /api/sessions - Create a new player and receive a private session token.\nGET /api/sessions/current - Resume your player identity with your session token.\nDELETE /api/sessions/current - Revoke your session token.\nPOST /api/commands - Submit command text with your session token (execution is not implemented).\n\nSend your token in the Authorization: Bearer <token> header. Keep it private.\nA name alone cannot recover a player. Lost, expired or revoked tokens cannot resume an identity.\n\nGameplay commands are not available yet."
 }
 ```
 
@@ -170,13 +251,14 @@ Dies ist eine kleine Grundlage für `E13-11`, noch kein spielinterner `help`-Bef
 ```http
 POST /api/commands
 Content-Type: application/json
+Authorization: Bearer <token>
 
 {"text":"go north"}
 ```
 
-Der Controller validiert die Anfrage und übergibt `text` unverändert an `application/GameCommandService.submit(String text)`. Diese Klasse ist der Einstiegspunkt für die spätere Anbindung des Parsers und der Game Engine. HTTP-DTOs bleiben in `api/dto/`; die Anwendungsschicht verwendet keine Controller oder HTTP-Antworttypen.
+Der Controller validiert die Anfrage, ermittelt die Spieleridentität über `CurrentPlayerResolver` und übergibt Identität und `text` unverändert an `application/GameCommandService.submit(PlayerIdentity player, String text)`. Diese Klasse ist der Einstiegspunkt für die spätere Anbindung des Parsers und der Game Engine. HTTP-DTOs bleiben in `api/dto/`; die Anwendungsschicht verwendet keine Controller oder HTTP-Antworttypen.
 
-Die Game Engine ist noch nicht angeschlossen. Jede gültige Anfrage erhält deshalb **`501 Not Implemented`**, keine Erfolgsbestätigung oder Warteschlangenzusage:
+Die Game Engine ist noch nicht angeschlossen. Jede gültige, authentifizierte Anfrage erhält deshalb **`501 Not Implemented`**, keine Erfolgsbestätigung oder Warteschlangenzusage:
 
 ```json
 {
@@ -186,18 +268,19 @@ Die Game Engine ist noch nicht angeschlossen. Jede gültige Anfrage erhält desh
 
 `text` muss ein JSON-String mit mindestens einem Nicht-Leerzeichen sein und darf höchstens 1000 UTF-16-Codeeinheiten lang sein (`String.length()` in Java). Leerzeichen werden nicht entfernt; das Limit gilt für den Originaltext. Fehlende, leere, überlange oder anders typisierte Werte sowie ungültiges JSON erhalten **`400 Bad Request`** mit einer festen englischen Meldung, ohne Eingabedaten oder technische Fehlerdetails zurückzugeben. Zahlen und Wahrheitswerte werden nicht in Text umgewandelt. Andere Content-Types wie `text/plain` erhalten `415 Unsupported Media Type`.
 
-Die beiden Befehlsmeldungen liegen in `src/main/resources/messages.properties`; das Limit ist in `api/dto/CommandRequest` definiert. Der Dienst parst und speichert nichts, ruft keine KI auf und führt keine Aktion aus. Es gibt noch keine Spieler-/Session-Zuordnung. Beim späteren Engine-Anschluss müssen Ergebnis-/HTTP-Statusbehandlung und serverseitige Spieleridentität ergänzt werden; Client-Text ist keine autorisierte Aktion.
+Die Befehls- und Session-Meldungen liegen in `src/main/resources/messages.properties`; das Textlimit ist in `api/dto/CommandRequest` definiert. Der Befehlsdienst parst und speichert nichts, ruft keine KI auf und führt keine Aktion aus. Die Spieleridentität kommt ausschließlich aus der serverseitig geprüften Session. Beim späteren Engine-Anschluss muss die Ergebnis-/HTTP-Statusbehandlung ergänzt werden; Client-Text ist keine autorisierte Aktion.
 
 Beispiel für einen späteren Frontend-Aufruf (derzeit noch nicht in die Oberfläche eingebaut):
 
 ```javascript
 const response = await fetch('/api/commands', {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
   body: JSON.stringify({ text: 'go north' }),
 });
 const result = await response.json();
-// Auch bei 400/501 enthält die Antwort eine lesbare Meldung.
+// sessionToken stammt aus POST /api/sessions; nicht im Quellcode hinterlegen.
+// Auch bei 400/401/501 enthält die Antwort eine lesbare Meldung.
 console.log(response.status, result.message);
 ```
 
@@ -232,6 +315,18 @@ Starten mit `java -jar target/app.jar` und denselben Datenbank-Umgebungsvariable
 
 Die Anwendungstests verwenden Testcontainers mit echten, kurzlebigen `postgres:17-alpine`-Containern. Eine laufende Docker-Engine ist erforderlich; fehlendes Docker führt zu einem Testfehler, nicht zu übersprungenen Datenbanktests. Lokale/Compose-Datenbanken und deren Volumes werden dabei nicht verwendet. Die Tests prüfen Verbindung und Readiness, Fehler bei falschen Zugangsdaten sowie einmalige Testmigrationen und Datenerhalt nach vollständigem Schließen und Neustarten des Spring-Kontexts (`E11-03` / `E12-01`, Infrastrukturgrundlage). Testcontainers entfernt die Testcontainer nach dem Lauf. CI kann weiterhin `./mvnw -B verify` auf einem Docker-fähigen Runner ausführen.
 
+Session verification commands (from `Backend/`; replace `./mvnw` with `.\mvnw.cmd` in PowerShell):
+
+```bash
+./mvnw -B verify
+# Explicit subset when Docker is unavailable; does NOT verify database persistence:
+./mvnw -B '-Dtest=!TextadventureApplicationTests,!JdbcPlayerSessionStoreTest,!PersistenceIntegrationTest' test
+# PostgreSQL startup + session persistence/restart tests (Docker required):
+./mvnw -B -Dtest=TextadventureApplicationTests,JdbcPlayerSessionStoreTest,PersistenceIntegrationTest test
+```
+
+`PlayerSessionServiceTest` and `SessionControllerTest` cover creation, name types/lengths, canonical token validation, missing/invalid/duplicate credentials, exact expiry with injected clock, reconnect, revocation, same-name player isolation, client ID spoofing, no-store/secret redaction, no cookie/query/body authentication and denied cross-origin preflight. `PlayerSessionConfigurationTest` checks lifetime binding, startup rejection of invalid configuration and clock replacement; `MigrationResourcesTest` rejects duplicate production Flyway versions. `CommandControllerTest` keeps the unchanged-text/validation contract with a resolved identity; API help also advertises the session workflow. `JdbcPlayerSessionStoreTest` uses production V1/V2 and real PostgreSQL for atomic rollback, constraints, isolation, SHA-256-only storage, reconnect after complete context restart, persisted revocation and restart at expiry. `PersistenceIntegrationTest` covers world/player persistence; `TextadventureApplicationTests` covers V1-to-V2 upgrade preservation. These verify identity recovery and internal state persistence, not integrated gameplay position/inventory recovery (`E11-05` remains partial). Full verification must not silently skip PostgreSQL tests.
+
 Die MVC-Tests für `/api/hello`, `/api/help` und `/api/commands` benötigen selbst keine Datenbank. Sie prüfen die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Für `/api/commands` prüfen sie die unveränderte Weitergabe an den echten Dienst, die 501-Antwort, Unicode, das Längenlimit (1000/1001), ungültiges JSON, fehlende/leere Werte, falsche Typen und Content-Types. Abgewiesene Eingaben dürfen den Dienst nicht erreichen.
 
 Unit-Tests decken jetzt Parser-Aliase und Längengrenzen (`E01-02`/`E01-03`, `NFR-06`), alle vier Bewegungsrichtungen sowie fehlende, nicht begehbare, blockierte und belegte Ziele (`E02-03`/`E02-04`/`E17-03`) und Tile-Ansichten mit und ohne Nachbarn (`E04-04`) ab. PostgreSQL-Persistenztests ergänzen die oben beschriebene Grundlage. Tests für vollständige Spielabläufe und KI bleiben offen (`E17`).
@@ -245,6 +340,8 @@ src/main/java/at/htl/textadventure/
 │   ├── HelloController.java         Bestehender Verbindungstest
 │   ├── HelpController.java          API-Hilfe
 │   ├── CommandController.java       HTTP-Annahme und Validierung von Befehlstext
+│   ├── SessionController.java       Spieleridentität anlegen, fortsetzen, widerrufen
+│   ├── session/                     CurrentPlayerResolver, Fehler- und Cache-Schutz
 │   └── dto/                        HTTP-Anfrage- und Antwortformate
 │       ├── HelpResponse.java
 │       ├── CommandRequest.java
@@ -252,12 +349,15 @@ src/main/java/at/htl/textadventure/
 ├── application/
 │   ├── HelpService.java            Laden und Bereitstellen der Hilfe
 │   ├── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
-│   └── WorldTransactions.java      Transaktionsgrenze mit Welt-Zeilensperre
-├── persistence/                     JDBC-Repositories und unveränderliche Persistenz-Snapshots
+│   ├── WorldTransactions.java      Transaktionsgrenze mit Welt-Zeilensperre
+│   └── session/                    Session-Dienst und Persistence-Port
+├── config/                         Session-Laufzeit und injizierbare UTC-Clock
+├── persistence/                    JDBC-Repositories, Session-Adapter und Persistenz-Snapshots
 ├── command/                         Typisierte Befehle und deterministischer Parser
 │   ├── CommandParser.java
 │   └── GameCommand.java
 └── domain/                          Tile-Weltmodell, Bewegungs- und Ansichtsregeln
+    ├── player/PlayerIdentity.java   Stabile serverseitige UUID und Anzeigename
     ├── Direction.java
     ├── DirectionalTile.java
     ├── MovementResult.java
@@ -270,13 +370,13 @@ src/main/java/at/htl/textadventure/
 src/main/resources/
 ├── application.properties          Konfiguration
 ├── messages.properties             Englische Befehlsmeldungen
-├── db/migration/                   Versionierte Produktionsmigrationen (ab V1)
+├── db/migration/                   V1: Welt-/Spielerzustand; V2: Identitäten/Sessions
 └── help/en.txt                     Englischer Hilfetext
 src/test/java/...                   Tests
 src/test/resources/db/test-migration/  Ausschließlich Testmigrationen
 ```
 
-Der Parser und die Tile-Regeln sind noch nicht an die API angeschlossen. YAML-Import, die Integration der Tile-Regeln in einen persistenten Spielablauf (`E02-05`–`E02-06`), Spielzeit (`E08`), KI (`E01`/`E14`) und Multiplayer bleiben offen. `persistence/` speichert nur die oben beschriebene Grundlage; Inventar, NPC-/Quest-/Event-Zustand und vollständige Anforderungen `E10`–`E12` sind weiterhin offen. Es werden keine Spielerzustände im Speicher simuliert.
+Der Parser und die Tile-Regeln sind noch nicht an die API angeschlossen. Persistente Identitäten/Sessions, die Request-Zuordnung und die interne Welt-/Spielerpositionspersistenz sind implementiert. YAML-Import, die Integration in einen persistenten Spielablauf (`E02-05`–`E02-06`), Spielzeit (`E08`), KI (`E01`/`E14`) und Echtzeit-Multiplayer/Push bleiben offen. Inventar, NPC-/Quest-/Event-Zustand und vollständige Anforderungen `E10`–`E12` sind weiterhin offen. Es werden keine Spielerzustände im Speicher simuliert.
 
 ## Konventionen
 
