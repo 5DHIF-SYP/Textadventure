@@ -1,5 +1,5 @@
 # Documentation build (see docs/README.md)
-.PHONY: docs docs-amber docs-check docs-preview docs-clean docs-setup
+.PHONY: docs docs-amber docs-check docs-preview docs-clean docs-setup overview
 
 docs-setup:
 	python3 -m venv docs/tools/.venv
@@ -19,3 +19,7 @@ docs-preview: docs
 
 docs-clean:
 	rm -rf docs/build docs/generated
+
+# Project overview – built by hand only, never by CI
+overview:
+	docs/tools/overview.sh

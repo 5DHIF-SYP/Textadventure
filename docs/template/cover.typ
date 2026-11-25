@@ -8,7 +8,7 @@
   align(center + horizon, text(font: font-mono, weight: 700, size: size * 0.42, fill: accent-on-dark)[>\_]),
 )
 
-#let cover(subtitle: project.subtitle, scope: project.scope) = page(margin: 0pt, header: none, footer: none)[
+#let cover(subtitle: project.subtitle, scope: project.scope, team: true) = page(margin: 0pt, header: none, footer: none)[
   // left accent band
   #place(left + top, rect(width: 7mm, height: 100%, fill: accent-fill))
   #pad(left: 7mm + margin, right: margin, top: margin + 4mm, bottom: margin)[
@@ -57,11 +57,13 @@
       text(weight: 600)[v#meta.version], meta.date, text(font: font-mono, meta.commit),
       project.authors.join(", "),
     )
-    #v(g(2))
-    #grid(
-      columns: (2fr, 1fr, 2fr), column-gutter: g(2), row-gutter: 5pt,
-      label-text[Projektleitung], [], label-text[Teams],
-      project.leads.join(" · "), [], project.teams.join(" · "),
-    )
+    #if team {
+      v(g(2))
+      grid(
+        columns: (2fr, 1fr, 2fr), column-gutter: g(2), row-gutter: 5pt,
+        label-text[Projektleitung], [], label-text[Teams],
+        project.leads.join(" · "), [], project.teams.join(" · "),
+      )
+    }
   ]
 ]
