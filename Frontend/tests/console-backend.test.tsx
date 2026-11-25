@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { createHttpGameApi } from '../src/api/client';
+import type { CommandDetails } from '../src/api/types';
 import views from '../src/mocks/views.json';
 
 afterEach(() => {
@@ -108,4 +109,33 @@ it.each([
     expect((await log.findByText(expected)).classList.contains('error')).toBe(true);
     expect(log.queryByText(/Weight:/)).toBeNull();
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Command' }).readOnly).toBe(false);
+});
+
+it.each<{ command: string; result: CommandDetails; output: RegExp }>([
+    {
+        command: 'show quests',
+        result: { kind: 'active-quests', quests: [{ title: 'Find the chalk', objectives: ['Check the office'] }] },
+        output: /Active quests.*Find the chalk.*Check the office/,
+    },
+    {
+        command: 'time',
+        result: { kind: 'game-time', gameTime: { date: '2026-12-03', time: '07:04' } },
+        output: /Game time: 2026-12-03, 07:04/,
+    },
+])('displays the structured reply to $command in the shared console (E08-06, E09-06)', async ({
+    command, result, output,
+}) => {
+    const request = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json(views.start))
+        .mockResolvedValueOnce(Response.json({ status: 'ok', message: '', view: views.start, result }));
+    const api = createHttpGameApi(request);
+    render(<App resolveApi={async () => api} />);
+    const log = within(screen.getByRole('log'));
+    await log.findByText(views.start.location.name);
+
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: command } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(await log.findByText(output)).toBeTruthy();
+    expect(log.getAllByText(views.start.location.name)).toHaveLength(1);
 });

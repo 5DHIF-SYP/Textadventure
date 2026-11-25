@@ -28,4 +28,10 @@ export const uiText = {
         weight: (used: string, capacity: string) => `Weight: ${used} / ${capacity} kg`,
         tooHeavy: 'You cannot carry this item. It exceeds your weight limit.',
     },
+    quests: {
+        active: 'Active quests',
+        empty: 'No active quests.',
+        update: (quest: string) => `Quest update: ${quest}`,
+    },
+    gameTimeReply: (date: string, time: string) => `Game time: ${date}, ${time}`,
 } as const;
