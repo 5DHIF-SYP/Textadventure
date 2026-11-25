@@ -44,12 +44,13 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
     const [command, setCommand] = useState('');
     const [recall, setRecall] = useState<CommandRecall>();
     const [followHistory, setFollowHistory] = useState(true);
+    const [composing, setComposing] = useState(false);
     const log = useRef<HTMLDivElement | null>(null);
     const input = useRef<HTMLInputElement | null>(null);
     const ready = phase === 'ready';
     const canEdit = ready || phase === 'sending';
     const tooLong = command.length > maxCommandLength;
-    const canSubmit = ready && !tooLong && Boolean(command.trim());
+    const canSubmit = ready && !composing && !tooLong && Boolean(command.trim());
 
     useLayoutEffect(() => {
         if (followHistory && log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -76,7 +77,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
     }
 
     function recallCommand(event: KeyboardEvent<HTMLInputElement>) {
-        if (!canEdit || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (!canEdit || composing || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
         if (event.key === 'Escape' && recall) {
             event.preventDefault();
             updateCommand(recall.draft);
@@ -171,6 +172,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                         value={command}
                         onChange={(event) => updateCommand(event.target.value)}
                         onKeyDown={recallCommand}
+                        onCompositionStart={() => setComposing(true)}
+                        onCompositionEnd={() => setComposing(false)}
                         readOnly={!canEdit}
                         aria-invalid={tooLong || undefined}
                         aria-describedby={tooLong ? 'ta-command-hint ta-command-error' : 'ta-command-hint'}
