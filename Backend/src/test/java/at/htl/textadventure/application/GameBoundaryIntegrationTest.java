@@ -98,6 +98,21 @@ class GameBoundaryIntegrationTest {
     }
 
     @Test
+    @DisplayName("NFR-05/E12-04: absent adapter returns 501; read-only view shows only own saved location")
+    void defaultRuntimeRemainsHonestAndViewIsFiltered() throws Exception {
+        command("{\"text\":\"go east\"}").andExpect(status().isNotImplemented())
+                .andExpect(jsonPath("$.code").value("UNAVAILABLE"))
+                .andExpect(jsonPath("$.message").value("Commands cannot be executed yet. The game engine is not connected."));
+        mvc.perform(get("/api/game/view").header("Authorization", bearer(session))
+                        .param("playerId", otherSession.player().id().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"location":{"name":"Hall","description":"Current tile."}}
+                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+        assertUnchanged();
+    }
+
+    @Test
     @DisplayName("E02-05/E10-03: real engine move commits before HTTP success and returns destination description")
     void executesRealEngineAndSavesOnlyActingPlayer() throws Exception {
         TestRuntime runtime = installRuntime();
@@ -114,6 +129,24 @@ class GameBoundaryIntegrationTest {
         assertThat(players.findById(session.player().id()).orElseThrow().version()).isEqualTo(1);
         assertThat(players.findById(otherSession.player().id()).orElseThrow().currentTileKey()).isEqualTo("secret");
         assertThat(runtime.saveCalls).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("NFR-05: engine projection exposes descriptions, never raw state or hidden world definitions")
+    void fullViewUsesReadOnlyTransactionAndAllowlist() throws Exception {
+        TestRuntime runtime = installRuntime();
+        mvc.perform(get("/api/game/view").header("Authorization", bearer(session)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.location.name").value("Hall"))
+                .andExpect(jsonPath("$.directions.east").value("East tile."))
+                .andExpect(jsonPath("$.directions.north").value("There is no visible passage that way."))
+                .andExpect(jsonPath("$.player").doesNotExist())
+                .andExpect(jsonPath("$.world").doesNotExist())
+                .andExpect(jsonPath("$.location.key").doesNotExist())
+                .andExpect(content().string(not(containsString("PRIVATE"))));
+        assertThat(runtime.lastLoadReadOnly).isTrue();
+        assertThat(runtime.saveCalls).isZero();
+        assertUnchanged();
     }
 
     @Test
@@ -184,6 +217,46 @@ class GameBoundaryIntegrationTest {
                 .andExpect(jsonPath("$.code").value("WORLD_UNAVAILABLE"))
                 .andExpect(content().string(not(containsString("PRIVATE HIDDEN TILE"))));
         assertThat(runtime.saveCalls).isEqualTo(1);
+        assertUnchanged();
+    }
+
+    @Test
+    @DisplayName("NFR-05: inconsistent loaded snapshots fail without exposing a different location")
+    void inconsistentLoadedStateFailsClosed() throws Exception {
+        TestRuntime runtime = installRuntime();
+        runtime.wrongSnapshot = true;
+        command("{\"text\":\"go east\"}").andExpect(status().isServiceUnavailable());
+        mvc.perform(get("/api/game/view").header("Authorization", bearer(session)))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(content().string(not(containsString("PRIVATE HIDDEN TILE"))));
+        assertThat(runtime.saveCalls).isZero();
+        assertUnchanged();
+    }
+
+    @Test
+    @DisplayName("NFR-05: a new session has no automatic gameplay spawn and cannot request another player's view")
+    void uninitializedIdentityIsNotSpawned() throws Exception {
+        var newcomer = sessions.create("Newcomer");
+        installRuntime();
+        mvc.perform(get("/api/game/view").header("Authorization", bearer(newcomer))
+                        .param("playerId", session.player().id().toString()))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PLAYER_NOT_READY"));
+        mvc.perform(post("/api/commands").header("Authorization", bearer(newcomer))
+                        .contentType("application/json").content("{\"text\":\"look\"}"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PLAYER_NOT_READY"));
+        assertThat(players.findById(newcomer.player().id())).isEmpty();
+    }
+
+    @Test
+    @DisplayName("NFR-05: command and view deny missing/revoked tokens before accessing another player")
+    void authenticationProtectsBothEndpoints() throws Exception {
+        mvc.perform(get("/api/game/view").param("playerId", session.player().id().toString()))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/commands").contentType("application/json").content("{\"text\":\"look\"}"))
+                .andExpect(status().isUnauthorized());
+        sessions.revoke(session.token());
+        mvc.perform(get("/api/game/view").header("Authorization", bearer(session)))
+                .andExpect(status().isUnauthorized());
         assertUnchanged();
     }
 

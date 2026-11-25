@@ -1,6 +1,6 @@
 # Textadventure Backend
 
-REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, persistenten Spieleridentitäten/Sessions, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Die Persistenzschicht speichert Welt-/Raum-/Tile-Definitionen, Laufzeit-Welt-/Spielerpositionen und getrennte Authentifizierungsdaten. Die Ausführung von Spielbefehlen über die API und KI sind noch nicht implementiert.
+REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, persistenten Spieleridentitäten/Sessions, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Die Persistenzschicht speichert Welt-/Raum-/Tile-Definitionen, Laufzeit-Welt-/Spielerpositionen und getrennte Authentifizierungsdaten. Die Anwendungsgrenze und eine schreibgeschützte Positionsansicht sind implementiert; vollständige Runtime-/Content-Persistenz und KI fehlen. Produktionsbefehle liefern bis dahin weiterhin 501.
 Java 21 + Spring Boot, gebaut mit Maven.
 
 ## Voraussetzungen
@@ -190,7 +190,7 @@ Agreed code boundaries:
 - `domain/player/PlayerIdentity(UUID id, String playerName)` is server-assigned and has no HTTP dependency.
 - `application/session/PlayerSessionStore` atomically creates identity + hashed credential, looks up `StoredPlayerSession` by hash, and revokes a hash without deleting the player. `persistence/JdbcPlayerSessionStore` implements this boundary transactionally; only the persistence developer owns production migrations.
 - `application/session/PlayerSessionService` creates/authenticates/revokes tokens and checks expiry against an injectable `java.time.Clock`. It never reads or changes gameplay state. The raw token is returned only during creation; its Java `toString()` is redacted.
-- `api/session/CurrentPlayerResolver.resolve(HttpServletRequest)` strictly reads the bearer header, calls that service and returns the authenticated player + expiry. Commands already use it. Future view and HTTP streaming endpoints must reuse it; no view/push endpoints are introduced here. Future long-lived streams must revalidate expiry/revocation using the same service before authorized delivery; a native browser WebSocket cannot directly set an Authorization header, so its eventual handshake contract still needs agreement. Do not put the token in a WebSocket URL.
+- `api/session/CurrentPlayerResolver.resolve(HttpServletRequest)` strictly reads the bearer header, calls that service and returns the authenticated player + expiry. Commands and `GET /api/game/view` both use it. Future long-lived streams must revalidate expiry/revocation using the same service before authorized delivery; a native browser WebSocket cannot directly set an Authorization header, so its eventual handshake contract still needs agreement. Do not put the token in a WebSocket URL.
 - `GameCommandService.submit(PlayerIdentity player, String text)` receives the server-resolved identity and original text. Its orchestration contract is implemented below; production command execution remains unavailable until the complete `GameRuntime` adapter exists.
 
 The current identity/session relationship (limited schema view, not the final gameplay UML/ER model):
@@ -240,7 +240,7 @@ Antwort (`200 OK`):
 
 ```json
 {
-  "message": "Welcome to Textadventure.\n\nAvailable requests:\nGET /api/hello - Check the backend connection.\nGET /api/help - Read this help.\nPOST /api/sessions - Create a new player and receive a private session token.\nGET /api/sessions/current - Resume your player identity with your session token.\nDELETE /api/sessions/current - Revoke your session token.\nPOST /api/commands - Submit command text with your session token (execution is not implemented).\n\nSend your token in the Authorization: Bearer <token> header. Keep it private.\nA name alone cannot recover a player. Lost, expired or revoked tokens cannot resume an identity.\n\nGameplay commands are not available yet."
+  "message": "Welcome to Textadventure.\n\nAvailable requests:\nGET /api/hello - Check the backend connection.\nGET /api/help - Read this help.\nPOST /api/sessions - Create a new player and receive a private session token.\nGET /api/sessions/current - Resume your player identity with your session token.\nDELETE /api/sessions/current - Revoke your session token.\nPOST /api/commands - Submit command text with your session token (execution is not implemented).\nGET /api/game/view - Read your saved location with your session token (requires an existing world association).\n\nSend your token in the Authorization: Bearer <token> header. Keep it private.\nA name alone cannot recover a player. Lost, expired or revoked tokens cannot resume an identity.\n\nGameplay commands are not available yet."
 }
 ```
 
@@ -292,9 +292,23 @@ Dies setzt nur die HTTP-Annahme von Freitext um (`E01-01`, teilweise), mit Typ-/
 
 ## Application boundary and read-only view
 
-The command boundary implements parsing, real-engine invocation and response mapping for `E01-01`, `E02-05`, `E10-03`, `E12-04`, and `NFR-05`/`NFR-06`. It adds no game rules or migration. Production commands remain 501 until a complete `GameRuntime` content/persistence adapter exists. The separate read-only GET endpoint is the next integration step.
+This change implements orchestration and response mapping for `E01-01`, `E02-05`, `E10-03`, `E12-04`, `NFR-05`/`NFR-06` and the milestone view API. It introduces no game rules or schema migration. V1/V2 remain unchanged. `E02-05` is verified with a real-engine/PostgreSQL test adapter; it is **not enabled in production** because complete state/content loading and saving remain missing.
 
 `POST /api/commands` keeps its existing path. It now returns an additive envelope: `status`, optional `code`, `message`, optional `view`. Invalid JSON/text returns 400 with `status: "error", code: "INVALID_REQUEST"`. Existing 401 session errors retain their established `{ "message": "..." }` shape. Without a production runtime, a valid authenticated request returns:
+
+```json
+{"status":"error","code":"UNAVAILABLE","message":"Commands cannot be executed yet. The game engine is not connected."}
+```
+
+`GET /api/game/view` requires the same `Authorization: Bearer <token>` header. A saved `player_state` associated with that exact session UUID receives only its current room name and tile description:
+
+```json
+{"location":{"name":"Main Hall","description":"You are standing inside the school."}}
+```
+
+This example represents already persisted authored data, not a startup seed. Fresh sessions currently have no runtime-player association: GET returns **409 `PLAYER_NOT_READY`**, without creating a world, spawning a player, resetting state or revealing another player's location. Session creation also remains free of gameplay side effects. Body/query fields such as `playerId`, `worldKey`, or `tileKey` never select the acting player. All API responses retain `Cache-Control: no-store`.
+
+The default view deliberately omits directions and game time: connection loading and the clock are not implemented. It does not infer adjacency from coordinates, return a map, or invent time. When a complete runtime is registered, the same endpoint and successful command responses additionally include four lower-case direction descriptions projected from `GameEngine.view`; absent passages use an English resource message. Tile keys, coordinates, walkability/blocking flags, raw engine snapshots, inventories, dialogue progress, occupancy, credentials and remote world content are never serialized by this view DTO. Engine-returned message arguments remain player-visible output under the engine's visibility policy.
 
 Integration contracts for the content/persistence developers:
 
@@ -302,14 +316,34 @@ Integration contracts for the content/persistence developers:
 2. `engineFor(worldKey)` supplies the existing `engine.GameEngine` bound to that world's content. `load(persistence.PlayerState)` restores the full `engine.GameState` for that player/world, including inventory, dialogue, items, NPCs and authoritative derived occupancy. It must support read-only transactions and must not silently use `startingAt`, `initial`, or empty maps to replace missing saved state.
 3. `save(previousPlayer, before, after)` persists **every changed field**, joins the current transaction, and uses the loaded player's optimistic version. Unsupported state must fail rather than be partially saved. Derived occupancy is not stored as a separate snapshot. Needed schema extensions (connections, runtime items/inventory/dialogue/NPC state) must be submitted to the migration owner as new migrations; V1/V2 are reserved.
 4. `GameCommandService` validates the original text, checks runtime availability, parses to the existing `GameCommand`, then routes by the persisted player's world. Inside `WorldTransactions.inWorld` it reloads the player, loads the complete state, invokes `GameEngine.execute`, and saves only changed `Accepted` results. `Rejected` and read-only `Accepted` results save nothing. No rules are duplicated. Rendering and view projection happen inside that transaction so their failures also roll back writes. The outer service translates failures only after the transaction boundary returns or rolls back. It does not automatically retry state-changing commands.
+5. `GameViewService` uses a read-only `REPEATABLE_READ` transaction. Its explicit DTO projection exposes location text or the engine's permitted view, never the internal snapshots. The loaded/viewed tile must match the acting player's current tile. A missing/invalid engine view fails rather than leaking a different tile. Future push publication must occur after commit; future AI calls must remain outside the world lock.
 
-Command failures use resource messages: invalid input 400, missing runtime 501, unassociated player or concurrency conflict 409, unavailable world/database state 503, unexpected failure 500. Session failures retain 401. No exception detail is serialized.
+When integrated, an accepted command returns `200 {"status":"ok","message":"...","view":{...}}`; an engine rejection returns `200 {"status":"rejected","code":"MOVE_BLOCKED","message":"..."}` without a view or writes. Unknown input uses the existing `UNKNOWN_COMMAND` engine message; AI interpretation remains deferred. Other failures return `status: "error"` with resource-based English messages:
 
-Run `.\mvnw.cmd -B verify` with Docker running (`./mvnw` on Linux/macOS). The command integration tests use the real engine and PostgreSQL with a test-only fixture adapter to check position persistence, rejection without writes, input limits, safe conflicts, and rollback after writes or inconsistent engine projections. No test adapter is enabled in production.
+| HTTP | Code | Meaning |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | Invalid text/body; no application execution. |
+| 409 | `PLAYER_NOT_READY` | Authenticated identity has no runtime player yet. |
+| 409 | `CONFLICT` | Optimistic/locking failure; retrieve the current view before retrying. |
+| 501 | `UNAVAILABLE` | No complete production runtime adapter. |
+| 503 | `WORLD_UNAVAILABLE` | Missing/inconsistent world data or persistence failure; no success confirmed. |
+| 500 | `INTERNAL_ERROR` | Unexpected processing failure; no exception text or stack trace in response. |
+
+Example calls after session creation:
+
+```javascript
+const headers = { Authorization: `Bearer ${sessionToken}` };
+const viewResponse = await fetch('/api/game/view', { headers });
+const commandResponse = await fetch('/api/commands', {
+  method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
+  body: JSON.stringify({ text: 'go east' }),
+});
+// Check response.status before treating a result as success.
+```
+
+Run `.\mvnw.cmd -B verify` from `Backend/` with Docker running (`./mvnw` on Linux/macOS). `GameViewControllerTest` covers DTO/status mapping and authentication. `GameBoundaryIntegrationTest` uses real bearer sessions, production migrations, PostgreSQL, and the existing `DefaultGameEngine` through a **test-only** adapter for an intentionally item/NPC-free fixture. It checks actual position saving, identity isolation, hidden-state filtering, read-only/rejected actions, 1000/1001 limits, missing runtime/association, conflict mapping and rollback after a real database write. The test adapter is not packaged or enabled at runtime. Clock, importer, full snapshot persistence and end-to-end gameplay remain explicit dependencies.
 
 ## Command-Parser (erster Game-Logic-Schritt)
-
-API und Parser verwenden denselben Grenzwert aus `command/CommandText.MAX_LENGTH`: 1000 UTF-16-Codeeinheiten des Originaltexts, ohne Trunkierung (`NFR-06`).
 
 The parser now also recognizes examine, take/drop, use/combine, talk, inventory and help commands. Its existing 200-character parser limit is unchanged; the HTTP submission limit remains 1000 characters. No parser/engine execution is wired into the command endpoint yet. See the pure engine below for the added rule coverage.
 
@@ -335,7 +369,7 @@ Die Regeln lesen Verbindungen aus einer Weltdefinition (wie `Story/content-yaml/
 
 `domain/TileLookRules` erstellt aus einer `WorldMap` eine schreibgeschützte Ansicht des aktuellen Tiles und seiner vier Himmelsrichtungen. Jede Richtung enthält das direkt verbundene Tile samt Beschreibung oder ist leer, wenn keine Verbindung definiert ist. Ein unbekannter aktueller Tile-Key liefert `Optional.empty()`.
 
-Das ist eine Grundlage für `look` und deckt die Tile-/Richtungsinformation aus `E04-04` sowie teilweise `E13-05` ab. Raumdetails, Objekte, NPCs, Spielersichtbarkeit und eine Textformatierung für die Oberfläche fehlen noch. Die Regel ist nicht an den Command-Parser, `/api/commands` oder ein persistentes Spielerprofil angeschlossen.
+Das ist eine Grundlage für `look` und deckt die Tile-/Richtungsinformation aus `E04-04` sowie teilweise `E13-05` ab. Die Anwendungsgrenze projiziert diese Engine-Ansicht, sobald ein vollständiger Runtime-Adapter verfügbar ist. Bis dahin zeigt der GET-Endpunkt nur die gespeicherte Position mit Raumname und Tile-Text. Erweiterte Spieleransichten bleiben offen.
 
 ## Tests und Build
 
@@ -353,7 +387,7 @@ Session verification commands (from `Backend/`; replace `./mvnw` with `.\mvnw.cm
 ```bash
 ./mvnw -B verify
 # Explicit subset when Docker is unavailable; does NOT verify database persistence:
-./mvnw -B '-Dtest=!TextadventureApplicationTests,!JdbcPlayerSessionStoreTest,!PersistenceIntegrationTest' test
+./mvnw -B '-Dtest=!TextadventureApplicationTests,!JdbcPlayerSessionStoreTest,!PersistenceIntegrationTest,!GameBoundaryIntegrationTest' test
 # PostgreSQL startup + session persistence/restart tests (Docker required):
 ./mvnw -B -Dtest=TextadventureApplicationTests,JdbcPlayerSessionStoreTest,PersistenceIntegrationTest test
 ```
@@ -373,6 +407,7 @@ src/main/java/at/htl/textadventure/
 │   ├── HelloController.java         Bestehender Verbindungstest
 │   ├── HelpController.java          API-Hilfe
 │   ├── CommandController.java       HTTP-Annahme und Validierung von Befehlstext
+│   ├── GameViewController.java       Authentifizierte schreibgeschützte Positionsansicht
 │   ├── SessionController.java       Spieleridentität anlegen, fortsetzen, widerrufen
 │   ├── session/                     CurrentPlayerResolver, Fehler- und Cache-Schutz
 │   └── dto/                        HTTP-Anfrage- und Antwortformate
@@ -381,7 +416,9 @@ src/main/java/at/htl/textadventure/
 │       └── CommandResponse.java
 ├── application/
 │   ├── HelpService.java            Laden und Bereitstellen der Hilfe
-│   ├── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
+│   ├── GameCommandService.java     Parser-/Engine-Orchestrierung über GameRuntime
+│   ├── GameViewService.java        Schreibgeschützte Ansichtsabfrage
+│   ├── game/                       Runtime-Vertrag, Ergebnis-/Ansichtsprojektion
 │   ├── WorldTransactions.java      Transaktionsgrenze mit Welt-Zeilensperre
 │   └── session/                    Session-Dienst und Persistence-Port
 ├── config/                         Session-Laufzeit und injizierbare UTC-Clock
@@ -409,7 +446,7 @@ src/test/java/...                   Tests
 src/test/resources/db/test-migration/  Ausschließlich Testmigrationen
 ```
 
-Der Parser und die Tile-Regeln sind noch nicht an die API angeschlossen. Persistente Identitäten/Sessions, die Request-Zuordnung und die interne Welt-/Spielerpositionspersistenz sind implementiert. YAML-Import, die Integration in einen persistenten Spielablauf (`E02-05`–`E02-06`), Spielzeit (`E08`), KI (`E01`/`E14`) und Echtzeit-Multiplayer/Push bleiben offen. Inventar, NPC-/Quest-/Event-Zustand und vollständige Anforderungen `E10`–`E12` sind weiterhin offen. Es werden keine Spielerzustände im Speicher simuliert.
+Die API-/Anwendungsgrenze und die schreibgeschützte Positionsansicht sind implementiert. Der vollständige Runtime-Adapter für vorhandene Engine-Snapshots fehlt; deshalb sind Produktionsbefehle weiterhin nicht ausführbar. YAML-Import, der persistente Spielablauf (`E02-05`–`E02-06`), Spielzeit (`E08`), KI (`E01`/`E14`) und Echtzeit-Multiplayer/Push bleiben offen. Inventar, NPC-/Quest-/Event-Persistenz und vollständige Anforderungen `E10`–`E12` sind weiterhin offen. Es werden keine Spielerzustände im Speicher simuliert.
 
 ## Konventionen
 
