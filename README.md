@@ -11,3 +11,15 @@ Text adventure project with a Java 21/Spring Boot backend scaffold, a React/Type
 `Backend/docker-compose.yml` starts the backend/database scaffold with `docker compose up --build` from `Backend/`. The backend has no database integration yet. CI currently builds a combined frontend/backend release image using `Docker/Dockerfile`; the intended separate frontend/backend/database deployment remains future work (`E15`).
 
 The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). A documentation update does not implement or reprioritize those features.
+
+## Documentation (PDF)
+
+The technical documentation (game concept, target architecture, operations, ADRs) is written in German as docs-as-code under [`docs/`](docs/README.md) and built into a single PDF:
+
+```bash
+make docs-setup   # once: Python environment for the generators
+make docs         # → docs/build/answer-key-dokumentation-v<version>.pdf
+make docs-check   # spelling (LanguageTool), links, references, PDF checks
+```
+
+Requires Typst 0.15.1, D2 0.9.0, Python 3.12+ and poppler (see [`docs/README.md`](docs/README.md)). CI (`.github/workflows/docs.yml`) builds the PDF on every push and uploads it as a workflow artifact; pushing a tag `docs-v<version>` publishes it as a release asset.
