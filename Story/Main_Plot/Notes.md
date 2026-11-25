@@ -1,6 +1,22 @@
 
 # General
 
+## Table of Contents
+
+- [General](#general)
+  - [Table of Contents](#table-of-contents)
+  - [Important Game Mechanics](#important-game-mechanics)
+  - [Currencies](#currencies)
+  - [Rosie's Cafeteria (Shop)](#rosies-cafeteria-shop)
+- [Storyline](#storyline)
+  - [General](#general-1)
+    - [Sketch](#sketch)
+      - [Clues](#clues)
+    - [Description](#description)
+    - [Tags](#tags)
+  - [Chapter 1](#chapter-1)
+
+
 ## Important Game Mechanics 
 
 - Day/Night Cycle 
@@ -45,7 +61,7 @@ Coins
 ### Sketch
 
 SC on the way to god hood
-KU takes SC's position + is right hand = drugs people (with cowffee) + applies hypnosis to manipulate them 
+KU takes SC's position + is right hand = drugs people (with coffee) + applies hypnosis to manipulate them 
 
 SC + KU, on their way to god hood they drug everybody to make a cult. 
 
