@@ -1,5 +1,5 @@
-import { commandDeadlineMs, viewDeadlineMs, withinRequestDeadline } from './requestDeadline';
-import type { CommandResult, GameApi, GameView } from './types';
+import { commandDeadlineMs, viewDeadlineMs, withinRequestDeadline } from './requestDeadline.ts';
+import type { CommandDetails, CommandResult, GameApi, GameView } from './types';
 
 const commandRejectionsWithoutBody = new Map([
   [401, 'AUTHENTICATION_REQUIRED'],
@@ -42,8 +42,33 @@ function isGameView(value: unknown): value is GameView {
 function isCommandResult(value: unknown): value is CommandResult {
   if (!isRecord(value) || typeof value.message !== 'string') return false;
 
-  if (value.status === 'ok') return isGameView(value.view);
+  if (value.status === 'ok') {
+    return isGameView(value.view) && (value.result === undefined || isCommandDetails(value.result));
+  }
   return value.status === 'rejected' && typeof value.code === 'string';
+}
+
+function isCommandDetails(value: unknown): value is CommandDetails {
+  if (!isRecord(value)) return false;
+
+  switch (value.kind) {
+    case 'inventory': {
+      const { inventory } = value;
+      return isRecord(inventory) && Number.isFinite(inventory.weightKg) &&
+        Number.isFinite(inventory.capacityKg) && Array.isArray(inventory.items) &&
+        inventory.items.every((item: unknown) =>
+          isRecord(item) && typeof item.name === 'string' && Number.isInteger(item.quantity));
+    }
+    case 'active-quests':
+      return Array.isArray(value.quests) && value.quests.every((quest: unknown) =>
+        isRecord(quest) && typeof quest.title === 'string' && Array.isArray(quest.objectives) &&
+        quest.objectives.every((objective: unknown) => typeof objective === 'string'));
+    case 'game-time':
+      return isRecord(value.gameTime) && typeof value.gameTime.date === 'string' &&
+        typeof value.gameTime.time === 'string';
+    default:
+      return false;
+  }
 }
 
 async function decode<T>(
@@ -65,6 +90,7 @@ async function decodeCommand(response: Response): Promise<CommandResult> {
 
   if (response.status === 400 || response.status === 501) {
     const payload: unknown = await response.json().catch(() => undefined);
+    if (isCommandResult(payload) && payload.status === 'rejected') return payload;
 
     return {
       status: 'rejected',
@@ -90,7 +116,7 @@ export function createHttpGameApi(request: typeof fetch = fetch): GameApi {
     },
     sendCommand(command, callerSignal) {
       return withinRequestDeadline(callerSignal, commandDeadlineMs, async (signal) => {
-        const response = await request('/api/commands', {
+        const response = await request('/api/game/commands', {
           method: 'POST',
           headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: command.text }),

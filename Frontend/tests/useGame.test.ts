@@ -54,7 +54,7 @@ describe('game console', () => {
         expect(result.current.entries).toMatchObject([
             { kind: 'view', view: entrance },
             { kind: 'command', text },
-            { kind: 'message', text: 'You step north.' },
+            { kind: 'reply', reply: { message: 'You step north.' } },
             { kind: 'view', view: hallway },
         ]);
     });
@@ -74,7 +74,9 @@ describe('game console', () => {
 
         act(() => { expect(result.current.submit('look')).toBe(true); });
         await waitFor(() => expect(result.current.phase).toBe('ready'));
-        expect(result.current.entries.at(-1)).toMatchObject({ kind: 'message', text: uiText.commandsUnavailable });
+        expect(result.current.entries.at(-1)).toMatchObject({
+            kind: 'reply', reply: { message: uiText.commandsUnavailable, rejected: true },
+        });
         expect(api.getView).toHaveBeenCalledTimes(1);
     });
 
@@ -121,7 +123,9 @@ describe('game console', () => {
 
         act(() => { expect(result.current.submit('look')).toBe(true); });
         await waitFor(() => expect(result.current.phase).toBe('ready'));
-        expect(result.current.entries.at(-1)).toMatchObject({ kind: 'message', text: uiText.invalid });
+        expect(result.current.entries.at(-1)).toMatchObject({
+            kind: 'reply', reply: { message: uiText.invalid, rejected: true },
+        });
         expect(result.current.view).toEqual(entrance);
         expect(api.getView).toHaveBeenCalledTimes(1);
     });
@@ -142,9 +146,9 @@ describe('game console', () => {
         act(() => { expect(result.current.submit('look')).toBe(true); });
         await waitFor(() => expect(result.current.phase).toBe('ready'));
 
-        expect(result.current.entries.at(-1)).toMatchObject({ kind: 'message', text: message });
+        expect(result.current.entries.at(-1)).toMatchObject({ kind: 'reply', reply: { message, rejected: true } });
         expect(result.current.view).toEqual(entrance);
-        expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view', '/api/commands']);
+        expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view', '/api/game/commands']);
     });
 
     it('reads the latest view after a lost response without replaying the command (E13-09)', async () => {
@@ -182,7 +186,7 @@ describe('game console', () => {
         expect(result.current.phase).toBe('ready');
         expect(result.current.view).toEqual(hallway);
         expect(result.current.entries.at(-2)).toMatchObject({ kind: 'message', text: uiText.uncertain });
-        expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view', '/api/commands', '/api/game/view']);
+        expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view', '/api/game/commands', '/api/game/view']);
     });
 
     it('aborts an in-flight command when the console unmounts (E13-01)', async () => {
