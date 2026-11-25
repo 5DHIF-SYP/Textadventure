@@ -1,12 +1,12 @@
 import type { CommandResult, GameApi, GameView } from './types';
 
 export class GameRequestError extends Error {
-  constructor(publicStatus: number, message: string) {
-    super(message);
-    this.status = publicStatus;
-  }
-
   readonly status: number;
+
+  constructor(status: number) {
+    super('Game request failed.');
+    this.status = status;
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -43,23 +43,28 @@ async function decode<T>(
     response: Response,
     isExpected: (value: unknown) => value is T,
 ): Promise<T> {
-  if (!response.ok && response.status !== 400) {
-    throw new GameRequestError(response.status, 'Game request failed.');
-  }
+  if (!response.ok) throw new GameRequestError(response.status);
 
   const payload: unknown = await response.json();
-  if (!response.ok) {
-    const message =
-        isRecord(payload) &&
-        payload.code === 'INVALID_REQUEST' &&
-        typeof payload.message === 'string'
-            ? payload.message
-            : '';
-    throw new GameRequestError(response.status, message);
-  }
-
   if (!isExpected(payload)) throw new Error('Unexpected game response.');
   return payload;
+}
+
+async function decodeCommand(response: Response): Promise<CommandResult> {
+  if (response.status === 400 || response.status === 501) {
+    const payload: unknown = await response.json();
+    if (!isRecord(payload) || typeof payload.message !== 'string') {
+      throw new Error('Unexpected command error response.');
+    }
+
+    return {
+      status: 'rejected',
+      code: response.status === 400 ? 'INVALID_REQUEST' : 'COMMANDS_UNAVAILABLE',
+      message: payload.message,
+    };
+  }
+
+  return decode(response, isCommandResult);
 }
 
 export function createHttpGameApi(request: typeof fetch = fetch): GameApi {
@@ -73,13 +78,13 @@ export function createHttpGameApi(request: typeof fetch = fetch): GameApi {
       return decode(response, isGameView);
     },
     async sendCommand(command, signal) {
-      const response = await request('/api/game/commands', {
+      const response = await request('/api/commands', {
         method: 'POST',
         headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: command.text }),
         signal,
       });
-      return decode(response, isCommandResult);
+      return decodeCommand(response);
     },
   };
 }

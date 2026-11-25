@@ -5,7 +5,7 @@ Text adventure project with a Java 21/Spring Boot backend scaffold, a React/Type
 - [AGENTS.md](AGENTS.md) describes the repository structure, implementation rules, current gaps, known content/specification differences, and first backend milestone.
 - [Functional requirements](functional-requirements.md) define the intended product and its original priorities. Implementation policies, including the stricter AI state-change rule for `E14-01`, belong in AGENTS.md.
 - [Backend setup and verification](Backend/README.md): from `Backend/`, run `.\mvnw.cmd spring-boot:run` to start or `.\mvnw.cmd -B verify` to test/build on Windows; use `./mvnw` on macOS/Linux.
-- [Frontend setup](Frontend/README.md): from `Frontend/`, run `npm ci`, then `npm run dev`; verify with `npm test`, `npm run lint` and `npm run build`.
+- From `Frontend/`, run `npm ci` and `npm run dev`. Open `http://localhost:5173/?mock=1` for the local console demo. Run `npm test`, `npm run lint` and `npm run build` to verify. The console targets `POST /api/commands`. Live gameplay requires the server's command execution and game view. [Frontend setup](Frontend/README.md)
 - [YAML content format](Story/content-yaml/README.md): authored examples live in `Story/content-yaml/` and are not currently loaded by the backend.
 
 Type `help` in the console to see how to enter commands, look around, and move. See the [frontend guide](Frontend/README.md#hilfe-im-spiel) for demo and server help behavior.

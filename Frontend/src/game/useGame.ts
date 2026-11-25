@@ -14,7 +14,9 @@ type NewEntry =
     | { kind: 'view'; view: GameView };
 export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
 
-export function useGame() {
+const maxCommandLength = 1000;
+
+export function useGame(resolveApi = getGameApi) {
     const [view, setView] = useState<GameView>();
     const [entries, setEntries] = useState<HistoryEntry[]>([]);
     const [phase, setPhase] = useState<GamePhase>('loading');
@@ -31,37 +33,61 @@ export function useGame() {
         append({ kind: 'view', view: current });
     }, [append]);
 
-    const loadView = useCallback(async () => {
+    const requestView = useCallback(() => {
         if (activeRequest.current) return;
         const controller = new AbortController();
         activeRequest.current = controller;
-        setPhase('loading');
 
-        try {
-            const api = await getGameApi();
-            const current = await api.getView(controller.signal);
-            if (controller.signal.aborted) return;
-
-            showView(current);
-            setPhase('ready');
-        } catch {
-            if (!controller.signal.aborted) setPhase('offline');
-        } finally {
-            if (activeRequest.current === controller) activeRequest.current = null;
+        async function fetchView() {
+            const api = await resolveApi();
+            controller.signal.throwIfAborted();
+            return api.getView(controller.signal);
         }
-    }, [showView]);
+
+        return fetchView().then(
+            (current) => {
+                if (controller.signal.aborted) return;
+
+                showView(current);
+                setPhase('ready');
+            },
+            (error: unknown) => {
+                if (controller.signal.aborted) return;
+
+                setView(undefined);
+                if (error instanceof GameRequestError && (error.status === 404 || error.status === 501)) {
+                    append({ kind: 'message', text: uiText.viewUnavailable });
+                    setPhase('ready');
+                } else {
+                    setPhase('offline');
+                }
+            },
+        ).finally(() => {
+            if (activeRequest.current === controller) activeRequest.current = null;
+        });
+    }, [append, resolveApi, showView]);
+
+    const loadView = useCallback(() => {
+        if (activeRequest.current) return;
+
+        setPhase('loading');
+        return requestView();
+    }, [requestView]);
 
     useEffect(() => {
-        void loadView();
+        void requestView();
         return () => {
             activeRequest.current?.abort();
             activeRequest.current = null;
         };
-    }, [loadView]);
+    }, [requestView]);
 
-    const submit = useCallback((text: string) => {
-        const command = text.trim();
-        if (!command || phase !== 'ready' || activeRequest.current) return false;
+    const submit = useCallback((command: string) => {
+        if (!command.trim() || phase !== 'ready' || activeRequest.current) return false;
+        if (command.length > maxCommandLength) {
+            append({ kind: 'message', text: uiText.tooLong(maxCommandLength) });
+            return false;
+        }
 
         const controller = new AbortController();
         activeRequest.current = controller;
@@ -70,7 +96,7 @@ export function useGame() {
 
         async function send() {
             try {
-                if (command.toLowerCase() === 'help') {
+                if (command.trim().toLowerCase() === 'help') {
                     const message = await readHelp(useLocalFixtures, controller.signal);
                     if (controller.signal.aborted) return;
                     append({ kind: 'message', text: message });
@@ -78,24 +104,27 @@ export function useGame() {
                     return;
                 }
 
-                const api = await getGameApi();
+                const api = await resolveApi();
+                controller.signal.throwIfAborted();
                 const result = await api.sendCommand({ text: command }, controller.signal);
                 if (controller.signal.aborted) return;
 
-                append({ kind: 'message', text: result.message });
-                if (result.status === 'ok') showView(result.view);
+                if (result.status === 'ok') {
+                    append({ kind: 'message', text: result.message });
+                    showView(result.view);
+                } else {
+                    const friendlyMessage = result.code === 'INVALID_REQUEST' ? uiText.invalid
+                        : result.code === 'COMMANDS_UNAVAILABLE' ? uiText.commandsUnavailable
+                        : result.message;
+                    append({ kind: 'message', text: friendlyMessage });
+                }
                 setPhase('ready');
-            } catch (error) {
+            } catch {
                 if (controller.signal.aborted) return;
 
-                if (error instanceof GameRequestError && error.status === 400) {
-                    append({ kind: 'message', text: error.message || uiText.invalid });
-                    setPhase('ready');
-                } else {
-                    append({ kind: 'message', text: uiText.uncertain });
-                    activeRequest.current = null;
-                    void loadView();
-                }
+                append({ kind: 'message', text: uiText.uncertain });
+                activeRequest.current = null;
+                void loadView();
             } finally {
                 if (activeRequest.current === controller) activeRequest.current = null;
             }
@@ -103,7 +132,7 @@ export function useGame() {
 
         void send();
         return true;
-    }, [append, loadView, phase, showView]);
+    }, [append, loadView, phase, resolveApi, showView]);
 
     return { view, entries, phase, submit, loadView };
 }
