@@ -18,3 +18,10 @@
 Once joined...
 
  - doesn't give you homework anymore
+
+## Subjects
+
+ - SYP - Systemplanung und Projektentwicklung
+ - DBI - Datenbanken und Informationssysteme
+ - WMC - Webprogrammieren und Mobile Computing
+ - POS - Programmieren und Software Engineering

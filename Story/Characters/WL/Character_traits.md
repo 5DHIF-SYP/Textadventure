@@ -18,3 +18,7 @@ Once joined...
 
  - straight up doesn't teach anymore
    - "I don't have time for math now"
+
+## Subjects
+
+ - POS - Programmieren und Software Engineering

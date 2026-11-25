@@ -15,3 +15,7 @@
 ## Cult 
 
 - doesn't join is a passive character
+
+## Role
+
+ - Cafeteria lady

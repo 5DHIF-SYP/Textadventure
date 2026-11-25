@@ -16,3 +16,7 @@
 Doesn't join the cult...
 
  - doesn't realize its even happening
+
+## Subjects
+
+ - POS - Programmieren und Software Engineering

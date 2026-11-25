@@ -21,3 +21,9 @@ Cult follower / main helper of SC
  - right hand man of SC
  - tries to give you (definitely not laced) coffee
  - over time teachers that joined the cult have coffee in their inventory
+
+## Subjects
+
+ - SYP - Systemplanung und Projektentwicklung
+ - POS - Programmieren und Software Engineering
+ - CABS - Computer Architecture

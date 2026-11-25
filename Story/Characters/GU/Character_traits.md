@@ -17,3 +17,7 @@
 Once joined...
 
  - stops talking overall / says "I can't spoiler..."
+
+## Subjects
+
+ - NSCS - Netzwerktechnik

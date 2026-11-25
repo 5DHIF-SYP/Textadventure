@@ -18,3 +18,10 @@ Cult leader
 
  - is trying to become GOD
  - needs all the teachers to be in his cult and basically pray to him to reach godhood
+
+## Subjects
+
+ - POS - Programmieren und Software Engineering
+ - SYP - Systemplanung und Projektentwicklung
+ - DSAI - Data Science und Artificial Intelligence
+ - VERT - Wahlpflichtfach Smart Sustainability
