@@ -33,6 +33,11 @@ class HelpControllerTest {
                 .andExpect(jsonPath("$.message", startsWith("Welcome to Textadventure.")))
                 .andExpect(jsonPath("$.message", containsString("GET /api/hello")))
                 .andExpect(jsonPath("$.message", containsString("GET /api/help")))
+                .andExpect(jsonPath("$.message", containsString("POST /api/sessions")))
+                .andExpect(jsonPath("$.message", containsString("GET /api/sessions/current")))
+                .andExpect(jsonPath("$.message", containsString("DELETE /api/sessions/current")))
+                .andExpect(jsonPath("$.message", containsString("Authorization: Bearer <token>")))
+                .andExpect(jsonPath("$.message", containsString("A name alone cannot recover a player.")))
                 .andExpect(jsonPath("$.message", containsString("Gameplay commands are not available yet.")));
     }
 

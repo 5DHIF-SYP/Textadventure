@@ -1,5 +1,6 @@
 package at.htl.textadventure.application;
 
+import at.htl.textadventure.domain.player.PlayerIdentity;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
 
@@ -18,7 +19,7 @@ public class GameCommandService {
         this.messages = messages;
     }
 
-    public String submit(String text) {
+    public String submit(PlayerIdentity player, String text) {
         // Future parser/engine orchestration belongs here, behind the HTTP boundary.
         return messages.getMessage("command.unavailable", null, Locale.ENGLISH);
     }

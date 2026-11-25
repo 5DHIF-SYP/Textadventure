@@ -34,8 +34,10 @@ class TextadventureApplicationTests {
             assertThat(jdbc.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT current_database()", String.class))
                     .isEqualTo(postgres.getDatabaseName());
-            // No production game schema has been agreed or introduced yet.
-            assertThat(context.getBean(Flyway.class).info().all()).isEmpty();
+            // V1 owns identity/session metadata only; gameplay schema remains deferred.
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_identity", Integer.class)).isZero();
+            assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
 
             var health = context.getBean(HealthEndpoint.class);
             assertThat(health.healthForPath("readiness", "db").getStatus()).isEqualTo(Status.UP);
