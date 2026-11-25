@@ -37,6 +37,10 @@
       "south": "The entrance hall is behind you.",
       "west": "There is a wall."
     },
-    "gameTime": { "day": 1, "time": "08:17" }
+    "gameTime": { "day": 1, "time": "08:17" },
+    "objects": [],
+    "npcs": [],
+    "interactions": [],
+    "players": []
   }
 }
