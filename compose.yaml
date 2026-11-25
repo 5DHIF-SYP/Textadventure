@@ -9,4 +9,12 @@ services:
       SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:?Set the JDBC URL of a reachable PostgreSQL database}
       SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:?Set the database username}
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set the database password}
+      APP_WORLD_CONTENT_PATH: /opt/textadventure/content
+    volumes:
+      - type: bind
+        source: ./Story/content-yaml
+        target: /opt/textadventure/content
+        read_only: true
+        bind:
+          create_host_path: false
     restart: unless-stopped

@@ -29,6 +29,14 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-textadventure}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-textadventure}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in Backend/.env or the environment}
+      APP_WORLD_CONTENT_PATH: /opt/textadventure/content
+    volumes:
+      - type: bind
+        source: ../Story/content-yaml
+        target: /opt/textadventure/content
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       db:
         condition: service_healthy

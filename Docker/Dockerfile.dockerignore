@@ -9,3 +9,6 @@ Frontend/*.local
 .github/
 .env
 **/.env
+.env.*
+**/.env.*
+!**/.env.example

@@ -38,7 +38,41 @@ The policy is deliberately conservative: the configured import targets one share
 
 `WorldImportRepository` joins existing transactions for connection upserts/reads, definition-key inventory, authored time metadata and the import lock. Runtime ownership remains unchanged: players, inventory, item ownership, door state, NPC/dialogue/quest/event progress, session credentials and future clock anchors are not synchronized from these files. The existing `GameRuntime` is still unavailable; importing only map definitions does not supply its missing inventory/dialogue/NPC/item persistence.
 
-At this step synchronization is explicitly callable; startup/path/container wiring follows separately. Verify real PostgreSQL behavior with `.\mvnw.cmd -B "-Dtest=WorldDefinitionSyncIntegrationTest,PersistenceIntegrationTest,WorldYamlLoaderTest" test` from `Backend/` (Docker required; `./mvnw` on Linux/macOS). Tests cover first/repeated import, coordinate swaps, allowed updates, unsafe removals, invalid snapshots, rollback after a later SQL failure, initialization without resets, concurrent imports/world actions, and restart/session preservation.
+Verify real PostgreSQL behavior with `.\mvnw.cmd -B "-Dtest=WorldDefinitionSyncIntegrationTest,PersistenceIntegrationTest,WorldYamlLoaderTest" test` from `Backend/` (Docker required; `./mvnw` on Linux/macOS). Tests cover first/repeated import, coordinate swaps, allowed updates, unsafe removals, invalid snapshots, rollback after a later SQL failure, initialization without resets, concurrent imports/world actions, and restart/session preservation.
+
+## External content and startup
+
+Set **`APP_WORLD_CONTENT_PATH`** (Spring property `app.world-content.path`) to the external directory containing both files. There is no classpath or working-directory fallback. Without this property, import is disabled and existing scaffold/session-only workflows remain valid. Unset the variable to disable it; do not point it to an empty/missing directory. A configured unreadable, malformed, unsupported or unsafe source fails startup before readiness. Spring runs `WorldContentConfiguration`'s application runner after Flyway and before application readiness; parsing/validation precedes the synchronized database transaction. A failure never changes the committed world/player state.
+
+PowerShell from `Backend/`, with the datasource environment configured as described below:
+
+```powershell
+$env:APP_WORLD_CONTENT_PATH = (Resolve-Path ../Story/content-yaml).Path
+.\mvnw.cmd spring-boot:run
+# Or: java -jar target/app.jar, with the same environment.
+```
+
+Linux/macOS from `Backend/`:
+
+```bash
+APP_WORLD_CONTENT_PATH="$(cd ../Story/content-yaml && pwd)" ./mvnw spring-boot:run
+```
+
+Keep this as an external authoring source; no second YAML directory is added under `Backend/src/main/resources`, and Maven does not bundle story files in the JAR. Loading arrangements are explicit:
+
+| Launch | Content source |
+|---|---|
+| Maven/IDE/JAR | Set `APP_WORLD_CONTENT_PATH` to `Story/content-yaml/` (prefer an absolute path). |
+| `Backend/docker-compose.yml` | Mounts `../Story/content-yaml` read-only at `/opt/textadventure/content`, with `APP_WORLD_CONTENT_PATH` set accordingly. Existing database volume/credentials are unchanged. |
+| Standalone `Backend/Dockerfile` | Its build context is `Backend/`; mount an external content directory read-only and pass the property, as component Compose does. No parent-directory COPY is assumed. |
+| Combined `Docker/Dockerfile` | Root build context explicitly copies the two authoritative Story files to `/app/content`; image default sets `APP_WORLD_CONTENT_PATH=/app/content`. Other YAML files are not copied/imported. |
+| Root `compose.yaml` | Uses the published combined image and overrides its content source with the repository's read-only `Story/content-yaml` mount at `/opt/textadventure/content`. A newly built/released image containing this importer is required; Compose does not build local changes. |
+
+Change authored files, then restart the backend to revalidate/synchronize. Editing files does not mutate a running world automatically. Do not delete volumes, repair Flyway history, or alter runtime rows to update content. Definitions are updated by stable key; unsupported removals/renames must be reviewed as a new migration. Do not run inconsistent content versions against the same shared world.
+
+`gameTime` remains authored metadata in `world_time_definition`. Import does not create an effective scale, scale version, clock anchor or schedule; it never changes a future runtime clock row. The YAML's 120-minute-day example and approved 20-minute-day default remain explicitly unreconciled for the future clock developer. No clock API, NPC schedule, event processing, full `GameContent` adapter or production `GameRuntime` is enabled by this import.
+
+Run `.\mvnw.cmd -B verify` with Docker running (`./mvnw` on Linux/macOS). `WorldContentConfigurationTest` checks path binding/disabled mode; `WorldContentStartupIntegrationTest` starts the actual application with external authored files, checks restart updates without losing position/session state, and verifies invalid/missing startup sources fail without partial imports. Full verification must include these PostgreSQL tests. To run only non-Docker tests explicitly, add `!WorldDefinitionSyncIntegrationTest,!WorldContentStartupIntegrationTest` to the existing exclusion list below.
 
 REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, persistenten Spieleridentitäten/Sessions, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Die Persistenzschicht speichert Welt-/Raum-/Tile-Definitionen, Laufzeit-Welt-/Spielerpositionen und getrennte Authentifizierungsdaten. Die Anwendungsgrenze und eine schreibgeschützte Positionsansicht sind implementiert; vollständige Runtime-/Content-Persistenz und KI fehlen. Produktionsbefehle liefern bis dahin weiterhin 501.
 Java 21 + Spring Boot, gebaut mit Maven.
@@ -164,7 +198,7 @@ erDiagram
 
 | Contract | Ownership and behavior |
 |---|---|
-| Definition keys | `worldKey`, room `key`, tile `key` map to `world_key`, `room_key`, `tile_key`. Room/tile keys are world-scoped. Tile coordinates are world-relative and unique within a world; room position can be derived from its tiles. Connections/access rules are deferred. |
+| Definition keys | `worldKey`, room `key`, tile `key` map to `world_key`, `room_key`, `tile_key`. Room/tile keys are world-scoped. Tile coordinates are world-relative and unique within a world; room position can be derived from its tiles. Directed connections are stored by V3; door/access rules remain deferred. |
 | `WorldDefinitionRepository` | `upsertWorld`, `upsertRoom`, `upsertTile` update only definition columns; `findWorld`, `findRoom`, `findTile` return immutable persistence snapshots. These low-level methods are not a YAML importer or a game-rule validator. |
 | `SharedWorldRepository` | `createIfAbsent(worldKey)` creates one runtime row per definition only when absent. `findByKey` reads it; `lockByKey` obtains a PostgreSQL row lock until transaction completion. The application will select one shared world; there are no world-selection HTTP endpoints. |
 | `PlayerStateRepository` | `createIfAbsent(playerId, worldKey, displayName, initialTileKey)` inserts version 0 only when absent. Existing position, name, and version are preserved; reassigning an existing ID to a different world fails. `findById` restores the stored snapshot. Names are nonblank display text, not unique identities. |
@@ -178,7 +212,7 @@ World-level serialization is a deliberately simple initial concurrency policy ac
 
 Definitions must be created together in an explicit transaction, ordered world → rooms → tiles → runtime world → optional players. Use Spring `TransactionTemplate` or an application `@Transactional` method for that initial setup; `inWorld` requires an existing runtime world. Subsequent definition synchronization must acquire that world's lock before updating definitions used by concurrent actions. The spawn foreign key is checked at commit, so an incomplete world cannot be saved. Room and player tile references must belong to the same world. Database constraints protect nonblank keys/names, required values, coordinates, references, and non-negative versions. Walkability, blocked state, adjacency, spawn suitability, and permitted actions remain importer/game-logic validations.
 
-There is **no startup seed, reset, importer, or gameplay HTTP endpoint**. Fresh startup creates empty tables; authenticated `/api/commands` still returns 501. Calling `createIfAbsent` again preserves runtime records. Definition upserts cannot overwrite player rows. Referenced definitions cannot be deleted; key renames/deletions need importer validation or an explicit versioned migration. No production gameplay delete API is provided. Runtime blocking, clock, inventory, NPCs, quests, events, and server push require later migrations/features. Session creation/revocation does not create, change or delete `player_state`.
+Without `APP_WORLD_CONTENT_PATH`, startup leaves content import disabled. With a configured path, map definitions and the shared world are synchronized as described above; there is no demo-player seed or runtime reset. Authenticated `/api/commands` still returns 501. Calling `createIfAbsent` again preserves runtime records. Definition upserts cannot overwrite player rows. Referenced definitions cannot be deleted; key renames/deletions need importer validation or an explicit versioned migration. No production gameplay delete API is provided. Runtime blocking, clock, inventory, NPCs, quests, events, and server push require later migrations/features. Session creation/revocation does not create, change or delete `player_state`.
 
 The persistence task owns production migration numbering. Session integration uses V2; later clock work can extend/reference `shared_world`, and the importer uses the definition tables. Reserve the next migration only after checking the branch being integrated; never edit a migration already applied to a persistent database.
 
@@ -354,7 +388,7 @@ Integration contracts for the content/persistence developers:
 
 1. Register exactly one `application/game/GameRuntime` bean only when it can provide real, validated content and fully restore/save engine state. No production adapter or fake fallback is registered by this change.
 2. `engineFor(worldKey)` supplies the existing `engine.GameEngine` bound to that world's content. `load(persistence.PlayerState)` restores the full `engine.GameState` for that player/world, including inventory, dialogue, items, NPCs and authoritative derived occupancy. It must support read-only transactions and must not silently use `startingAt`, `initial`, or empty maps to replace missing saved state.
-3. `save(previousPlayer, before, after)` persists **every changed field**, joins the current transaction, and uses the loaded player's optimistic version. Unsupported state must fail rather than be partially saved. Derived occupancy is not stored as a separate snapshot. Needed schema extensions (connections, runtime items/inventory/dialogue/NPC state) must be submitted to the migration owner as new migrations; V1/V2 are reserved.
+3. `save(previousPlayer, before, after)` persists **every changed field**, joins the current transaction, and uses the loaded player's optimistic version. Unsupported state must fail rather than be partially saved. Derived occupancy is not stored as a separate snapshot. Needed remaining schema extensions (runtime items/inventory/dialogue/NPC state) must be submitted to the migration owner as new migrations; V1/V2 are reserved.
 4. `GameCommandService` validates the original text, checks runtime availability, parses to the existing `GameCommand`, then routes by the persisted player's world. Inside `WorldTransactions.inWorld` it reloads the player, loads the complete state, invokes `GameEngine.execute`, and saves only changed `Accepted` results. `Rejected` and read-only `Accepted` results save nothing. No rules are duplicated. Rendering and view projection happen inside that transaction so their failures also roll back writes. The outer service translates failures only after the transaction boundary returns or rolls back. It does not automatically retry state-changing commands.
 5. `GameViewService` uses a read-only `REPEATABLE_READ` transaction. Its explicit DTO projection exposes location text or the engine's permitted view, never the internal snapshots. The loaded/viewed tile must match the acting player's current tile. A missing/invalid engine view fails rather than leaking a different tile. Future push publication must occur after commit; future AI calls must remain outside the world lock.
 
@@ -427,7 +461,7 @@ Session verification commands (from `Backend/`; replace `./mvnw` with `.\mvnw.cm
 ```bash
 ./mvnw -B verify
 # Explicit subset when Docker is unavailable; does NOT verify database persistence:
-./mvnw -B '-Dtest=!TextadventureApplicationTests,!JdbcPlayerSessionStoreTest,!PersistenceIntegrationTest,!GameBoundaryIntegrationTest' test
+./mvnw -B '-Dtest=!TextadventureApplicationTests,!JdbcPlayerSessionStoreTest,!PersistenceIntegrationTest,!GameBoundaryIntegrationTest,!WorldDefinitionSyncIntegrationTest,!WorldContentStartupIntegrationTest' test
 # PostgreSQL startup + session persistence/restart tests (Docker required):
 ./mvnw -B -Dtest=TextadventureApplicationTests,JdbcPlayerSessionStoreTest,PersistenceIntegrationTest test
 ```
