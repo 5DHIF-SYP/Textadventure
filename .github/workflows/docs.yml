@@ -1,13 +1,12 @@
 name: Documentation PDF
 
-# Builds the PDF documentation on every push and pull request, checks
-# spelling, links and PDF properties, and attaches the PDF to a GitHub
-# release when a documentation tag (docs-vMAJOR.MINOR.PATCH) is pushed.
+# Builds and checks the PDF documentation only on demand (Actions tab →
+# "Run workflow") or when a documentation tag docs-vMAJOR.MINOR.PATCH is
+# pushed; a tag also attaches the PDF to a GitHub release.
 on:
+  workflow_dispatch:
   push:
-    branches: ["**"]
     tags: ["docs-v*"]
-  pull_request:
 
 permissions:
   contents: read

@@ -62,4 +62,4 @@ Code-Ausschnitte bindet das Template direkt aus den Quelldateien ein, mit Datei-
 
 ## Release
 
-Die Dokumentation hat eine eigene SemVer-Version in `VERSION`. Ein Tag `docs-v<version>` baut das PDF in GitHub Actions und hängt es an ein eigenes Release (`.github/workflows/docs.yml`).
+Die Dokumentation hat eine eigene SemVer-Version in `VERSION`. GitHub Actions baut das PDF nur auf Anforderung („Run workflow“) oder für einen Tag `docs-v<version>` und hängt es dann an ein eigenes Release (`.github/workflows/docs.yml`). Ein normaler Push löst keinen Build aus.
