@@ -8,7 +8,7 @@ Text adventure project with a Java 21/Spring Boot backend scaffold, a React/Type
 - From `Frontend/`, run `npm ci` and `npm run dev`. Open `http://localhost:5173/?mock=1` for the local console demo. Run `npm test`, `npm run lint` and `npm run build` to verify. The console targets `POST /api/commands`. Live gameplay requires the server's command execution and game view. [Frontend setup](Frontend/README.md)
 - [YAML content format](Story/content-yaml/README.md): authored examples live in `Story/content-yaml/` and are not currently loaded by the backend.
 
-The local demo remains playable when the browser blocks session storage. See [frontend startup](Frontend/README.md#starten) for verification.
+The local demo remains playable when the browser blocks session storage and allows another startup attempt after a failure. See [frontend startup](Frontend/README.md#starten) for verification.
 
 The command field has a hint to type `help`. The help output explains how to enter commands, look around, and move. See the [frontend guide](Frontend/README.md#hilfe-im-spiel) for demo and server help behavior.
 

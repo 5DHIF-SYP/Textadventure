@@ -16,9 +16,12 @@ function getDemoStorage(): Storage | undefined {
 
 export function getGameApi(): Promise<GameApi> {
     api ??= useLocalFixtures
-        ? import('../mocks/mockGameApi').then(({ createMockGameApi }) =>
-            createMockGameApi(getDemoStorage()),
-        )
+        ? import('../mocks/mockGameApi')
+            .then(({ createMockGameApi }) => createMockGameApi(getDemoStorage()))
+            .catch((error: unknown) => {
+                api = undefined;
+                throw error;
+            })
         : Promise.resolve(createHttpGameApi());
 
     return api;

@@ -24,4 +24,23 @@ describe('Local demo loading (E13-01)', () => {
             view: { location: { name: 'Main Corridor' } },
         });
     });
+
+    it('retries a failed demo startup and reuses the successful startup', async () => {
+        const demo = await import('../src/mocks/mockGameApi');
+        const initialize = vi.spyOn(demo, 'createMockGameApi').mockImplementationOnce(() => {
+            throw new Error('Temporary demo startup failure');
+        });
+        const { getGameApi } = await import('../src/api/gameApi');
+
+        const failedAttempt = getGameApi();
+        expect(getGameApi()).toBe(failedAttempt);
+        await expect(failedAttempt).rejects.toThrow('Temporary demo startup failure');
+
+        const retry = getGameApi();
+        expect(retry).not.toBe(failedAttempt);
+        const api = await retry;
+        expect(getGameApi()).toBe(retry);
+        expect(initialize).toHaveBeenCalledTimes(2);
+        await expect(api.getView()).resolves.toMatchObject({ location: { name: 'Entrance Hall' } });
+    });
 });
