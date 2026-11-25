@@ -50,7 +50,17 @@ function isGameView(value: unknown): value is GameView {
 function isCommandResult(value: unknown): value is CommandResult {
   if (!isRecord(value) || typeof value.message !== 'string') return false;
 
-  if (value.status === 'ok') return isGameView(value.view);
+  if (value.status === 'ok') {
+    const validPresentation = value.presentation === undefined || (
+        isRecord(value.presentation) && (
+          ((value.presentation.type === 'text' || value.presentation.type === 'ai') &&
+            typeof value.presentation.text === 'string') ||
+          (value.presentation.type === 'object' && isVisibleEntity(value.presentation.object)) ||
+          (value.presentation.type === 'animation' && typeof value.presentation.animation === 'string')
+        )
+    );
+    return isGameView(value.view) && validPresentation;
+  }
   return value.status === 'rejected' && typeof value.code === 'string';
 }
 
