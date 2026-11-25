@@ -1,59 +1,14 @@
+# Table of Contents
 
-# General
-
-## Table of Contents
-
-- [General](#general)
-  - [Table of Contents](#table-of-contents)
-  - [Important Game Mechanics](#important-game-mechanics)
-  - [Currencies](#currencies)
-  - [Rosie's Cafeteria (Shop)](#rosies-cafeteria-shop)
+- [Table of Contents](#table-of-contents)
 - [Storyline](#storyline)
-  - [General](#general-1)
+  - [General](#general)
     - [Sketch](#sketch)
       - [Clues](#clues)
     - [Description](#description)
     - [Tags](#tags)
   - [Chapter 1](#chapter-1)
 
-
-## Important Game Mechanics 
-
-- Day/Night Cycle 
-- Combination of Items
-- Walking 
-- No map 
-- Entrance area as Lobby
-  - Cat hint 
-  - Map 
-- Math lessons have to be attended 
-  - if not at class in time you get zoned and lose like 1 h additionally to the class
-- resets 
-  - lose 1 h of time and 10% of your DS/LS
-
-## Currencies 
-
-Dixi Sticker    (DS) == € 
-Lumbus Sticker  (LS) == c
-- Can be found in various places or can be traded coins for. 
-- Used to trade various objects from Rosie
-- 10 LS can be combined into 1 DS
-
-Coins 
-- Can be found in various places
-  - in consistent intervals they spawn at the coffee machine
-- Used to trade DS and LS at Rosies
-
-## Rosie's Cafeteria (Shop)
-
-- lists price without imaginary sticker tax, so whenever you buy something you pay 20% more than is listed.
-- trades coins for DS/LS
-- trades DS/LS for various items including quest items.
-- you can have your purchase written down to pay it later
-  - after three days your debt will increase by 10% everyday ongoing 
-  - if after a week you didn't pay it back, in a regular interval she will come haunt you setting you back to the main entrance.
-    - the interval decreases every time she sets you back
-    - every time she shows up you can either be set back or pay the bill
 # Storyline 
 
 ## General
@@ -69,7 +24,7 @@ Math issue -> getting key -> getting solutions
 
 #### Clues 
 
-- Teacher act weird 
+- Teacher act weird (see character sheet)
 - KU & SC have certain keywords used in speach when manipulating someone. 
   - They can be seen but you don't really know what to do with it.
 - On the board their's symbols if the teacher who's the head of the class has been converted to the cult.
@@ -87,7 +42,7 @@ Math issue -> getting key -> getting solutions
   - it's about 30 minutes long 
   - if you interact with the door, you can spy into the class through the glass to see what teachers are inside
     - they will not notice you, even if you knock
-  - If GU ever becomes part of the cult he will only respond in "I can't spoiler you..." 
+  - teacher will out on the activities they usually have in their cycle to attend. 
 
 ### Description
 
