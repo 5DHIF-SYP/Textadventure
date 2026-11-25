@@ -17,6 +17,9 @@
         "description": "A board covered in school announcements.",
         "ascii": " +-----------+\n | NOTICES   |\n +-----------+"
       }
+    ],
+    "npcs": [
+      { "name": "Hall Monitor", "description": "They are watching the entrance hall." }
     ]
   },
   "corridor": {
