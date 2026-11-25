@@ -2,7 +2,8 @@
 
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GameRequestError } from '../src/api/client';
+import { createHttpGameApi, GameRequestError } from '../src/api/client';
+import { commandDeadlineMs } from '../src/api/requestDeadline';
 import type { GameApi, GameView } from '../src/api/types';
 import { uiText } from '../src/components/uiText';
 import { useGame } from '../src/game/useGame';
@@ -30,7 +31,10 @@ function setup() {
     return { api, resolveApi };
 }
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+});
 
 describe('game console', () => {
     it('shows server-confirmed movement and discards a duplicate in-flight submission (E13-01)', async () => {
@@ -134,6 +138,30 @@ describe('game console', () => {
         expect(result.current.entries.at(-2)).toMatchObject({ kind: 'message', text: uiText.uncertain });
         expect(api.sendCommand).toHaveBeenCalledTimes(1);
         expect(api.getView).toHaveBeenCalledTimes(2);
+    });
+
+    it('ends command processing on timeout and reads the view without sending the command again (E13-12)', async () => {
+        vi.useFakeTimers();
+        const request = vi.fn<typeof fetch>()
+            .mockResolvedValueOnce(Response.json(entrance))
+            .mockImplementationOnce((_url, options) => new Promise((_resolve, reject) => {
+                const signal = options?.signal;
+                signal?.addEventListener('abort', () => reject(signal.reason));
+            }))
+            .mockResolvedValueOnce(Response.json(hallway));
+        const api = createHttpGameApi(request);
+        const resolveApi = async () => api;
+        const { result } = renderHook(() => useGame(resolveApi));
+        await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+
+        act(() => { expect(result.current.submit('north')).toBe(true); });
+        expect(result.current.phase).toBe('sending');
+        await act(async () => { await vi.advanceTimersByTimeAsync(commandDeadlineMs); });
+
+        expect(result.current.phase).toBe('ready');
+        expect(result.current.view).toEqual(hallway);
+        expect(result.current.entries.at(-2)).toMatchObject({ kind: 'message', text: uiText.uncertain });
+        expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view', '/api/commands', '/api/game/view']);
     });
 
     it('aborts an in-flight command when the console unmounts (E13-01)', async () => {

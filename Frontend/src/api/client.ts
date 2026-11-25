@@ -1,3 +1,4 @@
+import { commandDeadlineMs, viewDeadlineMs, withinRequestDeadline } from './requestDeadline';
 import type { CommandResult, GameApi, GameView } from './types';
 
 export class GameRequestError extends Error {
@@ -52,15 +53,12 @@ async function decode<T>(
 
 async function decodeCommand(response: Response): Promise<CommandResult> {
   if (response.status === 400 || response.status === 501) {
-    const payload: unknown = await response.json();
-    if (!isRecord(payload) || typeof payload.message !== 'string') {
-      throw new Error('Unexpected command error response.');
-    }
+    const payload: unknown = await response.json().catch(() => undefined);
 
     return {
       status: 'rejected',
       code: response.status === 400 ? 'INVALID_REQUEST' : 'COMMANDS_UNAVAILABLE',
-      message: payload.message,
+      message: isRecord(payload) && typeof payload.message === 'string' ? payload.message : '',
     };
   }
 
@@ -69,22 +67,26 @@ async function decodeCommand(response: Response): Promise<CommandResult> {
 
 export function createHttpGameApi(request: typeof fetch = fetch): GameApi {
   return {
-    async getView(signal) {
-      const response = await request('/api/game/view', {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal,
+    getView(callerSignal) {
+      return withinRequestDeadline(callerSignal, viewDeadlineMs, async (signal) => {
+        const response = await request('/api/game/view', {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+          signal,
+        });
+        return decode(response, isGameView);
       });
-      return decode(response, isGameView);
     },
-    async sendCommand(command, signal) {
-      const response = await request('/api/commands', {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: command.text }),
-        signal,
+    sendCommand(command, callerSignal) {
+      return withinRequestDeadline(callerSignal, commandDeadlineMs, async (signal) => {
+        const response = await request('/api/commands', {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: command.text }),
+          signal,
+        });
+        return decodeCommand(response);
       });
-      return decodeCommand(response);
     },
   };
 }

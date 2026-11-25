@@ -1,4 +1,5 @@
 import { helpText } from '../content/help.en';
+import { helpDeadlineMs, withinRequestDeadline } from './requestDeadline';
 
 function isHelpResponse(value: unknown): value is { message: string } {
     return typeof value === 'object' && value !== null && 'message' in value &&
@@ -14,12 +15,17 @@ export async function readHelp(
     if (demo) return helpText.demo;
 
     try {
-        const response = await request('/api/help', { headers: { Accept: 'application/json' }, signal });
-        if (response.ok) {
+        const message = await withinRequestDeadline(signal, helpDeadlineMs, async (requestSignal) => {
+            const response = await request('/api/help', {
+                headers: { Accept: 'application/json' },
+                signal: requestSignal,
+            });
+            if (!response.ok) return undefined;
+
             const data: unknown = await response.json();
-            signal.throwIfAborted();
-            if (isHelpResponse(data)) return `${helpText.guide}\n\n${data.message}`;
-        }
+            if (isHelpResponse(data)) return data.message;
+        });
+        if (message) return `${helpText.guide}\n\n${message}`;
     } catch {
         signal.throwIfAborted();
     }
