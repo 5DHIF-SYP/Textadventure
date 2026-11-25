@@ -2,13 +2,13 @@
 // Hand-made short version of the documentation: same template, cover and
 // diagrams, plus graphics drawn specifically for this document.
 // Build by hand only: make overview
-#import "template/brand.typ": *
-#import "template/layout.typ": *
-#import "template/components.typ": *
-#import "template/cover.typ": cover
-#import "template/data.typ": *
-#import "diagrams/sequence-input.typ": sequence-input
-#import "diagrams/deployment.typ": deployment
+#import "../template/brand.typ": *
+#import "../template/layout.typ": *
+#import "../template/components.typ": *
+#import "../template/cover.typ": cover
+#import "../template/data.typ": *
+#import "../diagrams/sequence-input.typ": sequence-input
+#import "../diagrams/deployment.typ": deployment
 
 #show: doc
 #set document(title: project.name + " – Projektvorstellung")

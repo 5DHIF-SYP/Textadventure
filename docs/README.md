@@ -27,7 +27,7 @@ macOS: `brew install typst d2 poppler languagetool lychee`
 | `make docs-amber` | dasselbe mit der Akzentfarbe Bernstein |
 | `make docs-check` | Verweise, Rechtschreibung (de-AT), Links, Schriften, Tags, Dateigröße |
 | `make docs-preview` | alle Seiten als PNG nach `docs/build/preview/` |
-| `make overview` | Projektvorstellung nach `docs/build/answer-key-projektvorstellung-v<version>.pdf` |
+| `make overview` | Projektvorstellung nach `docs/projektvorstellung/answer-key-projektvorstellung-v<version>.pdf` |
 | `make docs-clean` | löscht `build/` und `generated/` |
 
 Für `make docs-check` muss ein LanguageTool-Server laufen, z. B. `languagetool-server --port 8081`.
@@ -38,7 +38,8 @@ Mit `--input measured=true` im Typst-Aufruf erscheinen zusätzlich die Repositor
 ```
 docs/
   main.typ          Einstieg, bindet Kapitel ein
-  overview.typ      Projektvorstellung (von Hand gepflegt, nur mit make overview)
+  projektvorstellung/  Projektvorstellung: Quelle und fertiges PDF (von Hand, nur mit make overview)
+  examples/         Beispiel-PDF der Dokumentation (fester Stand, nicht automatisch aktualisiert)
   VERSION           Doku-Version (unabhängig von der Anwendung)
   template/         Brand-Tokens, Layout, Komponenten, Titelseite, ADR-Renderer
   chapters/         front, 00-summary … 09-roadmap, appendix
@@ -77,7 +78,7 @@ Code-Ausschnitte bindet das Template direkt aus den Quelldateien ein, mit Datei-
 
 Der Workflow (`.github/workflows/docs.yml`) installiert Typst, D2, Python und poppler, führt `docs/tools/build.sh` und `docs/tools/check.sh` aus, prüft die Links mit lychee und stellt das PDF als Download bereit. Wird er auf einem Tag `docs-v<version>` gestartet, der zu `docs/VERSION` passt, legt er zusätzlich ein Release „Dokumentation v<version>“ an.
 
-Die Projektvorstellung (`overview.typ`) enthält Grafiken, die von Hand gestaltet sind. Sie wird deshalb nie automatisch gebaut. Ändern sich Inhalte, wird sie bewusst überarbeitet und mit `make overview` neu erzeugt.
+Die Projektvorstellung (`projektvorstellung/`) enthält Grafiken, die von Hand gestaltet sind. Sie wird deshalb nie automatisch gebaut. Ändern sich Inhalte, wird sie bewusst überarbeitet und mit `make overview` neu erzeugt.
 
 Unabhängig davon läuft der Workflow des Teams `.github/workflows/release.yml` bei jedem Push und Pull Request auf `main` automatisch und legt bei einem Push auf `main` ein App-Release an. Er gehört nicht zur Dokumentation.
 

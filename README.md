@@ -22,4 +22,6 @@ make docs         # → docs/build/answer-key-dokumentation-v<version>.pdf
 make docs-check   # spelling (LanguageTool), links, references, PDF checks
 ```
 
+Ready-made PDFs: [example of the documentation](docs/examples/answer-key-dokumentation-v1.0.0.pdf) and the hand-made [project overview](docs/projektvorstellung/answer-key-projektvorstellung-v1.0.0.pdf).
+
 Requires Typst 0.15.1, D2 0.9.0, Python 3.12+ and poppler (see [`docs/README.md`](docs/README.md)). The CI workflow (`.github/workflows/docs.yml`) never runs automatically; start it by hand from the Actions tab. See [`docs/README.md`](docs/README.md#was-automatisch-passiert-und-was-nicht) for what runs when.
