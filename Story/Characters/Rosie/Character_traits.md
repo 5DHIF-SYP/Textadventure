@@ -1,6 +1,6 @@
 # Name: Rosie
 
-# Traits
+## Traits
 
  - trader for
  - writes down students debt

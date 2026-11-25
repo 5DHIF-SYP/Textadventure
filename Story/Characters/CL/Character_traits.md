@@ -1,6 +1,6 @@
 # Name: Chemloul Christine
 
-# Traits
+## Traits
 
  - Regularly gives tiny tasks that will be rewarded generously. 
  - Tasks are very easy

@@ -1,6 +1,6 @@
 # Name: Andreas Kucher
 
-# Traits
+## Traits
 
  - gives you random things
    - sweets

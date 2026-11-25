@@ -1,6 +1,6 @@
 # Name: Johannes Loibner
 
-# Traits
+## Traits
 
  - locked in during lessons
  - very nice and calm person out of class
@@ -18,4 +18,3 @@
 Once joined...
 
  - doesn't give you homework anymore
- - 

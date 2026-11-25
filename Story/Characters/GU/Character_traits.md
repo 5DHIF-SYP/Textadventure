@@ -1,6 +1,6 @@
 # Name: Gerhard Gugerbauer
 
-# Traits
+## Traits
 
  - talks a lot of random stuff
  - very long conversations
@@ -17,4 +17,3 @@
 Once joined...
 
  - stops talking overall / says "I can't spoiler..."
- - 

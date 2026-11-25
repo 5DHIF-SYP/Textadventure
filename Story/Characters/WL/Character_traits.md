@@ -1,6 +1,6 @@
 # Name: Birgit Walzl
 
-# Traits
+## Traits
 
  - will take money / DS from you if you don't attend her lesson
  - gives you tasks that have so many steps to reach the end goal
@@ -18,4 +18,3 @@ Once joined...
 
  - straight up doesn't teach anymore
    - "I don't have time for math now"
- - 
