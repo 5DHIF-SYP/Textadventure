@@ -60,10 +60,23 @@ und `capacityKg`. Das Gewicht eines Items gilt pro Stück. Für die Zeile
 `Weight: 8 / 20 kg` zeigt die Konsole die gelieferten Gesamtwerte an.
 Bei `TOO_HEAVY` erscheint die Ablehnung der Engine im Verlauf.
 
+## Quests und Spielzeit (E08-06, E09-06)
+
+`show quests` und `time` verwenden dieselbe Befehls-API. Die optionalen
+Antwortdetails liegen unter `result`. Für Quests liefert der Server
+`{ kind: 'active-quests', quests: [{ title, objectives }] }`, für Spielzeit
+`{ kind: 'game-time', gameTime: { date, time } }`. Die Konsole zeigt die gelieferten
+Ziele und Datumswerte direkt an. Ein zugestelltes Live-Ereignis
+`{ kind: 'quest-update', quest: { title, objectives } }` kann über
+`questUpdateEntry(event)` als Verlaufseintrag gerendert werden.
+
+In der lokalen Demo (`/?mock=1`) lassen sich alle drei Abfragen ausprobieren.
+
 ## Tests, Lint und Build
 
 ```bash
 npm test        # Frontend-Tests mit Vitest
+npm run test:person3 # Inventar, Quests, Spielzeit und Konsolenanbindung
 npm run lint    # Code prüfen (oxlint)
 npm run build   # Typprüfung + Produktions-Build nach dist/
 ```
