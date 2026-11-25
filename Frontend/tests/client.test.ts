@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHttpGameApi } from '../src/api/client';
+import { viewDeadlineMs } from '../src/api/requestDeadline';
+
+afterEach(() => vi.useRealTimers());
 
 const view = {
     location: { name: 'Entrance', description: 'The doors are behind you.' },
@@ -19,7 +22,7 @@ describe('Game HTTP client', () => {
             method: 'POST',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
             body: JSON.stringify({ text }),
-            signal,
+            signal: expect.any(AbortSignal),
         });
     });
 
@@ -65,7 +68,38 @@ describe('Game HTTP client', () => {
         expect(request).toHaveBeenCalledWith('/api/game/view', {
             headers: { Accept: 'application/json' },
             cache: 'no-store',
-            signal,
+            signal: expect.any(AbortSignal),
         });
+    });
+
+    it('aborts a game view with no response by the deadline (E13-01)', async () => {
+        vi.useFakeTimers();
+        const request = vi.fn<typeof fetch>().mockImplementation((_url, options) => new Promise((_resolve, reject) => {
+            const signal = options?.signal;
+            signal?.addEventListener('abort', () => reject(signal.reason));
+        }));
+        const result = expect(createHttpGameApi(request).getView()).rejects.toMatchObject({ name: 'TimeoutError' });
+
+        await vi.advanceTimersByTimeAsync(viewDeadlineMs);
+
+        await result;
+        expect(request.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('honors caller cancellation before the deadline', async () => {
+        vi.useFakeTimers();
+        const controller = new AbortController();
+        const request = vi.fn<typeof fetch>().mockImplementation((_url, options) => new Promise((_resolve, reject) => {
+            const signal = options?.signal;
+            signal?.addEventListener('abort', () => reject(signal.reason));
+        }));
+        const result = expect(createHttpGameApi(request).getView(controller.signal))
+            .rejects.toMatchObject({ name: 'AbortError' });
+
+        controller.abort();
+
+        await result;
+        expect(vi.getTimerCount()).toBe(0);
     });
 });

@@ -1,3 +1,4 @@
+import { commandDeadlineMs, viewDeadlineMs, withinRequestDeadline } from './requestDeadline';
 import type { CommandResult, GameApi, GameView } from './types';
 
 export class GameRequestError extends Error {
@@ -69,22 +70,26 @@ async function decodeCommand(response: Response): Promise<CommandResult> {
 
 export function createHttpGameApi(request: typeof fetch = fetch): GameApi {
   return {
-    async getView(signal) {
-      const response = await request('/api/game/view', {
-        headers: { Accept: 'application/json' },
-        cache: 'no-store',
-        signal,
+    getView(callerSignal) {
+      return withinRequestDeadline(callerSignal, viewDeadlineMs, async (signal) => {
+        const response = await request('/api/game/view', {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store',
+          signal,
+        });
+        return decode(response, isGameView);
       });
-      return decode(response, isGameView);
     },
-    async sendCommand(command, signal) {
-      const response = await request('/api/commands', {
-        method: 'POST',
-        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: command.text }),
-        signal,
+    sendCommand(command, callerSignal) {
+      return withinRequestDeadline(callerSignal, commandDeadlineMs, async (signal) => {
+        const response = await request('/api/commands', {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text: command.text }),
+          signal,
+        });
+        return decodeCommand(response);
       });
-      return decodeCommand(response);
     },
   };
 }

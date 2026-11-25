@@ -1,5 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readHelp } from '../src/api/help';
+import { helpDeadlineMs } from '../src/api/requestDeadline';
+
+afterEach(() => vi.useRealTimers());
 
 describe('help API (E13-11)', () => {
     it('adds the server help to the English playing guide', async () => {
@@ -8,7 +11,7 @@ describe('help API (E13-11)', () => {
 
         const message = await readHelp(false, signal, request);
 
-        expect(request).toHaveBeenCalledWith('/api/help', expect.objectContaining({ signal }));
+        expect(request).toHaveBeenCalledWith('/api/help', expect.objectContaining({ signal: expect.any(AbortSignal) }));
         expect(message).toContain('Use “look”');
         expect(message).toContain('Server help.');
     });
@@ -43,5 +46,19 @@ describe('help API (E13-11)', () => {
         });
 
         await expect(readHelp(false, controller.signal, request)).rejects.toMatchObject({ name: 'AbortError' });
+    });
+
+    it('shows the local guide when server help takes too long', async () => {
+        vi.useFakeTimers();
+        const request = vi.fn<typeof fetch>().mockImplementation((_url, options) => new Promise((_resolve, reject) => {
+            const signal = options?.signal;
+            signal?.addEventListener('abort', () => reject(signal.reason));
+        }));
+        const result = readHelp(false, new AbortController().signal, request);
+
+        await vi.advanceTimersByTimeAsync(helpDeadlineMs);
+
+        await expect(result).resolves.toContain('Could not load help');
+        await expect(result).resolves.toContain('Use “look”');
     });
 });

@@ -36,6 +36,9 @@ Alle Aufrufe auf `/api/...` leitet der Vite-Dev-Server an das Backend auf http:/
   UTF-16-Codeeinheiten. Sie zeigt verständliche Meldungen für abgelehnte Anfragen
   (`NFR-06`, `NFR-10`). Bei einem unklaren Befehlsresultat lädt der Client die
   Spielansicht neu. Eine erneute Befehlsanfrage löst der Spieler selbst aus.
+- Der Client wartet bis zu 30 Sekunden auf einen Befehl und bis zu 10 Sekunden auf die
+  Spielansicht oder die Hilfe. Bei einem Befehls-Timeout liest er die Spielansicht erneut.
+  Läuft die Hilfeanfrage ab, bleibt die lokale Kurzanleitung verfügbar.
 
 ## Tests, Lint und Build
 
