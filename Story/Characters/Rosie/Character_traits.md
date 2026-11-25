@@ -1,3 +1,5 @@
+# Name: Rosie
+
 # Traits
 
  - trader for

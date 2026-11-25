@@ -1,3 +1,5 @@
+# Name: Gerhard Gugerbauer
+
 # Traits
 
  - talks a lot of random stuff
