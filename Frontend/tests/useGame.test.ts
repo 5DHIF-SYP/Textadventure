@@ -126,6 +126,26 @@ describe('game console', () => {
         expect(api.getView).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+        [401, uiText.sessionUnavailable],
+        [403, uiText.commandAccessDenied],
+    ])('explains a command rejected with HTTP %i without refreshing the view (NFR-10)', async (status, message) => {
+        const request = vi.fn<typeof fetch>()
+            .mockResolvedValueOnce(Response.json(entrance))
+            .mockResolvedValueOnce(new Response('<html>Access rejected</html>', { status }));
+        const api = createHttpGameApi(request);
+        const resolveApi = async () => api;
+        const { result } = renderHook(() => useGame(resolveApi));
+        await waitFor(() => expect(result.current.phase).toBe('ready'));
+
+        act(() => { expect(result.current.submit('look')).toBe(true); });
+        await waitFor(() => expect(result.current.phase).toBe('ready'));
+
+        expect(result.current.entries.at(-1)).toMatchObject({ kind: 'message', text: message });
+        expect(result.current.view).toEqual(entrance);
+        expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view', '/api/commands']);
+    });
+
     it('reads the latest view after a lost response without replaying the command (E13-09)', async () => {
         const { api, resolveApi } = setup();
         api.getView.mockResolvedValueOnce(entrance).mockResolvedValueOnce(hallway);

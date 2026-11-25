@@ -52,6 +52,14 @@ async function decode<T>(
 }
 
 async function decodeCommand(response: Response): Promise<CommandResult> {
+  if (response.status === 401 || response.status === 403) {
+    return {
+      status: 'rejected',
+      code: response.status === 401 ? 'AUTHENTICATION_REQUIRED' : 'ACCESS_DENIED',
+      message: '',
+    };
+  }
+
   if (response.status === 400 || response.status === 501) {
     const payload: unknown = await response.json().catch(() => undefined);
 
