@@ -41,3 +41,9 @@ src/
 - Das Backend wird nur über relative Pfade aufgerufen (`fetch('/api/...')`), nie über eine feste URL.
   So funktioniert derselbe Code lokal, im Docker-Setup und später in Kubernetes.
 - Alle Backend-Aufrufe liegen in `src/api/`.
+
+## Englische Texte (E13-02)
+
+Die erste Version verwendet englische Texte. Frontend-eigene Beschriftungen, Statusmeldungen und die Formatierung der Spielzeit werden in `src/content/en.ts` gepflegt und ?ber `src/components/uiText.ts` eingebunden. Der Titel in `index.html` ist der statische Browsertitel. Die Ortsbeschreibungen und Befehlsantworten im Spiel stammen aus der Spielansicht bzw. dem API-Ergebnis.
+
+Mit `npm run dev` und `http://localhost:5173/?mock=1` lassen sich Beschriftungen, Richtungen und Spielzeit lokal pr?fen.
