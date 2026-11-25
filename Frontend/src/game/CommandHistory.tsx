@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import HistoryReply from './HistoryReply.tsx'
 import { commandHistoryEntry } from './history.ts'
 import type { HistoryEntry } from './history.ts'
 
@@ -31,12 +32,7 @@ export default function CommandHistory() {
         {turns.map(({ command, reply }, index) => (
           <div key={index}>
             <p>&gt; {command}</p>
-            {reply.message && (
-              <p className={reply.rejected ? 'command-reply error' : 'command-reply'}>
-                {reply.message}
-              </p>
-            )}
-            {reply.inventory && <pre className="inventory-frame">{reply.inventory}</pre>}
+            <HistoryReply entry={reply} />
           </div>
         ))}
       </div>
