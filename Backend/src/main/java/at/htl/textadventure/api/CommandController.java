@@ -39,7 +39,8 @@ public class CommandController {
         var player = currentPlayer.resolve(httpRequest).player();
         return switch (gameCommandService.submit(player, request.text())) {
             case GameCommandOutcome.Accepted accepted -> ResponseEntity.ok(
-                    new CommandResponse.Accepted(accepted.message(), accepted.view(), accepted.details()));
+                    new CommandResponse.Accepted(
+                            accepted.message(), accepted.view(), accepted.details(), accepted.inventory()));
             case GameCommandOutcome.Rejected rejected -> ResponseEntity.ok(
                     new CommandResponse.Rejected(rejected.code().name(), rejected.message()));
             case GameCommandOutcome.Unavailable unavailable -> ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)

@@ -72,11 +72,39 @@ Empfängt einen Befehl für den durch die Session identifizierten Spieler. Die f
 
 `message` kann mehrere Zeilen haben, getrennt durch `\n`. Das Frontend zeigt sie mit `white-space: pre-wrap` richtig an. `view` hat genau das Format von `GET /api/game/view` und zeigt den Zustand **nach** dem Befehl.
 
-Erfolgreiche Befehle können zusätzlich `result` liefern. Ohne zusätzliche Daten fehlt das Feld.
+Bei einem erfolgreichen Inventarbefehl enthält die Antwort das Feld `inventory` auf derselben Ebene wie `view` (E05-02, E05-04, E05-09, E13-06).
+
+```json
+{
+  "status": "ok",
+  "message": "You are carrying: Battery (3), Flashlight.\nWeight: 0.8 / 20 kg",
+  "view": {
+    "location": { "name": "Classroom", "description": "A classroom with a blackboard." },
+    "directions": {
+      "north": "There is a wall.",
+      "east": "There is a wall.",
+      "south": "There is a wall.",
+      "west": "A long hall."
+    },
+    "gameTime": { "day": 1, "time": "08:17" }
+  },
+  "inventory": {
+    "items": [
+      { "key": "battery", "name": "Battery", "amount": 3, "weightKg": 0.1 },
+      { "key": "flashlight", "name": "Flashlight", "amount": 1, "weightKg": 0.5 }
+    ],
+    "weightKg": 0.8,
+    "capacityKg": 20
+  }
+}
+```
+
+- `GameEngine.inventory(gameState)` liefert die Einträge nach `key` sortiert. Jeder Eintrag enthält die Stückzahl `amount` und das Gewicht `weightKg` je Stück in Kilogramm. Ein leerer Rucksack hat `items: []`.
+- `inventory.weightKg` und `capacityKg` sind das Gesamtgewicht und das Gewichtslimit in Kilogramm. Das Frontend verwendet die vom Server gelieferten Zahlen für den ASCII-Rahmen.
+- Das Feld `inventory` ist auf erfolgreiche Inventarbefehle beschränkt. `result` liefert die zusätzlichen Daten für Quest- und Zeitabfragen.
 
 | `result.kind` | Zusätzliche Felder |
 |---|---|
-| `inventory` | `inventory` mit `items` (jeweils `name` und `quantity`), `weightKg` und `capacityKg` |
 | `active-quests` | `quests` mit `title` und `objectives` (Liste von Texten) pro Quest |
 | `game-time` | `gameTime` mit `date` und `time` als Texte |
 
@@ -148,6 +176,11 @@ Die Engine kennt weder HTTP noch die Datenbank noch die Spieluhr. Sie bekommt de
 public interface GameEngine {
     EngineResult execute(EngineRequest request);          // Befehl prüfen und ausführen
     Optional<TileLookResult> view(GameState gameState);   // für GET /api/game/view und "view"
+    InventoryView inventory(GameState gameState);         // strukturierte Anzeige des Rucksacks (read-only)
+}
+
+public record InventoryView(List<Entry> items, double weightKg, double capacityKg) {
+    public record Entry(String key, String name, int amount, double weightKg) {}  // Gewicht pro Stück
 }
 
 public record EngineRequest(GameState gameState, GameCommand command) {}
@@ -210,7 +243,8 @@ Frontend
       3. GameEngine.execute
       4. bei Accepted:           geänderte Teile speichern (alter und neuer Zustand vergleichen)
       5. GameEngine.view         + Spielzeit → view
-  → Response                     { status, message, view } bzw. { status, code, message }
+      6. bei Inventory:          GameEngine.inventory → inventory
+  → Response                     { status, message, view[, inventory][, result] } bzw. { status, code, message }
 ```
 
 ### Persistenz
@@ -244,7 +278,7 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 
 ## Stand
 
-**Als reine Java-Bibliothek umgesetzt:** Befehle aus der Tabelle oben, explizite Welt-Snapshots, Gewichtslimit, `maxStack`, versperrte Wege, Dialog-Snapshots pro Spieler, Rezepte und Validierung übergebener Inhalte. Die Engine besitzt keine autoritative Datenbankanbindung. Eigene Tests und die vorhandenen Parser-Tests prüfen dieses Bibliotheksverhalten; tatsächliche Verifikation und Befehle stehen in [README.md](README.md).
+**Als reine Java-Bibliothek umgesetzt:** Befehle aus der Tabelle oben, strukturierte Inventaransicht, explizite Welt-Snapshots, Gewichtslimit, `maxStack`, versperrte Wege, Dialog-Snapshots pro Spieler, Rezepte und Validierung übergebener Inhalte. Die Engine besitzt keine autoritative Datenbankanbindung. Eigene Tests und die vorhandenen Parser-Tests prüfen dieses Bibliotheksverhalten; tatsächliche Verifikation und Befehle stehen in [README.md](README.md).
 
 **HTTP-Vertrag umgesetzt:** `POST /api/game/commands` validiert Eingaben und Sessions und serialisiert die typisierten Ergebnisse aus dem Application Layer. Die laufende Anwendung liefert bis zur Engine-Anbindung eine strukturierte `501`-Antwort. Controller-Tests prüfen auch die `200`-Antworten mit vorgegebenen Ergebnissen.
 

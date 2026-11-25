@@ -6,8 +6,16 @@ import at.htl.textadventure.application.GameCommandOutcome;
 import at.htl.textadventure.application.GameCommandService;
 import at.htl.textadventure.application.GameView;
 import at.htl.textadventure.application.session.StoredPlayerSession;
+import at.htl.textadventure.domain.Tile;
+import at.htl.textadventure.domain.WorldMap;
 import at.htl.textadventure.domain.player.PlayerIdentity;
+import at.htl.textadventure.engine.DefaultGameEngine;
+import at.htl.textadventure.engine.GameState;
+import at.htl.textadventure.engine.PlayerState;
 import at.htl.textadventure.engine.RejectionCode;
+import at.htl.textadventure.engine.WorldState;
+import at.htl.textadventure.worlddefinition.GameContent;
+import at.htl.textadventure.worlddefinition.ItemDefinition;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.time.Instant;
 import java.util.stream.Stream;
@@ -121,13 +130,50 @@ class CommandControllerTest {
                 .andExpect(jsonPath("$.view.directions.west").value("A noticeboard hangs on the wall."))
                 .andExpect(jsonPath("$.view.gameTime.day").value(1))
                 .andExpect(jsonPath("$.view.gameTime.time").value("08:15"))
+                .andExpect(jsonPath("$.inventory").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.result").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.code").doesNotHaveJsonPath());
     }
 
     @ParameterizedTest
+    @MethodSource("inventories")
+    @DisplayName("E05-02 / E05-04 / E13-06: exposes the engine backpack at the top level")
+    void returnsEngineInventory(Map<String, Integer> carriedItems, String expectedJson) throws Exception {
+        var world = new WorldMap(List.of(new Tile("entrance", "A school entrance.", true, false)), List.of());
+        var content = GameContent.builder(world, "entrance")
+                .carryCapacityKg(25)
+                .item(new ItemDefinition("battery", "Battery", "A battery.", 0.125, 3, Optional.empty()))
+                .item(new ItemDefinition("flashlight", "Flashlight", "A flashlight.", 0.5, 1, Optional.empty()))
+                .build();
+        var state = new GameState(new PlayerState("entrance", carriedItems, Map.of()), WorldState.initial(content));
+        var inventory = new DefaultGameEngine(content).inventory(state);
+        doReturn(new GameCommandOutcome.Accepted("You check your backpack.", ENTRANCE, null, inventory))
+                .when(gameCommandService).submit(player, "show inventory");
+
+        mockMvc.perform(post("/api/game/commands").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"text\":\"show inventory\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ok"))
+                .andExpect(jsonPath("$.result").doesNotHaveJsonPath())
+                .andExpect(content().json(expectedJson));
+    }
+
+    static Stream<Arguments> inventories() {
+        return Stream.of(
+                Arguments.of(Map.of("flashlight", 1, "battery", 3), """
+                        {"inventory":{"items":[
+                          {"key":"battery","name":"Battery","amount":3,"weightKg":0.125},
+                          {"key":"flashlight","name":"Flashlight","amount":1,"weightKg":0.5}
+                        ],"weightKg":0.875,"capacityKg":25}}
+                        """),
+                Arguments.of(Map.of(), """
+                        {"inventory":{"items":[],"weightKg":0,"capacityKg":25}}
+                        """));
+    }
+
+    @ParameterizedTest
     @MethodSource("resultDetails")
-    @DisplayName("E13-09: preserves the typed optional result for inventory, active quests and game time")
+    @DisplayName("E13-09: preserves the typed optional result for active quests and game time")
     void returnsOptionalCommandDetails(CommandDetails details, String expectedJson) throws Exception {
         doReturn(new GameCommandOutcome.Accepted("Here it is.", ENTRANCE, details))
                 .when(gameCommandService).submit(player, "look");
@@ -136,18 +182,12 @@ class CommandControllerTest {
                         .content("{\"text\":\"look\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("ok"))
+                .andExpect(jsonPath("$.inventory").doesNotHaveJsonPath())
                 .andExpect(content().json(expectedJson));
     }
 
     static Stream<Arguments> resultDetails() {
         return Stream.of(
-                Arguments.of(new CommandDetails.InventoryResult(
-                                new CommandDetails.Inventory(List.of(new CommandDetails.Item("Chalk", 2)), 0.2, 20)),
-                        """
-                        {"result":{"kind":"inventory","inventory":{
-                          "items":[{"name":"Chalk","quantity":2}],"weightKg":0.2,"capacityKg":20
-                        }}}
-                        """),
                 Arguments.of(new CommandDetails.ActiveQuests(
                                 List.of(new CommandDetails.Quest("Find the key", List.of("Check the office")))),
                         """
@@ -173,6 +213,7 @@ class CommandControllerTest {
                 .andExpect(jsonPath("$.status").value("rejected"))
                 .andExpect(jsonPath("$.code").value("MOVE_BLOCKED"))
                 .andExpect(jsonPath("$.message").value("You cannot go that way."))
+                .andExpect(jsonPath("$.inventory").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.view").doesNotHaveJsonPath());
     }
 
