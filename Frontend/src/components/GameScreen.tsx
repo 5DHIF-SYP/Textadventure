@@ -51,6 +51,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
     const canEdit = ready || phase === 'sending';
     const tooLong = command.length > maxCommandLength;
     const canSubmit = ready && !composing && !tooLong && Boolean(command.trim());
+    const commandDescription = [canEdit && 'ta-command-hint', tooLong && 'ta-command-error']
+        .filter(Boolean).join(' ') || undefined;
 
     useLayoutEffect(() => {
         if (followHistory && log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -163,7 +165,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
             <form className="ta-form" onSubmit={submit}>
                 <div className="ta-command-label">
                     <label htmlFor="ta-command">{uiText.command}</label>
-                    <span className="ta-command-hint" id="ta-command-hint">{uiText.commandHint}</span>
+                    {canEdit && <span className="ta-command-hint" id="ta-command-hint">{uiText.commandHint}</span>}
                 </div>
                 <div className="ta-command-row">
                     <input
@@ -176,8 +178,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                         onCompositionEnd={() => setComposing(false)}
                         readOnly={!canEdit}
                         aria-invalid={tooLong || undefined}
-                        aria-describedby={tooLong ? 'ta-command-hint ta-command-error' : 'ta-command-hint'}
-                        placeholder={uiText.placeholder}
+                        aria-describedby={commandDescription}
+                        placeholder={canEdit ? uiText.placeholder : undefined}
                         autoComplete="off"
                     />
                     <button disabled={!canSubmit} type="submit">{uiText.send}</button>
