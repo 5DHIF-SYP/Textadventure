@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the project overview (Projektvorstellung) into docs/projektvorstellung/.
 # Manual only: neither `make docs` nor the CI workflow builds it. The PDF is
-# committed on purpose, because it is a hand-made document.
+# committed because the document is maintained by hand.
 # Usage: docs/tools/overview.sh   (or: make overview)
 set -euo pipefail
 DOCS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

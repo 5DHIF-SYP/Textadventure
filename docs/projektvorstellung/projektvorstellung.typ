@@ -13,7 +13,7 @@
 #show: doc
 #set document(title: project.name + " – Projektvorstellung")
 
-// More air than the reference document.
+// Looser spacing than the technical documentation.
 #set par(leading: 0.78em, spacing: 1.4em)
 #show figure: set block(above: g(4), below: g(4))
 #let breath = v(g(3))

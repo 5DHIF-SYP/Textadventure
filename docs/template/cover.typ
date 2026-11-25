@@ -1,4 +1,4 @@
-// Title page and document information page.
+// Title page.
 #import "brand.typ": *
 #import "layout.typ": meta
 #import "components.typ": label-text

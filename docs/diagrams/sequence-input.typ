@@ -1,4 +1,5 @@
-// Abb. 4.1 – Sequenz einer Eingabe (diagram as code, drawn natively in Typst)
+// Sequence of one player input, from the keyboard to the database.
+// Drawn in Typst instead of D2 to keep the labels readable on A4.
 #import "../template/brand.typ": *
 
 #let actors = ("Spieler", "Frontend", "Backend-API", "Parser", "KI-Adapter", "Game Logic", "Datenbank")

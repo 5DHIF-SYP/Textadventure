@@ -14,14 +14,14 @@ The YAML example currently represents 120 real minutes per game day, while the i
 
 ## Documentation (PDF)
 
-The technical documentation (game concept, target architecture, operations, ADRs) is written in German as docs-as-code under [`docs/`](docs/README.md) and built into a single PDF:
+The technical documentation (game concept, target architecture, operations, ADRs) is written in German under [`docs/`](docs/README.md) and built with Typst:
 
 ```bash
 make docs-setup   # once: Python environment for the generators
-make docs         # → docs/build/answer-key-dokumentation-v<version>.pdf
-make docs-check   # spelling (LanguageTool), links, references, PDF checks
+make docs         # builds docs/build/answer-key-dokumentation-v<version>.pdf
+make docs-check   # spelling, links, references and PDF checks
 ```
 
-Ready-made PDFs: [example of the documentation](docs/examples/answer-key-dokumentation-v1.0.0.pdf) and the hand-made [project overview](docs/projektvorstellung/answer-key-projektvorstellung-v1.0.0.pdf).
+Requirements: Typst 0.15.1, D2 0.9.0, Python 3.12+ and poppler. Nothing is built automatically; the workflow `.github/workflows/docs.yml` only runs when started from the Actions tab. Details are in [`docs/README.md`](docs/README.md).
 
-Requires Typst 0.15.1, D2 0.9.0, Python 3.12+ and poppler (see [`docs/README.md`](docs/README.md)). The CI workflow (`.github/workflows/docs.yml`) never runs automatically; start it by hand from the Actions tab. See [`docs/README.md`](docs/README.md#was-automatisch-passiert-und-was-nicht) for what runs when.
+PDFs in the repository: an [example of the documentation](docs/examples/answer-key-dokumentation-v1.0.0.pdf) and the [project overview](docs/projektvorstellung/answer-key-projektvorstellung-v1.0.0.pdf).

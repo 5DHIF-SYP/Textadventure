@@ -1,4 +1,5 @@
-// Abb. 6.2 – Container-Verteilung (diagram as code, drawn natively in Typst)
+// Container deployment.
+// Drawn in Typst instead of D2 to keep the labels readable on A4.
 #import "../template/brand.typ": *
 
 #let unit(title, tech, body, kind: "container") = block(

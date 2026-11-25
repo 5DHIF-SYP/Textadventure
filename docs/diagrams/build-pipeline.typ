@@ -1,4 +1,5 @@
-// Abb. 6.1 – Build-Pipelines (diagram as code, drawn natively in Typst)
+// Build pipelines for the application and the documentation.
+// Drawn in Typst instead of D2 to keep the two lanes compact and readable.
 #import "../template/brand.typ": *
 
 #let node(body, kind: "job") = box(

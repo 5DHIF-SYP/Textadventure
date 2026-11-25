@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Spell- and grammar-check the rendered PDF text with LanguageTool (de-AT).
+"""Spell-check the rendered PDF text with LanguageTool (de-AT).
 
-The text is extracted from the PDF (pdftotext), so the check sees exactly
-what readers see. English game transcripts and code lines are skipped.
+The text is extracted from the PDF with PyMuPDF, so the check sees what
+readers see. Monospace text (code, keys, game transcripts) and English lines
+are skipped; words the en-US speller accepts are ignored as well.
 Project terms live in docs/tools/wordlist.txt.
 
 Usage: spellcheck.py <pdf>   (env LT_URL, default http://localhost:8081)

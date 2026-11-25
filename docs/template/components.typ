@@ -216,7 +216,7 @@
   let body = layout(size => {
     let dims = measure(image(path))
     let nat = dims.width * scale
-    // cap the height so a diagram never fills more than ~55 % of a page
+    // cap the height (default 125 mm) so tall diagrams do not fill a whole page
     let max-h = max-height
     let by-h = max-h * (dims.width / dims.height)
     let wanted = if width == auto { calc.min(nat, size.width) }

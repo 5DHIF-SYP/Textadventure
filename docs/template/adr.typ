@@ -1,6 +1,6 @@
-// Renders the Markdown ADRs in docs/adr/ with a small, deliberately
-// limited parser: "# Title", "- **Key:** value" metadata lines,
-// "## Section", paragraphs, "- " bullets and `code`.
+// Renders the Markdown ADRs in docs/adr/. The parser only supports the
+// elements the ADR template uses: "# Title", "- **Key:** value" metadata,
+// "## Section", paragraphs, "- " bullets, `code` and **bold**.
 #import "brand.typ": *
 #import "components.typ": label-text, pill
 

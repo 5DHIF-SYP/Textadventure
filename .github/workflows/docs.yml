@@ -1,8 +1,8 @@
 name: Documentation PDF
 
-# Runs only when started by hand (Actions tab → "Run workflow"). Nothing
-# here reacts to pushes, pull requests or tags. Started on a tag
-# docs-vMAJOR.MINOR.PATCH, it also attaches the PDF to a GitHub release.
+# Builds and checks the documentation PDF. Started by hand from the Actions
+# tab ("Run workflow"); there are no push, pull request or tag triggers.
+# When started on a tag docs-vMAJOR.MINOR.PATCH it also creates a release.
 on:
   workflow_dispatch:
 

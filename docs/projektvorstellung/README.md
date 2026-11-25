@@ -1,16 +1,10 @@
 # Projektvorstellung
 
-Kurze, von Hand gestaltete Vorstellung des Projekts (13 Seiten). Sie nutzt dasselbe Template und dieselben Diagramme wie die technische Dokumentation, enthält aber eigene Grafiken und eine eigene Gliederung.
+Kurzfassung des Projekts auf 13 Seiten. Sie verwendet Template und Diagramme der technischen Dokumentation und ergänzt eigene Grafiken.
 
 | Datei | Inhalt |
 |---|---|
-| `answer-key-projektvorstellung-v1.0.0.pdf` | fertiges Dokument |
 | `projektvorstellung.typ` | Quelle |
+| `answer-key-projektvorstellung-v1.0.0.pdf` | PDF |
 
-**Nichts davon passiert automatisch.** Weder `make docs` noch der CI-Workflow bauen die Projektvorstellung. Ändert sich das Projekt, wird die Quelle bewusst überarbeitet und das PDF neu erzeugt und committet:
-
-```bash
-make overview     # → docs/projektvorstellung/answer-key-projektvorstellung-v<version>.pdf
-```
-
-`make overview` baut dabei zuerst die Dokumentation, weil Diagramme und Kennzahlen von dort kommen.
+Das PDF wird mit `make overview` neu erzeugt und anschließend committet. Der Befehl baut vorher die technische Dokumentation, weil Diagramme und Kennzahlen von dort stammen. Der CI-Workflow baut die Projektvorstellung nicht.
