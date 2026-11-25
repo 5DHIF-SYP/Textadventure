@@ -191,7 +191,7 @@ Agreed code boundaries:
 - `application/session/PlayerSessionStore` atomically creates identity + hashed credential, looks up `StoredPlayerSession` by hash, and revokes a hash without deleting the player. `persistence/JdbcPlayerSessionStore` implements this boundary transactionally; only the persistence developer owns production migrations.
 - `application/session/PlayerSessionService` creates/authenticates/revokes tokens and checks expiry against an injectable `java.time.Clock`. It never reads or changes gameplay state. The raw token is returned only during creation; its Java `toString()` is redacted.
 - `api/session/CurrentPlayerResolver.resolve(HttpServletRequest)` strictly reads the bearer header, calls that service and returns the authenticated player + expiry. Commands already use it. Future view and HTTP streaming endpoints must reuse it; no view/push endpoints are introduced here. Future long-lived streams must revalidate expiry/revocation using the same service before authorized delivery; a native browser WebSocket cannot directly set an Authorization header, so its eventual handshake contract still needs agreement. Do not put the token in a WebSocket URL.
-- `GameCommandService.submit(PlayerIdentity player, String text)` receives the server-resolved identity and original text. It still performs no parsing or execution.
+- `GameCommandService.submit(PlayerIdentity player, String text)` receives the server-resolved identity and original text. Its orchestration contract is implemented below; production command execution remains unavailable until the complete `GameRuntime` adapter exists.
 
 The current identity/session relationship (limited schema view, not the final gameplay UML/ER model):
 
@@ -262,7 +262,7 @@ Authorization: Bearer <token>
 
 Der Controller validiert die Anfrage, ermittelt die Spieleridentität über `CurrentPlayerResolver` und übergibt Identität und `text` unverändert an `application/GameCommandService.submit(PlayerIdentity player, String text)`. Diese Klasse ist der Einstiegspunkt für die spätere Anbindung des Parsers und der Game Engine. HTTP-DTOs bleiben in `api/dto/`; die Anwendungsschicht verwendet keine Controller oder HTTP-Antworttypen.
 
-Die Game Engine ist noch nicht angeschlossen. Jede gültige, authentifizierte Anfrage erhält deshalb **`501 Not Implemented`**, keine Erfolgsbestätigung oder Warteschlangenzusage:
+Die vollständige Runtime-/Content-Persistenz ist noch nicht angeschlossen. Im aktuellen Produktionsaufbau erhält deshalb jede gültige, authentifizierte Anfrage **`501 Not Implemented`**, keine Erfolgsbestätigung oder Warteschlangenzusage:
 
 ```json
 {
@@ -272,7 +272,7 @@ Die Game Engine ist noch nicht angeschlossen. Jede gültige, authentifizierte An
 
 `text` muss ein JSON-String mit mindestens einem Nicht-Leerzeichen sein und darf höchstens 1000 UTF-16-Codeeinheiten lang sein (`String.length()` in Java). Leerzeichen werden nicht entfernt; das Limit gilt für den Originaltext. Fehlende, leere, überlange oder anders typisierte Werte sowie ungültiges JSON erhalten **`400 Bad Request`** mit einer festen englischen Meldung, ohne Eingabedaten oder technische Fehlerdetails zurückzugeben. Zahlen und Wahrheitswerte werden nicht in Text umgewandelt. Andere Content-Types wie `text/plain` erhalten `415 Unsupported Media Type`.
 
-Die Befehls- und Session-Meldungen liegen in `src/main/resources/messages.properties`; das Textlimit ist in `api/dto/CommandRequest` definiert. Der Befehlsdienst parst und speichert nichts, ruft keine KI auf und führt keine Aktion aus. Die Spieleridentität kommt ausschließlich aus der serverseitig geprüften Session. Beim späteren Engine-Anschluss muss die Ergebnis-/HTTP-Statusbehandlung ergänzt werden; Client-Text ist keine autorisierte Aktion.
+Die Befehls- und Session-Meldungen liegen in `src/main/resources/messages.properties`; API und Parser verwenden gemeinsam `command/CommandText.MAX_LENGTH` (1000 UTF-16-Codeeinheiten des Originaltexts). Der Dienst führt die unten beschriebene Orchestrierung nur mit einem vollständigen `GameRuntime`-Adapter aus. Ohne diesen Adapter bleibt es bei HTTP 501. Die Spieleridentität kommt ausschließlich aus der serverseitig geprüften Session; Client-Text ist keine autorisierte Aktion.
 
 Beispiel für einen späteren Frontend-Aufruf (derzeit noch nicht in die Oberfläche eingebaut):
 
@@ -290,13 +290,30 @@ console.log(response.status, result.message);
 
 Dies setzt nur die HTTP-Annahme von Freitext um (`E01-01`, teilweise), mit Typ-/Längenvalidierung (`NFR-06`) und verständlichen Fehlern (`NFR-10`). Die Grenze zwischen Frontend, API und späterer Spiellogik bleibt serverseitig (`E13-09`, `NFR-05`). AI-Interpretation und Spielregeln sind weiterhin offen.
 
+## Application boundary and read-only view
+
+The command boundary implements parsing, real-engine invocation and response mapping for `E01-01`, `E02-05`, `E10-03`, `E12-04`, and `NFR-05`/`NFR-06`. It adds no game rules or migration. Production commands remain 501 until a complete `GameRuntime` content/persistence adapter exists. The separate read-only GET endpoint is the next integration step.
+
+`POST /api/commands` keeps its existing path. It now returns an additive envelope: `status`, optional `code`, `message`, optional `view`. Invalid JSON/text returns 400 with `status: "error", code: "INVALID_REQUEST"`. Existing 401 session errors retain their established `{ "message": "..." }` shape. Without a production runtime, a valid authenticated request returns:
+
+Integration contracts for the content/persistence developers:
+
+1. Register exactly one `application/game/GameRuntime` bean only when it can provide real, validated content and fully restore/save engine state. No production adapter or fake fallback is registered by this change.
+2. `engineFor(worldKey)` supplies the existing `engine.GameEngine` bound to that world's content. `load(persistence.PlayerState)` restores the full `engine.GameState` for that player/world, including inventory, dialogue, items, NPCs and authoritative derived occupancy. It must support read-only transactions and must not silently use `startingAt`, `initial`, or empty maps to replace missing saved state.
+3. `save(previousPlayer, before, after)` persists **every changed field**, joins the current transaction, and uses the loaded player's optimistic version. Unsupported state must fail rather than be partially saved. Derived occupancy is not stored as a separate snapshot. Needed schema extensions (connections, runtime items/inventory/dialogue/NPC state) must be submitted to the migration owner as new migrations; V1/V2 are reserved.
+4. `GameCommandService` validates the original text, checks runtime availability, parses to the existing `GameCommand`, then routes by the persisted player's world. Inside `WorldTransactions.inWorld` it reloads the player, loads the complete state, invokes `GameEngine.execute`, and saves only changed `Accepted` results. `Rejected` and read-only `Accepted` results save nothing. No rules are duplicated. Rendering and view projection happen inside that transaction so their failures also roll back writes. The outer service translates failures only after the transaction boundary returns or rolls back. It does not automatically retry state-changing commands.
+
+Command failures use resource messages: invalid input 400, missing runtime 501, unassociated player or concurrency conflict 409, unavailable world/database state 503, unexpected failure 500. Session failures retain 401. No exception detail is serialized.
+
+Run `.\mvnw.cmd -B verify` with Docker running (`./mvnw` on Linux/macOS). The command integration tests use the real engine and PostgreSQL with a test-only fixture adapter to check position persistence, rejection without writes, input limits, safe conflicts, and rollback after writes or inconsistent engine projections. No test adapter is enabled in production.
+
 ## Command-Parser (erster Game-Logic-Schritt)
 
 API und Parser verwenden denselben Grenzwert aus `command/CommandText.MAX_LENGTH`: 1000 UTF-16-Codeeinheiten des Originaltexts, ohne Trunkierung (`NFR-06`).
 
 The parser now also recognizes examine, take/drop, use/combine, talk, inventory and help commands. Its existing 200-character parser limit is unchanged; the HTTP submission limit remains 1000 characters. No parser/engine execution is wired into the command endpoint yet. See the pure engine below for the added rule coverage.
 
-`command/CommandParser` übersetzt Eingaben bis 1000 UTF-16-Codeeinheiten in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left`. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Dieser Parser führt keine Bewegung aus und ist noch nicht an einen API-Endpunkt angeschlossen.
+`command/CommandParser` übersetzt Eingaben bis 1000 UTF-16-Codeeinheiten in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. API und Parser verwenden denselben Grenzwert aus `CommandText`; Text wird nicht gekürzt. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left` sowie die unten dokumentierten Engine-Befehle. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Der Parser wird von der Anwendungsgrenze verwendet, sobald ein vollständiger Runtime-Adapter verfügbar ist; er führt selbst keine Bewegung aus.
 
 Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01-03`, die Richtungsmenge aus `E02-03` sowie die Eingabelängenbegrenzung aus `NFR-06`. KI-Interpretation (`E01`) und Spielzustand bleiben offen.
 

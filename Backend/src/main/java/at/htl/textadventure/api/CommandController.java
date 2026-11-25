@@ -7,7 +7,6 @@ import at.htl.textadventure.api.session.CurrentPlayerResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.context.MessageSource;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -36,13 +35,12 @@ public class CommandController {
     @PostMapping
     public ResponseEntity<CommandResponse> submit(@Valid @RequestBody CommandRequest request, HttpServletRequest httpRequest) {
         var player = currentPlayer.resolve(httpRequest).player();
-        String message = gameCommandService.submit(player, request.text());
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(new CommandResponse(message));
+        return ResponseEntity.ok(CommandResponse.from(gameCommandService.submit(player, request.text())));
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
     public ResponseEntity<CommandResponse> invalidRequest() {
         String message = messages.getMessage("command.invalid", null, Locale.ENGLISH);
-        return ResponseEntity.badRequest().body(new CommandResponse(message));
+        return ResponseEntity.badRequest().body(CommandResponse.error("INVALID_REQUEST", message));
     }
 }

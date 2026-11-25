@@ -1,6 +1,9 @@
 package at.htl.textadventure.api;
 
 import at.htl.textadventure.application.GameCommandService;
+import at.htl.textadventure.application.WorldTransactions;
+import at.htl.textadventure.application.game.GameViewProjector;
+import at.htl.textadventure.persistence.PlayerStateRepository;
 import at.htl.textadventure.api.session.CurrentPlayerResolver;
 import at.htl.textadventure.application.session.StoredPlayerSession;
 import at.htl.textadventure.domain.player.PlayerIdentity;
@@ -47,6 +50,10 @@ class CommandControllerTest {
 
     @MockitoBean
     private CurrentPlayerResolver currentPlayer;
+
+    @MockitoBean private PlayerStateRepository players;
+    @MockitoBean private WorldTransactions transactions;
+    @MockitoBean private GameViewProjector views;
 
     private final PlayerIdentity player = new PlayerIdentity(UUID.randomUUID(), "Explorer");
 

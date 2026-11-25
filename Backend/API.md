@@ -1,6 +1,6 @@
 # Text-Adventure – API & GameEngine-Schnittstelle
 
-Integrationsentwurf aus dem Game-Logic-Branch. Die Java-Engine ist als reine Bibliothek implementiert; die hier skizzierten `/api/game/**`-Endpunkte, Frontend-Typen, Import- und Persistenzadapter sind noch nicht implementiert oder abschließend abgestimmt. Aktuelle HTTP-, Session- und Datenbankverträge stehen in [README.md](README.md). `POST /api/commands` benötigt bereits eine geprüfte Bearer-Session und liefert weiterhin `501`, solange die Engine nicht angebunden ist.
+Current integration status: the pure Java engine now has an application command boundary through `application/game/GameRuntime`, including transaction-safe saving and result/error mapping. Production execution remains 501 until the complete content/state adapter exists. The full HTTP formats and read-only GET endpoint described below remain proposals. The current command path stays `POST /api/commands`. See [the implemented boundary contract](README.md#application-boundary-and-read-only-view).
 
 ## Grundannahmen
 
