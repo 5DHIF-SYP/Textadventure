@@ -13,4 +13,13 @@ export const uiText = {
     fixtureMode: 'Local demo',
     gameTime: (day: number, time: string) => `Day ${day} · ${time}`,
     directions: { north: 'North', east: 'East', south: 'South', west: 'West' },
+    room: {
+        objects: 'Objects',
+        npcs: 'People',
+        players: 'Players',
+        interactions: 'Possible interactions',
+        noObjects: 'Nothing catches your eye.',
+        noNpcs: 'No one is here.',
+        visible: 'You can see',
+    },
 } as const;
