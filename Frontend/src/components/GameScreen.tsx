@@ -181,6 +181,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                         aria-describedby={commandDescription}
                         placeholder={canEdit ? uiText.placeholder : undefined}
                         autoComplete="off"
+                        autoCapitalize="none"
+                        enterKeyHint="send"
                     />
                     <button disabled={!canSubmit} type="submit">{uiText.send}</button>
                 </div>
