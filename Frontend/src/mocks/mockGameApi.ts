@@ -14,6 +14,34 @@ export function createMockGameApi(
         async sendCommand({ text }, signal) {
             signal?.throwIfAborted();
             const command = text.trim().toLowerCase();
+            const view = views[location];
+
+            if (command === 'show inventory' || command === 'inventory') {
+                return {
+                    status: 'ok', message: '', view,
+                    result: { kind: 'inventory', inventory: {
+                        items: [{ name: 'Flashlight', quantity: 1 }], weightKg: 1, capacityKg: 20,
+                    } },
+                };
+            }
+
+            if (command === 'show quests' || command === 'quests') {
+                return {
+                    status: 'ok', message: '', view,
+                    result: { kind: 'active-quests', quests: [
+                        { title: 'Find the chalk', objectives: ['Look for chalk in the classroom'] },
+                    ] },
+                };
+            }
+
+            if (command === 'time') {
+                return {
+                    status: 'ok', message: '', view,
+                    result: { kind: 'game-time', gameTime: {
+                        date: `Day ${view.gameTime.day}`, time: view.gameTime.time,
+                    } },
+                };
+            }
 
             if (command === 'look') {
                 return { status: 'ok', message: 'You look around.', view: views[location] };

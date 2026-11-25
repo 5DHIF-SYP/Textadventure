@@ -1,3 +1,7 @@
+import type { GameTime } from '../game/gameTime';
+import type { Inventory } from '../game/inventory';
+import type { Quest } from '../game/quests';
+
 export interface GameView {
     location: { name: string; description: string };
     directions: { north: string; east: string; south: string; west: string };
@@ -8,8 +12,13 @@ export interface CommandRequest {
     text: string;
 }
 
+export type CommandDetails =
+    | { kind: 'inventory'; inventory: Inventory }
+    | { kind: 'active-quests'; quests: Quest[] }
+    | { kind: 'game-time'; gameTime: GameTime };
+
 export type CommandResult =
-    | { status: 'ok'; message: string; view: GameView }
+    | { status: 'ok'; message: string; view: GameView; result?: CommandDetails }
     | { status: 'rejected'; code: string; message: string };
 
 export interface GameApi {

@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import type { GameView } from '../api/types';
 import type { GamePhase, HistoryEntry } from '../game/useGame';
 import { uiText } from './uiText';
+import HistoryReply from '../game/HistoryReply';
 import './GameScreen.css';
 
 interface Props {
@@ -64,6 +65,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
             <div className="ta-log" ref={log} role="log" aria-label={uiText.history} tabIndex={0}>
                 {entries.map((entry) => (
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
+                        entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={entry.reply} /> :
                         <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : undefined}>
                             {entry.kind === 'command' && <span aria-hidden="true">&gt; </span>}
                             {entry.text}

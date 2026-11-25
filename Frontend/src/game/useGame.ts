@@ -3,14 +3,15 @@ import { GameRequestError } from '../api/client';
 import { getGameApi } from '../api/gameApi';
 import type { GameView } from '../api/types';
 import { uiText } from '../components/uiText';
-
-export type HistoryEntry =
-    | { id: number; kind: 'command' | 'message'; text: string }
-    | { id: number; kind: 'view'; view: GameView };
+import { commandHistoryEntry } from './history';
+import type { HistoryEntry as Reply } from './history';
 
 type NewEntry =
     | { kind: 'command' | 'message'; text: string }
-    | { kind: 'view'; view: GameView };
+    | { kind: 'view'; view: GameView }
+    | { kind: 'reply'; reply: Reply };
+
+export type HistoryEntry = NewEntry & { id: number };
 export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
 
 export function useGame() {
@@ -73,8 +74,11 @@ export function useGame() {
                 const result = await api.sendCommand({ text: command }, controller.signal);
                 if (controller.signal.aborted) return;
 
-                append({ kind: 'message', text: result.message });
-                if (result.status === 'ok') showView(result.view);
+                append({ kind: 'reply', reply: commandHistoryEntry(result) });
+                if (result.status === 'ok') {
+                    if (result.result) setView(result.view);
+                    else showView(result.view);
+                }
                 setPhase('ready');
             } catch (error) {
                 if (controller.signal.aborted) return;

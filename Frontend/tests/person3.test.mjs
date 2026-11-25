@@ -4,17 +4,20 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { createServer } from 'vite'
 import { commandHistoryEntry, questUpdateEntry } from '../src/game/history.ts'
+import { createHttpGameApi } from '../src/api/client.ts'
+import views from '../src/mocks/views.json' with { type: 'json' }
 
-function serverReply(t, command, body, status = 200) {
-  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json(body, { status }))
+function serverReply(t, command, body) {
+  const payload = { status: 'ok', view: views.start, ...body }
+  const fetch = t.mock.fn(async () => Response.json(payload))
 
-  return commandHistoryEntry(command).then((entry) => {
+  return createHttpGameApi(fetch).sendCommand({ text: command }).then((response) => {
     assert.equal(fetch.mock.callCount(), 1)
     const [url, request] = fetch.mock.calls[0].arguments
-    assert.equal(url, '/api/commands')
+    assert.equal(url, '/api/game/commands')
     assert.equal(request.method, 'POST')
     assert.deepEqual(JSON.parse(request.body), { text: command })
-    return entry
+    return commandHistoryEntry(response)
   })
 }
 
@@ -54,7 +57,9 @@ test('E05-04, E13-06: filled inventory uses server weight and keeps its ASCII fr
 
 test('E05-04: an overweight pickup shows the server rejection in history', async (t) => {
   const message = 'You cannot carry this item. It exceeds your weight limit.'
-  const entry = await serverReply(t, 'pick up toolbox', { message }, 409)
+  const entry = await serverReply(t, 'pick up toolbox', {
+    status: 'rejected', code: 'OVERWEIGHT', message,
+  })
   assert.deepEqual(entry, { message, rejected: true })
 })
 
@@ -104,15 +109,18 @@ test('E05-02, E13-06: initial app has no inventory, while a reply uses preformat
     oxc: { jsx: { runtime: 'automatic' } },
   })
   try {
-    const { default: App } = await server.ssrLoadModule('/src/App.tsx')
-    const initial = renderToStaticMarkup(createElement(App))
+    const { GameScreen } = await server.ssrLoadModule('/src/components/GameScreen.tsx')
+    const props = { phase: 'ready', fixtureMode: false, onCommand: () => true, onRetry: () => {} }
+    const initial = renderToStaticMarkup(createElement(GameScreen, {
+      ...props, view: views.start, entries: [{ id: 1, kind: 'view', view: views.start }],
+    }))
     assert.match(initial, /role="log"/)
     assert.doesNotMatch(initial, /inventory-frame/)
 
-    const { default: HistoryReply } = await server.ssrLoadModule('/src/game/HistoryReply.tsx')
     const inventory = '+---------+\n| Battery |\n+---------+'
-    const reply = renderToStaticMarkup(createElement(HistoryReply, { entry: { message: '', inventory } }))
-    assert.equal(reply, `<pre class="inventory-frame">${inventory}</pre>`)
+    const entries = [{ id: 1, kind: 'reply', reply: { message: '', inventory } }]
+    const reply = renderToStaticMarkup(createElement(GameScreen, { ...props, entries }))
+    assert.ok(reply.includes(`<pre class="inventory-frame">${inventory}</pre>`))
   } finally {
     await server.close()
   }

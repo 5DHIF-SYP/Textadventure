@@ -1,4 +1,4 @@
-import type { CommandResult, GameApi, GameView } from './types';
+import type { CommandDetails, CommandResult, GameApi, GameView } from './types';
 
 export class GameRequestError extends Error {
   constructor(publicStatus: number, message: string) {
@@ -35,8 +35,33 @@ function isGameView(value: unknown): value is GameView {
 function isCommandResult(value: unknown): value is CommandResult {
   if (!isRecord(value) || typeof value.message !== 'string') return false;
 
-  if (value.status === 'ok') return isGameView(value.view);
+  if (value.status === 'ok') {
+    return isGameView(value.view) && (value.result === undefined || isCommandDetails(value.result));
+  }
   return value.status === 'rejected' && typeof value.code === 'string';
+}
+
+function isCommandDetails(value: unknown): value is CommandDetails {
+  if (!isRecord(value)) return false;
+
+  switch (value.kind) {
+    case 'inventory': {
+      const { inventory } = value;
+      return isRecord(inventory) && Number.isFinite(inventory.weightKg) &&
+        Number.isFinite(inventory.capacityKg) && Array.isArray(inventory.items) &&
+        inventory.items.every((item: unknown) =>
+          isRecord(item) && typeof item.name === 'string' && Number.isInteger(item.quantity));
+    }
+    case 'active-quests':
+      return Array.isArray(value.quests) && value.quests.every((quest: unknown) =>
+        isRecord(quest) && typeof quest.title === 'string' && Array.isArray(quest.objectives) &&
+        quest.objectives.every((objective: unknown) => typeof objective === 'string'));
+    case 'game-time':
+      return isRecord(value.gameTime) && typeof value.gameTime.date === 'string' &&
+        typeof value.gameTime.time === 'string';
+    default:
+      return false;
+  }
 }
 
 async function decode<T>(

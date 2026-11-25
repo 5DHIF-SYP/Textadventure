@@ -17,7 +17,7 @@ npm run dev
 Das Frontend läuft dann auf http://localhost:5173.
 
 Alle Aufrufe auf `/api/...` leitet der Vite-Dev-Server an das Backend auf http://localhost:8080 weiter
-(siehe `vite.config.ts`). Läuft das Backend, zeigt die Startseite die Antwort von `/api/hello`.
+(siehe `vite.config.ts`). Die gemeinsame Konsole lädt ihre Startansicht über `GET /api/game/view`.
 
 ## Lint und Build
 
@@ -38,7 +38,7 @@ src/
 
 ## Inventar, Quests und Spielzeit
 
-Nach dem Start ist der Befehlsverlauf leer. Mit einem Backend, das die
+Nach dem Start zeigt der Verlauf die Startansicht. Mit einem Backend, das die
 strukturierten Antworten liefert, zeigen zum Beispiel `show inventory`,
 `show quests` und `time` Inventar samt Traglast, aktive Quests samt Zielen
 oder das aktuelle Spieldatum mit Uhrzeit im Verlauf an. Der Server interpretiert
@@ -46,9 +46,9 @@ den eingegebenen Text, prüft die Traglast und liefert die Ablehnung als Meldung
 
 ### Vorschlag für die Integration mit Backend und Person 1
 
-Der Adapter in `src/api/commands.ts` verwendet `POST /api/commands` mit
-`{"text":"show inventory"}`. Antworten mit `message` allein bleiben lesbar.
-Für strukturierte Antworten erwartet das Frontend zusätzlich `result`:
+Die gemeinsame API in `src/api/client.ts` verwendet `POST /api/game/commands`
+mit `{"text":"show inventory"}`. Erfolgreiche Antworten mit `status: "ok"`,
+`message` und `view` können zusätzlich `result` enthalten.
 
 | `result.kind` | Weitere Felder in `result` |
 | --- | --- |
@@ -57,12 +57,12 @@ Für strukturierte Antworten erwartet das Frontend zusätzlich `result`:
 | `game-time` | `gameTime: { date, time }` mit beiden Angaben als Anzeigetext |
 
 Leere Inventare und Questlisten werden als leere Arrays geliefert.
-Bei einer Ablehnung kann das Backend einen HTTP-Fehlerstatus mit
-`{"message":"You cannot carry this item."}` zurückgeben. Die UI übernimmt
-die Meldung in den Verlauf. Der Backend-Stand im lokalen Repository liefert
-diese strukturierten Antworten noch nicht. Der Befehlseinstieg in
-`CommandHistory.tsx` verbindet die aktuelle Startseite bis zur Integration
-mit der gemeinsamen Konsole.
+Bei Überlast kann das Backend wie bei anderen abgelehnten Aktionen
+`{"status":"rejected","code":"OVERWEIGHT","message":"You cannot carry this item."}`
+als Befehlsantwort liefern. Die UI zeigt die Meldung im Verlauf.
+
+Im Entwicklungsserver zeigt `http://localhost:5173/?mock=1` die drei Abfragen
+mit lokalen Beispieldaten. Für den regulären Betrieb liefert das Backend die Daten.
 
 ### Vorschlag für die Integration mit Person 4
 
