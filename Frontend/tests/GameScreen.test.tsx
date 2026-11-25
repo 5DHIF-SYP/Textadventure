@@ -10,6 +10,36 @@ import type { HistoryEntry } from '../src/game/useGame';
 afterEach(cleanup);
 
 describe('GameScreen command form (E13-01)', () => {
+    it('accepts a composed command only after the input method commits the text', () => {
+        const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(true);
+        render(
+            <GameScreen
+                entries={[{ id: 1, kind: 'command', text: 'look' }]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={onCommand}
+                onRetry={vi.fn()}
+            />,
+        );
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        const send = screen.getByRole<HTMLButtonElement>('button', { name: uiText.send });
+
+        fireEvent.compositionStart(input);
+        fireEvent.change(input, { target: { value: 'go to 東京' } });
+        expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(true);
+        expect(fireEvent.keyDown(input, { key: 'Enter', isComposing: true })).toBe(true);
+        expect(send.disabled).toBe(true);
+        fireEvent.submit(input.form!);
+        expect(onCommand).not.toHaveBeenCalled();
+        expect(input.value).toBe('go to 東京');
+
+        fireEvent.change(input, { target: { value: 'go to 東京駅' } });
+        fireEvent.compositionEnd(input, { data: '東京駅' });
+        expect(send.disabled).toBe(false);
+        fireEvent.submit(input.form!);
+        expect(onCommand).toHaveBeenCalledExactlyOnceWith('go to 東京駅');
+    });
+
     it('shows the history and submits a free-text command using the form', () => {
         const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(true);
         render(

@@ -27,6 +27,8 @@ it('keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)'
 
     expect(screen.getByRole('status').textContent).toBe('Processing command…');
     expect(button.disabled).toBe(true);
+    fireEvent.change(input, { target: { value: 'help' } });
+    fireEvent.submit(input.form!);
 
     await act(async () => {
         finishCommand(new Response('<html>Not Implemented</html>', { status: 501 }));
@@ -34,7 +36,7 @@ it('keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)'
     expect(await log.findByText('The game cannot process commands yet.')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('');
 
-    fireEvent.change(input, { target: { value: 'help' } });
+    expect(input.value).toBe('help');
     fireEvent.click(button);
     expect(await log.findByText(/Help from the game server/)).toBeTruthy();
     expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view', '/api/commands', '/api/help']);
