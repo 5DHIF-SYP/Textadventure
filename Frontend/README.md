@@ -10,14 +10,25 @@ React + TypeScript, gebaut mit Vite.
 ## Starten
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
 Das Frontend läuft dann auf http://localhost:5173.
 
 Alle Aufrufe auf `/api/...` leitet der Vite-Dev-Server an das Backend auf http://localhost:8080 weiter
-(siehe `vite.config.ts`). Läuft das Backend, zeigt die Startseite die Antwort von `/api/hello`.
+(siehe `vite.config.ts`). Die lokale Demo mit vorbereiteten Ansichten startet unter
+`http://localhost:5173/?mock=1`. Der Produktionsbuild ruft das Backend auf.
+
+## Befehls-API
+
+- `POST /api/commands` sendet den Freitext als JSON, z. B. `{"text":"go north"}` (`E01-01`, `E13-01`).
+  Der aktuelle Backend-Branch liefert bei ungültigen Anfragen HTTP 400 mit `{message}` und bei
+  gültigen Anfragen HTTP 501 mit `{message}`, solange der Game-Engine-Anschluss fehlt.
+- Der Client unterstützt für den späteren Spielbetrieb die vorgeschlagenen Antwortformen
+  `{status:"ok", message, view}` und `{status:"rejected", code, message}`. Die dazu passende
+  Spielansicht wird über den vorgeschlagenen Endpunkt `GET /api/game/view` geladen. Die
+  endgültigen Spiel-DTOs und die Implementierung der Spielansicht stehen noch aus.
 
 ## Lint und Build
 
