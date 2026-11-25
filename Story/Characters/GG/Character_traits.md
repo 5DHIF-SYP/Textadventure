@@ -1,0 +1,13 @@
+# Traits
+
+ - walks around the corridor randomly
+ - spawns randomly
+ - doesn't interact with you when you're in the hallway
+ - camps in her office if not in the hallway
+
+## Cult 
+
+Doesn't join the cult...
+
+ - doesn't realize its even happening
+ -  
