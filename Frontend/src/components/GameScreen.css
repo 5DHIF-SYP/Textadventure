@@ -41,6 +41,11 @@ body { margin: 0; }
 .ta-room-section ul { margin: 0; padding-left: 1.25rem; }
 .ta-room-section p { margin: 0; }
 .ta-object-art { margin: .4rem 0; white-space: pre; }
+.ta-object-presentation { margin: .35rem 0 .75rem; }
+.ta-object-presentation h3 { margin: 0; font-size: .95rem; color: #a8d9c5; }
+.ta-object-presentation p { margin: .15rem 0; }
+.ta-object-presentation pre, .ta-animation { margin: .35rem 0; white-space: pre; }
+.ta-ai-response { border-left: 2px solid #a4ddbd; padding-left: .65rem; }
 .ta-status { min-height: 1.3em; color: #f2cd95; }
 .ta-form label { display: inline-block; margin-bottom: .4rem; }
 .ta-command-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
