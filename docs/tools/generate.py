@@ -159,6 +159,8 @@ def commands() -> list[dict]:
                 "description": v.get("description", ""),
             })
         ex, src = EXAMPLES.get(t, ("", ""))
+        if t == "COMBINE_ITEMS" and "targetObjectKey" in props:
+            ex, src = ("combine chalk with blackboard", "E05-06")
         out.append({"type": t, "fields": fields, "example": ex, "source": src, "effect": EFFECT.get(t, "")})
     return out
 
