@@ -68,10 +68,44 @@ class WorldYamlLoaderTest {
         assertThat(example.rooms()).hasSize(1);
         assertThat(example.tiles()).hasSize(2).allMatch(tile -> tile.walkable());
         assertThat(example.connections()).containsExactly(new ConnectionDefinition("main-hall-0-0", Direction.EAST, "main-hall-1-0"));
-        assertThat(example.gameTime().orElseThrow().realSecondsPerGameMinute()).isEqualByComparingTo("5");
+        assertThat(example.gameTime().orElseThrow().realSecondsPerGameDay()).isEqualByComparingTo("1200");
         // Only these two files are read; unrelated content can be edited independently.
         Files.writeString(directory.resolve("items.yaml"), "not: [valid YAML");
         assertThat(loader.load(directory).tiles()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("E08-02/E12-05: world v2 preserves exact seconds-per-day and scale version; legacy v1 converts explicit units")
+    void supportsClockSchemaWithoutUnitGuessing() throws Exception {
+        var legacy = loader.load(directory).gameTime().orElseThrow();
+        assertThat(legacy.realSecondsPerGameDay()).isEqualByComparingTo("7200");
+        assertThat(legacy.scaleVersion()).isEqualTo(1);
+        String v2 = WORLD.replace("schemaVersion: 1", "schemaVersion: 2")
+                .replace("realSecondsPerGameMinute: 5", "realSecondsPerGameDay: 1200\n  scaleVersion: 2");
+        Files.writeString(directory.resolve("world.yaml"), v2);
+        var canonical = loader.load(directory).gameTime().orElseThrow();
+        assertThat(canonical.realSecondsPerGameDay()).isEqualByComparingTo("1200");
+        assertThat(canonical.scaleVersion()).isEqualTo(2);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"legacy-field", "both-fields", "missing-version", "zero-version", "string-version", "overflow-version", "precision"})
+    @DisplayName("E08-02/E12-05: world v2 rejects legacy/ambiguous units, invalid versions and rounded calendar origins")
+    void rejectsInvalidV2ClockMetadata(String scenario) throws Exception {
+        String v2 = WORLD.replace("schemaVersion: 1", "schemaVersion: 2")
+                .replace("realSecondsPerGameMinute: 5", "realSecondsPerGameDay: 1200\n  scaleVersion: 1");
+        v2 = switch (scenario) {
+            case "legacy-field" -> v2.replace("realSecondsPerGameDay: 1200", "realSecondsPerGameMinute: 5");
+            case "both-fields" -> v2.replace("scaleVersion: 1", "scaleVersion: 1\n  realSecondsPerGameMinute: 5");
+            case "missing-version" -> v2.replace("  scaleVersion: 1\n", "");
+            case "zero-version" -> v2.replace("scaleVersion: 1", "scaleVersion: 0");
+            case "string-version" -> v2.replace("scaleVersion: 1", "scaleVersion: '1'");
+            case "overflow-version" -> v2.replace("scaleVersion: 1", "scaleVersion: 9223372036854775808");
+            case "precision" -> v2.replace("2000-09-01T08:00:00", "2000-09-01T08:00:00.000000001");
+            default -> throw new AssertionError(scenario);
+        };
+        Files.writeString(directory.resolve("world.yaml"), v2);
+        assertThatThrownBy(() -> loader.load(directory)).isInstanceOf(ContentValidationException.class).hasMessageContaining("gameTime");
     }
 
     @ParameterizedTest
@@ -86,7 +120,7 @@ class WorldYamlLoaderTest {
         String rooms = ROOMS;
         String expected = "rooms.yaml";
         switch (scenario) {
-            case "schema" -> { world = world.replace("schemaVersion: 1", "schemaVersion: 2"); expected = "world.yaml"; }
+            case "schema" -> { world = world.replace("schemaVersion: 1", "schemaVersion: 3"); expected = "world.yaml"; }
             case "missing-name" -> { world = world.replace("name: Test World\n", ""); expected = "world.yaml.name"; }
             case "wrong-name-type" -> { world = world.replace("name: Test World", "name: 42"); expected = "world.yaml.name"; }
             case "duplicate-mapping" -> { world += "worldKey: duplicate\n"; expected = "world.yaml"; }

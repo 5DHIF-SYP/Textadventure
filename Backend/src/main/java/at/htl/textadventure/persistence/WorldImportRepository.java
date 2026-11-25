@@ -59,15 +59,16 @@ public class WorldImportRepository {
     public Optional<GameTimeDefinition> gameTime(String worldKey) {
         return jdbc.query("SELECT * FROM world_time_definition WHERE world_key = ?",
                 (rs, row) -> new GameTimeDefinition(rs.getObject("start_date_time", java.time.LocalDateTime.class),
-                        rs.getBigDecimal("real_seconds_per_game_minute")), worldKey).stream().findFirst();
+                        rs.getBigDecimal("real_seconds_per_game_day"), rs.getLong("scale_version")), worldKey).stream().findFirst();
     }
 
     public void upsertGameTime(String worldKey, GameTimeDefinition time) {
         jdbc.update("""
-                INSERT INTO world_time_definition (world_key, start_date_time, real_seconds_per_game_minute)
-                VALUES (?, ?, ?) ON CONFLICT (world_key) DO UPDATE
+                INSERT INTO world_time_definition (world_key, start_date_time, real_seconds_per_game_day, scale_version)
+                VALUES (?, ?, ?, ?) ON CONFLICT (world_key) DO UPDATE
                 SET start_date_time = EXCLUDED.start_date_time,
-                    real_seconds_per_game_minute = EXCLUDED.real_seconds_per_game_minute
-                """, worldKey, time.startDateTime(), time.realSecondsPerGameMinute());
+                    real_seconds_per_game_day = EXCLUDED.real_seconds_per_game_day,
+                    scale_version = EXCLUDED.scale_version
+                """, worldKey, time.startDateTime(), time.realSecondsPerGameDay(), time.scaleVersion());
     }
 }

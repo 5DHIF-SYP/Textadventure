@@ -28,7 +28,8 @@ public class WorldYamlLoader {
     public static final int MAX_FILE_BYTES = 1_048_576;
 
     public ImportedWorld load(Path directory) {
-        Map<?, ?> world = document(directory.resolve("world.yaml"));
+        Map<?, ?> world = document(directory.resolve("world.yaml"), Set.of(1, 2));
+        int worldVersion = integer(world.get("schemaVersion"), "world.yaml: schemaVersion");
         fields(world, "world.yaml", Set.of("schemaVersion", "worldKey", "name", "description", "startTileKey", "gameTime", "notes"));
         String key = text(world, "worldKey", "world.yaml", true);
         var definition = new WorldDefinition(key, text(world, "name", "world.yaml", true),
@@ -41,18 +42,26 @@ public class WorldYamlLoader {
         Optional<GameTimeDefinition> time = Optional.empty();
         if (world.containsKey("gameTime")) {
             var value = map(world.get("gameTime"), "world.yaml: gameTime");
-            fields(value, "world.yaml: gameTime", Set.of("startDateTime", "realSecondsPerGameMinute"));
+            String scaleField = worldVersion == 1 ? "realSecondsPerGameMinute" : "realSecondsPerGameDay";
+            fields(value, "world.yaml: gameTime", worldVersion == 1
+                    ? Set.of("startDateTime", "realSecondsPerGameMinute")
+                    : Set.of("startDateTime", "realSecondsPerGameDay", "scaleVersion"));
             try {
                 String start = text(value, "startDateTime", "world.yaml: gameTime", true);
-                Object scale = value.get("realSecondsPerGameMinute");
+                Object scale = value.get(scaleField);
                 require(scale instanceof Number && !(scale instanceof Double d && !Double.isFinite(d)),
-                        "world.yaml: gameTime.realSecondsPerGameMinute must be a finite number");
-                time = Optional.of(new GameTimeDefinition(LocalDateTime.parse(start), new BigDecimal(scale.toString())));
+                        "world.yaml: gameTime." + scaleField + " must be a finite number");
+                BigDecimal secondsPerDay = new BigDecimal(scale.toString());
+                if (worldVersion == 1) {
+                    secondsPerDay = secondsPerDay.multiply(BigDecimal.valueOf(1440));
+                }
+                long scaleVersion = worldVersion == 1 ? 1 : positiveLong(value.get("scaleVersion"), "world.yaml: gameTime.scaleVersion");
+                time = Optional.of(new GameTimeDefinition(LocalDateTime.parse(start), secondsPerDay, scaleVersion));
             } catch (java.time.DateTimeException | NumberFormatException invalid) {
                 throw new ContentValidationException("world.yaml: gameTime requires an ISO local date/time and a positive finite scale", invalid);
             }
         }
-        Map<?, ?> roomFile = document(directory.resolve("rooms.yaml"));
+        Map<?, ?> roomFile = document(directory.resolve("rooms.yaml"), Set.of(1));
         fields(roomFile, "rooms.yaml", Set.of("schemaVersion", "rooms"));
         List<RoomDefinition> rooms = new ArrayList<>();
         List<TileDefinition> tiles = new ArrayList<>();
@@ -102,7 +111,7 @@ public class WorldYamlLoader {
         return result;
     }
 
-    private Map<?, ?> document(Path file) {
+    private Map<?, ?> document(Path file, Set<Integer> versions) {
         try (var input = Files.newInputStream(file)) {
             byte[] bytes = input.readNBytes(MAX_FILE_BYTES + 1);
             require(bytes.length <= MAX_FILE_BYTES, file.getFileName() + ": file exceeds 1 MiB limit");
@@ -114,8 +123,8 @@ public class WorldYamlLoader {
             options.setCodePointLimit(MAX_FILE_BYTES);
             Object loaded = new Yaml(new SafeConstructor(options)).load(source);
             Map<?, ?> value = map(loaded, file.getFileName().toString());
-            require(integer(value.get("schemaVersion"), file.getFileName() + ": schemaVersion") == 1,
-                    file.getFileName() + ": unsupported schemaVersion (expected 1)");
+            require(versions.contains(integer(value.get("schemaVersion"), file.getFileName() + ": schemaVersion")),
+                    file.getFileName() + ": unsupported schemaVersion (supported: " + versions + ")");
             return value;
         } catch (ContentValidationException invalid) {
             throw invalid;
@@ -156,6 +165,18 @@ public class WorldYamlLoader {
             return new java.math.BigInteger(value.toString()).intValueExact();
         } catch (ArithmeticException invalid) {
             throw new ContentValidationException(path + " is outside the 32-bit integer range", invalid);
+        }
+    }
+
+    private static long positiveLong(Object value, String path) {
+        require(value instanceof Integer || value instanceof Long || value instanceof java.math.BigInteger,
+                path + " must be a positive 64-bit integer");
+        try {
+            long result = new java.math.BigInteger(value.toString()).longValueExact();
+            require(result > 0, path + " must be positive");
+            return result;
+        } catch (ArithmeticException invalid) {
+            throw new ContentValidationException(path + " is outside the positive 64-bit integer range", invalid);
         }
     }
 }

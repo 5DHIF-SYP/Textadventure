@@ -60,17 +60,21 @@ class WorldContentStartupIntegrationTest {
     void startupAndRestartPreserveProgress() throws Exception {
         at.htl.textadventure.application.session.IssuedPlayerSession session;
         at.htl.textadventure.persistence.PlayerState saved;
+        at.htl.textadventure.time.GameClockAnchor clockAnchor;
         try (var context = start(source)) {
             var jdbc = context.getBean(JdbcTemplate.class);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM tile_connection_definition", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM player_state", Integer.class)).isZero();
+            // A first startup must import the world BEFORE the clock runner enumerates it.
+            clockAnchor = context.getBean(at.htl.textadventure.time.GameClockStore.class).find("main-world").orElseThrow();
+            assertThat(clockAnchor.realDayDuration()).isEqualTo(java.time.Duration.ofMinutes(20));
             session = context.getBean(PlayerSessionService.class).create("Explorer");
             var player = context.getBean(WorldDefinitionSync.class).initializePlayer("main-world", session.player());
             saved = context.getBean(WorldTransactions.class).inWorld("main-world", world ->
                     context.getBean(PlayerStateRepository.class).savePosition(player.playerId(), world.worldKey(), "main-hall-1-0", player.version()));
         }
         String world = Files.readString(source.resolve("world.yaml")).replace("name: Main World", "name: Updated World")
-                .replace("realSecondsPerGameMinute: 5", "realSecondsPerGameMinute: 1");
+                .replace("realSecondsPerGameDay: 1200", "realSecondsPerGameDay: 2400");
         Files.writeString(source.resolve("world.yaml"), world);
         try (var context = start(source)) {
             assertThat(context.getBean(PlayerStateRepository.class).findById(session.player().id())).contains(saved);
@@ -78,7 +82,9 @@ class WorldContentStartupIntegrationTest {
             assertThat(context.getBean(PlayerSessionService.class).authenticate(session.token()).player()).isEqualTo(session.player());
             var time = context.getBean(TransactionTemplate.class).execute(status ->
                     context.getBean(WorldImportRepository.class).gameTime("main-world").orElseThrow());
-            assertThat(time.realSecondsPerGameMinute()).isEqualByComparingTo("1");
+            assertThat(time.realSecondsPerGameDay()).isEqualByComparingTo("2400");
+            // Authored metadata edits do not overwrite effective configuration or persisted anchors.
+            assertThat(context.getBean(at.htl.textadventure.time.GameClockStore.class).find("main-world")).contains(clockAnchor);
         }
     }
 

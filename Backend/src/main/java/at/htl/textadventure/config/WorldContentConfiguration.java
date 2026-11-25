@@ -4,16 +4,30 @@ import at.htl.textadventure.application.WorldDefinitionSync;
 import at.htl.textadventure.worlddefinition.importer.WorldYamlLoader;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(WorldContentProperties.class)
 public class WorldContentConfiguration {
     @Bean
     public ApplicationRunner worldContentImport(WorldContentProperties properties, WorldDefinitionSync synchronization) {
-        return arguments -> {
+        return new ImportRunner(properties, synchronization);
+    }
+
+    /** Definitions must be committed before the clock runner enumerates shared worlds. */
+    private record ImportRunner(WorldContentProperties properties, WorldDefinitionSync synchronization)
+            implements ApplicationRunner, Ordered {
+        @Override
+        public int getOrder() {
+            return Ordered.HIGHEST_PRECEDENCE;
+        }
+
+        @Override
+        public void run(ApplicationArguments arguments) {
             if (properties.path() == null) {
                 return;
             }
@@ -23,6 +37,6 @@ public class WorldContentConfiguration {
             LoggerFactory.getLogger(WorldContentConfiguration.class).info(
                     "World definitions synchronized: {} rooms, {} tiles, {} directed connections",
                     content.rooms().size(), content.tiles().size(), content.connections().size());
-        };
+        }
     }
 }

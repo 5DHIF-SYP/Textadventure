@@ -80,7 +80,7 @@ class WorldDefinitionSyncIntegrationTest {
         assertThat(sync.initializePlayer("test-world", session.player())).isEqualTo(saved);
         assertThat(sessions.authenticate(session.token()).player()).isEqualTo(session.player());
         assertThat(players.findById(first.playerId())).contains(saved);
-        assertThat(time().realSecondsPerGameMinute()).isEqualByComparingTo("5");
+        assertThat(time().realSecondsPerGameDay()).isEqualByComparingTo("7200");
     }
 
     @Test
@@ -134,7 +134,7 @@ class WorldDefinitionSyncIntegrationTest {
         assertThat(definitions.findWorld("test-world")).contains(original.world());
         assertThat(count("world_definition")).isEqualTo(1);
         assertThat(count("tile_connection_definition")).isEqualTo(1);
-        assertThat(time().realSecondsPerGameMinute()).isEqualByComparingTo("5");
+        assertThat(time().realSecondsPerGameDay()).isEqualByComparingTo("7200");
     }
 
     @Test
@@ -195,7 +195,7 @@ class WorldDefinitionSyncIntegrationTest {
         assertThat(sync.initializePlayer("test-world", session.player())).isEqualTo(saved);
         List<ConnectionDefinition> restored = transaction.execute(status -> imports.connections("test-world"));
         assertThat(restored).containsExactlyElementsOf(original.connections());
-        assertThat(context.getBean(Flyway.class).info().applied()).hasSize(3);
+        assertThat(context.getBean(Flyway.class).info().applied()).hasSize(4);
         assertThat(context.getBean(PlayerSessionService.class).authenticate(session.token()).player()).isEqualTo(session.player());
     }
 

@@ -17,9 +17,10 @@ CREATE INDEX connection_target_idx ON tile_connection_definition(world_key, to_t
 CREATE TABLE world_time_definition (
     world_key TEXT PRIMARY KEY REFERENCES world_definition(world_key) ON DELETE RESTRICT,
     start_date_time TIMESTAMP WITHOUT TIME ZONE NOT NULL,
-    real_seconds_per_game_minute NUMERIC NOT NULL CHECK (
-        real_seconds_per_game_minute > 0 AND real_seconds_per_game_minute < 'Infinity'::numeric
-    )
+    real_seconds_per_game_day NUMERIC NOT NULL CHECK (
+        real_seconds_per_game_day > 0 AND real_seconds_per_game_day < 'Infinity'::numeric
+    ),
+    scale_version BIGINT NOT NULL CHECK (scale_version > 0)
 );
 
 -- Permit valid coordinate swaps in one atomic import. Existing uniqueness is

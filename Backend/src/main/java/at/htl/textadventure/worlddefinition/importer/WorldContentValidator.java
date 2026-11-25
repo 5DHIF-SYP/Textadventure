@@ -53,8 +53,11 @@ public final class WorldContentValidator {
         }
         content.gameTime().ifPresent(time -> {
             require(time.startDateTime() != null, "world.yaml: gameTime.startDateTime is required");
-            require(time.realSecondsPerGameMinute() != null && time.realSecondsPerGameMinute().signum() > 0,
-                    "world.yaml: gameTime.realSecondsPerGameMinute must be positive");
+            require(time.realSecondsPerGameDay() != null && time.realSecondsPerGameDay().signum() > 0,
+                    "world.yaml: gameTime.realSecondsPerGameDay must be positive");
+            require(time.scaleVersion() > 0, "world.yaml: gameTime.scaleVersion must be positive");
+            require(time.startDateTime().getNano() % 1000 == 0,
+                    "world.yaml: gameTime.startDateTime requires microsecond precision");
         });
     }
 

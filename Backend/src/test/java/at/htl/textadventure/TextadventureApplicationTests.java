@@ -43,7 +43,7 @@ class TextadventureApplicationTests {
             assertThat(jdbc.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT current_database()", String.class))
                     .isEqualTo(postgres.getDatabaseName());
-            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(3);
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(4);
             assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
             // Production migrations create empty tables, never authored content or runtime seeds.
             assertThat(jdbc.queryForObject("SELECT count(*) FROM world_definition", Long.class)).isZero();
@@ -51,6 +51,7 @@ class TextadventureApplicationTests {
             assertThat(jdbc.queryForObject("SELECT count(*) FROM player_state", Long.class)).isZero();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM player_identity", Integer.class)).isZero();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM player_session", Integer.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM world_clock", Integer.class)).isZero();
 
             var health = context.getBean(HealthEndpoint.class);
             assertThat(health.healthForPath("readiness", "db").getStatus()).isEqualTo(Status.UP);
@@ -61,7 +62,8 @@ class TextadventureApplicationTests {
     @Test
     @DisplayName("E11-03 / E12-01 (foundation): startup migrations run once and data survives application restart")
     void migrationsPreserveDataAcrossRestart() {
-        var testMigration = Map.of("spring.flyway.locations", "classpath:db/test-migration");
+        var testMigration = Map.of("spring.flyway.locations", "classpath:db/test-migration",
+                "game.clock.initialize-on-startup", "false");
         try (var context = startApplication(testMigration)) {
             var jdbc = context.getBean(JdbcTemplate.class);
             jdbc.update("INSERT INTO database_probe (id, note) VALUES (?, ?)", 1, "kept across restart");
@@ -81,13 +83,14 @@ class TextadventureApplicationTests {
     }
 
     @Test
-    @DisplayName("E11-01/E11-03/E11-05: adding session V2 preserves the applied world V1 and existing player state")
-    void sessionMigrationPreservesExistingWorldAndPlayerState() {
+    @DisplayName("E08-05/E11-01/E11-03/E11-05: additive session/clock migrations preserve applied V1 and player state")
+    void laterMigrationsPreserveExistingWorldAndPlayerState() {
         String worldKey = "upgrade-world";
         UUID playerId = UUID.randomUUID();
         PlayerState saved;
         Integer originalChecksum;
-        try (var context = startApplication(Map.of("spring.flyway.target", "1"))) {
+        try (var context = startApplication(Map.of("spring.flyway.target", "1",
+                "game.clock.initialize-on-startup", "false"))) {
             var definitions = context.getBean(WorldDefinitionRepository.class);
             var worlds = context.getBean(SharedWorldRepository.class);
             var players = context.getBean(PlayerStateRepository.class);
@@ -114,13 +117,15 @@ class TextadventureApplicationTests {
             assertThat(context.getBean(WorldDefinitionRepository.class).findTile(worldKey, "saved"))
                     .contains(new TileDefinition(worldKey, "saved", "hall", 1, 0, 0, "Saved tile", true));
             assertThat(context.getBean(SharedWorldRepository.class).findByKey(worldKey)).isPresent();
-            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(3);
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(4);
             assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
             assertThat(jdbc.queryForObject(
                     "SELECT checksum FROM flyway_schema_history WHERE version = '1' AND success", Integer.class))
                     .isEqualTo(originalChecksum);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM player_identity", Integer.class)).isZero();
             assertThat(jdbc.queryForObject("SELECT count(*) FROM player_session", Integer.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM world_clock WHERE world_key = ?",
+                    Integer.class, worldKey)).isEqualTo(1);
         }
     }
 
@@ -129,6 +134,40 @@ class TextadventureApplicationTests {
     void rejectsInvalidDatabaseCredentials() {
         assertThatThrownBy(() -> startApplication(Map.of("spring.datasource.username", "nonexistent_user")))
                 .hasRootCauseInstanceOf(SQLException.class);
+    }
+
+    @Test
+    @DisplayName("E08-05/E11-01/E12-05: published clock V3 upgrades to definition V4 without changing clock or player progress")
+    void definitionMigrationPreservesPublishedClockV3() {
+        var worldKey = "clock-v3-upgrade";
+        var playerId = UUID.randomUUID();
+        PlayerState player;
+        at.htl.textadventure.time.GameClockAnchor clock;
+        Integer checksum;
+        try (var context = startApplication(Map.of("spring.flyway.target", "3"))) {
+            var definitions = context.getBean(WorldDefinitionRepository.class);
+            var players = context.getBean(PlayerStateRepository.class);
+            player = context.getBean(TransactionTemplate.class).execute(status -> {
+                definitions.upsertWorld(new WorldDefinition(worldKey, "Existing world", "Text", "start"));
+                definitions.upsertRoom(new RoomDefinition(worldKey, "hall", "Hall", "Text"));
+                definitions.upsertTile(new TileDefinition(worldKey, "start", "hall", 0, 0, 0, "Start", true));
+                context.getBean(SharedWorldRepository.class).createIfAbsent(worldKey);
+                return players.createIfAbsent(playerId, worldKey, "Existing player", "start");
+            });
+            context.getBean(at.htl.textadventure.time.GameClockService.class).initialize(worldKey);
+            clock = context.getBean(at.htl.textadventure.time.GameClockStore.class).find(worldKey).orElseThrow();
+            checksum = context.getBean(JdbcTemplate.class).queryForObject(
+                    "SELECT checksum FROM flyway_schema_history WHERE version = '3' AND success", Integer.class);
+        }
+        try (var context = startApplication(Map.of())) {
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(4);
+            assertThat(context.getBean(PlayerStateRepository.class).findById(playerId)).contains(player);
+            assertThat(context.getBean(at.htl.textadventure.time.GameClockStore.class).find(worldKey)).contains(clock);
+            assertThat(context.getBean(JdbcTemplate.class).queryForObject(
+                    "SELECT checksum FROM flyway_schema_history WHERE version = '3' AND success", Integer.class)).isEqualTo(checksum);
+            assertThat(context.getBean(JdbcTemplate.class).queryForObject(
+                    "SELECT count(*) FROM world_time_definition", Integer.class)).isZero();
+        }
     }
 
     private ConfigurableApplicationContext startApplication(Map<String, String> overrides) {
