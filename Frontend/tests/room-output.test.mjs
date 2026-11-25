@@ -126,3 +126,11 @@ test('shows the destination tile returned after a valid move', async () => {
   if (result.status !== 'ok') return;
   assert.match(renderView(result.view), /Main Corridor/);
 });
+
+test('a rejected move does not return a replacement room view', async () => {
+  const api = createMockGameApi({ getItem: () => null, setItem: () => {} });
+  const result = await api.sendCommand({ text: 'go east' });
+
+  assert.equal(result.status, 'rejected');
+  assert.equal('view' in result, false);
+});
