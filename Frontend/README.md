@@ -41,3 +41,7 @@ src/
 - Das Backend wird nur über relative Pfade aufgerufen (`fetch('/api/...')`), nie über eine feste URL.
   So funktioniert derselbe Code lokal, im Docker-Setup und später in Kubernetes.
 - Alle Backend-Aufrufe liegen in `src/api/`.
+
+## Hilfe im Spiel
+
+`help` zeigt im Verlauf eine kurze Anleitung zur Eingabe, zu `look` und zur Bewegung. Bei Verbindung zum Backend ergänzt `GET /api/help` die Anleitung mit dem Hilfetext des Servers. Schlägt der Abruf fehl, bleibt die Kurzanleitung verfügbar. Im lokalen Demo-Modus (`/?mock=1`) beschreibt `help` die verfügbaren Demo-Befehle.

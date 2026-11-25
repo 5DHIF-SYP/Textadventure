@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameRequestError } from '../api/client';
-import { getGameApi } from '../api/gameApi';
+import { getGameApi, useLocalFixtures } from '../api/gameApi';
+import { readHelp } from '../api/help';
 import type { GameView } from '../api/types';
 import { uiText } from '../components/uiText';
 
@@ -69,6 +70,14 @@ export function useGame() {
 
         async function send() {
             try {
+                if (command.toLowerCase() === 'help') {
+                    const message = await readHelp(useLocalFixtures, controller.signal);
+                    if (controller.signal.aborted) return;
+                    append({ kind: 'message', text: message });
+                    setPhase('ready');
+                    return;
+                }
+
                 const api = await getGameApi();
                 const result = await api.sendCommand({ text: command }, controller.signal);
                 if (controller.signal.aborted) return;
