@@ -64,3 +64,36 @@ test('renders objects, NPCs, interactions, and visible players', () => {
     assert.ok(markup.includes(visibleText), `expected room output to contain ${visibleText}`);
   }
 });
+
+test('renders an object-specific command response', () => {
+  const markup = renderToStaticMarkup(React.createElement(GameScreen, {
+    view: emptyRoom,
+    entries: [{
+      id: 2,
+      kind: 'message',
+      text: 'You examine it.',
+      presentation: { type: 'object', object: { name: 'Key', description: 'A brass key.', ascii: '[=]' } },
+    }],
+    phase: 'ready',
+    fixtureMode: false,
+    onCommand: () => true,
+    onRetry: () => {},
+  }));
+
+  assert.match(markup, /A brass key\./);
+  assert.match(markup, /\[=\]/);
+});
+
+test('renders a reusable ASCII animation from command history', () => {
+  const markup = renderToStaticMarkup(React.createElement(GameScreen, {
+    view: emptyRoom,
+    entries: [{ id: 3, kind: 'message', text: 'The door opens.', presentation: { type: 'animation', animation: 'door_open' } }],
+    phase: 'ready',
+    fixtureMode: false,
+    onCommand: () => true,
+    onRetry: () => {},
+  }));
+
+  assert.match(markup, /class="ta-animation"/);
+  assert.match(markup, /______|\[door_open\]/);
+});
