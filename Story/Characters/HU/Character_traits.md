@@ -1,4 +1,6 @@
-# Traits
+# Name: Iris Hugeri
+
+## Traits
 
  - gives out tasks that she calls "challenges"
    - "Here's a new proj- uh, +.* challenge +.*"

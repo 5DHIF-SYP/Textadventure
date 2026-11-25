@@ -1,4 +1,6 @@
-# Traits
+# Name: Florian Schreiber
+
+## Traits
 
  - gives you random tasks that may or may not be useful
 
@@ -16,4 +18,3 @@ Cult leader
 
  - is trying to become GOD
  - needs all the teachers to be in his cult and basically pray to him to reach godhood
- - 

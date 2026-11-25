@@ -1,4 +1,6 @@
-# Traits
+# Name: Dipl.-Ing.in Dr.in Maria Graßmugg
+
+## Traits
 
  - walks around the corridor randomly
  - spawns randomly
@@ -10,4 +12,3 @@
 Doesn't join the cult...
 
  - doesn't realize its even happening
- -  
