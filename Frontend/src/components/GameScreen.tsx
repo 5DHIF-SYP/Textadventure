@@ -4,6 +4,7 @@ import { maxCommandLength, type GameView } from '../api/types';
 import type { GamePhase, HistoryEntry } from '../game/useGame';
 import { helpText } from '../content/help.en';
 import { uiText } from './uiText';
+import HistoryReply from '../game/HistoryReply';
 import './GameScreen.css';
 
 interface Props {
@@ -140,6 +141,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
             >
                 {entries.map((entry) => (
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
+                        entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={entry.reply} /> :
                         <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : undefined}>
                             {entry.kind === 'command' && <span aria-hidden="true">&gt; </span>}
                             {entry.text}

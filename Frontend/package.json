@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run --exclude tests/person3.test.mjs",
+    "test:person3": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/person3.test.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

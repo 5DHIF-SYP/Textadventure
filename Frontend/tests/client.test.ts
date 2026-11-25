@@ -18,7 +18,7 @@ describe('Game HTTP client', () => {
         const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(result));
 
         await expect(createHttpGameApi(request).sendCommand({ text }, signal)).resolves.toEqual(result);
-        expect(request).toHaveBeenCalledWith('/api/commands', {
+        expect(request).toHaveBeenCalledWith('/api/game/commands', {
             method: 'POST',
             headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
             body: JSON.stringify({ text }),

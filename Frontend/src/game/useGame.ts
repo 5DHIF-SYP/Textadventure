@@ -4,14 +4,15 @@ import { getGameApi, useLocalFixtures } from '../api/gameApi';
 import { readHelp } from '../api/help';
 import { maxCommandLength, type GameView } from '../api/types';
 import { uiText } from '../components/uiText';
-
-export type HistoryEntry =
-    | { id: number; kind: 'command' | 'message'; text: string }
-    | { id: number; kind: 'view'; view: GameView };
+import { commandHistoryEntry } from './history';
+import type { HistoryEntry as Reply } from './history';
 
 type NewEntry =
     | { kind: 'command' | 'message'; text: string }
-    | { kind: 'view'; view: GameView };
+    | { kind: 'view'; view: GameView }
+    | { kind: 'reply'; reply: Reply };
+
+export type HistoryEntry = NewEntry & { id: number };
 export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
 
 const requestRejectionMessages = new Map<string, string>([
@@ -115,12 +116,13 @@ export function useGame(resolveApi = getGameApi) {
                 const result = await api.sendCommand({ text: command }, controller.signal);
                 if (controller.signal.aborted) return;
 
+                const reply = result.status === 'rejected'
+                    ? { ...result, message: requestRejectionMessages.get(result.code) ?? result.message }
+                    : result;
+                append({ kind: 'reply', reply: commandHistoryEntry(reply) });
                 if (result.status === 'ok') {
-                    append({ kind: 'message', text: result.message });
-                    showView(result.view);
-                } else {
-                    const friendlyMessage = requestRejectionMessages.get(result.code) ?? result.message;
-                    append({ kind: 'message', text: friendlyMessage });
+                    if (result.result) setView(result.view);
+                    else showView(result.view);
                 }
                 setPhase('ready');
             } catch {
