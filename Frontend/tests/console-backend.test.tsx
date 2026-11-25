@@ -29,7 +29,7 @@ it('keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)'
     expect(button.disabled).toBe(true);
 
     await act(async () => {
-        finishCommand(Response.json({ message: 'Unavailable.' }, { status: 501 }));
+        finishCommand(new Response('<html>Not Implemented</html>', { status: 501 }));
     });
     expect(await log.findByText('The game cannot process commands yet.')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('');

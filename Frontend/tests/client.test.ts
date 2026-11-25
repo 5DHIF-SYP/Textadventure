@@ -40,6 +40,19 @@ describe('Game HTTP client', () => {
         });
     });
 
+    it.each([
+        [400, 'INVALID_REQUEST'],
+        [501, 'COMMANDS_UNAVAILABLE'],
+    ])('recognizes HTTP %i without a valid JSON error body (NFR-10)', async (status, code) => {
+        const request = vi.fn<typeof fetch>().mockResolvedValue(new Response('<html>Error</html>', { status }));
+
+        await expect(createHttpGameApi(request).sendCommand({ text: 'north' })).resolves.toMatchObject({
+            status: 'rejected',
+            code,
+            message: '',
+        });
+    });
+
     it('preserves a structured game rejection (E13-09)', async () => {
         const result = { status: 'rejected', code: 'MOVE_BLOCKED', message: 'The door is closed.' };
         const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(result));

@@ -25,6 +25,8 @@ Alle Aufrufe auf `/api/...` leitet der Vite-Dev-Server an das Backend auf http:/
 - `POST /api/commands` sendet den Freitext als JSON, z. B. `{"text":"go north"}` (`E01-01`, `E13-01`).
   Der aktuelle Backend-Branch liefert bei ungültigen Anfragen HTTP 400 mit `{message}` und bei
   gültigen Anfragen HTTP 501 mit `{message}`, solange der Game-Engine-Anschluss fehlt.
+  Beide Statuscodes führen auch bei fehlendem oder ungültigem Antworttext zu einer englischen
+  Konsolenmeldung. Die Konsole bleibt danach eingabebereit.
 - Der Client unterstützt für den späteren Spielbetrieb die vorgeschlagenen Antwortformen
   `{status:"ok", message, view}` und `{status:"rejected", code, message}`. Die dazu passende
   Spielansicht wird über den vorgeschlagenen Endpunkt `GET /api/game/view` geladen. Die

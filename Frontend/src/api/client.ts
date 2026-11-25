@@ -53,15 +53,12 @@ async function decode<T>(
 
 async function decodeCommand(response: Response): Promise<CommandResult> {
   if (response.status === 400 || response.status === 501) {
-    const payload: unknown = await response.json();
-    if (!isRecord(payload) || typeof payload.message !== 'string') {
-      throw new Error('Unexpected command error response.');
-    }
+    const payload: unknown = await response.json().catch(() => undefined);
 
     return {
       status: 'rejected',
       code: response.status === 400 ? 'INVALID_REQUEST' : 'COMMANDS_UNAVAILABLE',
-      message: payload.message,
+      message: isRecord(payload) && typeof payload.message === 'string' ? payload.message : '',
     };
   }
 
