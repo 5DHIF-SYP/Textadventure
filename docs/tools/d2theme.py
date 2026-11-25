@@ -1,16 +1,11 @@
 #!/usr/bin/env python3
-"""Print the shared D2 theme (classes) for the given accent variant.
+"""Print the shared D2 theme (classes and colours) used by all diagrams.
 
 Colours mirror docs/template/brand.typ so diagrams and text match.
-Usage: d2theme.py phosphor|amber > _theme.d2
+Usage: d2theme.py > _theme.d2
 """
-import sys
 
-ACCENTS = {
-    "phosphor": {"accent": "#1A7F4B", "fill": "#2DA160", "tint": "#EAF6EF"},
-    "amber": {"accent": "#9A5B0C", "fill": "#C77D1A", "tint": "#FBF3E6"},
-}
-a = ACCENTS.get(sys.argv[1] if len(sys.argv) > 1 else "phosphor", ACCENTS["phosphor"])
+a = {"accent": "#1A7F4B", "fill": "#2DA160", "tint": "#EAF6EF"}
 
 INK, SLATE, MUTED, LINE, SURFACE = "#1F2328", "#57606A", "#8C959F", "#D0D7DE", "#F6F8FA"
 WARN, WARN_TINT = "#B58100", "#FBF5E4"
@@ -108,7 +103,7 @@ print(f"""vars: {{
 print("classes: {")
 print("\n".join(classes))
 print("}")
-# default look for all edges and unclassed shapes
+# default look for all edges
 print(f"""
 (** -> **)[*].style.stroke: "{SLATE}"
 (** -> **)[*].style.font-color: "{SLATE}"

@@ -1,9 +1,5 @@
 // Brand tokens for the "Answer Key" documentation.
 // Every colour, size and spacing value used by the template is defined here.
-// The accent variant can be switched at build time:
-//   typst compile --input accent=amber …   (default: phosphor)
-
-#let accent-variant = sys.inputs.at("accent", default: "phosphor")
 
 // ---------------------------------------------------------------- colours
 #let ink        = rgb("#1F2328")   // body text, headings
@@ -18,30 +14,13 @@
 #let term-fg    = rgb("#E6EDF3")
 #let term-dim   = rgb("#8B949E")
 
-// Accent variants. `accent` is used for text and thin rules and keeps
-// a contrast of at least 4.5:1 on white. `accent-fill` is the brighter
-// tone for areas, `accent-on-dark` is used on the terminal background.
-#let variants = (
-  phosphor: (
-    accent:         rgb("#1A7F4B"),
-    accent-fill:    rgb("#2DA160"),
-    accent-on-dark: rgb("#7EE2A8"),
-    accent-tint:    rgb("#EAF6EF"),
-    name:           "Phosphor",
-  ),
-  amber: (
-    accent:         rgb("#9A5B0C"),
-    accent-fill:    rgb("#C77D1A"),
-    accent-on-dark: rgb("#F0B45A"),
-    accent-tint:    rgb("#FBF3E6"),
-    name:           "Bernstein",
-  ),
-)
-#let av = variants.at(accent-variant, default: variants.phosphor)
-#let accent         = av.accent
-#let accent-fill    = av.accent-fill
-#let accent-on-dark = av.accent-on-dark
-#let accent-tint    = av.accent-tint
+// Accent, derived from the frontend's phosphor green (Frontend/src/index.css).
+// `accent` is used for text and thin rules (contrast at least 4.5:1 on white),
+// `accent-fill` for areas, `accent-on-dark` on the terminal background.
+#let accent         = rgb("#1A7F4B")
+#let accent-fill    = rgb("#2DA160")
+#let accent-on-dark = rgb("#7EE2A8")
+#let accent-tint    = rgb("#EAF6EF")
 
 // Muted status colours for boxes (bar colour, tint).
 #let status = (

@@ -154,21 +154,3 @@ Die Liste stammt aus `functional-requirements.md`. Sie ist nach Bereichen gruppi
 #outline(title: none, target: figure.where(kind: table))
 #subhead[Listings]
 #outline(title: none, target: figure.where(kind: raw))
-
-#if show-measured [
-  == Repository-Kennzahlen
-
-  Stand des Commits #raw(meta.commit), erzeugt am #meta.date.
-
-  #table(
-    columns: (1fr, 24mm),
-    align: (left, right),
-    table.header[Kennzahl][Wert],
-    [Testmethoden im Backend], [#stats.tests.backend_test_methods],
-    [Codezeilen Java (ohne Leerzeilen)], [#fmt(stats.loc.java)],
-    [Codezeilen TypeScript (ohne Leerzeilen)], [#fmt(stats.loc.typescript)],
-    [Zeilen YAML-Content], [#fmt(stats.loc.yaml)],
-    [Räume / Kacheln im Content], [#stats.content.rooms / #stats.content.tiles],
-    [Items / Objekte / NPCs im Content], [#stats.content.items / #stats.content.objects / #stats.content.npcs],
-  )
-]

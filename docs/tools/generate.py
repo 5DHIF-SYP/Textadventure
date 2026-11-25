@@ -2,12 +2,14 @@
 """Generate documentation data directly from code and content.
 
 Outputs (all into docs/generated/, which is not versioned):
-  stats.json         key figures (content, requirements, tests, story)
+  stats.json         key figures (content, requirements, actions, story)
   commands.json      command reference derived from Story/content-yaml/actions.yaml
-  config.json        configuration parameters (Spring, Compose, nginx, Vite, world)
+  config.json        configuration parameters (Spring, Compose, Dockerfiles, world.yaml)
+  versions.json      tool and image versions (pom.xml, package.json, workflow, Dockerfiles)
   requirements.json  all requirement rows from functional-requirements.md
   world-tiles.d2     tile map of every room in rooms.yaml
-  entity-model.d2    entity model derived from the content YAML files
+  entity-world.d2    entity model of rooms, tiles, items and objects
+  entity-story.d2    entity model of NPCs, dialogs, quests, events and recipes
 
 Usage: python docs/tools/generate.py   (run from anywhere)
 """
@@ -53,25 +55,6 @@ def parse_requirements() -> list[dict]:
     return rows
 
 
-# ------------------------------------------------------------------ tests
-def count_tests() -> dict:
-    files = list((ROOT / "Backend" / "src" / "test").rglob("*.java"))
-    n = sum(len(re.findall(r"@Test\b", f.read_text(encoding="utf-8"))) for f in files)
-    return {"backend_test_methods": n, "backend_test_files": len(files)}
-
-
-def count_loc() -> dict:
-    def loc(paths):
-        total = 0
-        for p in paths:
-            total += sum(1 for l in p.read_text(encoding="utf-8").splitlines() if l.strip())
-        return total
-    java = list((ROOT / "Backend" / "src").rglob("*.java"))
-    ts = [p for p in (ROOT / "Frontend" / "src").rglob("*") if p.suffix in (".ts", ".tsx")]
-    yml = list(CONTENT.glob("*.yaml"))
-    return {"java": loc(java), "typescript": loc(ts), "yaml": loc(yml)}
-
-
 # ------------------------------------------------------------------ stats
 def stats(reqs: list[dict]) -> dict:
     rooms = load("rooms")["rooms"]
@@ -105,8 +88,6 @@ def stats(reqs: list[dict]) -> dict:
             "by_priority": prio,
         },
         "story": {"characters": characters, "character_count": len(characters)},
-        "tests": count_tests(),
-        "loc": count_loc(),
     }
 
 

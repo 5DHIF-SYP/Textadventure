@@ -5,7 +5,6 @@
 #   3. typeset the PDF with Typst
 #
 # Usage:  docs/tools/build.sh            (or: make docs)
-# Env:    ACCENT=phosphor|amber          accent colour variant (default phosphor)
 #         PDF_STANDARD=ua-1              passed to typst --pdf-standard ("" to disable)
 set -euo pipefail
 
@@ -13,7 +12,6 @@ DOCS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ROOT="$(cd "$DOCS/.." && pwd)"
 BUILD="$DOCS/build"
 FONTS="$DOCS/assets/fonts"
-ACCENT="${ACCENT:-phosphor}"
 PDF_STANDARD="${PDF_STANDARD-ua-1}"
 
 VERSION="$(tr -d ' \n' < "$DOCS/VERSION")"
@@ -21,8 +19,7 @@ COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unbekannt)"
 if ! git -C "$ROOT" diff --quiet HEAD -- 2>/dev/null; then COMMIT="${COMMIT}+dirty"; fi
 DATE="$(date +%F)"
 SLUG="$(sed -n 's/^ *slug: *"\(.*\)",$/\1/p' "$DOCS/template/brand.typ")"
-SUFFIX=""; [ "$ACCENT" = "amber" ] && SUFFIX="-bernstein"
-OUT="$BUILD/${SLUG}-dokumentation-v${VERSION}${SUFFIX}.pdf"
+OUT="$BUILD/${SLUG}-dokumentation-v${VERSION}.pdf"
 
 PY="$DOCS/tools/.venv/bin/python"
 [ -x "$PY" ] || PY="python3"
@@ -30,11 +27,11 @@ PY="$DOCS/tools/.venv/bin/python"
 echo "› Generatoren"
 "$PY" "$DOCS/tools/generate.py"
 
-echo "› Diagramme (Akzent: $ACCENT)"
+echo "› Diagramme"
 rm -rf "$BUILD/d2src" "$BUILD/diagrams"
 mkdir -p "$BUILD/d2src" "$BUILD/diagrams"
 cp "$DOCS"/diagrams/*.d2 "$DOCS"/generated/*.d2 "$BUILD/d2src/"
-"$PY" "$DOCS/tools/d2theme.py" "$ACCENT" > "$BUILD/d2src/_theme.d2"
+"$PY" "$DOCS/tools/d2theme.py" > "$BUILD/d2src/_theme.d2"
 
 for src in "$BUILD"/d2src/*.d2; do
   name="$(basename "$src" .d2)"
@@ -54,7 +51,7 @@ STD_ARGS=()
 typst compile \
   --root "$ROOT" \
   --font-path "$FONTS" --ignore-system-fonts \
-  --input version="$VERSION" --input commit="$COMMIT" --input date="$DATE" --input accent="$ACCENT" \
+  --input version="$VERSION" --input commit="$COMMIT" --input date="$DATE" \
   ${STD_ARGS[@]+"${STD_ARGS[@]}"} \
   "$DOCS/main.typ" "$OUT"
 
