@@ -21,7 +21,10 @@
     "npcs": [
       { "name": "Hall Monitor", "description": "They are watching the entrance hall." }
     ],
-    "interactions": ["Talk to the Hall Monitor", "Read the Noticeboard"]
+    "interactions": ["Talk to the Hall Monitor", "Read the Noticeboard"],
+    "players": [
+      { "name": "Alex", "description": "Looking for the main office." }
+    ]
   },
   "corridor": {
     "location": {
