@@ -1,5 +1,7 @@
 # Textadventure
 
+The YAML import work adds a strict, bounded `WorldYamlLoader` for schema-version-1 `world.yaml` and `rooms.yaml` (`E12-05`, `E12-02`, `NFR-08`). It validates world/room/tile keys, world-relative coordinates, directed references and a walkable spawn before persistence. At this step it is an explicit loader, not startup synchronization or gameplay. Run `.\mvnw.cmd -B "-Dtest=WorldYamlLoaderTest" test` from `Backend/`; see [supported authoring scope](Story/content-yaml/README.md#world-and-rooms-import-scope).
+
 Text adventure project with a Java 21/Spring Boot backend, PostgreSQL/JDBC and Flyway persistence foundation, persistent player identities and sessions, a React/TypeScript frontend scaffold, and story content. Definition records, shared-world identity, and versioned player positions can be persisted internally. A pure game engine exists; gameplay through HTTP, complete game-state persistence, YAML import, and the game clock are not implemented yet.
 
 The backend provides read-only API help at `GET /api/help`, alongside the existing `/api/hello` connection check. English help loads from a text resource and includes session creation, reconnect and bearer-header usage. It is groundwork for `E13-11`, not an implemented in-game help command; see [backend API examples and tests](Backend/README.md#api-hilfe).

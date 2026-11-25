@@ -1,5 +1,13 @@
 # Textadventure Backend
 
+## World YAML validation
+
+`worlddefinition/importer/WorldYamlLoader.load(Path)` reads external UTF-8 `world.yaml` and `rooms.yaml`, validates schema version 1 and returns immutable `ImportedWorld` definitions. Only these files are read. Each is limited to 1 MiB, with safe YAML construction, duplicate-map rejection and bounded nesting/collection aliases. Numeric/string/boolean fields are checked without coercion. Duplicate keys/coordinates/exits, missing references, invalid spawn and unsupported fields fail with file/key diagnostics before any database work (`E12-05`, `E02-06`, `E11-04`).
+
+This first step has no startup/import side effects. `gameTime` is optional authored metadata; it is validated, never interpreted as a running clock. The YAML's 5 real seconds per game minute still represents 120 minutes per game day, while the milestone default remains 20 minutes. No time default or anchor is changed.
+
+Verify from `Backend/`: `.\mvnw.cmd -B "-Dtest=WorldYamlLoaderTest" test` (Linux/macOS: `./mvnw`). See [the supported YAML slice](../Story/content-yaml/README.md#world-and-rooms-import-scope).
+
 REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, persistenten Spieleridentitäten/Sessions, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Die Persistenzschicht speichert Welt-/Raum-/Tile-Definitionen, Laufzeit-Welt-/Spielerpositionen und getrennte Authentifizierungsdaten. Die Anwendungsgrenze und eine schreibgeschützte Positionsansicht sind implementiert; vollständige Runtime-/Content-Persistenz und KI fehlen. Produktionsbefehle liefern bis dahin weiterhin 501.
 Java 21 + Spring Boot, gebaut mit Maven.
 

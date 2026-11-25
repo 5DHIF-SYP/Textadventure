@@ -2,6 +2,21 @@
 
 These YAML files are the agreed source format for static game content and rules. They are input data for the backend importer, not LLM output. Stable keys link content across files; the importer should update content by key rather than create duplicates.
 
+## World and rooms import scope
+
+The backend's `WorldYamlLoader` supports **schemaVersion: 1** in `world.yaml` and `rooms.yaml` only (`E12-05`, partial). It currently validates and returns definitions; startup synchronization is a subsequent step. Other files, including `actions.yaml`, are not loaded or claimed as implemented.
+
+- World requires `worldKey`, `name`, string `description`, and `startTileKey`. Optional `notes` is a list of strings. Optional `gameTime` requires a quoted ISO local `startDateTime` and a positive finite numeric `realSecondsPerGameMinute`; it is metadata, not an authoritative clock configuration.
+- Each room requires `key`, `name`, string `description`, nonempty `tiles`, and a `connections` list (possibly empty). Each tile requires `key`, 32-bit integer `x/y/z`, and string `description`; `walkable` defaults to `true` and must be a YAML boolean if supplied. Coordinates are world-relative and unique across rooms. `TODO` text is accepted.
+- Room/tile keys must be unique within the world. Keys/names cannot be blank, padded or contain control characters. Unknown fields and duplicate YAML mapping fields fail. Runtime fields such as player positions or dynamic `blocked` status are not accepted.
+- A connection requires `fromTileKey`, uppercase `NORTH/EAST/SOUTH/WEST`, and `toTileKey`. Its source must belong to the declaring room; the target may belong to another room. Self-loops, missing tiles and duplicate source/direction exits fail. Connections explicitly define adjacency: the importer does not infer geometry or create reverse exits.
+- `doorKey` must be omitted or null; non-null values fail until the door/key model is agreed. Reserved room `objectKeys`, `npcKeys`, `eventKeys` must be omitted or empty; nonempty lists fail rather than imply unsupported reference validation.
+- The spawn must exist and be walkable. Each document must be UTF-8, at most 1 MiB, and contain exactly one YAML mapping. Invalid input identifies the file and field/key; no partial import occurs.
+
+The current `gameTime` example (5 real seconds per game minute) represents 120 real minutes per day. The milestone's intended 20-minute day is unchanged. Clock integration must reconcile that choice explicitly; this importer does not silently activate either scale.
+
+Loader verification: from `Backend/`, run `.\mvnw.cmd -B "-Dtest=WorldYamlLoaderTest" test` (`./mvnw` on Linux/macOS). PostgreSQL synchronization and container loading remain separate work at this step.
+
 ## What does each file contain?
 
 | File             | Content                                                        | Related requirements                             |
