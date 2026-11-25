@@ -129,10 +129,11 @@ describe('game console', () => {
     it.each([
         [401, uiText.sessionUnavailable],
         [403, uiText.commandAccessDenied],
+        [429, uiText.commandRateLimited],
     ])('explains a command rejected with HTTP %i without refreshing the view (NFR-10)', async (status, message) => {
         const request = vi.fn<typeof fetch>()
             .mockResolvedValueOnce(Response.json(entrance))
-            .mockResolvedValueOnce(new Response('<html>Access rejected</html>', { status }));
+            .mockResolvedValueOnce(new Response('<html>Request rejected</html>', { status }));
         const api = createHttpGameApi(request);
         const resolveApi = async () => api;
         const { result } = renderHook(() => useGame(resolveApi));

@@ -16,6 +16,7 @@ export const uiText = {
     commandsUnavailable: 'The game cannot process commands yet.',
     sessionUnavailable: 'Your game session is unavailable. Reload the page to reconnect.',
     commandAccessDenied: 'You do not have permission to send that command.',
+    commandRateLimited: 'Too many commands. Wait a moment and try again.',
     viewUnavailable: 'The game world is currently unavailable.',
     retry: 'Reload game view',
     fixtureMode: 'Local demo',

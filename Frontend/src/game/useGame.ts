@@ -19,6 +19,7 @@ const requestRejectionMessages = new Map<string, string>([
     ['COMMANDS_UNAVAILABLE', uiText.commandsUnavailable],
     ['AUTHENTICATION_REQUIRED', uiText.sessionUnavailable],
     ['ACCESS_DENIED', uiText.commandAccessDenied],
+    ['RATE_LIMITED', uiText.commandRateLimited],
 ]);
 
 export function useGame(resolveApi = getGameApi) {
