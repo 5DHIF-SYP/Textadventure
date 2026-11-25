@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameRequestError } from '../api/client';
 import { getGameApi, useLocalFixtures } from '../api/gameApi';
 import { readHelp } from '../api/help';
+import { maxCommandLength } from '../api/types';
 import type { GameView } from '../api/types';
 import { uiText } from '../components/uiText';
 
@@ -13,8 +14,6 @@ type NewEntry =
     | { kind: 'command' | 'message'; text: string }
     | { kind: 'view'; view: GameView };
 export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
-
-const maxCommandLength = 1000;
 
 export function useGame(resolveApi = getGameApi) {
     const [view, setView] = useState<GameView>();

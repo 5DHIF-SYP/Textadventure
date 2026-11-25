@@ -2,6 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { maxCommandLength } from '../src/api/types';
 import { GameScreen } from '../src/components/GameScreen';
 import { uiText } from '../src/components/uiText';
 import type { HistoryEntry } from '../src/game/useGame';
@@ -148,6 +149,41 @@ describe('GameScreen command form (E13-01)', () => {
         expect(input.readOnly).toBe(true);
         expect(send.disabled).toBe(true);
         expect(screen.getByRole('status').textContent).toContain(uiText.loading);
+    });
+
+    it('retains oversized text, describes the limit beside the field, and sends the corrected draft (NFR-10)', () => {
+        const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(true);
+        render(
+            <GameScreen
+                entries={[]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={onCommand}
+                onRetry={vi.fn()}
+            />,
+        );
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        const send = screen.getByRole<HTMLButtonElement>('button', { name: uiText.send });
+        const validDraft = '🎒'.repeat(maxCommandLength / 2);
+        const oversizedDraft = validDraft + '!';
+
+        fireEvent.change(input, { target: { value: oversizedDraft } });
+        expect(input.value).toBe(oversizedDraft);
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(screen.getByRole('textbox', {
+            name: uiText.command,
+            description: `${uiText.commandHint} ${uiText.tooLong(maxCommandLength)}`,
+        })).toBe(input);
+        expect(send.disabled).toBe(true);
+        fireEvent.submit(input.form!);
+        expect(onCommand).not.toHaveBeenCalled();
+
+        fireEvent.change(input, { target: { value: validDraft } });
+        expect(input.hasAttribute('aria-invalid')).toBe(false);
+        expect(screen.queryByText(uiText.tooLong(maxCommandLength))).toBeNull();
+        expect(send.disabled).toBe(false);
+        fireEvent.click(send);
+        expect(onCommand).toHaveBeenCalledExactlyOnceWith(validDraft);
     });
 });
 

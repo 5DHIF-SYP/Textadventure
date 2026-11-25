@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
+import { maxCommandLength } from '../api/types';
 import type { GameView } from '../api/types';
 import type { GamePhase, HistoryEntry } from '../game/useGame';
 import { uiText } from './uiText';
@@ -46,6 +47,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
     const log = useRef<HTMLDivElement | null>(null);
     const input = useRef<HTMLInputElement | null>(null);
     const ready = phase === 'ready';
+    const tooLong = command.length > maxCommandLength;
+    const canSubmit = ready && !tooLong && Boolean(command.trim());
 
     useLayoutEffect(() => {
         if (followHistory && log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -86,7 +89,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (onCommand(command)) {
+        if (canSubmit && onCommand(command)) {
             updateCommand('');
             input.current?.focus();
         }
@@ -152,12 +155,16 @@ export function GameScreen({ view, entries, phase, fixtureMode, onCommand, onRet
                         onChange={(event) => updateCommand(event.target.value)}
                         onKeyDown={recallCommand}
                         readOnly={!ready}
-                        aria-describedby="ta-command-hint"
+                        aria-invalid={tooLong || undefined}
+                        aria-describedby={tooLong ? 'ta-command-hint ta-command-error' : 'ta-command-hint'}
                         placeholder={uiText.placeholder}
                         autoComplete="off"
                     />
-                    <button disabled={!ready || !command.trim()} type="submit">{uiText.send}</button>
+                    <button disabled={!canSubmit} type="submit">{uiText.send}</button>
                 </div>
+                <p className="ta-command-error" id="ta-command-error" aria-live="polite">
+                    {tooLong && uiText.tooLong(maxCommandLength)}
+                </p>
             </form>
         </main>
     );

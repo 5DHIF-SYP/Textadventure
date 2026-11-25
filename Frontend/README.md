@@ -35,8 +35,9 @@ Alle Aufrufe auf `/api/...` leitet der Vite-Dev-Server an das Backend auf http:/
   Verlauf zeigt, dass die Spielwelt fehlt. Bei anderen Startfehlern bietet die
   Oberfläche einen erneuten Leseversuch an.
 - Die Konsole akzeptiert nichtleeren Freitext bis zum aktuellen API-Limit von 1000
-  UTF-16-Codeeinheiten. Sie zeigt verständliche Meldungen für abgelehnte Anfragen
-  (`NFR-06`, `NFR-10`). Bei einem unklaren Befehlsresultat lädt der Client die
+  UTF-16-Codeeinheiten. Bei zu langem Text zeigt sie den Hinweis am Eingabefeld und
+  behält den Entwurf zur Korrektur. Sie zeigt verständliche Meldungen für abgelehnte
+  Anfragen (`NFR-06`, `NFR-10`). Bei einem unklaren Befehlsresultat lädt der Client die
   Spielansicht neu. Eine erneute Befehlsanfrage löst der Spieler selbst aus.
 - Der Client wartet bis zu 30 Sekunden auf einen Befehl und bis zu 10 Sekunden auf die
   Spielansicht oder die Hilfe. Bei einem Befehls-Timeout liest er die Spielansicht erneut.
