@@ -13,6 +13,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isVisibleEntity(value: unknown): boolean {
+  return isRecord(value) && typeof value.name === 'string' &&
+      (value.description === undefined || typeof value.description === 'string') &&
+      (value.ascii === undefined || typeof value.ascii === 'string');
+}
+
+function isVisiblePlayer(value: unknown): boolean {
+  return isRecord(value) && typeof value.name === 'string' &&
+      (value.description === undefined || typeof value.description === 'string');
+}
+
 function isGameView(value: unknown): value is GameView {
   if (!isRecord(value)) return false;
   const { location, directions, gameTime } = value;
@@ -29,6 +40,10 @@ function isGameView(value: unknown): value is GameView {
       gameTime.day >= 1 &&
       typeof gameTime.time === 'string' &&
       /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(gameTime.time)
+      && (value.objects === undefined || (Array.isArray(value.objects) && value.objects.every(isVisibleEntity)))
+      && (value.npcs === undefined || (Array.isArray(value.npcs) && value.npcs.every(isVisibleEntity)))
+      && (value.interactions === undefined || (Array.isArray(value.interactions) && value.interactions.every((item) => typeof item === 'string')))
+      && (value.players === undefined || (Array.isArray(value.players) && value.players.every(isVisiblePlayer)))
   );
 }
 
