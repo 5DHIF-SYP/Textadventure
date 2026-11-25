@@ -8,16 +8,19 @@ interface Props {
 
 function AnimationPresentation({ name }: { name: string }) {
     const animation = asciiAnimations[name];
-    const [frame, setFrame] = useState(0);
+    const [currentFrame, setCurrentFrame] = useState({ name, index: 0 });
+    const frame = currentFrame.name === name ? currentFrame.index : 0;
 
     useEffect(() => {
-        setFrame(0);
         if (!animation || animation.frames.length < 2) return;
         const timer = window.setInterval(() => {
-            setFrame((previous) => (previous + 1) % animation.frames.length);
+            setCurrentFrame((previous) => ({
+                name,
+                index: (previous.name === name ? previous.index + 1 : 1) % animation.frames.length,
+            }));
         }, animation.intervalMs);
         return () => window.clearInterval(timer);
-    }, [animation]);
+    }, [animation, name]);
 
     return <pre className="ta-animation" aria-label={`${name} animation`}>
         {animation?.frames[frame] ?? `[${name}]`}
@@ -36,5 +39,6 @@ export function HistoryPresentation({ presentation }: Props) {
             {presentation.object.ascii && <pre>{presentation.object.ascii}</pre>}
         </section>;
     }
-    return <AnimationPresentation name={presentation.animation} />;
+    if (presentation.type === 'animation') return <AnimationPresentation name={presentation.animation} />;
+    return null;
 }
