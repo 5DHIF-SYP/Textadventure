@@ -1,6 +1,6 @@
 # Textadventure
 
-Text adventure project with a Java 21/Spring Boot backend, PostgreSQL/JDBC and Flyway infrastructure, a React/TypeScript frontend scaffold, and story content. Gameplay, persistent game state, YAML import, and the game clock are not implemented yet.
+Text adventure project with a Java 21/Spring Boot backend, PostgreSQL/JDBC and Flyway persistence foundation, a React/TypeScript frontend scaffold, and story content. Definition records, shared-world identity, and versioned player positions can be persisted internally; gameplay execution, sessions, YAML import, and the game clock are not implemented yet.
 
 The backend now provides read-only API help at `GET /api/help`, alongside the existing `/api/hello` connection check. This small step introduces a controller, response DTO, and application service, with English help loaded from a text resource. It is groundwork for `E13-11`, not an implemented in-game help command; see [backend API examples and tests](Backend/README.md#api-hilfe).
 
@@ -18,7 +18,9 @@ The backend also has a deterministic command parser for `look` and directional m
 
 To start with Compose, copy `Backend/.env.example` to `Backend/.env`, set `POSTGRES_PASSWORD` (matching existing credentials when reusing a database volume), then run `docker compose up --build` from `Backend/`. The backend now requires PostgreSQL; local Maven/IDE/JAR launches need `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` in their environment. Compose `.env` values are not automatically loaded by Maven. Database data remains in the existing named volume; no data reset is performed.
 
-Flyway runs at startup with validation enabled and cleanup disabled. No gameplay schema or production SQL migration is introduced until the data model is agreed with the DB/game-logic team. Tests use a separate test-only migration to check startup, invalid credentials, and preservation of rows/migration history after application restart (`E11-03` / `E12-01` foundation, `E12-04`, `E15-03`). Database health is included in readiness. See [database and migration policy](Backend/README.md#datenbank-und-migrationen).
+Flyway runs at startup with validation enabled and cleanup disabled. `V1__world_and_player_persistence.sql` creates empty world/room/tile definition tables and separate runtime world/player tables. JDBC repositories support explicit creation without overwriting existing runtime state, version-checked player position writes, and a world-lock transaction boundary. No content or demo player is automatically seeded and no API execution is enabled. See [persistence contracts and ER model](Backend/README.md#persistence-contracts-and-er-model) for schema ownership, the integration contract for other developers, safe initialization, and verification commands. This is partial groundwork for `E11-01`–`E11-05`, `E12-01`–`E12-04`, and `E10-04`; inventory and other gameplay persistence remain deferred. The full UML model is not present, so its reconciliation remains open (`E12-03`).
+
+Run `.\mvnw.cmd -B verify` from `Backend/` (or `./mvnw -B verify` on Linux/macOS) with Docker running. PostgreSQL integration tests exercise the production schema, constraints, rollback, concurrent writes, initialization without resets, and preservation after application restart. Separate test-only migration fixtures remain outside the runtime JAR. Database health is included in readiness. See [database and migration policy](Backend/README.md#datenbank-und-migrationen).
 
 CI currently builds a combined frontend/backend release image using `Docker/Dockerfile`; the intended separate frontend/backend/database deployment remains future work (`E15`).
 

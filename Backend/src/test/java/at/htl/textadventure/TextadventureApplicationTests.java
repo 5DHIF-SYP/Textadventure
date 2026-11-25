@@ -34,8 +34,12 @@ class TextadventureApplicationTests {
             assertThat(jdbc.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT current_database()", String.class))
                     .isEqualTo(postgres.getDatabaseName());
-            // No production game schema has been agreed or introduced yet.
-            assertThat(context.getBean(Flyway.class).info().all()).isEmpty();
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(1);
+            assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
+            // Production migrations create empty tables, never authored content or runtime seeds.
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM world_definition", Long.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM shared_world", Long.class)).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_state", Long.class)).isZero();
 
             var health = context.getBean(HealthEndpoint.class);
             assertThat(health.healthForPath("readiness", "db").getStatus()).isEqualTo(Status.UP);

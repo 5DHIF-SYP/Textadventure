@@ -1,6 +1,6 @@
 # Textadventure Backend
 
-REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Die Ausführung von Spielbefehlen über die API, persistente Spielzustände, Spieltabellen und KI sind noch nicht implementiert.
+REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Eine minimale Persistenzschicht speichert Welt-/Raum-/Tile-Definitionen und getrennte Laufzeit-Welt-/Spielerpositionen. Die Ausführung von Spielbefehlen über die API und KI sind noch nicht implementiert.
 Java 21 + Spring Boot, gebaut mit Maven.
 
 ## Voraussetzungen
@@ -60,13 +60,89 @@ Der Backend-Start benötigt jetzt eine erreichbare PostgreSQL-Datenbank mit gül
 
 ## Datenbank und Migrationen
 
-Spring Boot konfiguriert den JDBC-Verbindungspool und führt Flyway vor erfolgreichem Start aus. Falsche Zugangsdaten, Verbindungs- oder Migrationsfehler verhindern den Start. Damit wird die Infrastruktur für `E12-01` / `E12-04` vorbereitet; persistente Spielzustände sind noch nicht implementiert.
+Spring Boot konfiguriert den JDBC-Verbindungspool und führt Flyway vor erfolgreichem Start aus. Falsche Zugangsdaten, Verbindungs- oder Migrationsfehler verhindern den Start. Die Persistenzgrundlage für `E11-01`–`E11-05`, `E12-01`–`E12-04` und `E10-04` ist unten beschrieben; diese Anforderungen sind damit nicht vollständig erfüllt.
 
-Produktionsmigrationen gehören nach `src/main/resources/db/migration/`, benannt z. B. `V1__create_agreed_schema.sql`. Das Verzeichnis ist aktuell bewusst leer: zuerst mit DB-/Game-Logic-Team das Datenmodell einschließlich UML/ER-Dokumentation (`E12-03`) abstimmen. Es gibt keine Spieltabellen, JPA-Entities oder Startup-Seeds. Flyway darf seine eigene `flyway_schema_history`-Tabelle verwalten.
+Produktionsmigrationen gehören nach `src/main/resources/db/migration/`. `V1__world_and_player_persistence.sql` erstellt die fünf unten dokumentierten Tabellen, ohne Inhalte oder Spieler einzufügen. JDBC bleibt die verwendete Persistenztechnik; JPA wird dafür nicht zusätzlich benötigt. Flyway verwaltet seine eigene `flyway_schema_history`-Tabelle.
 
 Flyway validiert bereits ausgeführte Migrationen; später stets eine neue Versionsdatei ergänzen, keine angewendete Datei ändern. `clean` ist deaktiviert, automatisches Baseline-Anlegen ebenfalls. Ein bereits befülltes Schema ohne Flyway-Historie benötigt eine ausdrücklich abgestimmte Übernahme; es wird nicht stillschweigend als migriert angenommen. Spring-SQL-Initialisierung ist deaktiviert. Es werden beim Start keine bestehenden Daten zurückgesetzt oder gelöscht (`E11`, Grundlage).
 
 Die Testmigration unter `src/test/resources/db/test-migration/` erstellt ausschließlich eine Testtabelle. Sie ist nicht Teil des Laufzeit-JARs und wird von der Anwendungskonfiguration nicht geladen.
+
+## Persistence contracts and ER model
+
+This is the minimum persistence foundation, not a playable game or a complete implementation of `E11`/`E12`. The team authorized choosing this model from the existing YAML keys and tile domain. No separate UML artifact exists in this checkout: the mapping below covers World, Room, Tile, and Player only. Full UML reconciliation and the Item/NPC/Quest/Event model required by `E12-03` remain team work.
+
+```mermaid
+erDiagram
+    WORLD_DEFINITION ||--o{ ROOM_DEFINITION : defines
+    ROOM_DEFINITION ||--o{ TILE_DEFINITION : contains
+    WORLD_DEFINITION o|--|| TILE_DEFINITION : "selects one spawn"
+    WORLD_DEFINITION ||--o| SHARED_WORLD : instantiated_as
+    SHARED_WORLD ||--o{ PLAYER_STATE : contains
+    TILE_DEFINITION ||--o{ PLAYER_STATE : current_position
+    WORLD_DEFINITION {
+        text world_key PK
+        text name
+        text description
+        text start_tile_key FK
+    }
+    ROOM_DEFINITION {
+        text world_key PK,FK
+        text room_key PK
+        text name
+        text description
+    }
+    TILE_DEFINITION {
+        text world_key PK,FK
+        text tile_key PK
+        text room_key FK
+        int x
+        int y
+        int z
+        text description
+        boolean walkable
+    }
+    SHARED_WORLD {
+        text world_key PK,FK
+    }
+    PLAYER_STATE {
+        uuid player_id PK
+        text world_key FK
+        text display_name
+        text current_tile_key FK
+        bigint version
+    }
+```
+
+| Contract | Ownership and behavior |
+|---|---|
+| Definition keys | `worldKey`, room `key`, tile `key` map to `world_key`, `room_key`, `tile_key`. Room/tile keys are world-scoped. Tile coordinates are world-relative and unique within a world; room position can be derived from its tiles. Connections/access rules are deferred. |
+| `WorldDefinitionRepository` | `upsertWorld`, `upsertRoom`, `upsertTile` update only definition columns; `findWorld`, `findRoom`, `findTile` return immutable persistence snapshots. These low-level methods are not a YAML importer or a game-rule validator. |
+| `SharedWorldRepository` | `createIfAbsent(worldKey)` creates one runtime row per definition only when absent. `findByKey` reads it; `lockByKey` obtains a PostgreSQL row lock until transaction completion. The application will select one shared world; there are no world-selection HTTP endpoints. |
+| `PlayerStateRepository` | `createIfAbsent(playerId, worldKey, displayName, initialTileKey)` inserts version 0 only when absent. Existing position, name, and version are preserved; reassigning an existing ID to a different world fails. `findById` restores the stored snapshot. Names are nonblank display text, not unique identities. |
+| Player identity | `player_id` is a UUID supplied by trusted backend code (`UUID.randomUUID()` for a new identity, a stable server-owned ID for explicit demo initialization). Session developers must map verified sessions to this ID. Neither a name nor a client-selected UUID authorizes access. No session endpoint is implemented here. |
+| Versioned writes | `savePosition(playerId, worldKey, tileKey, expectedVersion)` changes only the position and atomically increments `version`. A missing/wrong-world/stale player fails with `OptimisticLockingFailureException`. Negative versions are rejected. No blind overwrite or automatic retry is provided. |
+| Transactions | All repository writes and `lockByKey` require an existing Spring transaction (`MANDATORY`). `WorldTransactions.inWorld(worldKey, callback)` starts/joins a transaction, locks the runtime world, then invokes the callback. Resolve state and validate rules **inside** that callback before writing. A propagated runtime exception rolls back all changes. |
+
+The intended engine integration is: resolve a trusted player ID, enter `WorldTransactions.inWorld`, load the latest state, let game logic validate its typed action, and persist approved changes using the loaded player version. When called as the outer transaction boundary, the method returns after commit; when joining a caller's transaction, the caller owns the final commit. The callback runs once. A rejected action can return without writing. Let persistence failures propagate; do not catch a failure and commit partial work. Use one world per write transaction and acquire its lock before any player/resource locks. Read-only view queries need no write lock; use a read-only application transaction with suitable isolation (for example `REPEATABLE_READ`) when several queries need one consistent snapshot. Do not call AI or other network services while holding the world lock. Publish future notifications after commit.
+
+World-level serialization is a deliberately simple initial concurrency policy across backend processes. Optimistic player versions additionally reject stale snapshots. It does not itself implement collision rules or unique-item pickup (`E10-04` remains partial); future writes must follow this same transaction protocol. No unique constraint is imposed on player tile occupancy, because whether players collide is decided by game logic.
+
+Definitions must be created together in an explicit transaction, ordered world → rooms → tiles → runtime world → optional players. Use Spring `TransactionTemplate` or an application `@Transactional` method for that initial setup; `inWorld` requires an existing runtime world. Subsequent definition synchronization must acquire that world's lock before updating definitions used by concurrent actions. The spawn foreign key is checked at commit, so an incomplete world cannot be saved. Room and player tile references must belong to the same world. Database constraints protect nonblank keys/names, required values, coordinates, references, and non-negative versions. Walkability, blocked state, adjacency, spawn suitability, and permitted actions remain importer/game-logic validations.
+
+There is **no startup seed, reset, importer, or new HTTP endpoint**. Fresh startup creates empty tables; `/api/commands` still returns 501. Calling `createIfAbsent` again preserves runtime records. Definition upserts cannot overwrite player rows. Referenced definitions cannot be deleted; key renames/deletions need importer validation or an explicit versioned migration. No production delete API is provided. Runtime blocking, clock, sessions, inventory, NPCs, quests, events, and server push require later migrations/features.
+
+The persistence task owns production migration numbering and final integration. Other tasks should submit schema requests here: sessions reference `player_id`, the clock extends/references `shared_world`, and the importer uses the definition tables. Reserve the next migration only after checking the branch being integrated; never edit a migration already applied to a persistent database. No other developers' branches have been merged by this change.
+
+Verification from `Backend/` (Docker must be running):
+
+```powershell
+.\mvnw.cmd -B verify
+# Targeted PostgreSQL persistence and startup checks:
+.\mvnw.cmd -B "-Dtest=PersistenceIntegrationTest,TextadventureApplicationTests" test
+```
+
+Use `./mvnw` on Linux/macOS. Integration tests use disposable PostgreSQL containers and the real production migration. They cover mapping, constraints, explicit/idempotent creation, definition updates without runtime resets, transaction rollback, optimistic concurrency, world-lock serialization, and restart preservation. They do not prove actual container crash recovery or gameplay requirements. No Docker-dependent test is silently skipped.
 
 ## API-Hilfe
 
@@ -158,7 +234,7 @@ Die Anwendungstests verwenden Testcontainers mit echten, kurzlebigen `postgres:1
 
 Die MVC-Tests für `/api/hello`, `/api/help` und `/api/commands` benötigen selbst keine Datenbank. Sie prüfen die echte Verdrahtung von Hilfe-Controller, Service und Textressource einschließlich JSON-Antwort und Ablehnung von POST. Für `/api/commands` prüfen sie die unveränderte Weitergabe an den echten Dienst, die 501-Antwort, Unicode, das Längenlimit (1000/1001), ungültiges JSON, fehlende/leere Werte, falsche Typen und Content-Types. Abgewiesene Eingaben dürfen den Dienst nicht erreichen.
 
-Unit-Tests decken jetzt Parser-Aliase und Längengrenzen (`E01-02`/`E01-03`, `NFR-06`), alle vier Bewegungsrichtungen sowie fehlende, nicht begehbare, blockierte und belegte Ziele (`E02-03`/`E02-04`/`E17-03`) und Tile-Ansichten mit und ohne Nachbarn (`E04-04`) ab. Tests für persistente Spielzustände und KI bleiben offen (`E17`).
+Unit-Tests decken jetzt Parser-Aliase und Längengrenzen (`E01-02`/`E01-03`, `NFR-06`), alle vier Bewegungsrichtungen sowie fehlende, nicht begehbare, blockierte und belegte Ziele (`E02-03`/`E02-04`/`E17-03`) und Tile-Ansichten mit und ohne Nachbarn (`E04-04`) ab. PostgreSQL-Persistenztests ergänzen die oben beschriebene Grundlage. Tests für vollständige Spielabläufe und KI bleiben offen (`E17`).
 
 ## Aufbau
 
@@ -175,7 +251,9 @@ src/main/java/at/htl/textadventure/
 │       └── CommandResponse.java
 ├── application/
 │   ├── HelpService.java            Laden und Bereitstellen der Hilfe
-│   └── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
+│   ├── GameCommandService.java     Einstiegspunkt für die spätere Engine-Anbindung
+│   └── WorldTransactions.java      Transaktionsgrenze mit Welt-Zeilensperre
+├── persistence/                     JDBC-Repositories und unveränderliche Persistenz-Snapshots
 ├── command/                         Typisierte Befehle und deterministischer Parser
 │   ├── CommandParser.java
 │   └── GameCommand.java
@@ -192,13 +270,13 @@ src/main/java/at/htl/textadventure/
 src/main/resources/
 ├── application.properties          Konfiguration
 ├── messages.properties             Englische Befehlsmeldungen
-├── db/migration/                   Ort für spätere, abgestimmte SQL-Migrationen
+├── db/migration/                   Versionierte Produktionsmigrationen (ab V1)
 └── help/en.txt                     Englischer Hilfetext
 src/test/java/...                   Tests
 src/test/resources/db/test-migration/  Ausschließlich Testmigrationen
 ```
 
-Weitere Pakete wie `persistence/` werden erst mit tatsächlichem Verhalten ergänzt. Der Parser und die Tile-Regeln sind noch nicht an die API angeschlossen. YAML-Import, die Integration der Tile-Regeln in einen persistenten Spielablauf (`E02-05`–`E02-06`), Spielzeit (`E08`), KI (`E01`/`E14`), Multiplayer und persistenter Spielzustand (`E10`–`E12`) bleiben offen. PostgreSQL/JDBC und Flyway sind jetzt angebunden; die Spieltabellen folgen dem abgestimmten Datenmodell. Es werden keine Spielerzustände im Speicher simuliert.
+Der Parser und die Tile-Regeln sind noch nicht an die API angeschlossen. YAML-Import, die Integration der Tile-Regeln in einen persistenten Spielablauf (`E02-05`–`E02-06`), Spielzeit (`E08`), KI (`E01`/`E14`) und Multiplayer bleiben offen. `persistence/` speichert nur die oben beschriebene Grundlage; Inventar, NPC-/Quest-/Event-Zustand und vollständige Anforderungen `E10`–`E12` sind weiterhin offen. Es werden keine Spielerzustände im Speicher simuliert.
 
 ## Konventionen
 
