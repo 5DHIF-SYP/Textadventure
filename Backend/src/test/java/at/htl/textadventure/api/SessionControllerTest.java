@@ -109,6 +109,11 @@ class SessionControllerTest {
     }
 
     @Test
+    void streamingAcceptStillReceivesJson401WhenUnauthorized() throws Exception {
+        unauthorized(mvc.perform(get("/api/sessions/current").accept(MediaType.TEXT_EVENT_STREAM)));
+    }
+
+    @Test
     @DisplayName("NFR-05: only server-resolved identity reaches commands; same-name players remain isolated")
     void commandIdentityCannotBeSelectedByClient() throws Exception {
         var first = create("Explorer");

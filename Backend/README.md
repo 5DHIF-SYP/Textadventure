@@ -1,5 +1,7 @@
 # Textadventure Backend
 
+Delivery authentication groundwork (`E10-07`, `E13-08`, partial): `CurrentPlayerResolver.resolveHandle(request)` authenticates the existing single bearer header and returns an internal `PlayerSessionHandle`. It retains only a token digest and server-selected player ID, with redacted diagnostics. `PlayerSessionService.revalidate(handle)` rechecks storage, absolute expiry and unchanged identity binding. No raw token is retained by the handle or exposed in HTTP metadata. Session errors explicitly use JSON, including requests accepting SSE. Tests: `PlayerSessionHandleTest` and `SessionControllerTest`. The transport/publication step follows separately; this change adds no endpoint or gameplay producer.
+
 REST-API-Grundstruktur mit PostgreSQL/JDBC-Anbindung, Flyway, persistenten Spieleridentitäten/Sessions, einem deterministischen Parser für `look` und Bewegungsrichtungen sowie reinen Tile-Bewegungsregeln. Die Persistenzschicht speichert Welt-/Raum-/Tile-Definitionen, Laufzeit-Welt-/Spielerpositionen und getrennte Authentifizierungsdaten. Die Ausführung von Spielbefehlen über die API und KI sind noch nicht implementiert.
 Java 21 + Spring Boot, gebaut mit Maven.
 

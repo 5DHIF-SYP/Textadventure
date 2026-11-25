@@ -1,5 +1,7 @@
 # Textadventure
 
+Long-lived delivery groundwork now provides an internal digest-only session handle that can revalidate expiry, revocation and player binding (`E10-07`, `E13-08`, partial). HTTP errors remain JSON even when a client requests an event stream. Real-time transport/publication is the next step; no gameplay event producer or subscription endpoint is included in this groundwork.
+
 Text adventure project with a Java 21/Spring Boot backend, PostgreSQL/JDBC and Flyway persistence foundation, persistent player identities/sessions and a persistent game clock, a React/TypeScript frontend scaffold, and story content. Definition records, shared-world identity, and versioned player positions can be persisted internally. A pure game engine exists; gameplay through HTTP, complete game-state persistence and YAML import are not implemented yet.
 
 The backend provides read-only API help at `GET /api/help`, alongside the existing `/api/hello` connection check. English help loads from a text resource and includes session creation, reconnect and bearer-header usage. It is groundwork for `E13-11`, not an implemented in-game help command; see [backend API examples and tests](Backend/README.md#api-hilfe).

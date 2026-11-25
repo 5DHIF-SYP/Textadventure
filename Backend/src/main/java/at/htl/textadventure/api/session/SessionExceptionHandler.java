@@ -4,6 +4,7 @@ import at.htl.textadventure.application.session.InvalidPlayerSessionException;
 import org.springframework.context.MessageSource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -22,6 +23,7 @@ public class SessionExceptionHandler {
     @ExceptionHandler(InvalidPlayerSessionException.class)
     public ResponseEntity<Map<String, String>> invalidSession() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
                 .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(Map.of("message", messages.getMessage("session.invalid", null, Locale.ENGLISH)));
