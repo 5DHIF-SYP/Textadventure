@@ -2,6 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
+import { createHttpGameApi } from '../src/api/client';
+import views from '../src/mocks/views.json';
 
 afterEach(() => {
     cleanup();
@@ -31,7 +33,11 @@ it('keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)'
     fireEvent.submit(input.form!);
 
     await act(async () => {
-        finishCommand(new Response('<html>Not Implemented</html>', { status: 501 }));
+        finishCommand(Response.json({
+            status: 'rejected',
+            code: 'COMMANDS_UNAVAILABLE',
+            message: 'Commands cannot be executed yet. The game engine is not connected.',
+        }, { status: 501 }));
     });
     expect(await log.findByText('The game cannot process commands yet.')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toBe('');
@@ -41,4 +47,39 @@ it('keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)'
     expect(await log.findByText(/Help from the game server/)).toBeTruthy();
     expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view', '/api/game/commands', '/api/help']);
     expect(request.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ text: '  go north  ' }));
+});
+
+it('passes the active session to the game API and displays the structured inventory reply (E10-05, E13-06)', async () => {
+    const request = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json(views.start))
+        .mockResolvedValueOnce(Response.json({
+            status: 'ok',
+            message: '',
+            view: views.start,
+            result: {
+                kind: 'inventory',
+                inventory: { items: [{ name: 'Flashlight', quantity: 1 }], weightKg: 1, capacityKg: 20 },
+            },
+        }));
+    const getSessionToken = vi.fn<() => string>()
+        .mockReturnValueOnce('session-at-start')
+        .mockReturnValueOnce('updated-session-for-command');
+    const api = createHttpGameApi(request, getSessionToken);
+    render(<App resolveApi={async () => api} />);
+    const log = within(screen.getByRole('log'));
+    await log.findByText(views.start.location.name);
+    expect(log.queryByText(/Flashlight/)).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'inventory' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    const inventory = await log.findByText(/Flashlight/);
+    expect(inventory.tagName).toBe('PRE');
+    expect(inventory.textContent).toContain('Weight: 1 / 20 kg');
+    expect(request.mock.calls.map(([url, options]) => [url, options?.headers])).toEqual([
+        ['/api/game/view', { Accept: 'application/json', Authorization: 'Bearer session-at-start' }],
+        ['/api/game/commands', {
+            Accept: 'application/json', Authorization: 'Bearer updated-session-for-command', 'Content-Type': 'application/json',
+        }],
+    ]);
 });

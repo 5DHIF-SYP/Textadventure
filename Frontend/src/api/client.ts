@@ -102,12 +102,20 @@ async function decodeCommand(response: Response): Promise<CommandResult> {
   return decode(response, isCommandResult);
 }
 
-export function createHttpGameApi(request: typeof fetch = fetch): GameApi {
+export function createHttpGameApi(
+    request: typeof fetch = fetch,
+    getSessionToken?: () => string | undefined,
+): GameApi {
+  function requestHeaders(): Record<string, string> {
+    const token = getSessionToken?.();
+    return token ? { Accept: 'application/json', Authorization: `Bearer ${token}` } : { Accept: 'application/json' };
+  }
+
   return {
     getView(callerSignal) {
       return withinRequestDeadline(callerSignal, viewDeadlineMs, async (signal) => {
         const response = await request('/api/game/view', {
-          headers: { Accept: 'application/json' },
+          headers: requestHeaders(),
           cache: 'no-store',
           signal,
         });
@@ -118,7 +126,7 @@ export function createHttpGameApi(request: typeof fetch = fetch): GameApi {
       return withinRequestDeadline(callerSignal, commandDeadlineMs, async (signal) => {
         const response = await request('/api/game/commands', {
           method: 'POST',
-          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          headers: { ...requestHeaders(), 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: command.text }),
           signal,
         });
