@@ -24,8 +24,13 @@ export interface CommandRequest {
 }
 
 export type CommandResult =
-    | { status: 'ok'; message: string; view: GameView }
+    | { status: 'ok'; message: string; view: GameView; presentation?: CommandPresentation }
     | { status: 'rejected'; code: string; message: string };
+
+export type CommandPresentation =
+    | { type: 'text' | 'ai'; text: string }
+    | { type: 'object'; object: VisibleEntity }
+    | { type: 'animation'; animation: string };
 
 export interface GameApi {
     getView(signal?: AbortSignal): Promise<GameView>;
