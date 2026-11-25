@@ -5,6 +5,7 @@ Dieser Ordner enthält die technische Dokumentation als PDF-Quelle. Ein Befehl e
 ```bash
 make docs-setup   # einmalig: Python-Umgebung für die Generatoren
 make docs         # → docs/build/answer-key-dokumentation-v<version>.pdf
+                  #   und answer-key-projektvorstellung-v<version>.pdf (Kurzfassung)
 ```
 
 ## Voraussetzungen
@@ -37,6 +38,7 @@ Mit `--input measured=true` im Typst-Aufruf erscheinen zusätzlich die Repositor
 ```
 docs/
   main.typ          Einstieg, bindet Kapitel ein
+  overview.typ      Projektvorstellung (Kurzfassung, gleiches Template)
   VERSION           Doku-Version (unabhängig von der Anwendung)
   template/         Brand-Tokens, Layout, Komponenten, Titelseite, ADR-Renderer
   chapters/         front, 00-summary … 09-roadmap, appendix

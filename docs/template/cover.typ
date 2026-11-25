@@ -8,7 +8,7 @@
   align(center + horizon, text(font: font-mono, weight: 700, size: size * 0.42, fill: accent-on-dark)[>\_]),
 )
 
-#let cover() = page(margin: 0pt, header: none, footer: none)[
+#let cover(subtitle: project.subtitle, scope: project.scope) = page(margin: 0pt, header: none, footer: none)[
   // left accent band
   #place(left + top, rect(width: 7mm, height: 100%, fill: accent-fill))
   #pad(left: 7mm + margin, right: margin, top: margin + 4mm, bottom: margin)[
@@ -16,7 +16,7 @@
       columns: (auto, 1fr, auto), column-gutter: 10pt, align: horizon,
       signet(),
       text(font: font-display, weight: 700, size: 11pt, project.name),
-      label-text[#project.subtitle],
+      label-text[#subtitle],
     )
 
     #v(1fr)
@@ -26,9 +26,9 @@
       Answer\ Key
     ]
     #v(g(1))
-    #text(font: font-display, size: 20pt, weight: 500, fill: ink, project.subtitle)
+    #text(font: font-display, size: 20pt, weight: 500, fill: ink, subtitle)
     #linebreak()
-    #text(font: font-display, size: 20pt, weight: 500, fill: accent, project.scope)
+    #text(font: font-display, size: 20pt, weight: 500, fill: accent, scope)
 
     #v(g(5))
 

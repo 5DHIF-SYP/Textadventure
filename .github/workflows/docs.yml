@@ -68,7 +68,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: documentation-pdf
-          path: docs/build/*-dokumentation-v*.pdf
+          path: docs/build/*-v*.pdf
           if-no-files-found: error
 
   release:
