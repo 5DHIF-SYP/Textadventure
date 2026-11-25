@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Locale;
 
 @RestController
-@RequestMapping("/api/commands")
+@RequestMapping({"/api/game/commands", "/api/commands"})
 public class CommandController {
 
     private final GameCommandService gameCommandService;
@@ -37,12 +37,13 @@ public class CommandController {
     public ResponseEntity<CommandResponse> submit(@Valid @RequestBody CommandRequest request, HttpServletRequest httpRequest) {
         var player = currentPlayer.resolve(httpRequest).player();
         String message = gameCommandService.submit(player, request.text());
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(new CommandResponse(message));
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
+                .body(new CommandResponse.Rejected("COMMANDS_UNAVAILABLE", message));
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
     public ResponseEntity<CommandResponse> invalidRequest() {
         String message = messages.getMessage("command.invalid", null, Locale.ENGLISH);
-        return ResponseEntity.badRequest().body(new CommandResponse(message));
+        return ResponseEntity.badRequest().body(new CommandResponse.Rejected("INVALID_REQUEST", message));
     }
 }

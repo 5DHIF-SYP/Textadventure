@@ -1,6 +1,6 @@
 # Text-Adventure – API & GameEngine-Schnittstelle
 
-Integrationsentwurf aus dem Game-Logic-Branch. Die Java-Engine ist als reine Bibliothek implementiert; die hier skizzierten `/api/game/**`-Endpunkte, Frontend-Typen, Import- und Persistenzadapter sind noch nicht implementiert oder abschließend abgestimmt. Aktuelle HTTP-, Session- und Datenbankverträge stehen in [README.md](README.md). `POST /api/commands` benötigt bereits eine geprüfte Bearer-Session und liefert weiterhin `501`, solange die Engine nicht angebunden ist.
+Der Befehlsendpunkt `POST /api/game/commands` prüft eine Bearer-Session und liefert strukturierte Antworten. `POST /api/commands` bleibt als kompatibler Alias verfügbar. Solange die reine Java-Engine keine autoritativen Spielzustände aus der Datenbank erhält, liefert der Endpunkt für gültige Anfragen `501`. Die Session- und Datenbankverträge stehen in [README.md](README.md).
 
 ## Grundannahmen
 
@@ -10,13 +10,11 @@ Integrationsentwurf aus dem Game-Logic-Branch. Die Java-Engine ist als reine Bib
 - Texte für Spieler sind Englisch und stehen in `messages.properties`, nicht im Code (E13-02). Namen und Beschreibungen kommen aus `Story/content-yaml/`.
 - Das Frontend schickt **nie** eine autorisierende `userId`, `playerId` oder `sessionId`. Welcher Spieler gemeint ist, bestimmt das Backend über `CurrentPlayerResolver` und den geprüften undurchsichtigen Bearer-Token. Ein Name allein autorisiert keinen Zugriff; es gibt keinen Demo-Fallback, kein JWT und keine Passwortanmeldung.
 
-## Geplante Frontend-API (noch nicht umgesetzt)
-
-Die folgenden Formate sind Vorschläge für eine spätere Frontend-/Backend-Integration. Das aktuelle Frontend lädt lediglich `/api/hello`; die aktuellen Controller verwenden die in [README.md](README.md) beschriebenen Formate.
+## Frontend-API
 
 ### `GET /api/game/view`
 
-Liefert die aktuelle Ansicht des Spielers. Das Frontend ruft das beim Laden auf und nach jedem Fehler, bei dem unklar ist, ob der Befehl durchgegangen ist.
+Geplanter Endpunkt für die aktuelle Ansicht des Spielers. Das Frontend ruft ihn beim Laden auf und nach einem Fehler mit unbekanntem Befehlsresultat.
 
 **Response `200 OK`:**
 
@@ -43,7 +41,7 @@ Liefert die aktuelle Ansicht des Spielers. Das Frontend ruft das beim Laden auf 
 
 ### `POST /api/game/commands`
 
-Führt einen Befehl aus.
+Empfängt einen Befehl für den durch die Session identifizierten Spieler. Die folgenden `200`-Antworten setzen einen angeschlossenen Spielbetrieb voraus.
 
 **Request:**
 
@@ -120,12 +118,13 @@ Ziele wie „chalk“ löst die Engine gegen das auf, was der Spieler gerade sie
 
 | Status | Wann | Body |
 |---|---|---|
-| `400 Bad Request` | Kein gültiges JSON, `text` fehlt, ist kein String, ist leer oder zu lang | `{ "code": "INVALID_REQUEST", "message": "..." }` |
+| `400 Bad Request` | Kein gültiges JSON, `text` fehlt, ist kein String, ist leer oder zu lang | `{ "status": "rejected", "code": "INVALID_REQUEST", "message": "..." }` |
 | `401 Unauthorized` | Kein gültiger Bearer-Token; die aktuelle Session-Prüfung ist bereits vorhanden | Aktuell `{ "message": "..." }` und `WWW-Authenticate: Bearer` |
 | `409 Conflict` | Gleichzeitige Änderung, die Transaktion wurde abgebrochen | kein Body |
 | `500 Internal Server Error` | Unerwarteter Fehler | kein Body, keine Stacktraces (NFR-10) |
+| `501 Not Implemented` | Der autoritative Spielbetrieb ist noch nicht angeschlossen | `{ "status": "rejected", "code": "COMMANDS_UNAVAILABLE", "message": "..." }` |
 
-Bei `400` zeigt das Frontend die `message` an. Bei allen anderen Fehlern meldet es, dass das Ergebnis unklar ist, und lädt `GET /api/game/view` neu. Deshalb reicht dort der Statuscode.
+Bei einer bekannten Ablehnung kann das Frontend den Fehler direkt anzeigen. Bei einem unklaren Befehlsresultat lädt es die Spielansicht erneut.
 
 ### Bestehende Spieler-Sessions
 
