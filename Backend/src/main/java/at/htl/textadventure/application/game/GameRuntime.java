@@ -6,7 +6,7 @@ import at.htl.textadventure.persistence.PlayerState;
 
 /**
  * Integration contract for the content/persistence owners. No production adapter
- * exists yet: V1/V2 cannot restore all engine state or tile connections.
+ * exists yet: V1-V3 cannot restore all inventory, dialogue, NPC and item state.
  * Never implement this by replacing missing saved state with initial/empty state.
  */
 public interface GameRuntime {
