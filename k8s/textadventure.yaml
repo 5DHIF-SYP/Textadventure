@@ -1,0 +1,87 @@
+# Kubernetes-Deployment (getestet mit k3s) für das kombinierte Release-Image
+# (Frontend + Backend), das .github/workflows/release.yml bei jedem Push auf main baut.
+#
+# Keel (https://keel.sh) prüft jede Minute, ob sich der Digest von :latest geändert hat,
+# und stößt dann ein Rolling Update an: der neue Pod startet, erst wenn er "ready" ist,
+# wird der alte beendet (maxUnavailable: 0).
+#
+# Voraussetzung: Secret "ghcr" mit einem GitHub-Token (read:packages), solange das
+# Package privat ist. Siehe README.md, Abschnitt "Kubernetes-Deployment".
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: textadventure
+  labels:
+    app: textadventure
+  annotations:
+    keel.sh/policy: force
+    keel.sh/match-tag: "true"
+    keel.sh/trigger: poll
+    keel.sh/pollSchedule: "@every 1m"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: textadventure
+  template:
+    metadata:
+      labels:
+        app: textadventure
+    spec:
+      imagePullSecrets:
+        - name: ghcr
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: app
+          image: ghcr.io/5dhif-syp/textadventure:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+          # Beim Beenden erst 10 s weiterlaufen: so lange braucht Kubernetes, um den Pod
+          # aus dem Service zu nehmen. Ohne das scheitern beim Rolling Update einzelne
+          # Anfragen (vom Smoke-Test mit --rollout nachgewiesen).
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "10"]
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            initialDelaySeconds: 60
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 100m
+            limits:
+              memory: 768Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: textadventure
+spec:
+  type: LoadBalancer
+  selector:
+    app: textadventure
+  ports:
+    - name: http
+      port: 8367
+      targetPort: http
