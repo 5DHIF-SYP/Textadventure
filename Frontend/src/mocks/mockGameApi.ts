@@ -1,4 +1,5 @@
 import type { GameApi } from '../api/types';
+import messages from './messages.en.json' with { type: 'json' };
 import views from './views.json' with { type: 'json' };
 export function createMockGameApi(
     storage?: Pick<Storage, 'getItem' | 'setItem'>,
@@ -16,7 +17,7 @@ export function createMockGameApi(
             const command = text.trim().toLowerCase();
 
             if (command === 'look') {
-                return { status: 'ok', message: 'You look around.', view: views[location] };
+                return { status: 'ok', message: messages.look, view: views[location] };
             }
 
             const goingNorth = ['n', 'north', 'go north'].includes(command);
@@ -26,16 +27,16 @@ export function createMockGameApi(
                 storage?.setItem(key, location);
                 return {
                     status: 'ok',
-                    message: goingNorth ? 'You walk north.' : 'You walk south.',
+                    message: goingNorth ? messages.moveNorth : messages.moveSouth,
                     view: views[location],
                 };
             }
 
             if (/^(?:go )?(?:n|north|e|east|s|south|w|west)$/.test(command)) {
-                return { status: 'rejected', code: 'MOVE_BLOCKED', message: "You can't go that way." };
+                return { status: 'rejected', code: 'MOVE_BLOCKED', message: messages.moveBlocked };
             }
 
-            return { status: 'rejected', code: 'UNKNOWN_COMMAND', message: "I don't understand that command." };
+            return { status: 'rejected', code: 'UNKNOWN_COMMAND', message: messages.unknownCommand };
         },
     };
 }

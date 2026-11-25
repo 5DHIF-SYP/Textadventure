@@ -54,3 +54,11 @@ src/
 ## Befehlsverarbeitung
 
 Während der Client auf die Befehlsantwort wartet, zeigt die Konsole `Processing command…` und sperrt die Eingabe vorübergehend. Der Status bleibt auch bei einer längeren serverseitigen KI-Verarbeitung aktiv. Die Oberfläche zeigt den Zustand der gesamten Anfrage an. Wenn reduzierte Bewegung im Betriebssystem eingestellt ist, bleibt das Wartesymbol statisch.
+
+## Englische Texte (E13-02)
+
+Die erste Version verwendet englische Texte. Frontend-eigene Beschriftungen, Statusmeldungen und die Formatierung der Spielzeit werden in `src/content/en.ts` gepflegt und über `src/components/uiText.ts` eingebunden. Der Titel in `index.html` ist der statische Browsertitel. Die Ortsbeschreibungen und Befehlsantworten im Spiel stammen aus der Spielansicht bzw. dem API-Ergebnis.
+
+Mit `npm run dev` und `http://localhost:5173/?mock=1` lassen sich Beschriftungen, Richtungen und Spielzeit lokal prüfen.
+
+Die lokale Demo bezieht englische Ortsbeschreibungen aus `src/mocks/views.json` und Befehlsantworten aus `src/mocks/messages.en.json`. In der Vorschau zeigen etwa `look`, `go north` und `go east` die Ausgabe für einen gültigen Befehl, eine Bewegung und einen blockierten Weg.

@@ -15,3 +15,5 @@ The console shows a [processing status](Frontend/README.md#befehlsverarbeitung) 
 `Backend/docker-compose.yml` starts the backend/database scaffold with `docker compose up --build` from `Backend/`. The backend has no database integration yet. CI currently builds a combined frontend/backend release image using `Docker/Dockerfile`; the intended separate frontend/backend/database deployment remains future work (`E15`).
 
 The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). A documentation update does not implement or reprioritize those features.
+
+The first release uses English text (`E13-02`). See the [frontend text resources and preview instructions](Frontend/README.md#englische-texte-e13-02).
