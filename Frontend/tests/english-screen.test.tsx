@@ -37,7 +37,7 @@ it('E13-02 renders English controls, directions and the supplied game time', () 
     expect(screen.getByRole('heading', { name: 'Text Adventure' })).toBeTruthy();
     expect(screen.getByRole('textbox', { name: 'Command' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Send' })).toBeTruthy();
-    expect(screen.getByText('Day 12 ? 07:05')).toBeTruthy();
+    expect(screen.getByText('Day 12 · 07:05')).toBeTruthy();
 
     const history = within(screen.getByRole('log', { name: 'Game history' }));
     expect(history.getByText('North')).toBeTruthy();

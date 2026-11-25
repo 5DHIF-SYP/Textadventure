@@ -44,8 +44,8 @@ src/
 
 ## Englische Texte (E13-02)
 
-Die erste Version verwendet englische Texte. Frontend-eigene Beschriftungen, Statusmeldungen und die Formatierung der Spielzeit werden in `src/content/en.ts` gepflegt und ?ber `src/components/uiText.ts` eingebunden. Der Titel in `index.html` ist der statische Browsertitel. Die Ortsbeschreibungen und Befehlsantworten im Spiel stammen aus der Spielansicht bzw. dem API-Ergebnis.
+Die erste Version verwendet englische Texte. Frontend-eigene Beschriftungen, Statusmeldungen und die Formatierung der Spielzeit werden in `src/content/en.ts` gepflegt und über `src/components/uiText.ts` eingebunden. Der Titel in `index.html` ist der statische Browsertitel. Die Ortsbeschreibungen und Befehlsantworten im Spiel stammen aus der Spielansicht bzw. dem API-Ergebnis.
 
-Mit `npm run dev` und `http://localhost:5173/?mock=1` lassen sich Beschriftungen, Richtungen und Spielzeit lokal pr?fen.
+Mit `npm run dev` und `http://localhost:5173/?mock=1` lassen sich Beschriftungen, Richtungen und Spielzeit lokal prüfen.
 
-Die lokale Demo bezieht englische Ortsbeschreibungen aus `src/mocks/views.json` und Befehlsantworten aus `src/mocks/messages.en.json`. In der Vorschau zeigen etwa `look`, `go north` und `go east` die Ausgabe f?r einen g?ltigen Befehl, eine Bewegung und einen blockierten Weg.
+Die lokale Demo bezieht englische Ortsbeschreibungen aus `src/mocks/views.json` und Befehlsantworten aus `src/mocks/messages.en.json`. In der Vorschau zeigen etwa `look`, `go north` und `go east` die Ausgabe für einen gültigen Befehl, eine Bewegung und einen blockierten Weg.
