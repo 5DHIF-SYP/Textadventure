@@ -1,0 +1,16 @@
+# Abb. 2.3 – Rätselkette, Teil 1: Weg ins Lehrerzimmer
+...@_theme
+direction: down
+a: "WL kündigt den\nnormierten Mathetest an" {class: step}
+b: "SC erwähnt ein\nLösungsblatt" {class: step}
+c: "Flaschendrehen bestimmt\ndie Spielfigur" {class: step}
+d: "Hinweise sammeln\nLehrkräfte befragen,\nIrrwege ausschließen" {class: step}
+e: "Lehrerzimmer mit dem\nLösungsblatt identifiziert" {class: milestone}
+f: "Schloss so manipulieren,\ndass es nicht ganz schließt" {class: step}
+g: "Lösungsblatt liegt\nunerreichbar auf dem Regal" {class: blocker}
+a -> c
+b -> c
+c -> d
+d -> e
+e -> f
+f -> g: "Zutritt jederzeit;\nwer erwischt wird,\nwird zurückgesetzt"

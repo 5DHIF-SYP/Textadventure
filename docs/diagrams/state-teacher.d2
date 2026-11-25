@@ -1,0 +1,11 @@
+# Abb. 2.1 – Verhalten der Lehrkräfte vor und nach dem Kultbeitritt
+...@_theme
+direction: right
+start: "" {class: initial}
+normal: "Normal" {class: state}
+kult: "Kultmitglied" {class: state-warn}
+treffen: "Beim Kult-Treffen" {class: state}
+start -> normal
+normal -> kult: "tritt bei"
+kult -> treffen: "Treffen-Tag"
+treffen -> kult: "nach ca. 30 min"

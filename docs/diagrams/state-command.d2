@@ -1,0 +1,24 @@
+# Abb. 4.3 – Zustände einer Eingabe
+...@_theme
+direction: down
+
+start: "" {class: initial}
+empfangen: "Empfangen" {class: state}
+geparst: "Deterministisch\ngeparst" {class: state}
+ki: "KI-Deutung" {class: state}
+aktion: "Typisierte\nAktion" {class: state-accent}
+ausgefuehrt: "Ausgeführt\nund gespeichert" {class: state-accent}
+abgelehnt: "Abgelehnt\nZustand unverändert" {class: state-warn}
+ende: "" {class: final}
+
+start -> empfangen
+empfangen -> geparst: "Länge und Typ gültig"
+empfangen -> abgelehnt: "ungültige Eingabe"
+geparst -> aktion: "erkannt"
+geparst -> ki: "nicht erkannt"
+ki -> aktion: "Schema gültig"
+ki -> abgelehnt: "UNKNOWN, Timeout,\nungültiges Format"
+aktion -> ausgefuehrt: "Regeln erfüllt"
+aktion -> abgelehnt: "Regel verletzt"
+ausgefuehrt -> ende: "Antwort"
+abgelehnt -> ende: "verständliche Meldung"
