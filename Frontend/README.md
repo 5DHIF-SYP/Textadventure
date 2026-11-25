@@ -5,12 +5,12 @@ React + TypeScript, gebaut mit Vite.
 
 ## Voraussetzungen
 
-- Node.js 22 oder neuer
+- Node.js 22.12 oder neuer (Node.js 22 LTS oder aktuelle LTS-Version)
 
 ## Starten
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -19,12 +19,15 @@ Das Frontend läuft dann auf http://localhost:5173.
 Alle Aufrufe auf `/api/...` leitet der Vite-Dev-Server an das Backend auf http://localhost:8080 weiter
 (siehe `vite.config.ts`). Läuft das Backend, zeigt die Startseite die Antwort von `/api/hello`.
 
-## Lint und Build
+## Tests, Lint und Build
 
 ```bash
+npm test        # Frontend-Tests mit Vitest
 npm run lint    # Code prüfen (oxlint)
 npm run build   # Typprüfung + Produktions-Build nach dist/
 ```
+
+Die Tests für die lokale Demo prüfen die Befehlsannahme, die Standortanzeige nach einer Bewegung, abgelehnte und abgebrochene Befehle sowie die Rückkehr zum Demo-Standort in derselben Browser-Sitzung. Sie laufen ohne Backend.
 
 ## Aufbau
 
