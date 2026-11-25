@@ -5,7 +5,12 @@ export function createMockGameApi(
     storage?: Pick<Storage, 'getItem' | 'setItem'>,
 ): GameApi {
     const key = 'textadventure-mock-location';
-    let location: keyof typeof views = storage?.getItem(key) === 'corridor' ? 'corridor' : 'start';
+    let location: keyof typeof views = 'start';
+    try {
+        if (storage?.getItem(key) === 'corridor') location = 'corridor';
+    } catch {
+        // The demo can start normally when browser storage cannot be read.
+    }
 
     return {
         async getView(signal) {
@@ -24,7 +29,11 @@ export function createMockGameApi(
             const goingSouth = ['s', 'south', 'go south'].includes(command);
             if ((goingNorth && location === 'start') || (goingSouth && location === 'corridor')) {
                 location = goingNorth ? 'corridor' : 'start';
-                storage?.setItem(key, location);
+                try {
+                    storage?.setItem(key, location);
+                } catch {
+                    // Keep the current demo location in memory if storage is unavailable.
+                }
                 return {
                     status: 'ok',
                     message: goingNorth ? messages.moveNorth : messages.moveSouth,

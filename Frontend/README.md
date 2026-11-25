@@ -20,6 +20,10 @@ Alle Aufrufe auf `/api/...` leitet der Vite-Dev-Server an das Backend auf http:/
 (siehe `vite.config.ts`). Die lokale Demo mit vorbereiteten Ansichten startet unter
 `http://localhost:5173/?mock=1`. Der Produktionsbuild ruft das Backend auf.
 
+Die Demo merkt sich den Standort im Sitzungsspeicher des Browsers. Wenn der Zugriff darauf
+gesperrt ist, bleibt der Standort für die geöffnete Seite im Speicher. Nach dem Neuladen
+kann die Demo dann am Eingang starten. Prüfe dies mit `go north` und `look` in der Demo.
+
 ## Befehls-API
 
 - `POST /api/commands` sendet den Freitext als JSON, z. B. `{"text":"go north"}` (`E01-01`, `E13-01`).

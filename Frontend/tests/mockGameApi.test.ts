@@ -51,6 +51,32 @@ describe('Local demo command flow (E01-01, E02-05, E13-01)', () => {
         });
     });
 
+    it('starts the demo when session storage cannot be read', async () => {
+        const api = createMockGameApi({
+            getItem: () => { throw new Error('Storage denied'); },
+            setItem: () => undefined,
+        });
+
+        await expect(api.getView()).resolves.toMatchObject({
+            location: { name: 'Entrance Hall' },
+        });
+    });
+
+    it('returns successful movement and keeps the location when storage cannot be written', async () => {
+        const api = createMockGameApi({
+            getItem: () => null,
+            setItem: () => { throw new Error('Storage quota exceeded'); },
+        });
+
+        await expect(api.sendCommand({ text: 'go north' })).resolves.toMatchObject({
+            status: 'ok',
+            view: { location: { name: 'Main Corridor' } },
+        });
+        await expect(api.getView()).resolves.toMatchObject({
+            location: { name: 'Main Corridor' },
+        });
+    });
+
     it('leaves the location unchanged when a command is aborted', async () => {
         const api = createMockGameApi();
         const start = await api.getView();

@@ -6,10 +6,18 @@ export const useLocalFixtures =
 
 let api: Promise<GameApi> | undefined;
 
+function getDemoStorage(): Storage | undefined {
+    try {
+        return window.sessionStorage;
+    } catch {
+        return undefined;
+    }
+}
+
 export function getGameApi(): Promise<GameApi> {
     api ??= useLocalFixtures
         ? import('../mocks/mockGameApi').then(({ createMockGameApi }) =>
-            createMockGameApi(window.sessionStorage),
+            createMockGameApi(getDemoStorage()),
         )
         : Promise.resolve(createHttpGameApi());
 
