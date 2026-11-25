@@ -6,6 +6,7 @@ import { createServer } from 'vite';
 
 let vite;
 let GameScreen;
+let createMockGameApi;
 
 before(async () => {
   vite = await createServer({
@@ -14,6 +15,7 @@ before(async () => {
     appType: 'custom',
   });
   ({ GameScreen } = await vite.ssrLoadModule('/src/components/GameScreen.tsx'));
+  ({ createMockGameApi } = await vite.ssrLoadModule('/src/mocks/mockGameApi.ts'));
 });
 
 after(async () => {
@@ -96,4 +98,13 @@ test('renders a reusable ASCII animation from command history', () => {
 
   assert.match(markup, /class="ta-animation"/);
   assert.match(markup, /______|\[door_open\]/);
+});
+
+test('shows the destination tile returned after a valid move', async () => {
+  const api = createMockGameApi({ getItem: () => null, setItem: () => {} });
+  const result = await api.sendCommand({ text: 'go north' });
+
+  assert.equal(result.status, 'ok');
+  if (result.status !== 'ok') return;
+  assert.match(renderView(result.view), /Main Corridor/);
 });
