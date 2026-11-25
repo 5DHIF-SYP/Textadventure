@@ -6,6 +6,8 @@ Welt-, Raum-, Tile- und Verbindungsdefinitionen aus `world.yaml`/`rooms.yaml` we
 
 ## Grundannahmen
 
+`GET /api/realtime` now provides bearer-authenticated metadata-only SSE invalidations. On connection/reconnect and each invalidation, refresh the existing `GET /api/game/view` with `Accept: application/json`; current recovery is location-only and an unassociated identity receives `409 PLAYER_NOT_READY`. No gameplay producer is wired into `GameRuntime.save` because the affected-player audience is not yet agreed. See the [publication and reconnect contract](README.md#real-time-delivery); the transport does not change the engine or expose snapshots.
+
 - Es gibt **eine gemeinsame, persistente Welt** für alle Spieler (E10-01, E10-03). Jeder Spieler hat genau eine Position darin. Nimmt ein Spieler die Kreide, ist sie für alle weg (E10-04).
 - Der Server ist die einzige Wahrheit (NFR-05). Das Frontend schickt nur Text und zeigt an, was zurückkommt (E13-09).
 - Alle Endpunkte liegen unter `/api/...`. Das ist die Konvention aus `Backend/README.md`, und Vite leitet im Dev-Modus nur `/api` ans Backend weiter.
