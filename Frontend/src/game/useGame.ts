@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameRequestError } from '../api/client';
 import { getGameApi } from '../api/gameApi';
-import type { GameView } from '../api/types';
+import type { CommandPresentation, GameView } from '../api/types';
 import { uiText } from '../components/uiText';
 
 export type HistoryEntry =
-    | { id: number; kind: 'command' | 'message'; text: string }
+    | { id: number; kind: 'command' | 'message'; text: string; presentation?: CommandPresentation }
     | { id: number; kind: 'view'; view: GameView };
 
 type NewEntry =
-    | { kind: 'command' | 'message'; text: string }
+    | { kind: 'command' | 'message'; text: string; presentation?: CommandPresentation }
     | { kind: 'view'; view: GameView };
 export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
 
