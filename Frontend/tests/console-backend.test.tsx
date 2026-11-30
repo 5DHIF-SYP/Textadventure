@@ -56,7 +56,7 @@ it('keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)'
     expect(request.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ text: '  go north  ' }));
 });
 
-it('passes the active session to the game API and displays the structured inventory reply (E10-05, E13-06)', async () => {
+it.each(['inventory', 'Could you open my backpack?'])('sends "%s" verbatim and shows the returned inventory (E10-05, E13-06)', async (command) => {
     const message = 'The backpack buckle clicks.\nYou unfold the pouch.';
     const request = vi.fn<typeof fetch>()
         .mockResolvedValueOnce(Response.json(views.start))
@@ -80,7 +80,7 @@ it('passes the active session to the game API and displays the structured invent
     expect(log.queryByText(/Weight:/)).toBeNull();
     expect(log.queryByText(/Flashlight/)).toBeNull();
 
-    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'inventory' } });
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: command } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
     const inventory = await log.findByText(/Flashlight/);
@@ -89,6 +89,7 @@ it('passes the active session to the game API and displays the structured invent
     expect(inventory.textContent).toContain('Weight: 1 / 20 kg');
     expect(log.getByText(/The backpack buckle clicks/).textContent).toBe(message);
     expect(log.getAllByText(views.start.location.name)).toHaveLength(1);
+    expect(request.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ text: command }));
     expect(request.mock.calls.map(([url, options]) => [url, options?.headers])).toEqual([
         ['/api/game/view', { Accept: 'application/json', Authorization: 'Bearer session-at-start' }],
         ['/api/game/commands', {
