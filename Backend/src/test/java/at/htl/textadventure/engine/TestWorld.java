@@ -26,24 +26,24 @@ import java.util.Set;
  *   [no exit] - hall - classroom
  * </pre>
  */
-final class TestWorld {
+public final class TestWorld {
 
-    static final GameContent CONTENT = content();
-    static final GameEngine ENGINE = new DefaultGameEngine(CONTENT);
+    public static final GameContent CONTENT = content();
+    public static final GameEngine ENGINE = new DefaultGameEngine(CONTENT);
 
     private TestWorld() {
     }
 
     /** A new player in the hall of a world nobody has played yet. */
-    static GameState start() {
+    public static GameState start() {
         return new GameState(PlayerState.startingAt("hall"), WorldState.initial(CONTENT));
     }
 
-    static GameState at(String tileKey) {
+    public static GameState at(String tileKey) {
         return start().withPlayer(PlayerState.startingAt(tileKey));
     }
 
-    static EngineResult run(GameState state, GameCommand command) {
+    public static EngineResult run(GameState state, GameCommand command) {
         return ENGINE.execute(new EngineRequest(state, command));
     }
 

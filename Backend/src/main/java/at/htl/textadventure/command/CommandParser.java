@@ -58,7 +58,9 @@ public class CommandParser {
             case "e" -> Optional.of(new GameCommand.Move(Direction.EAST));
             case "s" -> Optional.of(new GameCommand.Move(Direction.SOUTH));
             case "w" -> Optional.of(new GameCommand.Move(Direction.WEST));
-            case "inventory", "inv", "i", "backpack", "show inventory", "show backpack" ->
+            case "inventory", "inv", "i", "backpack", "show inventory", "show backpack",
+                 "show my inventory", "show me my inventory", "show my backpack", "show me my backpack",
+                 "what am i carrying" ->
                     Optional.of(new GameCommand.Inventory());
             case "help", "commands" -> Optional.of(new GameCommand.Help());
             default -> commandWithTarget(input);

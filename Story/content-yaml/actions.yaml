@@ -29,6 +29,20 @@ outputSchema:
   - type: object
     properties:
       type:
+        const: INVENTORY
+    required:
+    - type
+    additionalProperties: false
+  - type: object
+    properties:
+      type:
+        const: HELP
+    required:
+    - type
+    additionalProperties: false
+  - type: object
+    properties:
+      type:
         const: LOOK_AT
       targetKey:
         type: string

@@ -10,6 +10,8 @@ The backend also has a deterministic command parser for `look` and directional m
 
 `domain/TileLookRules` now builds a read-only tile view with the directly connected tiles in each cardinal direction. It provides the foundation for `look` (`E04-04` partial, `E13-05` partial); room details, objects, NPCs, runtime player state, and API wiring remain future work. See [tile look behavior](Backend/README.md#tile-ansicht-look).
 
+The game engine and its planned HTTP contract are described in [Backend/API.md](Backend/API.md). An AI interpreter for text the parser does not understand is prepared (`ai` package) but not connected yet: there is no real AI client and no wiring in `GameCommandService` (`E01` partial, `E14-01`, `E14-03`).
+
 - [AGENTS.md](AGENTS.md) describes the repository structure, implementation rules, current gaps, known content/specification differences, and first backend milestone.
 - [Functional requirements](functional-requirements.md) define the intended product and its original priorities. Implementation policies, including the stricter AI state-change rule for `E14-01`, belong in AGENTS.md.
 - [Backend setup and verification](Backend/README.md): configure the PostgreSQL connection, then run `.\mvnw.cmd spring-boot:run` from `Backend/` to start or `.\mvnw.cmd -B verify` to test/build on Windows; use `./mvnw` on macOS/Linux. Verification requires a running Docker engine for isolated PostgreSQL integration tests.
