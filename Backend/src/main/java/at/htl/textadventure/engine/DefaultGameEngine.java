@@ -10,6 +10,7 @@ import at.htl.textadventure.engine.TargetResolver.Ambiguous;
 import at.htl.textadventure.engine.TargetResolver.Candidate;
 import at.htl.textadventure.engine.TargetResolver.Found;
 import at.htl.textadventure.engine.TargetResolver.NotFound;
+import at.htl.textadventure.engine.TargetResolver.Resolution;
 import at.htl.textadventure.worlddefinition.DialogDefinition;
 import at.htl.textadventure.worlddefinition.GameContent;
 import at.htl.textadventure.worlddefinition.ItemDefinition;
@@ -147,7 +148,7 @@ public class DefaultGameEngine implements GameEngine {
             candidates.add(new Candidate<>(npc.key(), npc.name(), new Description(npc.name(), npc.description())));
         }
 
-        return switch (TargetResolver.resolve(target, candidates)) {
+        return switch (resolve(target, candidates)) {
             case Found<Description> found ->
                     accepted(state, EngineMessage.of(MessageKeys.LOOK_AT, found.value().name(), found.value().text()));
             case Ambiguous<Description> ambiguous -> ambiguous(ambiguous.names());
@@ -159,7 +160,7 @@ public class DefaultGameEngine implements GameEngine {
 
     private EngineResult pickUp(GameState state, String target) {
         String tile = state.player().tileKey();
-        return switch (TargetResolver.resolve(target, itemCandidates(state.world().itemsOn(tile).keySet()))) {
+        return switch (resolve(target, itemCandidates(state.world().itemsOn(tile).keySet()))) {
             case Found<ItemDefinition> found -> take(state, tile, found.value());
             case Ambiguous<ItemDefinition> ambiguous -> ambiguous(ambiguous.names());
             case NotFound<ItemDefinition> ignored -> fixedThingNamed(state, tile, target)
@@ -186,7 +187,7 @@ public class DefaultGameEngine implements GameEngine {
     }
 
     private EngineResult drop(GameState state, String target) {
-        return switch (TargetResolver.resolve(target, itemCandidates(state.player().inventory().keySet()))) {
+        return switch (resolve(target, itemCandidates(state.player().inventory().keySet()))) {
             case Found<ItemDefinition> found -> {
                 String tile = state.player().tileKey();
                 Map<String, Integer> inventory = new TreeMap<>(state.player().inventory());
@@ -244,7 +245,7 @@ public class DefaultGameEngine implements GameEngine {
             candidates.add(new Candidate<>(object.key(), object.name(), new UseTarget(object.key(), true)));
         }
 
-        return switch (TargetResolver.resolve(targetReference.get(), candidates)) {
+        return switch (resolve(targetReference.get(), candidates)) {
             case Found<UseTarget> found when found.value().object() ->
                     applyRecipe(state, content.recipeFor(Set.of(first.key()), Optional.of(found.value().key())));
             case Found<UseTarget> found when found.value().key().equals(first.key()) ->
@@ -296,7 +297,7 @@ public class DefaultGameEngine implements GameEngine {
             candidates.add(new Candidate<>(npc.key(), npc.name(), npc));
         }
 
-        return switch (TargetResolver.resolve(target, candidates)) {
+        return switch (resolve(target, candidates)) {
             case Found<NpcDefinition> found -> converse(state, found.value());
             case Ambiguous<NpcDefinition> ambiguous -> ambiguous(ambiguous.names());
             case NotFound<NpcDefinition> ignored -> new EngineResult.Rejected(RejectionCode.NOT_HERE);
@@ -334,7 +335,7 @@ public class DefaultGameEngine implements GameEngine {
     }
 
     private CarriedItem carried(GameState state, String reference) {
-        return switch (TargetResolver.resolve(reference, itemCandidates(state.player().inventory().keySet()))) {
+        return switch (resolve(reference, itemCandidates(state.player().inventory().keySet()))) {
             case Found<ItemDefinition> found -> new CarriedItem(found.value(), null);
             case Ambiguous<ItemDefinition> ambiguous -> new CarriedItem(null, ambiguous(ambiguous.names()));
             case NotFound<ItemDefinition> ignored ->
@@ -347,9 +348,20 @@ public class DefaultGameEngine implements GameEngine {
         List<Candidate<String>> candidates = new ArrayList<>();
         content.objectsOn(tile).forEach(object -> candidates.add(new Candidate<>(object.key(), object.name(), object.name())));
         npcsOn(state, tile).forEach(npc -> candidates.add(new Candidate<>(npc.key(), npc.name(), npc.name())));
-        return TargetResolver.resolve(reference, candidates) instanceof Found<String>(String name)
+        return resolve(reference, candidates) instanceof Found<String>(String name)
                 ? Optional.of(name)
                 : Optional.empty();
+    }
+
+    private <T> Resolution<T> resolve(String reference, List<Candidate<T>> candidates) {
+        return TargetResolver.resolve(reference, candidates, this::isStableKey);
+    }
+
+    /** True if this is the key of any item, object or NPC in the game, visible or not. */
+    private boolean isStableKey(String reference) {
+        return content.item(reference).isPresent()
+                || content.object(reference).isPresent()
+                || content.npc(reference).isPresent();
     }
 
     private List<Candidate<ItemDefinition>> itemCandidates(Collection<String> keys) {

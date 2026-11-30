@@ -139,7 +139,7 @@ Der `CommandParser` versteht diese englischen Formulierungen. Groß-/Kleinschrei
 | Inventar | `inventory`, `i`, `show backpack`, `show me my backpack`, `show my inventory`, `what am i carrying` | `INVENTORY` |
 | Hilfe | `help` | `HELP` |
 
-Ziele wie „chalk“ löst die Engine gegen das auf, was der Spieler gerade sieht oder trägt: zuerst der genaue Key (`working-flashlight`), dann der genaue Name, dann Namen, die alle Wörter enthalten. Passen mehrere gleich gut, kommt `AMBIGUOUS` statt einer Vermutung.
+Ziele wie „chalk“ löst die Engine gegen das auf, was der Spieler gerade sieht oder trägt: zuerst der genaue Key (`working-flashlight`), dann der genaue Name, dann Namen, die alle Wörter enthalten. Ist der Text genau der Key irgendeines Items, Objekts oder NPCs im Spiel, zählt nur der genaue Key, ohne Namenssuche (`battery` hebt also nie eine „Big Battery“ auf). Doppelte Wörter stören nicht. Passen mehrere gleich gut, kommt `AMBIGUOUS` statt einer Vermutung.
 
 ### KI-Interpretation (Paket `ai`)
 
@@ -329,7 +329,7 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 
 ## Stand
 
-**Umgesetzt** (mit 174 eigenen Tests): alle Befehle aus der Tabelle oben, gemeinsame Welt, Gewichtslimit, `maxStack`, versperrte Wege, Dialoge mit Fortschritt pro Spieler, Rezepte, Prüfung der Inhalte beim Laden, `GameEngine.inventory` für das strukturierte Inventar, KI-Interpretation mit strenger Prüfung der Antwort, Kontext, einer Wiederholung und Logging (Paket `ai`, getestet mit einem Fake-Client). Die bestehenden Tests vom Backend-Team (`CommandParserTest`) laufen weiter durch.
+**Umgesetzt** (mit 177 eigenen Tests): alle Befehle aus der Tabelle oben, gemeinsame Welt, Gewichtslimit, `maxStack`, versperrte Wege, Dialoge mit Fortschritt pro Spieler, Rezepte, Prüfung der Inhalte beim Laden, `GameEngine.inventory` für das strukturierte Inventar, KI-Interpretation mit strenger Prüfung der Antwort, Kontext, einer Wiederholung und Logging (Paket `ai`, getestet mit einem Fake-Client). Die bestehenden Tests vom Backend-Team (`CommandParserTest`) laufen weiter durch.
 
 **Noch nicht umgesetzt:** echter `AiClient` für die Schul-KI (E14-02, es fehlen noch Zugangsdaten und Doku der Schnittstelle), Verdrahtung von `ParserFirstInterpreter` im `GameCommandService` (inklusive Laden von `llm.instructions` und `outputSchema` aus `actions.yaml`), MCP (E14-04), Controller und Service für `/api/game/**`, Laden und Speichern über die Datenbank, YAML-Import in `GameContent`, Spieluhr, Login, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06). Die Engine ist also noch nicht über HTTP erreichbar.
 

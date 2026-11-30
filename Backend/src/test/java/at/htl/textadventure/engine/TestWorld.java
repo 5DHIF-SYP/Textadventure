@@ -65,6 +65,7 @@ public final class TestWorld {
                 .item(item("key", "Key", 0.1, 1, "classroom"))
                 .item(item("flashlight", "Flashlight", 0.5, 1, "hall"))
                 .item(item("battery", "Battery", 0.1, 10, "hall"))
+                .item(item("big-battery", "Big Battery", 1, 1, null))
                 .item(item("anvil", "Anvil", 25, 1, "hall"))
                 .item(item("working-flashlight", "Working Flashlight", 0.6, 1, null))
                 .item(item("blue-pen", "Blue Pen", 0.01, 1, "storage"))
