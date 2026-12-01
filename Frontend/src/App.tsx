@@ -1,37 +1,34 @@
-import { useEffect, useState } from 'react'
-import { fetchHello } from './api/client'
+import { GameScreen } from './components/GameScreen';
+import { getPlayerSessionsApi, useLocalFixtures } from './api/gameApi';
+import type { GameApi } from './api/types';
+import type { PlayerSessionApi } from './api/session';
+import { useGame } from './game/useGame';
 
-type Status = 'loading' | 'ok' | 'error'
+function App({
+    resolveApi,
+    sessionApi,
+}: {
+    resolveApi?: () => Promise<GameApi>;
+    sessionApi?: PlayerSessionApi;
+}) {
+    const activeSessionApi = sessionApi ?? (resolveApi ? undefined : getPlayerSessionsApi());
+    const { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected } =
+        useGame(resolveApi, activeSessionApi, !resolveApi && !sessionApi);
 
-function App() {
-  const [status, setStatus] = useState<Status>('loading')
-  const [message, setMessage] = useState('')
-
-  useEffect(() => {
-    fetchHello()
-      .then((res) => {
-        setMessage(res.message)
-        setStatus('ok')
-      })
-      .catch((err: unknown) => {
-        setMessage(err instanceof Error ? err.message : String(err))
-        setStatus('error')
-      })
-  }, [])
-
-  return (
-    <main className="terminal">
-      <pre className="banner">{`+------------------------------------+
-|           TEXTADVENTURE            |
-+------------------------------------+`}</pre>
-
-      {status === 'loading' && <p>&gt; Connecting to backend...</p>}
-      {status === 'ok' && <p>&gt; Backend says: {message}</p>}
-      {status === 'error' && (
-        <p className="error">&gt; Backend not reachable: {message}</p>
-      )}
-    </main>
-  )
+    return (
+        <GameScreen
+            view={view}
+            entries={entries}
+            phase={phase}
+            fixtureMode={useLocalFixtures}
+            session={session}
+            sessionRequired={sessionRequired}
+            connected={connected}
+            onStartSession={startSession}
+            onCommand={submit}
+            onRetry={() => void loadView()}
+        />
+    );
 }
 
-export default App
+export default App;
