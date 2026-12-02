@@ -10,24 +10,6 @@
   lead: [#emph(project.name) ist ein textbasiertes Multiplayer-Adventure im Browser. Spielende erkunden eine Schule, in der ein Kult den Lehrkörper unterwandert. Eine KI übersetzt freie Eingaben, ein regelstrenger Server entscheidet.],
 )
 
-#let must = stats.requirements.by_priority.at("Must")
-#kpi-row(
-  kpi(str(stats.story.character_count), [Figuren], sub: [Lehrkräfte und Rosie]),
-  kpi(str(stats.actions.count), [Aktionstypen], sub: [im KI-Vertrag]),
-  kpi(str(stats.requirements.total), [Anforderungen], sub: [davon #must Must]),
-  kpi(str(stats.content.files), [Content-Typen], sub: [YAML-Dateien]),
-)
-#v(g(0.5))
-#kpi-row(
-  kpi(size: 15pt, [< 200 ms], [Game Logic], sub: [Zielwert #req("NFR-01")]),
-  kpi(size: 15pt, [95 % < 5 s], [Antwort mit KI], sub: [Zielwert #req("NFR-01")]),
-  kpi(size: 15pt, [≥ 20], [Spieler gleichzeitig], sub: [Zielwert #req("NFR-03")]),
-  kpi(size: 15pt, [< 60 s], [Wiederanlauf], sub: [Zielwert #req("NFR-04")]),
-)
-
-Alle Kennzahlen stammen aus dem Repository; @fig-arch-glance zeigt die Architektur.
-
-#v(g(0.5))
 #grid(
   columns: (1fr, 1fr), column-gutter: g(3),
   [
@@ -51,6 +33,8 @@ Alle Kennzahlen stammen aus dem Repository; @fig-arch-glance zeigt die Architekt
     )
   ],
 )
+
+@fig-arch-glance zeigt, wie die Teile zusammenspielen.
 
 #let arch-box(title, sub, accent-box: false) = block(
   width: 100%, inset: (x: g(1), y: g(1)), radius: 5pt,
