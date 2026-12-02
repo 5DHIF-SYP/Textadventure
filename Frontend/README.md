@@ -130,3 +130,22 @@ sessions/enrollment/retries, command rendering, bounded SSE parsing, reconnects
 and deferred refresh without command resubmission (E02-06, E08-03, E10-02/E10-07,
 E13-01/E13-05/E13-06/E13-08/E13-09, NFR-06/NFR-10).
 Regression checks also render a location-only response with no fabricated clock and verify that an aborted older refresh cannot overwrite the result of a newer command.
+
+Carla command integration (E01-02–E01-07, E14-01–E14-03): unknown deterministic
+commands now fall back to the configured school AI. Set AI_API_KEY in the root
+.env for Compose, or the process environment for Maven; AI_BASE_URL defaults to
+https://carla.htl-kaindorf.at/api and AI_MODEL to kaindorf/Qwen3.5-9B.
+No key means deterministic-only operation. No key is sent to the browser or stored
+in game snapshots. actions.yaml supplies bounded, validated instructions/schema;
+TIME and QUESTS are supported, direct START_QUEST remains unsupported.
+Visible context is read in a short read-only transaction, then the provider is
+called without any open transaction/world lock. Recognized proposals are executed
+only after reloading current state under the world lock, checking player version
+and visible-context equality, and running the normal engine validation. Concurrent
+changes produce CONFLICT instead of applying stale intent. Failures/malformed
+responses return AI_UNAVAILABLE without saves; unclear input can ask a bounded
+clarification question. HTTP response bodies are capped at 64 KiB, connect timeout
+is 2 seconds and read timeout 8 seconds, with at most two attempts.
+The frontend uses the same command endpoint/loading/history and never contacts
+Carla directly. Provider testing for this integration uses simulated responses;
+a real Carla request is deliberately not run without an explicitly configured key.

@@ -26,7 +26,8 @@ import java.util.Objects;
 public final class AiCommandInterpreter implements CommandInterpreter {
 
     /** Same limit as {@code CommandRequest.text}; longer text is not sent to the AI. */
-    public static final int MAX_INPUT_LENGTH = 1000;
+    public static final int MAX_INPUT_LENGTH = at.htl.textadventure.command.CommandText.MAX_LENGTH;
+    public static final int MAX_CONTEXT_MESSAGE_LENGTH = 16_384;
 
     /** One repetition after the first attempt (NFR-13). */
     static final int MAX_ATTEMPTS = 2;
@@ -71,6 +72,10 @@ public final class AiCommandInterpreter implements CommandInterpreter {
         }
 
         String userMessage = userMessage(playerText, context);
+        if (userMessage.length() > MAX_CONTEXT_MESSAGE_LENGTH) {
+            log.warn("AI interpretation skipped: visible context exceeds request limit");
+            return new InterpretationResult.Unavailable();
+        }
         InterpretationResult result = new InterpretationResult.Unavailable();
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             result = attempt(userMessage, context, attempt);

@@ -13,6 +13,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 
 import java.time.Duration;
+import java.nio.charset.StandardCharsets;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,7 +33,9 @@ import java.util.regex.Pattern;
 public final class HttpAiClient implements AiClient {
 
     /** Timeout for connecting and for reading the answer. */
-    public static final Duration TIMEOUT = Duration.ofSeconds(10);
+    public static final Duration TIMEOUT = Duration.ofSeconds(8);
+    public static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(2);
+    public static final int MAX_HTTP_RESPONSE_BYTES = 65_536;
 
     private static final Pattern THINK_BLOCK = Pattern.compile("\\A\\s*<think>.*?</think>", Pattern.DOTALL);
     private static final Pattern CODE_BLOCK = Pattern.compile("\\A```[\\w-]*\\s*(.*?)\\s*```\\z", Pattern.DOTALL);
@@ -46,7 +49,7 @@ public final class HttpAiClient implements AiClient {
     /** Production client with {@link #TIMEOUT} for connect and read. */
     public static HttpAiClient create(AiProperties properties) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(TIMEOUT);
+        requestFactory.setConnectTimeout(CONNECT_TIMEOUT);
         requestFactory.setReadTimeout(TIMEOUT);
         return new HttpAiClient(RestClient.builder().requestFactory(requestFactory), properties);
     }
@@ -82,13 +85,23 @@ public final class HttpAiClient implements AiClient {
         }
         String body;
         try {
-            body = rest.post()
+            var response = rest.post()
                     .uri("/chat/completions")
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
                     .body(requestBody(instructions, userMessage))
-                    .retrieve()
-                    .body(String.class);
+                    .exchange((request, reply) -> {
+                        int status=reply.getStatusCode().value();
+                        // Never consume/log an error body which may echo secrets from the upstream.
+                        if(status<200 || status>=300) return new BoundedResponse(status,new byte[0]);
+                        byte[] bytes=reply.getBody().readNBytes(MAX_HTTP_RESPONSE_BYTES+1);
+                        if(bytes.length>MAX_HTTP_RESPONSE_BYTES) throw new IllegalStateException("AI response exceeds limit");
+                        return new BoundedResponse(status,bytes);
+                    });
+            if(response==null) throw new AiUnavailableException("AI answer is empty");
+            if(response.status()<200 || response.status()>=300)
+                throw new AiUnavailableException("AI request failed with HTTP " + response.status());
+            body=new String(response.body(),StandardCharsets.UTF_8);
         } catch (RestClientResponseException e) {
             throw new AiUnavailableException("AI request failed with HTTP " + e.getStatusCode().value());
         } catch (RestClientException e) {
@@ -99,10 +112,14 @@ public final class HttpAiClient implements AiClient {
         return content(body);
     }
 
+    private record BoundedResponse(int status,byte[] body) { }
+
     private String requestBody(String instructions, String userMessage) {
         ObjectNode request = json.createObjectNode();
         request.put("model", model);
         request.put("temperature", 0);
+        request.put("stream", false);
+        request.put("max_tokens", 1024);
         ArrayNode messages = request.putArray("messages");
         messages.addObject().put("role", "system").put("content", instructions);
         messages.addObject().put("role", "user").put("content", userMessage);

@@ -33,6 +33,12 @@ class HttpAiClientTest {
 
     private final RestClient.Builder builder = RestClient.builder();
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+
+    @Test
+    void nfr06RejectsOversizedHttpEnvelopeBeforeParsing() {
+        server.expect(requestTo(URL)).andRespond(withSuccess("x".repeat(HttpAiClient.MAX_HTTP_RESPONSE_BYTES+1),MediaType.APPLICATION_JSON));
+        assertThrows(AiUnavailableException.class,() -> client.complete("rules","message"));
+    }
     private final HttpAiClient client = new HttpAiClient(builder, PROPERTIES);
 
     private static String answer(String content) {

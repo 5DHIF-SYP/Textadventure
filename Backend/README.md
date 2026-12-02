@@ -737,7 +737,7 @@ src/test/java/...                   Tests
 src/test/resources/db/test-migration/  Ausschließlich Testmigrationen
 ```
 
-The application/API boundary, read-only location view and authenticated SSE infrastructure are implemented. Map definitions import through the configured external path; the persistent game clock is implemented and initializes after map synchronization. Configured PersistentGameRuntime now executes commands, restores inventory/dialogue/shared world snapshots, persists basic quests, includes clock/visible entities in views and publishes committed invalidations consumed by the frontend. AI, timed/quest events and schedules remain deferred.
+The application/API boundary, read-only location view and authenticated SSE infrastructure are implemented. Map definitions import through the configured external path; the persistent game clock is implemented and initializes after map synchronization. Configured PersistentGameRuntime now executes commands, restores inventory/dialogue/shared world snapshots, persists basic quests, includes clock/visible entities in views and publishes committed invalidations consumed by the frontend. Timed/quest events and schedules remain deferred. Carla fallback is now wired through the validated execution boundary as documented below.
 
 ## Konventionen
 
@@ -770,3 +770,22 @@ explicitly authored. Changed state/quest progress queues metadata invalidations
 for all enrolled players in that world only after successful commit; rejected and
 unchanged commands publish nothing. Verify QuestProgressRulesTest,
 GameStartControllerTest and LiveGameplayIntegrationTest (Docker required).
+Carla command integration (E01-02–E01-07, E14-01–E14-03): unknown deterministic
+commands now fall back to the configured school AI. Set AI_API_KEY in the root
+.env for Compose, or the process environment for Maven; AI_BASE_URL defaults to
+https://carla.htl-kaindorf.at/api and AI_MODEL to kaindorf/Qwen3.5-9B.
+No key means deterministic-only operation. No key is sent to the browser or stored
+in game snapshots. actions.yaml supplies bounded, validated instructions/schema;
+TIME and QUESTS are supported, direct START_QUEST remains unsupported.
+Visible context is read in a short read-only transaction, then the provider is
+called without any open transaction/world lock. Recognized proposals are executed
+only after reloading current state under the world lock, checking player version
+and visible-context equality, and running the normal engine validation. Concurrent
+changes produce CONFLICT instead of applying stale intent. Failures/malformed
+responses return AI_UNAVAILABLE without saves; unclear input can ask a bounded
+clarification question. HTTP response bodies are capped at 64 KiB, connect timeout
+is 2 seconds and read timeout 8 seconds, with at most two attempts.
+The frontend uses the same command endpoint/loading/history and never contacts
+Carla directly. Provider testing for this integration uses simulated responses;
+a real Carla request is deliberately not run without an explicitly configured key.
+The visible context request is also capped at 16,384 UTF-16 code units before calling Carla. The simulated-provider integration test checks changes to both player versions and shared visible state while interpretation is in flight.

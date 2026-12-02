@@ -9,16 +9,29 @@ llm:
   - Do not execute actions, change game state, or claim that an action succeeded.
   - Return UNKNOWN when the intent is unclear, unsupported, or has no matching entity.
   - When the intent is ambiguous, use UNKNOWN and ask one concise clarification question in message.
+  - Respond in English. Use TIME for the current game time and QUESTS for the player's active quests.
+  - START_QUEST is unsupported. Quests are assigned by validated NPC interactions; never start one directly.
 context:
   include:
   - current room and tile
   - visible objects and NPCs with their stable keys
   - items in the player's inventory with their stable keys
-  - available quests with their stable keys
 outputSchema:
   $schema: https://json-schema.org/draft/2020-12/schema
   title: GameAction
   oneOf:
+  - type: object
+    properties:
+      type:
+        const: TIME
+    required: [type]
+    additionalProperties: false
+  - type: object
+    properties:
+      type:
+        const: QUESTS
+    required: [type]
+    additionalProperties: false
   - type: object
     properties:
       type:

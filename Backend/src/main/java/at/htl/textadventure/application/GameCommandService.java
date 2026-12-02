@@ -12,6 +12,7 @@ import at.htl.textadventure.engine.EngineMessage;
 import at.htl.textadventure.engine.EngineRequest;
 import at.htl.textadventure.engine.EngineResult;
 import at.htl.textadventure.engine.RejectionCode;
+import at.htl.textadventure.ai.InterpretationResult;
 import at.htl.textadventure.persistence.PlayerStateRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.MessageSource;
@@ -37,16 +38,18 @@ public class GameCommandService {
     private final GameViewProjector views;
     private final CommandParser parser = new CommandParser();
     private final ObjectProvider<GameplayActions> gameplay;
+    private final ObjectProvider<AiCommandFallback> ai;
 
     public GameCommandService(MessageSource messages, ObjectProvider<GameRuntime> runtimes,
                               PlayerStateRepository players, WorldTransactions transactions, GameViewProjector views,
-                              ObjectProvider<GameplayActions> gameplay) {
+                              ObjectProvider<GameplayActions> gameplay, ObjectProvider<AiCommandFallback> ai) {
         this.messages = messages;
         this.runtimes = runtimes;
         this.players = players;
         this.transactions = transactions;
         this.views = views;
         this.gameplay = gameplay;
+        this.ai = ai;
     }
 
     public GameCommandResult submit(PlayerIdentity player, String text) {
@@ -59,9 +62,27 @@ public class GameCommandService {
                 throw new GameBoundaryException(UNAVAILABLE);
             }
             var command = parser.parse(text);
+            AiContextService.Snapshot interpretedContext = null;
             if (command.isEmpty()) {
-                return rejected(new EngineResult.Rejected(RejectionCode.UNKNOWN_COMMAND));
+                var fallback=ai.getIfAvailable();
+                var proposal=fallback==null ? java.util.Optional.<AiCommandFallback.Proposal>empty()
+                        : fallback.interpret(player,text,runtime);
+                if(proposal.isEmpty()) return rejected(new EngineResult.Rejected(RejectionCode.UNKNOWN_COMMAND));
+                switch(proposal.get().result()) {
+                    case InterpretationResult.Unavailable ignored -> {
+                        return rejected(new EngineResult.Rejected(RejectionCode.AI_UNAVAILABLE));
+                    }
+                    case InterpretationResult.Unclear unclear -> {
+                        return unclear.question().map(question -> new GameCommandResult(GameCommandResult.Outcome.REJECTED,
+                                question,RejectionCode.UNKNOWN_COMMAND,null))
+                                .orElseGet(() -> rejected(new EngineResult.Rejected(RejectionCode.UNKNOWN_COMMAND)));
+                    }
+                    case InterpretationResult.Recognized recognized -> command=java.util.Optional.of(recognized.command());
+                }
+                interpretedContext=proposal.get().snapshot();
             }
+            final GameCommand action=command.orElseThrow();
+            final AiContextService.Snapshot snapshot=interpretedContext;
             var reference = players.findById(player.id())
                     .orElseThrow(() -> new GameBoundaryException(PLAYER_NOT_READY));
             return transactions.inWorld(reference.worldKey(), world -> {
@@ -75,8 +96,11 @@ public class GameCommandService {
                 if (!state.player().tileKey().equals(current.currentTileKey())) {
                     throw new GameBoundaryException(WORLD_UNAVAILABLE);
                 }
+                if(snapshot!=null && (!snapshot.worldKey().equals(current.worldKey()) || snapshot.playerVersion()!=current.version()
+                        || !runtime.interpretationContext(current,state).filter(snapshot.context()::equals).isPresent()))
+                    throw new GameBoundaryException(CONFLICT);
                 var engine = runtime.engineFor(world.worldKey());
-                var result = engine.execute(new EngineRequest(state, command.orElseThrow()));
+                var result = engine.execute(new EngineRequest(state, action));
                 if (result instanceof EngineResult.Rejected rejection) {
                     return rejected(rejection);
                 }
@@ -89,10 +113,10 @@ public class GameCommandService {
                 var projected = runtime.enrich(views.fromEngine(world.worldKey(), updated.player().tileKey(), view), current, updated);
                 var actions = gameplay.getIfAvailable();
                 var presentation = actions == null ? new GameplayActions.Presentation(null, accepted.messages())
-                        : actions.accepted(current, command.orElseThrow(), state, updated, accepted.messages(), projected);
+                        : actions.accepted(current, action, state, updated, accepted.messages(), projected);
                 return new GameCommandResult(GameCommandResult.Outcome.OK, render(presentation.messages()), null,
                         projected, presentation.details(),
-                        command.orElseThrow() instanceof GameCommand.Inventory ? engine.inventory(updated) : null);
+                        action instanceof GameCommand.Inventory ? engine.inventory(updated) : null);
             });
         } catch (RuntimeException failure) {
             throw GameBoundaryException.from(failure);
