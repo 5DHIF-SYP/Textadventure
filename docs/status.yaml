@@ -17,7 +17,8 @@
   chapters: [4]
   evidence:
     - Backend/src/main/java/at/htl/textadventure/command/CommandParser.java
-  note: Ein fester Parser versteht Bewegungen in natürlichen Formulierungen und die Grundverben; die KI-Deutung folgt.
+    - Backend/src/main/java/at/htl/textadventure/ai/ParserFirstInterpreter.java
+  note: Ein fester Parser versteht Bewegungen und Grundverben; ein KI-Interpreter für alle übrigen Eingaben ist im Backend vorbereitet.
 
 - id: E02
   title: Spielwelt und Bewegung
@@ -135,14 +136,17 @@
   evidence:
     - Frontend/src/components/GameScreen.tsx
     - Frontend/src/content/en.ts
-  note: Eingabe, Verlauf, Hilfe, Inventar-, Quest- und Zeitanzeige sind an die Spiel-API angebunden und aktualisieren sich live.
+  note: Eingabe, Verlauf, Spielhilfe, Inventar-, Quest- und Zeitanzeige sind an die Spiel-API angebunden; die Kopfzeile zeigt die Release-Version.
 
 - id: E14
   title: KI und MCP
   label: KI-Adapter
-  status: planned
+  status: partial
   chapters: [3, 4]
-  note: Der Aktionsvertrag für die KI ist in actions.yaml festgelegt.
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/ai/AiCommandInterpreter.java
+    - Backend/src/main/java/at/htl/textadventure/ai/HttpAiClient.java
+  note: Der Adapter für die Schul-KI prüft jede Antwort gegen actions.yaml und wiederholt höchstens einmal; die Anbindung an die Befehlsausführung folgt.
 
 - id: E15
   title: Docker
@@ -174,7 +178,8 @@
   evidence:
     - Backend/src/test/java/at/htl/textadventure/engine/DefaultGameEngineTest.java
     - Frontend/tests/GameScreen.test.tsx
-  note: Automatisierte Tests für Backend und Frontend; die KI-Testmenge folgt.
+    - Backend/src/test/java/at/htl/textadventure/ai/AiCommandInterpreterTest.java
+  note: Automatisierte Tests für Backend, Frontend und den KI-Interpreter mit simulierter KI; die Testmenge mit echten Sätzen folgt.
 
 - id: E18
   title: Spätere Releases
@@ -190,4 +195,5 @@
   chapters: [7]
   evidence:
     - Backend/src/main/java/at/htl/textadventure/command/CommandText.java
-  note: Serverhoheit, Eingabegrenzen, sparsame Datenhaltung und austauschbare Uhr sind umgesetzt; Messungen folgen.
+    - Backend/src/main/java/at/htl/textadventure/ai/AiActionMapper.java
+  note: Serverhoheit, Eingabegrenzen, Schutz vor Prompt-Injection, Protokolle ohne Geheimnisse und austauschbare Uhr sind umgesetzt; Messungen folgen.

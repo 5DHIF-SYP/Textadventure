@@ -114,6 +114,8 @@ EXAMPLES = {
     "COMBINE_ITEMS": ("COMBINE flashlight battery", "E01-02"),
     "TALK": ("talk to teacher", "E06-02"),
     "START_QUEST": ("start quest find-chalk", "E09-03"),
+    "INVENTORY": ("inventory", "E05-09"),
+    "HELP": ("help", "E13-11"),
     "UNKNOWN": ("„I fly to the moon“", "E01-05"),
 }
 EFFECT = {
@@ -126,6 +128,8 @@ EFFECT = {
     "COMBINE_ITEMS": "Kombiniert zwei Items oder ein Item mit einem Objekt.",
     "TALK": "Startet ein Gespräch mit einem sichtbaren NPC.",
     "START_QUEST": "Nimmt eine verfügbare Quest an.",
+    "INVENTORY": "Zeigt Inhalt und Gewicht des Inventars.",
+    "HELP": "Zeigt die Spielhilfe.",
     "UNKNOWN": "Ändert nichts; liefert Erklärung oder Rückfrage.",
 }
 
@@ -191,6 +195,9 @@ CONFIG_PURPOSE = {
     "management.endpoints.web.exposure.include": ("Liste", "Nach außen freigegebene Actuator-Endpunkte"),
     "management.endpoint.health.probes.enabled": ("Boolean", "Liveness- und Readiness-Probes aktivieren"),
     "management.endpoint.health.group.readiness.include": ("Liste", "Bestandteile der Readiness-Prüfung"),
+    "ai.base-url": ("URL", "Adresse der Schul-KI"),
+    "ai.model": ("String", "Sprachmodell der Schul-KI"),
+    "ai.api-key": ("Secret", "Schlüssel für die Schul-KI; leer = Spiel ohne KI"),
     "SPRING_DATASOURCE_URL": ("JDBC-URL", "Verbindung zur PostgreSQL-Datenbank"),
     "SPRING_DATASOURCE_USERNAME": ("String", "Datenbank-Benutzer"),
     "SPRING_DATASOURCE_PASSWORD": ("Secret", "Datenbank-Passwort"),
@@ -205,6 +212,11 @@ CONFIG_PURPOSE = {
     "gameTime.realSecondsPerGameDay": ("Zahl", "Echtzeit-Sekunden pro Spieltag (Inhaltsangabe)"),
     "gameTime.scaleVersion": ("Zahl", "Version der Zeitskala (Inhaltsangabe)"),
 }
+
+
+# Defaults shown as a label instead of the value (no server addresses in the PDF)
+HIDDEN_DEFAULTS = {"ai.base-url": "Schul-KI", "AI_BASE_URL": "Schul-KI",
+                   "ai.model": "Qwen3.5-9B", "AI_MODEL": "Qwen3.5-9B"}
 
 
 COMPOSE_FILES = (
@@ -224,6 +236,9 @@ def config() -> list[dict]:
     for r in parse_properties(props):
         env, default = prop_env(r["default"])
         t, p = CONFIG_PURPOSE.get(r["key"], ("", r["comment"]))
+        default = HIDDEN_DEFAULTS.get(r["key"], default)
+        if t == "Secret":
+            default = "(Secret)"
         rows.append({"group": "Backend", "key": r["key"], "default": default, "env": env or "",
                      "type": t, "purpose": p, "source": r["source"]})
 
@@ -298,8 +313,9 @@ def k8s() -> dict:
                 probes.append(f"{label} {pr['httpGet']['path']}")
             else:
                 probes.append(f"{label} pg_isready")
-        secrets = sorted({e["valueFrom"]["secretKeyRef"]["name"] for e in c.get("env", [])
-                          if isinstance(e.get("valueFrom"), dict) and "secretKeyRef" in e["valueFrom"]})
+        refs = [e["valueFrom"]["secretKeyRef"] for e in c.get("env", [])
+                if isinstance(e.get("valueFrom"), dict) and "secretKeyRef" in e["valueFrom"]]
+        secrets = sorted({r["name"] + (" (optional)" if r.get("optional") else "") for r in refs})
         secrets += [s["name"] for s in pod.get("imagePullSecrets", [])]
         storage = ""
         for t in spec.get("volumeClaimTemplates", []):
@@ -502,7 +518,7 @@ PACKAGE_PURPOSE = {
     "realtime": "Server-Sent Events nach erfolgreichem Commit",
     "time": "Autoritative Spieluhr",
     "worlddefinition": "YAML-Modelle, Laden und Prüfen der Inhalte",
-    "ai": "KI-Adapter",
+    "ai": "Schul-KI hinter austauschbarem Adapter; Parser zuerst, jede Antwort gegen den Vertrag geprüft",
 }
 
 

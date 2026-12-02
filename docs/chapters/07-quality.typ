@@ -22,7 +22,7 @@ Die Teststrategie legt Ebenen, Zuständigkeiten und Werkzeuge fest (#req("E17-01
     table.header[Ebene][Prüft][Anforderungen],
     [Unit], [Bewegung, Schlüssel, Gewicht, Kombinationen, Quests, Events, Parser und Zeitskala], [#req("E17-03"), #req("E07-04")],
     [Integration], [PostgreSQL-Zugriff, Idempotenz des YAML-Imports, Persistenz über Neustarts], [#req("E11-04"), #req("E12-05")],
-    [KI-Testmenge], [Eingabesätze gegen erwartete Aktionen; misst die Trefferquote], [#req("E17-02")],
+    [KI-Testmenge], [Eingabesätze gegen erwartete Aktionen; misst die Trefferquote. Der Interpreter selbst wird mit einer simulierten KI getestet.], [#req("E17-02")],
     [Ende-zu-Ende], [Mehrere gleichzeitige Clients und Wiederanlauf nach Container-Stopp], [#req("E17-04")],
   ),
 ) <tab-test-levels>

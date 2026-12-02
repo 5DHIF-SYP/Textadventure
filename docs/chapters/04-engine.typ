@@ -61,6 +61,21 @@ Die Anweisungen an die KI stehen in derselben Datei (@lst-llm). Sie behandeln Sp
 
 #listing("Story/content-yaml/actions.yaml", from: "purpose:", to: "ask one concise", caption: [Die KI erfindet keine Keys und behauptet keinen Erfolg]) <lst-llm>
 
+Im Backend setzt das Paket `ai` diesen Vertrag um. `ParserFirstInterpreter` fragt zuerst den Parser; nur Eingaben, die er nicht versteht, gehen an `AiCommandInterpreter`. Die Antwort ist ein Vorschlag, den das Backend prüft (@tab-ai-guard).
+
+#block(breakable: false)[#figure(
+  caption: [Jede Antwort der KI wird geprüft, bevor daraus ein Befehl entsteht],
+  table(
+    columns: (30mm, 1fr),
+    table.header[Schutz][Umsetzung],
+    [Eingabe], [Der Spielertext geht als Datenfeld neben dem Spielkontext an die KI, nie in die Anweisungen (#req("NFR-06")).],
+    [Antwort], [`AiActionMapper` prüft Schema, Felder und Länge. Keys, die die Spielfigur weder sieht noch trägt, ergeben keine Aktion (#req("E14-01")).],
+    [Ausfall], [Höchstens eine Wiederholung, danach eine verständliche Meldung; der Spielstand bleibt unverändert (#req("NFR-13")).],
+    [Protokoll], [Gekürzte Eingabe, erkannte Aktion und Ergebnis, nie Schlüssel oder die volle Antwort (#req("NFR-12")).],
+    [Ohne Schlüssel], [Ist `AI_API_KEY` leer, versteht das Spiel die Formen des Parsers.],
+  ),
+) <tab-ai-guard>]
+
 == Spielschleife
 
 @fig-sequence zeigt den Weg einer Eingabe von der Tastatur bis zur Ausgabe. Das Beispiel verwendet die KI; erkennt der Parser die Eingabe selbst, entfällt dieser Schritt.

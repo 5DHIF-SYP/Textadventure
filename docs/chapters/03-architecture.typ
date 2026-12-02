@@ -22,7 +22,7 @@
 
 == Komponenten und Zuständigkeiten
 
-Das Backend gliedert sich in fachliche Pakete unter `at.htl.textadventure`. @fig-components ordnet sie in Schichten von der Eingabe bis zu den Daten. Paketnamen und Klassenzahlen stammen aus dem aktuellen Code; der KI-Adapter ist gestrichelt, weil er geplant ist. @tab-components nennt die Zuständigkeit und die tatsächlichen Abhängigkeiten jedes Pakets, gelesen aus den Imports.
+Das Backend gliedert sich in fachliche Pakete unter `at.htl.textadventure`. @fig-components ordnet sie in Schichten von der Eingabe bis zu den Daten. Paketnamen und Klassenzahlen stammen aus dem aktuellen Code. @tab-components nennt die Zuständigkeit und die tatsächlichen Abhängigkeiten jedes Pakets, gelesen aus den Imports.
 
 #let pkg(name) = packages.find(p => p.name == name)
 #let cell(name, key: false, planned: false) = {
@@ -49,9 +49,7 @@ Das Backend gliedert sich in fachliche Pakete unter `at.htl.textadventure`. @fig
     down,
     layer([Ablauf], (cell("application"), cell("config"))),
     down,
-    layer([Deutung], (cell("command"), block(width: 100%, inset: (x: 6pt, y: 7pt), radius: 4pt,
-      stroke: (paint: muted, thickness: 0.8pt, dash: "dashed"),
-      align(center)[#text(size: 9pt, weight: 700, font: font-mono)[ai] \ #text(size: 7.5pt, fill: slate)[geplant]]))),
+    layer([Deutung], (cell("command"), cell("ai"))),
     down,
     layer([Spielregeln], (cell("engine"), cell("domain", key: true), cell("time"))),
     down,
@@ -67,7 +65,6 @@ Das Backend gliedert sich in fachliche Pakete unter `at.htl.textadventure`. @fig
     [Frontend], [Nimmt Eingaben an und zeigt den Textverlauf; es enthält keine Spiellogik (#req("E13-09")).], [HTTP-Schnittstelle],
     ..packages.map(p => (raw(p.name), p.purpose,
       text(size: 8pt, if p.depends_on.len() == 0 [–] else { p.depends_on.map(raw).join(", ") }))).flatten(),
-    [`ai`], [Kapselt die Schul-KI hinter einem Adapter und prüft deren Antworten (geplant).], [–],
   ),
 ) <tab-components>
 

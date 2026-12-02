@@ -45,7 +45,7 @@
         [], [],
         grid.cell(colspan: 3, unit([Keel], [Update-Dienst im Cluster], [prüft alle #be.keel_poll.replace("m", " min") die Images in GHCR])),
         [],
-        align(center, text(size: 6.8pt, fill: slate)[Schul-KI: geplant,\ angebunden über das Backend]),
+        align(center, text(size: 6.8pt, fill: slate)[Schul-KI: optional,\ Schlüssel im Secret]),
       )
     ],
   )
