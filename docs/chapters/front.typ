@@ -21,15 +21,9 @@ Dieses Dokument ist das Referenzwerk zu #emph(project.name). Es beschreibt das S
   [Repository], [#link(project.repo)[#project.repo.replace("https://", "")]],
 )
 
-== Versionshistorie
+== Versionen
 
-Die Dokumentation trägt eine eigene Versionsnummer nach SemVer. Sie ist unabhängig von den Versionen der Anwendung.
-
-#table(
-  columns: (18mm, 24mm, 1fr),
-  table.header[Version][Datum][Änderung],
-  [v1.0.0], [#meta.date], [Erste vollständige Fassung: Spielkonzept, Zielarchitektur, Betrieb und Qualität.],
-)
+Die Dokumentation trägt die Version der Anwendung. Zu jedem Release auf GitHub gehört das passende PDF; ältere Fassungen hängen an den früheren Releases. Ein Build zwischen zwei Releases trägt den Zusatz „-dev“.
 
 == Konventionen
 

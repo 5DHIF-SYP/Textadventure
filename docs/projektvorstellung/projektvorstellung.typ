@@ -414,5 +414,5 @@ Ein Befehl, `docker compose up -d`, startet alle drei Container aus fertigen Ima
 #grid(columns: (1fr, 1fr, 1.3fr), column-gutter: g(2),
   [#label-text[Projektleitung] \ Julian Gruber, Marcel Braunstein],
   [#label-text[Teams] \ Frontend, Backend, Game Logic, Story],
-  [#label-text[Ausführlich] \ Technische Dokumentation v#meta.version],
+  [#label-text[Ausführlich] \ Technische Dokumentation, je Release als PDF],
 )
