@@ -1,7 +1,0 @@
-{
-  "look": "You look around.",
-  "moveNorth": "You walk north.",
-  "moveSouth": "You walk south.",
-  "moveBlocked": "You can't go that way.",
-  "unknownCommand": "I don't understand that command."
-}
