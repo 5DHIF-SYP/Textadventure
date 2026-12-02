@@ -22,8 +22,7 @@ it('keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)'
     const commandResponse = new Promise<Response>((resolve) => { finishCommand = resolve; });
     const request = vi.fn<typeof fetch>()
         .mockResolvedValueOnce(new Response(null, { status: 404 }))
-        .mockReturnValueOnce(commandResponse)
-        .mockResolvedValueOnce(Response.json({ message: 'Help from the game server.' }));
+        .mockReturnValueOnce(commandResponse);
     vi.stubGlobal('fetch', request);
     render(<App sessionApi={signedInSession} />);
     const log = within(screen.getByRole('log'));
@@ -51,8 +50,8 @@ it('keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)'
 
     expect(input.value).toBe('help');
     fireEvent.click(button);
-    expect(await log.findByText(/Help from the game server/)).toBeTruthy();
-    expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view', '/api/game/commands', '/api/help']);
+    expect(await log.findByText(/How to play/)).toBeTruthy();
+    expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view', '/api/game/commands']);
     expect(request.mock.calls[1]?.[1]?.body).toBe(JSON.stringify({ text: '  go north  ' }));
 });
 

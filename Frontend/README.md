@@ -59,7 +59,7 @@ Boundary errors use HTTP 400/409/500/501/503 with `{status:"error",code,message}
 the client displays a rejection without replaying the command. Authentication,
 permission and rate-limit errors have English fallbacks. Unknown outcomes refresh
 the view; only the player can submit another command. Request deadlines are
-30 seconds for commands and 10 seconds for view/enrollment/help requests.
+30 seconds for commands and 10 seconds for view/enrollment requests.
 
 ## Real-time proxy
 
@@ -90,8 +90,14 @@ correction and waits for text composition before sending.
 
 ## Hilfe im Spiel
 
-Type `help` for local instructions plus available backend help. If loading fails,
-`Game help` remains accessible beside `Reload game view`.
+Type `help` (case-insensitive, with surrounding whitespace allowed) for the local
+English player guide: exploration, one-tile movement, examining and using items,
+backpack weight, combinations, conversations, quests, time and console controls.
+The guide in `src/content/help.en.ts` is also used by the offline `Game help`
+disclosure and works without a server request. Demo mode has its own instructions
+for the supported sample commands. The frontend does not fetch `/api/help` or
+append developer API documentation to the player's conversation (`E13-02`,
+`E13-11`). Verify with `npm test`, `npm run lint` and `npm run build`.
 
 ## Befehlsverarbeitung
 

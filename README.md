@@ -65,6 +65,12 @@ a bearer token. Try `look`, `go east`, `go west`, `inventory`, `take flashlight`
 and `help`. A command moves at most one cardinal tile. Invalid actions leave
 state unchanged. Inventory is displayed only on command with server-owned weight.
 
+In the frontend, `help` displays a local English player guide covering movement,
+items and backpack weight, combinations, conversations, quests, time and console
+controls (`E13-02`, `E13-11`). It works without fetching server help and also backs
+the offline `Game help` panel. Demo mode provides instructions for its sample
+commands. Verify with the frontend tests, lint and build commands below.
+
 The authored sample quest starts by talking to the teacher, then finding chalk
 and speaking to the teacher again. Ordered HAVE_ITEM, INTERACT_WITH_NPC and
 ENTER_ROOM objectives support persisted ACTIVE/COMPLETED progress per player;
