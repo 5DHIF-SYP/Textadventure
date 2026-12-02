@@ -1,5 +1,7 @@
 export const uiText = {
     title: 'Text Adventure',
+    appVersion: (version: string) => `Version ${version}`,
+    developmentBuild: 'Development build',
     history: 'Game history',
     jumpToLatest: 'Jump to latest',
     command: 'Command',

@@ -18,6 +18,15 @@ to port 8080. Live gameplay requires PostgreSQL and the backend configured with
 The demo preserves its location in session storage when available and remains
 usable when storage is blocked. Live sessions require session storage.
 
+## Build version
+
+The console header shows the running build's release version. GitHub Actions
+passes the release tag as `VITE_APP_VERSION` to the frontend image build. Local
+builds without a version show `Development build`. To check a versioned build
+locally, set `VITE_APP_VERSION=v0.2.0` before `npm run build`, then run
+`npm run preview`. In PowerShell, set `$env:VITE_APP_VERSION = 'v0.2.0'`.
+For a manual frontend image build, use `--build-arg VITE_APP_VERSION=v0.2.0`.
+
 ## Session and command API
 
 The client creates/resumes a bearer session with `/api/sessions` and
@@ -50,7 +59,7 @@ Boundary errors use HTTP 400/409/500/501/503 with `{status:"error",code,message}
 the client displays a rejection without replaying the command. Authentication,
 permission and rate-limit errors have English fallbacks. Unknown outcomes refresh
 the view; only the player can submit another command. Request deadlines are
-30 seconds for commands and 10 seconds for view/enrollment/help requests.
+30 seconds for commands and 10 seconds for view/enrollment requests.
 
 ## Real-time proxy
 
@@ -81,8 +90,14 @@ correction and waits for text composition before sending.
 
 ## Hilfe im Spiel
 
-Type `help` for local instructions plus available backend help. If loading fails,
-`Game help` remains accessible beside `Reload game view`.
+Type `help` (case-insensitive, with surrounding whitespace allowed) for the local
+English player guide: exploration, one-tile movement, examining and using items,
+backpack weight, combinations, conversations, quests, time and console controls.
+The guide in `src/content/help.en.ts` is also used by the offline `Game help`
+disclosure and works without a server request. Demo mode has its own instructions
+for the supported sample commands. The frontend does not fetch `/api/help` or
+append developer API documentation to the player's conversation (`E13-02`,
+`E13-11`). Verify with `npm test`, `npm run lint` and `npm run build`.
 
 ## Befehlsverarbeitung
 

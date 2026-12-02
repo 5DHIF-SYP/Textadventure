@@ -1,5 +1,4 @@
 export const viewDeadlineMs = 10_000;
-export const helpDeadlineMs = 10_000;
 export const commandDeadlineMs = 30_000;
 
 export async function withinRequestDeadline<T>(

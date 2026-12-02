@@ -14,6 +14,7 @@ root `.env`, set `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`,
 then run `docker compose up -d` from the root and open http://localhost:8367.
 Root Compose uses PostgreSQL 17 and separately published frontend/backend images;
 it pulls releases rather than building this checkout. Existing volumes are preserved.
+The console header displays the release version built into the frontend image.
 For current-source development, use a reachable PostgreSQL 17 instance and run
 the backend with the datasource/content environment settings below.
 
@@ -63,6 +64,12 @@ a bearer token. Try `look`, `go east`, `go west`, `inventory`, `take flashlight`
 `drop flashlight`, `look at blackboard`, `talk to teacher`, `show quests`, `time`
 and `help`. A command moves at most one cardinal tile. Invalid actions leave
 state unchanged. Inventory is displayed only on command with server-owned weight.
+
+In the frontend, `help` displays a local English player guide covering movement,
+items and backpack weight, combinations, conversations, quests, time and console
+controls (`E13-02`, `E13-11`). It works without fetching server help and also backs
+the offline `Game help` panel. Demo mode provides instructions for its sample
+commands. Verify with the frontend tests, lint and build commands below.
 
 The authored sample quest starts by talking to the teacher, then finding chalk
 and speaking to the teacher again. Ordered HAVE_ITEM, INTERACT_WITH_NPC and
@@ -118,6 +125,10 @@ AI interpretation, extensive NPC schedules, timed events, handing over quest
 items/rewards, quest-triggered events, backups and complete crash/deployment
 acceptance remain outside this integration. Excluded currencies/maps/survival
 features remain excluded. Story text still contains intentional placeholders.
+An AI interpreter for text the parser does not understand is prepared in the
+backend `ai` package, including a client for the school AI that is only active when
+`AI_API_KEY` is set, but it is not wired into command execution yet (`E01` partial,
+`E14-01`, `E14-03`); see [Backend/API.md](Backend/API.md).
 See [functional requirements](functional-requirements.md) for priorities and
 [AGENTS.md](AGENTS.md) for architectural rules and implementation policy.
 

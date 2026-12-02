@@ -131,6 +131,7 @@ jobs:
         with:
           context: .
           file: ${{ matrix.file }}
+          build-args: ${{ matrix.name == 'frontend' && format('VITE_APP_VERSION={0}', needs.version.outputs.version) || '' }}
           push: ${{ github.event_name == 'push' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
