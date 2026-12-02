@@ -194,7 +194,7 @@ CONFIG_PURPOSE = {
     "SPRING_DATASOURCE_USERNAME": ("String", "Datenbank-Benutzer"),
     "SPRING_DATASOURCE_PASSWORD": ("Secret", "Datenbank-Passwort"),
     "SPRING_PROFILES_ACTIVE": ("String", "Aktives Spring-Profil"),
-    "APP_WORLD_CONTENT_PATH": ("Pfad", "Ordner mit world.yaml und rooms.yaml für den Import"),
+    "APP_WORLD_CONTENT_PATH": ("Pfad", "Ordner mit den YAML-Inhalten für den Import"),
     "POSTGRES_DB": ("String", "Name der Datenbank"),
     "POSTGRES_USER": ("String", "Datenbank-Benutzer des Containers"),
     "POSTGRES_PASSWORD": ("Secret", "Datenbank-Passwort des Containers"),
@@ -477,6 +477,7 @@ ENDPOINT_PURPOSE = {
     "/api/sessions": "Neue Sitzung mit Spielername",
     "/api/sessions/current": "Sitzung fortsetzen oder beenden",
     "/api/game/commands": "Befehl als Text senden",
+    "/api/game/start": "Spielfigur beim ersten Start anlegen",
     "/api/game/view": "Sichtbarer Ausschnitt der Welt",
     "/api/realtime": "Live-Benachrichtigungen (SSE)",
 }

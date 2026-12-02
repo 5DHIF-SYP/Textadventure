@@ -42,7 +42,7 @@ Ein Walkthrough-Test spielt eine Questline vollständig und automatisch durch. E
   [Testcontainers], [PostgreSQL-Integrationstests gegen eine echte Datenbank.],
   [`java.time.Clock`, Seed], [Austauschbare Zeit- und Zufallsquelle (#req("E08-09"), #req("E07-04")).],
   [oxlint, `tsc`], [Lint und Typprüfung des Frontends bei jedem Build.],
-  [GitHub Actions], [Führt die Backend-Tests sowie Lint und Build des Frontends für jede Änderung an `main` aus.],
+  [GitHub Actions], [Führt Backend- und Frontend-Tests sowie Lint und Build des Frontends für jede Änderung an `main` aus.],
   [Code-Review], [Jeder Pull Request wird von einer zweiten Person geprüft (#req("E17-05")).],
 )
 

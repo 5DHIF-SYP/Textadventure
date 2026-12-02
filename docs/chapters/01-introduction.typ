@@ -66,7 +66,7 @@ Diese Won't-Anforderungen sind für Version 1 bewusst ausgeschlossen (@kap-roadm
   - #text(lang: "en", r.text) #req(r.id)
 ]
 
-Außerdem gibt es keine dauerhaft sichtbare Karte (#req("E13-03")) und kein Kubernetes (#req("NFR-09")).
+Außerdem gibt es keine dauerhaft sichtbare Karte (#req("E13-03")); das Spiel läuft auch ohne Kubernetes (#req("NFR-09")).
 
 #summary(
   [Schulprojekt im SYP-Unterricht, vier Teams, eine gemeinsame Anforderungsliste.],

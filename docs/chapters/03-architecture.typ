@@ -104,19 +104,21 @@ Code, Inhalte und Dokumentation liegen in einem Repository. Jeder Bereich hat ei
 ├── AGENTS.md                   Regeln für Umsetzung, Tests und Doku
 ├── functional-requirements.md  Anforderungsliste mit IDs
 ├── Makefile                    Befehle für die Dokumentation
-├── compose.yaml                Betrieb: drei Container aus GHCR
+├── compose.yaml                drei Container mit Docker Compose
+├── example.env                 Vorlage für die Zugangsdaten
+├── k8s/                        Betrieb auf Kubernetes (k3s, Keel)
 ├── Backend/                    Spring Boot, Maven-Wrapper
-│   ├── docker-compose.yml      lokale Entwicklung mit PostgreSQL
 │   └── src/main/java/at/htl/textadventure/
 │       ├── api/  application/  command/  engine/
 │       ├── domain/  worlddefinition/  time/
 │       └── persistence/  realtime/  config/
 ├── Frontend/                   React, Vite, Tests
 ├── Story/
-│   ├── Main_Plot/              Handlung und Mechaniken
-│   ├── Characters/             Figurenprofile (8 Ordner)
+│   ├── Main_Plot/              Handlung
+│   ├── Prerequisites/          Mechaniken und Währung
+│   ├── Characters/             Figurenprofile (9 Ordner)
 │   └── content-yaml/           Spielinhalte als YAML
-├── Docker/                     Images für database, backend, frontend
+├── Docker/                     Images für backend und frontend
 ├── docs/                       Diese Dokumentation (Typst, D2)
 └── .github/workflows/          CI für Anwendung und Doku
 ```

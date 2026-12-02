@@ -58,7 +58,7 @@ Die Datenbank trennt Definitionen aus YAML von Laufzeitdaten wie Position, Sitzu
     [`dialogs.yaml`], [Dialogknoten und Antwortmöglichkeiten],
     [`schedules.yaml`], [Wochentage, Uhrzeiten und Aufenthaltsorte],
     [`events.yaml`], [Auslöser, Bedingungen, Wahrscheinlichkeit und Aktionen],
-    [`quests.yaml`], [Ziele und Belohnungen],
+    [`quests.yaml`], [Ziele und vergebende Figur],
     [`recipes.yaml`], [Kombinationen aus Eingaben und Ergebnis],
     [`actions.yaml`], [Erlaubte KI-Aktionen und Antwortformat],
   ),
@@ -70,7 +70,7 @@ Die Datenbank trennt Definitionen aus YAML von Laufzeitdaten wie Position, Sitzu
 
 Ein Raum besteht aus Kacheln mit Koordinaten (@lst-rooms). Verbindungen nennen Start, Richtung und Ziel; eine Tür setzt man über `doorKey`.
 
-#listing("Story/content-yaml/rooms.yaml", caption: [Ein Raum mit zwei Kacheln und einer Verbindung nach Osten]) <lst-rooms>
+#listing("Story/content-yaml/rooms.yaml", caption: [Ein Raum mit zwei Kacheln, verbunden in beide Richtungen]) <lst-rooms>
 
 Items tragen Gewicht und Typ. Das Gewicht begrenzt das Inventar (#req("E05-04")). Ein Rezept verbindet zwei Items zu einem neuen (@lst-item, @lst-recipe).
 

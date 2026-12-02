@@ -22,12 +22,13 @@
 - id: E02
   title: Spielwelt und Bewegung
   label: Bewegung
-  status: partial
+  status: done
   chapters: [4]
   evidence:
     - Backend/src/main/java/at/htl/textadventure/domain/MovementRules.java
-    - Backend/src/main/java/at/htl/textadventure/engine/DefaultGameEngine.java
-  note: Kacheln, Startkachel und Bewegungsregeln sind umgesetzt; Spielzüge über die HTTP-Schnittstelle folgen.
+    - Backend/src/main/java/at/htl/textadventure/application/game/PersistentGameRuntime.java
+    - Backend/src/main/java/at/htl/textadventure/api/GameStartController.java
+  note: Neue Spielfiguren starten auf der Startkachel und bewegen sich über die HTTP-Schnittstelle um je eine Kachel; jede Position wird gespeichert.
 
 - id: E03
   title: Räume und Schlüssel
@@ -47,7 +48,7 @@
   evidence:
     - Backend/src/main/java/at/htl/textadventure/domain/TileLookRules.java
     - Backend/src/main/java/at/htl/textadventure/api/GameViewController.java
-  note: look und look at sind in der Spiellogik umgesetzt; die Ansicht liefert derzeit Ort und Beschreibung.
+  note: look und look at sind spielbar; die Ansicht zeigt Ort, Richtungen sowie sichtbare Objekte, Items, Figuren und Mitspielende.
 
 - id: E05
   title: Items und Inventar
@@ -56,8 +57,9 @@
   chapters: [2]
   evidence:
     - Backend/src/main/java/at/htl/textadventure/engine/InventoryView.java
+    - Backend/src/main/resources/db/migration/V5__gameplay_snapshots_and_quests.sql
     - Frontend/src/game/inventory.ts
-  note: Aufnehmen, Ablegen, Gewichtsgrenze und Kombinieren sind in der Spiellogik umgesetzt; die Speicherung folgt.
+  note: Aufnehmen, Ablegen, Gewichtsgrenze und Kombinieren sind spielbar; das Inventar wird gespeichert.
 
 - id: E06
   title: NPCs
@@ -66,7 +68,7 @@
   chapters: [2]
   evidence:
     - Backend/src/main/java/at/htl/textadventure/worlddefinition/DialogDefinition.java
-  note: Gespräche mit Dialogknoten sind umgesetzt; Tagesabläufe folgen.
+  note: Gespräche mit Dialogknoten sind spielbar; Figuren vergeben Quests. Tagesabläufe folgen.
 
 - id: E07
   title: Events
@@ -83,16 +85,17 @@
   evidence:
     - Backend/src/main/java/at/htl/textadventure/time/GameClockService.java
     - Backend/src/main/resources/db/migration/V3__create_world_clock.sql
-  note: Die beschleunigte Uhr läuft persistent über Neustarts; die Anzeige für Spielende folgt.
+  note: Die beschleunigte Uhr läuft persistent über Neustarts; Datum und Uhrzeit stehen in jeder Ansicht und über den Befehl time.
 
 - id: E09
   title: Quests
   label: Quests
-  status: planned
+  status: partial
   chapters: [2]
   evidence:
+    - Backend/src/main/java/at/htl/textadventure/domain/QuestProgressRules.java
     - Frontend/src/game/quests.ts
-  note: Die Anzeige im Frontend ist vorbereitet; die Quest-Logik folgt.
+  note: Figuren vergeben Quests mit geordneten Zielen; der Fortschritt wird je Spieler gespeichert. Übergaben und Belohnungen folgen.
 
 - id: E10
   title: Mehrspieler
@@ -102,7 +105,7 @@
   evidence:
     - Backend/src/main/java/at/htl/textadventure/api/SessionController.java
     - Backend/src/main/java/at/htl/textadventure/realtime/RealtimeHub.java
-  note: Sitzungen und der Live-Kanal per Server-Sent Events sind umgesetzt; Spielereignisse darüber folgen.
+  note: Mehrere Spielende teilen eine Welt; Änderungen erreichen alle per Server-Sent Events, einmalige Items vergibt der Server nur einmal.
 
 - id: E11
   title: Persistenz
@@ -110,9 +113,9 @@
   status: partial
   chapters: [4, 5]
   evidence:
-    - Backend/src/main/java/at/htl/textadventure/persistence/PlayerStateRepository.java
+    - Backend/src/main/java/at/htl/textadventure/persistence/GameplayStore.java
     - Backend/src/main/java/at/htl/textadventure/persistence/JdbcPlayerSessionStore.java
-  note: Position, Sitzungen und Spieluhr werden transaktional gespeichert; Inventar und Quest-Fortschritt folgen.
+  note: Position, Inventar, Quest-Fortschritt, Sitzungen und Spieluhr werden transaktional gespeichert und überstehen Neustarts.
 
 - id: E12
   title: Datenbank
@@ -120,9 +123,9 @@
   status: partial
   chapters: [5]
   evidence:
-    - Backend/src/main/resources/db/migration/V4__world_definition_import.sql
-    - Backend/src/main/java/at/htl/textadventure/worlddefinition/importer/WorldYamlLoader.java
-  note: Versionierte Migrationen V1–V4; der Import umfasst world.yaml und rooms.yaml.
+    - Backend/src/main/resources/db/migration/V5__gameplay_snapshots_and_quests.sql
+    - Backend/src/main/java/at/htl/textadventure/worlddefinition/importer/GameplayYamlLoader.java
+  note: Versionierte Migrationen V1–V5; der Import übernimmt Welt, Räume, Items, Objekte, Figuren, Dialoge, Rezepte und Quests.
 
 - id: E13
   title: Frontend
@@ -132,7 +135,7 @@
   evidence:
     - Frontend/src/components/GameScreen.tsx
     - Frontend/src/content/en.ts
-  note: Eingabe, Verlauf, Hilfe, Inventar- und Zeitanzeige sind umgesetzt; die Anbindung an die Spiel-API folgt.
+  note: Eingabe, Verlauf, Hilfe, Inventar-, Quest- und Zeitanzeige sind an die Spiel-API angebunden und aktualisieren sich live.
 
 - id: E14
   title: KI und MCP
@@ -147,12 +150,12 @@
   status: done
   chapters: [6]
   evidence:
+    - k8s/textadventure.yaml
     - compose.yaml
     - Docker/backend.Dockerfile
     - Docker/frontend.Dockerfile
-    - Docker/database.Dockerfile
     - .github/workflows/release.yml
-  note: Drei Container mit Volume und Restart-Policy; die Images baut und veröffentlicht die CI.
+  note: Drei getrennte Container auf Kubernetes mit Volume, Secrets und automatischen Updates; alternativ mit Docker Compose.
 
 - id: E16
   title: Humor und Story
