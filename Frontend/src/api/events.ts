@@ -1,31 +1,25 @@
 import { getPlayerSessionToken } from './session';
-import type { GameView } from './types';
 
-export type GameEvent =
-    | { type: 'world' | 'message' | 'system'; message: string; view?: GameView }
-    | { kind: 'quest-update'; quest: { title: string; objectives: string[] }; view?: GameView };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
+export interface GameEvent {
+    protocolVersion: 1;
+    streamId: string;
+    sequence: number;
+    type: 'resync-required' | 'state-changed';
+    notificationId: string;
+    emittedAt: string;
 }
 
-function isGameView(value: unknown): value is GameView {
-    if (!isRecord(value) || !isRecord(value.location) || !isRecord(value.directions) || !isRecord(value.gameTime)) return false;
-    const directions = value.directions;
-    const gameTime = value.gameTime;
-    return typeof value.location.name === 'string' && typeof value.location.description === 'string' &&
-        ['north', 'east', 'south', 'west'].every((direction) => typeof directions[direction] === 'string') &&
-        typeof gameTime.day === 'number' && Number.isInteger(gameTime.day) &&
-        typeof gameTime.time === 'string' && /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(gameTime.time);
-}
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const maxFrameCharacters = 65_536;
 
 function isGameEvent(value: unknown): value is GameEvent {
-    if (!isRecord(value) || (value.view !== undefined && !isGameView(value.view))) return false;
-    if (value.kind === 'quest-update') {
-        return isRecord(value.quest) && typeof value.quest.title === 'string' &&
-            Array.isArray(value.quest.objectives) && value.quest.objectives.every((item) => typeof item === 'string');
-    }
-    return ['world', 'message', 'system'].includes(String(value.type)) && typeof value.message === 'string';
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+    const event = value as Record<string, unknown>;
+    return event.protocolVersion === 1 && typeof event.streamId === 'string' && uuid.test(event.streamId) &&
+        typeof event.sequence === 'number' && Number.isSafeInteger(event.sequence) && event.sequence >= 1 &&
+        (event.type === 'resync-required' || event.type === 'state-changed') &&
+        typeof event.notificationId === 'string' && uuid.test(event.notificationId) &&
+        typeof event.emittedAt === 'string' && Number.isFinite(Date.parse(event.emittedAt));
 }
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {
@@ -41,6 +35,7 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
     });
 }
 
+/** Each connection starts a fresh stream. The protocol deliberately has no replay cursor. */
 export function subscribeToGameEvents(
     onEvent: (event: GameEvent) => void,
     onStatus: (connected: boolean) => void = () => undefined,
@@ -48,61 +43,74 @@ export function subscribeToGameEvents(
     token: () => string | undefined = getPlayerSessionToken,
 ): () => void {
     const controller = new AbortController();
-    let lastEventId = '';
     let retryDelay = 1000;
 
     async function connect() {
         while (!controller.signal.aborted) {
+            let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+            const cancel = () => { void reader?.cancel().catch(() => undefined); };
             try {
                 const headers = new Headers({ Accept: 'text/event-stream' });
                 const currentToken = token();
-                if (currentToken) headers.set('Authorization', `Bearer ${currentToken}`);
-                if (lastEventId) headers.set('Last-Event-ID', lastEventId);
-                const response = await request('/api/events', {
-                    headers, cache: 'no-store', signal: controller.signal,
-                });
-                if (!response.ok || !response.body) throw new Error('Event stream unavailable.');
-
+                if (!currentToken) return;
+                headers.set('Authorization', `Bearer ${currentToken}`);
+                const response = await request('/api/realtime', { headers, cache: 'no-store', signal: controller.signal });
+                if (response.status === 401 || response.status === 403) return;
+                if (!response.ok || !response.body || !response.headers.get('Content-Type')?.startsWith('text/event-stream')) {
+                    throw new Error('Event stream unavailable.');
+                }
+                reader = response.body.getReader();
+                controller.signal.addEventListener('abort', cancel, { once: true });
+                if (controller.signal.aborted) break;
                 onStatus(true);
-                retryDelay = 1000;
-                const reader = response.body.getReader();
                 const decoder = new TextDecoder();
                 let buffer = '';
                 let data: string[] = [];
-
+                let streamId: string | undefined;
+                let sequence = 0;
                 while (!controller.signal.aborted) {
                     const { value, done } = await reader.read();
-                    if (done) break;
+                    if (done || controller.signal.aborted) break;
                     buffer += decoder.decode(value, { stream: true });
-                    const lines = buffer.split(/\r?\n/);
-                    buffer = lines.pop() ?? '';
-                    for (const line of lines) {
+                    if (buffer.length + data.join('\n').length > maxFrameCharacters) throw new Error('Event frame too large.');
+                    while (true) {
+                        const end = buffer.search(/[\r\n]/);
+                        if (end < 0 || (end === buffer.length - 1 && buffer[end] === '\r')) break;
+                        const line = buffer.slice(0, end);
+                        buffer = buffer.slice(end + (buffer[end] === '\r' && buffer[end + 1] === '\n' ? 2 : 1));
                         if (line === '') {
                             if (data.length) {
-                                try {
-                                    const event: unknown = JSON.parse(data.join('\n'));
-                                    if (isGameEvent(event)) onEvent(event);
-                                } catch { /* Ignore malformed payloads and keep the stream alive. */ }
+                                let event: unknown;
+                                try { event = JSON.parse(data.join('\n')); } catch { event = undefined; }
+                                if (isGameEvent(event)) {
+                                    if ((streamId && event.streamId !== streamId) || event.sequence !== sequence + 1) {
+                                        throw new Error('Event ordering changed; resynchronize.');
+                                    }
+                                    streamId = event.streamId;
+                                    sequence = event.sequence;
+                                    retryDelay = 1000;
+                                    onEvent(event);
+                                }
                             }
                             data = [];
                         } else if (line.startsWith('data:')) {
-                            data.push(line.slice(5).trimStart());
-                        } else if (line.startsWith('id:')) {
-                            lastEventId = line.slice(3).trimStart();
+                            data.push(line.slice(5).replace(/^ /, ''));
                         }
                     }
                 }
-                await reader.cancel();
             } catch {
                 if (controller.signal.aborted) break;
+            } finally {
+                controller.signal.removeEventListener('abort', cancel);
+                await reader?.cancel().catch(() => undefined);
+                reader?.releaseLock();
+                if (!controller.signal.aborted) onStatus(false);
             }
-            onStatus(false);
+            if (controller.signal.aborted) break;
             await wait(retryDelay, controller.signal);
             retryDelay = Math.min(retryDelay * 2, 10000);
         }
-        onStatus(false);
     }
-
     void connect();
     return () => controller.abort();
 }
