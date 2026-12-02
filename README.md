@@ -110,3 +110,7 @@ This integration addresses E02-01–E02-06, E05-02/E05-04/E05-09, E06-08,
 E08-01–E08-03/E08-05/E08-06, E09-03/E09-05/E09-06, E10-02–E10-07,
 E11-01–E11-05, E12-04/E12-05 and E13-05–E13-09 as applicable to the implemented
 slice, without claiming every row or full product acceptance is complete.
+Integration verification (2026-12-02): the merged main passed 436 backend tests
+with real PostgreSQL containers and no skips, 123 frontend tests, frontend lint
+and production build, both real nginx proxy tests, and root Compose configuration
+validation using example.env. Published V1-V4 migration files remain unchanged.

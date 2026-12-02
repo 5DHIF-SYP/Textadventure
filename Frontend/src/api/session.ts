@@ -129,4 +129,3 @@ export function createDemoSessionApi(storage = getBrowserStorage()): PlayerSessi
         },
     };
 }
-
