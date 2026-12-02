@@ -14,19 +14,12 @@
 
 Die Kapitel beschreiben die Zielarchitektur. @tab-status zeigt, wie weit sie umgesetzt ist. Grundlage ist `docs/status.yaml`; jeder Beleg verweist auf eine Datei im Repository. Stand: #meta.date, Commit #raw(meta.commit).
 
-#let counts = (
-  done: status-areas.filter(a => a.status == "done").len(),
-  partial: status-areas.filter(a => a.status == "partial").len(),
-  planned: status-areas.filter(a => a.status == "planned").len(),
-)
+#let active = status-areas.filter(a => a.status != "planned").len()
 #block(above: g(2), below: g(2), grid(
-  columns: (auto, auto, auto, 1fr), column-gutter: g(3), align: horizon,
-  ..("done", "partial", "planned").map(k => [
-    #status-glyph(k) #h(4pt)
-    #text(font: font-display, size: 15pt, weight: 700)[#counts.at(k)]
-    #h(3pt) #text(size: 9pt, fill: slate)[#status-names.at(k)]
-  ]),
-  [],
+  columns: (auto, 1fr), column-gutter: g(2), align: horizon,
+  text(font: font-display, size: 22pt, weight: 700, fill: accent)[#active von #status-areas.len()],
+  [Bereichen sind umgesetzt oder in Umsetzung. \
+   #text(size: 8.5pt, fill: slate)[#status-glyph("done") #h(2pt) umgesetzt #h(10pt) #status-glyph("partial") #h(2pt) teilweise #h(10pt) #status-glyph("planned") #h(2pt) geplant]],
 ))
 
 #figure(
