@@ -14,7 +14,7 @@ import java.util.Optional;
  *
  * <p>Contains only what the player can see or carries right now, so the AI cannot learn hidden
  * information and cannot pick a key from somewhere else (NFR-06). Other players are not included.
- * Quests are not included yet because there are none (E09).
+ * Quest progress and other player identities are omitted; QUESTS is a backend query action.
  */
 public record InterpretationContext(
         String tileKey,

@@ -53,6 +53,8 @@ public final class AiActionMapper {
     private enum ActionType {
         LOOK(Set.of(), Set.of()),
         INVENTORY(Set.of(), Set.of()),
+        TIME(Set.of(), Set.of()),
+        QUESTS(Set.of(), Set.of()),
         HELP(Set.of(), Set.of()),
         LOOK_AT(Set.of("targetKey"), Set.of()),
         MOVE(Set.of("direction"), Set.of()),
@@ -130,6 +132,8 @@ public final class AiActionMapper {
         return switch (type) {
             case LOOK -> recognized(new GameCommand.Look());
             case INVENTORY -> recognized(new GameCommand.Inventory());
+            case TIME -> recognized(new GameCommand.Time());
+            case QUESTS -> recognized(new GameCommand.Quests());
             case HELP -> recognized(new GameCommand.Help());
             case MOVE -> recognized(new GameCommand.Move(direction(node)));
             case LOOK_AT -> {
@@ -150,7 +154,7 @@ public final class AiActionMapper {
                 String npc = text(node, "npcKey");
                 yield context.isKnown(npc) ? recognized(new GameCommand.Talk(npc)) : unclear();
             }
-            // Valid by the schema, but there are no quests yet (E09).
+            // Authored NPC interactions own assignment; AI cannot directly start quests.
             case START_QUEST -> {
                 text(node, "questKey");
                 yield unclear();

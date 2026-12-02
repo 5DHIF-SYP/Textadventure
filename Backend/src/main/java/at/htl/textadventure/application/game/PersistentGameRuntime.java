@@ -18,6 +18,10 @@ public class PersistentGameRuntime implements GameRuntime {
     }
     @Override public GameState load(PlayerState player) { return store.load(player); }
     @Override public void save(PlayerState previous,GameState before,GameState after) { store.save(previous,before,after); }
+    @Override public java.util.Optional<at.htl.textadventure.ai.InterpretationContext> interpretationContext(PlayerState player,GameState state) {
+        return java.util.Optional.of(at.htl.textadventure.ai.InterpretationContext.from(state,
+                GameplayYamlLoader.content(store.content(player.worldKey()),store.map(player.worldKey()))));
+    }
     @Override public GameView enrich(GameView view,PlayerState player,GameState state) {
         var definitions=store.content(player.worldKey());
         String tile=state.player().tileKey();

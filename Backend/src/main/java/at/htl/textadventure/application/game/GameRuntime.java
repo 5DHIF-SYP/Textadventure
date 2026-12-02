@@ -25,4 +25,9 @@ public interface GameRuntime {
 
     /** Add only current-tile visible entities; test/limited adapters may retain the basic projection. */
     default GameView enrich(GameView view, PlayerState player, GameState state) { return view; }
+
+    /** Minimal allowlisted AI context; limited adapters must not invent content. */
+    default java.util.Optional<at.htl.textadventure.ai.InterpretationContext> interpretationContext(PlayerState player, GameState state) {
+        return java.util.Optional.empty();
+    }
 }

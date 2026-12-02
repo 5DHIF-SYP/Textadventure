@@ -26,6 +26,14 @@ commands automatically. Both nginx image paths stream SSE. Frontend Vitest and
 Node/nginx tests are separate, and CI runs Vitest/lint/build. See the current root,
 backend and frontend READMEs for contracts, run commands and remaining product scope.
 
+The current approved Carla integration wires the school AI only as a fallback for
+unrecognized deterministic commands. AI context is read-only and visible-only;
+HTTP calls hold no transaction/world lock. Typed proposals are revalidated against
+current player version/visible context and then the normal engine under the world
+lock. actions.yaml now supplies production instructions/schema. Credentials stay
+backend-only in environment variables; absence disables AI. TIME/QUESTS are read
+queries, and START_QUEST cannot bypass NPC assignment. Provider verification for
+this task uses simulated HTTP responses at the user's explicit preference.
 ## Mission and authoritative requirements
 
 This repository contains a **Java 21 Spring Boot backend scaffold**, a **React/TypeScript frontend scaffold**, and **story content in Markdown and YAML** for a text adventure game. The intended product includes a React text/ASCII frontend, a Java backend that owns all game logic and game state, a PostgreSQL database, an AI command interpreter, a persistent shared multiplayer world, and real-time events. The architectural rules and milestone below describe work to implement; they are not a claim that these features already exist.
