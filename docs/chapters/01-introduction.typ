@@ -60,13 +60,13 @@ Nicht-funktionale Ziele sind prüfbar formuliert (@tab-nfr). Zahlen mit dem Zusa
 
 == Bewusste Nicht-Ziele
 
-Manche Funktionen schließt das Projekt für die erste Version ausdrücklich aus. Sie stehen als Won't in der Anforderungsliste und erscheinen in der Roadmap (@kap-roadmap).
+Diese Won't-Anforderungen sind für die erste Version bewusst ausgeschlossen (@kap-roadmap):
 
 #for r in requirements.filter(r => r.priority == "Won't") [
   - #text(lang: "en", r.text) #req(r.id)
 ]
 
-Zusätzlich gilt: Das Spiel zeigt keine dauerhaft sichtbare Karte (#req("E13-03")). Der Betrieb kommt ohne Kubernetes aus (#req("NFR-09")).
+Außerdem gibt es keine dauerhaft sichtbare Karte (#req("E13-03")) und kein Kubernetes (#req("NFR-09")).
 
 #summary(
   [Schulprojekt im SYP-Unterricht, vier Teams, eine gemeinsame Anforderungsliste.],

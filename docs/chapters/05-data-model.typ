@@ -110,11 +110,11 @@ Der Import prüft alle Dateien, bevor er etwas übernimmt. Bei einem Fehler meld
 
 Das Story-Team legt neue Inhalte ohne Programmieren an (#req("E12-05")). Der Ablauf am Beispiel eines verschlossenen Raums:
 
-+ *Raum und Kacheln anlegen.* Ergänze in `rooms.yaml` einen Raum mit eindeutigem `key`, Namen, Beschreibung und mindestens einer Kachel mit Koordinaten.
-+ *Verbinden und sperren.* Verbinde eine Kachel mit einer bestehenden Kachel. Setze `doorKey`, wenn der Zugang eine Tür mit Schlüssel braucht (#req("E03-03")).
-+ *Objekte und Items platzieren.* Lege in `objects.yaml` und `items.yaml` Einträge mit `roomKey` beziehungsweise `initialRoomKey` und passender Kachel an. Der Schlüssel liegt an einem anderen Ort.
-+ *Rätsel verknüpfen.* Beschreibe in `recipes.yaml` Kombinationen und in `quests.yaml` die Ziele. Events in `events.yaml` reagieren etwa auf das Aufheben eines Items.
-+ *Prüfen und einreichen.* Starte das Backend lokal; der Import meldet Fehler mit Datei und Key. Reiche die Änderung per Pull Request ein.
++ *Raum anlegen.* In `rooms.yaml` einen Raum mit eindeutigem `key`, Namen, Beschreibung und Kacheln mit Koordinaten ergänzen.
++ *Verbinden und sperren.* Eine Kachel mit einer bestehenden verbinden; `doorKey` setzen, wenn eine Tür einen Schlüssel braucht (#req("E03-03")).
++ *Objekte und Items platzieren.* Einträge in `objects.yaml` und `items.yaml` mit `roomKey` bzw. `initialRoomKey` anlegen; der Schlüssel liegt woanders.
++ *Rätsel verknüpfen.* Kombinationen in `recipes.yaml`, Ziele in `quests.yaml`; Events in `events.yaml` reagieren etwa auf ein aufgehobenes Item.
++ *Prüfen und einreichen.* Backend lokal starten; der Import meldet Fehler mit Datei und Key. Dann per Pull Request einreichen.
 
 #warning[Ein Key ist eine dauerhafte ID. Benenne ihn nach dem ersten Release nicht mehr um; der Import würde die Änderung ablehnen.]
 
