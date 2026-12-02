@@ -1,27 +1,135 @@
 # Textadventure
 
-Text adventure project with a Java 21/Spring Boot backend, PostgreSQL/JDBC and Flyway infrastructure, a React/TypeScript frontend scaffold, and story content. Gameplay, persistent game state, YAML import, and the game clock are not implemented yet.
+Java 21/Spring Boot backend, PostgreSQL, a React/TypeScript text console, and
+external YAML story content. The live slice supports authenticated player
+initialization, persistent tile movement, look/object/item/inventory commands,
+recipes, NPC dialogue, a small quest lifecycle, authoritative time and SSE view
+refreshes. This is a working integration slice, not completion of every product
+requirement.
 
-The backend now provides read-only API help at `GET /api/help`, alongside the existing `/api/hello` connection check. This small step introduces a controller, response DTO, and application service, with English help loaded from a text resource. It is groundwork for `E13-11`, not an implemented in-game help command; see [backend API examples and tests](Backend/README.md#api-hilfe).
+## Run locally
 
-`POST /api/commands` accepts `{"text":"go north"}` and forwards validated text to `application/GameCommandService`, the future game-engine integration point. The engine is not connected: valid submissions return `501` with an English message; invalid text/JSON returns `400`. No gameplay parsing or state changes are performed through this endpoint yet. See [the command API contract and frontend example](Backend/README.md#befehle-entgegennehmen) (`E01-01` partial, `NFR-06`, `NFR-10`).
+For the released container stack, start Docker, copy `example.env` to a private
+root `.env`, set `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`,
+then run `docker compose up -d` from the root and open http://localhost:8367.
+Root Compose uses PostgreSQL 17 and separately published frontend/backend images;
+it pulls releases rather than building this checkout. Existing volumes are preserved.
+For current-source development, use a reachable PostgreSQL 17 instance and run
+the backend with the datasource/content environment settings below.
 
-The backend also has a deterministic command parser for `look` and directional movement phrases, plus pure tile movement rules that validate exits, walkability, blocking, and collisions. These rules do not update player state and are not yet connected to the command API or YAML importer. AI interpretation and persistent movement are not implemented. See the [parser](Backend/README.md#command-parser-erster-game-logic-schritt) and [movement rules](Backend/README.md#tile-bewegungsregeln) (`E01-02`, `E01-03`, `E02-01`–`E02-04`, `NFR-06`).
+The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). A documentation update does not implement or reprioritize those features.
 
-`domain/TileLookRules` now builds a read-only tile view with the directly connected tiles in each cardinal direction. It provides the foundation for `look` (`E04-04` partial, `E13-05` partial); room details, objects, NPCs, runtime player state, and API wiring remain future work. See [tile look behavior](Backend/README.md#tile-ansicht-look).
+## Documentation (PDF)
 
-The game engine and its planned HTTP contract are described in [Backend/API.md](Backend/API.md). An AI interpreter for text the parser does not understand is prepared (`ai` package, with a client for the school AI that is only active when `AI_API_KEY` is set) but not connected yet: there is no wiring in `GameCommandService` (`E01` partial, `E14-01`, `E14-03`).
+The technical documentation (game concept, target architecture, operations, ADRs) is written in German under [`docs/`](docs/README.md) and built with Typst:
 
-- [AGENTS.md](AGENTS.md) describes the repository structure, implementation rules, current gaps, known content/specification differences, and first backend milestone.
-- [Functional requirements](functional-requirements.md) define the intended product and its original priorities. Implementation policies, including the stricter AI state-change rule for `E14-01`, belong in AGENTS.md.
-- [Backend setup and verification](Backend/README.md): configure the PostgreSQL connection, then run `.\mvnw.cmd spring-boot:run` from `Backend/` to start or `.\mvnw.cmd -B verify` to test/build on Windows; use `./mvnw` on macOS/Linux. Verification requires a running Docker engine for isolated PostgreSQL integration tests.
-- [Frontend setup](Frontend/README.md): from `Frontend/`, run `npm ci`, then `npm run dev`; verify with `npm run lint` and `npm run build`.
-- [YAML content format](Story/content-yaml/README.md): authored examples live in `Story/content-yaml/` and are not currently loaded by the backend.
+```bash
+make docs-setup   # once: Python environment for the generators
+make docs         # builds docs/build/answer-key-dokumentation-v<version>.pdf
+make docs-check   # spelling, links, references and PDF checks
+```
 
-To start with Compose, copy `Backend/.env.example` to `Backend/.env`, set `POSTGRES_PASSWORD` (matching existing credentials when reusing a database volume), then run `docker compose up --build` from `Backend/`. The backend now requires PostgreSQL; local Maven/IDE/JAR launches need `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` in their environment. Compose `.env` values are not automatically loaded by Maven. Database data remains in the existing named volume; no data reset is performed.
+Requirements: Typst 0.15.1, D2 0.9.0, Python 3.12+ and poppler. Nothing is built automatically; the workflow `.github/workflows/docs.yml` only runs when started from the Actions tab. Details are in [`docs/README.md`](docs/README.md).
 
-Flyway runs at startup with validation enabled and cleanup disabled. No gameplay schema or production SQL migration is introduced until the data model is agreed with the DB/game-logic team. Tests use a separate test-only migration to check startup, invalid credentials, and preservation of rows/migration history after application restart (`E11-03` / `E12-01` foundation, `E12-04`, `E15-03`). Database health is included in readiness. See [database and migration policy](Backend/README.md#datenbank-und-migrationen).
+PDFs in the repository: an [example of the documentation](docs/examples/answer-key-dokumentation-v1.0.0.pdf) and the [project overview](docs/projektvorstellung/answer-key-projektvorstellung-v1.0.0.pdf).
+From `Frontend/` run `npm ci` and `npm run dev`, then open http://localhost:5173.
+Create a named session to start. An isolated UI demo remains available at
+http://localhost:5173/?mock=1; it does not use or change the shared backend world.
 
-CI currently builds a combined frontend/backend release image using `Docker/Dockerfile`; the intended separate frontend/backend/database deployment remains future work (`E15`).
+For Maven/IDE/JAR startup set `SPRING_DATASOURCE_URL`,
+`SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` and an absolute
+`APP_WORLD_CONTENT_PATH` pointing to `Story/content-yaml`, then run
+`.\mvnw.cmd spring-boot:run` from `Backend/` (`./mvnw` on Linux/macOS).
+Maven does not read Compose's `.env`. Without a content path, import and the live
+runtime are disabled; commands return 501 rather than inventing game state.
 
-The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). These features remain unimplemented and their priorities are unchanged.
+Root `compose.yaml` starts PostgreSQL and the separately published frontend/backend
+images on port 8367. Set `SPRING_DATASOURCE_USERNAME` and
+`SPRING_DATASOURCE_PASSWORD`, then use `docker compose up -d`. It pulls published
+images rather than building current source. Existing volumes are preserved.
+See [backend setup](Backend/README.md), [frontend setup](Frontend/README.md),
+[optional Kubernetes deployment](k8s/README.md).
+
+## Play and API
+
+The frontend stores the issued bearer token in sessionStorage. Session creation
+and authentication never spawn or reset a player. After signup or reconnect the
+client calls idempotent `POST /api/game/start`, which enrolls that trusted identity
+at the authored starting tile only when absent. Existing position, inventory,
+dialogue and quests are preserved. `GET /api/game/view` remains read-only.
+
+`POST /api/game/commands` (alias `/api/commands`) accepts unchanged JSON text with
+a bearer token. Try `look`, `go east`, `go west`, `inventory`, `take flashlight`,
+`drop flashlight`, `look at blackboard`, `talk to teacher`, `show quests`, `time`
+and `help`. A command moves at most one cardinal tile. Invalid actions leave
+state unchanged. Inventory is displayed only on command with server-owned weight.
+
+The authored sample quest starts by talking to the teacher, then finding chalk
+and speaking to the teacher again. Ordered HAVE_ITEM, INTERACT_WITH_NPC and
+ENTER_ROOM objectives support persisted ACTIVE/COMPLETED progress per player;
+absence means NOT_STARTED. There are no currency rewards. This covers the query
+and basic lifecycle; handing over items, quest-triggered events and rewards
+remain separate work (E09-02/E09-04 partial; E18-02 excluded).
+
+Views expose only current-tile visible objects/items/NPCs/other players, permitted
+directions and backend-derived day/date/time. The default is exactly 20 real
+minutes per game day. PostgreSQL anchors preserve downtime; the frontend never
+advances authoritative time. Scale/version settings are documented in the backend.
+
+`GET /api/realtime` sends private versioned metadata invalidations with bearer
+authentication. Committed changes notify enrolled players in the same world.
+The frontend refreshes the authorized view after connection/reconnection or a
+change, defers refresh while a command runs, and records changes in history.
+There is no replay cursor, separate `/api/events` protocol or command replay.
+Both frontend nginx configurations disable SSE buffering/caching/compression.
+
+## Persistence and authoring
+
+Published Flyway V1-V4 are unchanged. Additive V5 stores validated gameplay
+definitions separately from typed world/player JSONB snapshots and per-player
+quest progress. All relevant reads/rules/writes run under the shared-world lock;
+player versions detect stale writes and failed transactions roll back everything.
+Only committed changes publish notifications. Inventory and shared item transfers
+use the same transaction, so concurrent players cannot both take a unique item.
+See [schema and current HTTP contracts](Backend/README.md#live-gameplay-integration).
+
+Startup imports `world.yaml`, `rooms.yaml` and optional v1 `items.yaml`,
+`objects.yaml`, `npcs.yaml`, `dialogs.yaml`, `recipes.yaml` and `quests.yaml`.
+Import is bounded, validated, transactional and idempotent. Runtime items/NPCs are
+seeded once by stable key; collected items never respawn on replay. Unsafe removal
+of keys or quest objective changes requires an explicit migration. No database or
+progress reset is performed. [Authoring format](Story/content-yaml/README.md).
+
+## Verify
+
+From `Backend/`: `.\mvnw.cmd -B verify` or `./mvnw -B verify`, with Docker running.
+The suite includes production PostgreSQL migrations, live gameplay, restart,
+rollback, concurrency, clock, session and content tests. No database tests are
+silently skipped.
+
+From `Frontend/`: `npm test`, `npm run test:person3`, `npm run lint`, and
+`npm run build`. With nginx available, set `NGINX_BINARY` and run
+`npm run test:proxy` to check streaming/authentication/cancellation for both Docker
+proxy paths. CI runs backend verification and frontend tests/lint/build.
+
+## Remaining product scope
+
+AI interpretation, extensive NPC schedules, timed events, handing over quest
+items/rewards, quest-triggered events, backups and complete crash/deployment
+acceptance remain outside this integration. Excluded currencies/maps/survival
+features remain excluded. Story text still contains intentional placeholders.
+An AI interpreter for text the parser does not understand is prepared in the
+backend `ai` package, including a client for the school AI that is only active when
+`AI_API_KEY` is set, but it is not wired into command execution yet (`E01` partial,
+`E14-01`, `E14-03`); see [Backend/API.md](Backend/API.md).
+See [functional requirements](functional-requirements.md) for priorities and
+[AGENTS.md](AGENTS.md) for architectural rules and implementation policy.
+
+This integration addresses E02-01–E02-06, E05-02/E05-04/E05-09, E06-08,
+E08-01–E08-03/E08-05/E08-06, E09-03/E09-05/E09-06, E10-02–E10-07,
+E11-01–E11-05, E12-04/E12-05 and E13-05–E13-09 as applicable to the implemented
+slice, without claiming every row or full product acceptance is complete.
+Integration verification (2026-12-02): the merged main passed 436 backend tests
+with real PostgreSQL containers and no skips, 123 frontend tests, frontend lint
+and production build, both real nginx proxy tests, and root Compose configuration
+validation using example.env. Published V1-V4 migration files remain unchanged.

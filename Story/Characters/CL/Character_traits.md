@@ -1,4 +1,6 @@
-# Traits
+# Name: Chemloul Christine
+
+## Traits
 
  - Regularly gives tiny tasks that will be rewarded generously. 
  - Tasks are very easy
@@ -16,3 +18,7 @@ Once joined...
 - tasks given will become exponentially harder 
 - is not as nice as before
 - doesn't just give stuff out anymore
+
+## Subjects
+
+ - NW2C - Chemie

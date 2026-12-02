@@ -11,7 +11,6 @@ import java.util.regex.Pattern;
 
 public class CommandParser {
 
-    private static final int MAX_INPUT_LENGTH = 200;
     private static final Pattern PICK_SOMETHING_UP = Pattern.compile("pick (.+) up");
     private static final List<String> ARTICLES = List.of("the ", "a ", "an ", "my ");
 
@@ -25,7 +24,7 @@ public class CommandParser {
             new Rule(List.of("combine "), this::combineCommand));
 
     public Optional<GameCommand> parse(String input) {
-        if (input == null || input.isBlank() || input.length() > MAX_INPUT_LENGTH) {
+        if (!CommandText.isValid(input)) {
             return Optional.empty();
         }
 
@@ -53,6 +52,8 @@ public class CommandParser {
     /** Commands besides look and movement (E04, E05, E06, E13-11). */
     private Optional<GameCommand> gameplayCommandFor(String input) {
         return switch (input) {
+            case "time", "show time", "what time is it" -> Optional.of(new GameCommand.Time());
+            case "quests", "show quests", "active quests", "show active quests" -> Optional.of(new GameCommand.Quests());
             case "look around", "l" -> Optional.of(new GameCommand.Look());
             case "n" -> Optional.of(new GameCommand.Move(Direction.NORTH));
             case "e" -> Optional.of(new GameCommand.Move(Direction.EAST));

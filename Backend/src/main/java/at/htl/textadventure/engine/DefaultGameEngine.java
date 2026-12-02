@@ -56,6 +56,9 @@ public class DefaultGameEngine implements GameEngine {
         }
 
         return switch (request.command()) {
+            // Read-only application projections use the same validated state/view pipeline.
+            case GameCommand.Time ignored -> accepted(state, EngineMessage.of("game.time.reply"));
+            case GameCommand.Quests ignored -> accepted(state, EngineMessage.of("game.quests.reply"));
             case GameCommand.Look ignored -> look(state);
             case GameCommand.Move move -> move(state, move.direction());
             case GameCommand.LookAt lookAt -> lookAt(state, lookAt.target());

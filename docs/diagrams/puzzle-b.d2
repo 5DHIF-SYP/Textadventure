@@ -1,0 +1,23 @@
+# Puzzle chain, part 2: getting the ladder and finishing the quest line
+...@_theme
+direction: down
+g: "Lösungsblatt\nunerreichbar" {class: blocker}
+gu: "GU erwähnt die\nLeiter im Bunker" {class: knowledge}
+hu: "HU verrät:\nLR hat den Bunkerschlüssel" {class: knowledge}
+ds: "DS/LS sammeln\nNebenquests, Spawns" {class: step}
+tickets: "Musical-Tickets\nbei Rosie tauschen" {class: item}
+ausrede: "Ausrede finden" {class: knowledge}
+key: "LR leiht den\nBunkerschlüssel" {class: item}
+leiter: "Leiter im Bunker\nreparieren (Kombination)" {class: step}
+blatt: "Lösungsblatt\nvom Regal holen" {class: milestone}
+ende: "Schlüssel an LR\nzurückgeben" {class: milestone}
+
+g -> gu
+gu -> hu
+ds -> tickets
+hu -> key
+tickets -> key: "Geschenk"
+ausrede -> key: "Versprechen,\nihn zurückzubringen"
+key -> leiter
+leiter -> blatt
+blatt -> ende

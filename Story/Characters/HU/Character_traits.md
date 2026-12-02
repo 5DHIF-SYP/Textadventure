@@ -1,4 +1,6 @@
-# Traits
+# Name: Iris Hugeri
+
+## Traits
 
  - gives out tasks that she calls "challenges"
    - "Here's a new proj- uh, +.* challenge +.*"
@@ -20,3 +22,8 @@ Once joined...
  - "I wasn't informed of anything"
  - "I don't know anything about that"
  - Makes you read traumatising books
+
+## Subjects
+
+ - Deutsch
+ - Englisch

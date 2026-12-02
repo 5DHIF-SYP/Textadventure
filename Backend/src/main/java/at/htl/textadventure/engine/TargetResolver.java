@@ -18,29 +18,34 @@ import java.util.function.Predicate;
  * never resolves to something else with a similar name.
  * Several equally good matches are reported as ambiguous instead of guessing (E01-07).
  */
-final class TargetResolver {
+public final class TargetResolver {
 
     private TargetResolver() {
     }
 
-    record Candidate<T>(String key, String name, T value) {
+    public record Candidate<T>(String key, String name, T value) {
     }
 
     @SuppressWarnings("unused") // T keeps Found<T> type-safe in switch statements
-    sealed interface Resolution<T> permits Found, Ambiguous, NotFound {
+    public sealed interface Resolution<T> permits Found, Ambiguous, NotFound {
     }
 
-    record Found<T>(T value) implements Resolution<T> {
+    public record Found<T>(T value) implements Resolution<T> {
     }
 
-    record Ambiguous<T>(List<String> names) implements Resolution<T> {
+    public record Ambiguous<T>(List<String> names) implements Resolution<T> {
     }
 
-    record NotFound<T>() implements Resolution<T> {
+    public record NotFound<T>() implements Resolution<T> {
     }
 
-    static <T> Resolution<T> resolve(String reference, List<Candidate<T>> candidates,
-                                     Predicate<String> isStableKey) {
+    /** Like {@link #resolve(String, List, Predicate)} without the check for stable keys elsewhere in the game. */
+    public static <T> Resolution<T> resolve(String reference, List<Candidate<T>> candidates) {
+        return resolve(reference, candidates, key -> false);
+    }
+
+    public static <T> Resolution<T> resolve(String reference, List<Candidate<T>> candidates,
+                                            Predicate<String> isStableKey) {
         Map<String, Candidate<T>> unique = new LinkedHashMap<>();
         for (Candidate<T> candidate : candidates) {
             unique.putIfAbsent(candidate.key(), candidate);

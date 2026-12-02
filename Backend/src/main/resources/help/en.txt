@@ -3,6 +3,18 @@ Welcome to Textadventure.
 Available requests:
 GET /api/hello - Check the backend connection.
 GET /api/help - Read this help.
-POST /api/commands - Submit command text (execution is not implemented).
+POST /api/sessions - Create a new player and receive a private session token.
+GET /api/sessions/current - Resume your player identity with your session token.
+DELETE /api/sessions/current - Revoke your session token.
+GET /api/realtime - Receive private resync/state-change notices with your session token.
+POST /api/game/commands (alias: /api/commands) - Submit command text with your session token.
+GET /api/game/view - Read your saved location with your session token (requires an existing world association).
 
-Gameplay commands are not available yet.
+Send your token in the Authorization: Bearer <token> header. Keep it private.
+A name alone cannot recover a player. Lost, expired or revoked tokens cannot resume an identity.
+
+Gameplay commands require an imported world and an initialized player.
+
+POST /api/game/start - Initialize your player once, or preserve and resume existing progress.
+After enrollment: look, go north/east/south/west, inventory, take/drop/use/combine items,
+talk to an NPC, show quests and time. Only visible targets and valid actions succeed.

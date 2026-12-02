@@ -1,0 +1,13 @@
+# Quest status per player
+...@_theme
+direction: right
+start: "" {class: initial}
+nb: "Nicht begonnen" {class: state}
+aktiv: "Aktiv" {class: state-accent}
+fertig: "Abgeschlossen" {class: state}
+ende: "" {class: final}
+start -> nb
+nb -> aktiv: "NPC vergibt Quest\n/ START_QUEST"
+aktiv -> aktiv: "Ziel erfüllt"
+aktiv -> fertig: "alle Ziele erfüllt\n→ Belohnung"
+fertig -> ende

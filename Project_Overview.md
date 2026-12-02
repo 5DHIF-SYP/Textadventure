@@ -1,5 +1,7 @@
 # Textadventure – Projektüberblick
 
+Dieses Dokument beschreibt das geplante Zielbild. Den aktuellen Implementierungsstand enthält die [README](README.md); maßgeblich für Umfang und Prioritäten bleiben die [funktionalen Anforderungen](functional-requirements.md).
+
 Ein textbasiertes Multiplayer-Spiel im Schulsetting: Spielende schreiben in normaler Sprache, was sie tun wollen, und eine KI übersetzt das in Spielaktionen, die ein regelstrenger Server prüft und ausführt.
 
 ## 1. Die Idee

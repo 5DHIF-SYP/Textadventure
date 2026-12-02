@@ -1,4 +1,6 @@
-# Traits
+# Name: Rosie
+
+## Traits
 
  - trader for
  - writes down students debt
@@ -13,3 +15,7 @@
 ## Cult 
 
 - doesn't join is a passive character
+
+## Role
+
+ - Cafeteria lady
