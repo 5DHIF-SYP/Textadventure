@@ -136,14 +136,22 @@ Ein Generator liest die Werte aus `application.properties`, den Compose-Dateien,
 
 == Anforderungsübersicht <app-requirements>
 
-Die Liste stammt aus `functional-requirements.md`. Sie ist nach Bereichen gruppiert und dient als Verweisziel für die IDs im Text.
+Die Liste enthält die #cited-requirements.len() Anforderungen, die diese Dokumentation zitiert; jede ID im Text führt per Klick hierher. Alle #requirements.len() Anforderungen stehen in #link("https://github.com/5DHIF-SYP/Textadventure/blob/main/functional-requirements.md")[`functional-requirements.md`].
 
 #{
   set text(size: 8.5pt)
+  let sections = cited-requirements.map(r => r.section).dedup()
   table(
-    columns: (15mm, 1fr, 13mm, 20mm),
-    table.header[ID][Anforderung][Prio.][Teams],
-    ..requirements.map(r => (raw(r.id), text(lang: "en", r.text), r.priority, r.teams.join(", "))).flatten()
+    columns: (15mm, 1fr, 13mm),
+    table.header[ID][Anforderung][Prio.],
+    ..sections.map(sec => (
+      table.cell(colspan: 3, fill: surface, text(weight: 600, fill: slate, sec.replace(" — ", " · "))),
+      ..cited-requirements.filter(r => r.section == sec).map(r => (
+        [#raw(r.id)#metadata(none)#label("req-" + r.id)],
+        text(lang: "en", r.text),
+        r.priority,
+      )).flatten(),
+    )).flatten()
   )
 }
 

@@ -7,6 +7,7 @@ Outputs (all into docs/generated/, which is not versioned):
   config.json        configuration parameters (Spring, Compose, Dockerfiles, world.yaml)
   versions.json      tool and image versions (pom.xml, package.json, workflow, Dockerfiles)
   requirements.json  all requirement rows from functional-requirements.md
+  cited-requirements.json  requirements cited in the chapters (appendix list)
   containers.json    services of compose.yaml and Backend/docker-compose.yml
   packages.json      backend packages with class counts and import dependencies
   endpoints.json     REST endpoints from the controllers in api/
@@ -649,6 +650,14 @@ def ci() -> dict:
             "jobs": jobs, "latest_tag": tags[0] if tags else ""}
 
 
+# ------------------------------------------------------------------ cited requirements
+def cited_requirements(reqs: list[dict]) -> list[dict]:
+    """Requirements whose ID is cited with req("…") in the documentation chapters."""
+    text = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "docs/chapters").glob("*.typ"))
+    cited = set(re.findall(r'req\("([A-Z0-9-]+)"\)', text))
+    return [r for r in reqs if r["id"] in cited]
+
+
 # ------------------------------------------------------------------ implementation status
 STATUS_FILE = ROOT / "docs/status.yaml"
 
@@ -670,6 +679,7 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     reqs = parse_requirements()
     (OUT / "requirements.json").write_text(json.dumps(reqs, ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "cited-requirements.json").write_text(json.dumps(cited_requirements(reqs), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "stats.json").write_text(json.dumps(stats(reqs), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "commands.json").write_text(json.dumps(commands(), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "config.json").write_text(json.dumps(config(), ensure_ascii=False, indent=2), encoding="utf-8")

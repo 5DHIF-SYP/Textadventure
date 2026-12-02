@@ -6,6 +6,7 @@
 #let config-rows  = json("/docs/generated/config.json")
 #let versions     = json("/docs/generated/versions.json")
 #let requirements = json("/docs/generated/requirements.json")
+#let cited-requirements = json("/docs/generated/cited-requirements.json")
 #let containers   = json("/docs/generated/containers.json")
 #let packages     = json("/docs/generated/packages.json")
 #let endpoints    = json("/docs/generated/endpoints.json")

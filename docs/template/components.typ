@@ -319,7 +319,12 @@
   text(size: 7.5pt, weight: 600, fill: color, body),
 )
 
-#let req(id) = text(font: font-mono, size: 0.85em, fill: slate, id)
+// A requirement ID; links to its entry in the appendix list when it is there.
+#let req(id) = context {
+  let body = text(font: font-mono, size: 0.85em, fill: slate, id)
+  let target = query(label("req-" + id))
+  if target.len() > 0 { link(target.first().location(), body) } else { body }
+}
 
 // Intermediate heading below level 3 (not numbered, not in the outline).
 // A styled paragraph keeps the PDF/UA heading hierarchy consecutive.
