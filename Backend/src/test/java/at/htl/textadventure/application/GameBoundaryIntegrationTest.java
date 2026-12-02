@@ -165,6 +165,22 @@ class GameBoundaryIntegrationTest {
     }
 
     @Test
+    @DisplayName("E05-02/E05-04/E13-06: inventory is projected through the real runtime without saving")
+    void inventoryReplyUsesRuntimeAndDoesNotSave() throws Exception {
+        TestRuntime runtime = installRuntime();
+        mvc.perform(post("/api/game/commands").header("Authorization", bearer(session))
+                        .contentType("application/json").content("{\"text\":\"show inventory\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ok"))
+                .andExpect(jsonPath("$.inventory.items").isEmpty())
+                .andExpect(jsonPath("$.inventory.weightKg").value(0))
+                .andExpect(jsonPath("$.inventory.capacityKg").isNumber());
+        assertThat(runtime.saveCalls).isZero();
+        assertUnchanged();
+        command("{\"text\":\"look\"}").andExpect(jsonPath("$.inventory").doesNotExist());
+    }
+
+    @Test
     @DisplayName("NFR-06: API/parser share original 1000-code-unit boundary without truncation")
     void parsesLongValidTextAndRejectsOverlongText() throws Exception {
         TestRuntime runtime = installRuntime();
@@ -203,6 +219,11 @@ class GameBoundaryIntegrationTest {
         TestRuntime runtime = installRuntime();
         GameEngine delegate = runtime.engine;
         runtime.engine = new GameEngine() {
+            @Override
+            public at.htl.textadventure.engine.InventoryView inventory(GameState state) {
+                return delegate.inventory(state);
+            }
+
             @Override
             public at.htl.textadventure.engine.EngineResult execute(at.htl.textadventure.engine.EngineRequest request) {
                 return delegate.execute(request);

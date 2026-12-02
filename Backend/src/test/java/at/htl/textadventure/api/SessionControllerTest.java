@@ -125,7 +125,7 @@ class SessionControllerTest {
         var first = create("Explorer");
         var second = create("Explorer");
         assertThat(first.at("/player/id").asText()).isNotEqualTo(second.at("/player/id").asText());
-        mvc.perform(post("/api/commands").header("Authorization", "Bearer " + first.get("token").asText())
+        mvc.perform(post("/api/game/commands").header("Authorization", "Bearer " + first.get("token").asText())
                         .queryParam("playerId", second.at("/player/id").asText()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"text\":\"  look  \",\"playerId\":\"" + second.at("/player/id").asText() + "\",\"playerName\":\"Explorer\"}"))
                 .andExpect(status().isNotImplemented()).andExpect(header().string("Cache-Control", "no-store"));
@@ -179,7 +179,7 @@ class SessionControllerTest {
         String token = created.get("token").asText();
         unauthorized(mvc.perform(get("/api/sessions/current").param("token", token).cookie(new Cookie("session", token))));
         unauthorized(mvc.perform(get("/api/sessions/current").header("Authorization", "Bearer " + token, "Bearer " + token)));
-        unauthorized(mvc.perform(post("/api/commands").contentType(MediaType.APPLICATION_JSON)
+        unauthorized(mvc.perform(post("/api/game/commands").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"text\":\"look\",\"token\":\"" + token + "\",\"playerName\":\"Explorer\"}")));
         verifyNoInteractions(commands);
     }

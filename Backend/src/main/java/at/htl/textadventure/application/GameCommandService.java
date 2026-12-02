@@ -6,6 +6,7 @@ import at.htl.textadventure.application.game.GameRuntime;
 import at.htl.textadventure.application.game.GameViewProjector;
 import at.htl.textadventure.command.CommandParser;
 import at.htl.textadventure.command.CommandText;
+import at.htl.textadventure.command.GameCommand;
 import at.htl.textadventure.domain.player.PlayerIdentity;
 import at.htl.textadventure.engine.EngineMessage;
 import at.htl.textadventure.engine.EngineRequest;
@@ -83,7 +84,8 @@ public class GameCommandService {
                 }
                 var view = engine.view(updated).orElseThrow(() -> new GameBoundaryException(WORLD_UNAVAILABLE));
                 return new GameCommandResult(GameCommandResult.Outcome.OK, render(accepted.messages()), null,
-                        views.fromEngine(world.worldKey(), updated.player().tileKey(), view));
+                        views.fromEngine(world.worldKey(), updated.player().tileKey(), view), null,
+                        command.orElseThrow() instanceof GameCommand.Inventory ? engine.inventory(updated) : null);
             });
         } catch (RuntimeException failure) {
             throw GameBoundaryException.from(failure);
