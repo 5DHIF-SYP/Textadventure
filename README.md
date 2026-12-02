@@ -55,3 +55,5 @@ unimplemented. The frontend still expects the proposed complete game view and
 metadata-only `/api/realtime` invalidations. End-to-end live gameplay and server
 push require further integration. See [frontend contracts and verification](Frontend/README.md)
 and [backend response contracts](Backend/API.md).
+
+[Kubernetes deployment](k8s/README.md): `k8s/textadventure.yaml` runs the same three components as `compose.yaml` (PostgreSQL 17, backend, frontend) on k3s, with a persistent database volume and credentials in a Kubernetes Secret. Keel rolls out each new `backend`/`frontend` `:latest` build automatically with zero-downtime rolling updates; `k8s/smoke-test.sh` verifies the deployment. Use either Compose or Kubernetes on one host, not both, since both publish port 8367.
