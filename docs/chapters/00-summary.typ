@@ -68,7 +68,7 @@ Alle Kennzahlen stammen aus dem Repository; @fig-arch-glance zeigt die Architekt
     arch-box([Frontend], [React · Eingabe, Verlauf]),
     arrow[REST, Push],
     arch-box([Backend], [Parser · Game Logic · Uhr], accent-box: true),
-    arrow[JPA],
+    arrow[JDBC],
     arch-box([PostgreSQL], [Spielstand]),
     arrow(dashed: true)[Adapter],
     arch-box([Schul-KI], [nur Vorschläge]),
@@ -78,5 +78,5 @@ Alle Kennzahlen stammen aus dem Repository; @fig-arch-glance zeigt die Architekt
 #summary(
   [Text-Adventure im Schulsetting, Spieltexte auf Englisch.],
   [KI deutet, Game Logic entscheidet, PostgreSQL speichert.],
-  [v#meta.version beschreibt die Zielfassung des Spiels.],
+  [Das Fundament steht; den Stand je Bereich zeigt @app-status.],
 )
