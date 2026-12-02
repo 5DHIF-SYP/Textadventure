@@ -1,4 +1,4 @@
-// Container deployment (compose.yaml at the repository root).
+// Deployment on Kubernetes (k8s/textadventure.yaml).
 // Drawn in Typst instead of D2 to keep the labels readable on A4.
 #import "../template/brand.typ": *
 
@@ -13,33 +13,40 @@
   ],
 )
 #let harrow(lbl) = align(center + horizon)[#text(size: 6.5pt, fill: slate, lbl) \ #text(size: 10pt, fill: slate)[⟶]]
-#let varrow(lbl) = block(below: 4pt, align(center)[#text(size: 10pt, fill: slate)[↓] #h(2pt) #text(size: 6.5pt, fill: slate, lbl)])
+#let uarrow(lbl) = pad(top: 6pt, bottom: 5pt, align(center)[#text(size: 10pt, fill: slate)[↑] #h(2pt) #text(size: 6.5pt, fill: slate, lbl)])
 
-// port: published host port of the frontend (from compose.yaml)
-#let deployment(port: "8367") = grid(
-  columns: (0.9fr, 12mm, 3.6fr), align: horizon,
-  unit([Browser], [Spielende], [Text-Oberfläche], kind: "external"),
-  harrow[Port #port],
-  block(
-    width: 100%, inset: 8pt, radius: 8pt, fill: rgb("#FBFCFD"),
-    stroke: (paint: hairline, thickness: 1pt, dash: "dashed"),
-  )[
-    #text(size: 7.5pt, weight: 600, fill: slate)[Docker-Host · `docker compose up -d` · Images aus GHCR · Restart `unless-stopped`]
-    #v(4pt)
-    #grid(
-      columns: (1fr, 11mm, 1.15fr, 11mm, 1fr), align: horizon,
-      unit([frontend], [nginx], [App, Proxy `/api/`]),
-      harrow[`/api/`],
-      unit([backend], [Spring Boot, JRE 21], [Spiellogik, Flyway], kind: "core"),
-      harrow[JDBC],
-      unit([database], [PostgreSQL 17], [Volume `database-data`], kind: "store"),
-    )
-    #v(2pt)
-    #grid(
-      columns: (1fr, 11mm, 1.15fr, 11mm, 1fr),
-      [], [], varrow[nur lesen], [], [],
-      [], [], unit([Story/content-yaml], [Bind-Mount], [world.yaml, rooms.yaml]), [],
-      align(center, text(size: 6.8pt, fill: slate)[Schul-KI: geplant,\ angebunden über das Backend]),
-    )
-  ],
-)
+// k: generated data of the manifest (docs/generated/k8s.json)
+#let deployment(k) = {
+  let w(name) = k.workloads.find(x => x.name == name)
+  let fe = w("frontend")
+  let be = w("backend")
+  let db = w("database")
+  grid(
+    columns: (0.9fr, 12mm, 3.6fr), align: horizon,
+    unit([Browser], [Spielende], [Text-Oberfläche], kind: "external"),
+    harrow[Port #fe.port],
+    block(
+      width: 100%, inset: 8pt, radius: 8pt, fill: rgb("#FBFCFD"),
+      stroke: (paint: hairline, thickness: 1pt, dash: "dashed"),
+    )[
+      #text(size: 7.5pt, weight: 600, fill: slate)[Kubernetes (k3s) · #raw(k.file) · Zugangsdaten in Secrets]
+      #v(4pt)
+      #grid(
+        columns: (1fr, 11mm, 1.15fr, 11mm, 1fr), align: horizon,
+        unit([frontend], [#fe.kind · nginx], [Service #fe.service_type :#fe.port]),
+        harrow[`/api/`],
+        unit([backend], [#be.kind · Java 21], [Spiellogik, Flyway, Inhalte im Image], kind: "core"),
+        harrow[JDBC],
+        unit([database], [#db.kind · PostgreSQL 17], [Volume #db.storage.replace("Gi", " GiB")], kind: "store"),
+      )
+      #grid(
+        columns: (1fr, 11mm, 1.15fr, 11mm, 1fr),
+        grid.cell(colspan: 3, uarrow[Rolling Update ohne Ausfallzeit für frontend und backend]),
+        [], [],
+        grid.cell(colspan: 3, unit([Keel], [Update-Dienst im Cluster], [prüft alle #be.keel_poll.replace("m", " min") die Images in GHCR])),
+        [],
+        align(center, text(size: 6.8pt, fill: slate)[Schul-KI: geplant,\ angebunden über das Backend]),
+      )
+    ],
+  )
+}

@@ -8,6 +8,7 @@
 #let requirements = json("/docs/generated/requirements.json")
 #let cited-requirements = json("/docs/generated/cited-requirements.json")
 #let containers   = json("/docs/generated/containers.json")
+#let k8s          = json("/docs/generated/k8s.json")
 #let packages     = json("/docs/generated/packages.json")
 #let endpoints    = json("/docs/generated/endpoints.json")
 #let parser       = json("/docs/generated/parser.json")

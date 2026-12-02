@@ -8,7 +8,8 @@ Outputs (all into docs/generated/, which is not versioned):
   versions.json      tool and image versions (pom.xml, package.json, workflow, Dockerfiles)
   requirements.json  all requirement rows from functional-requirements.md
   cited-requirements.json  requirements cited in the chapters (appendix list)
-  containers.json    services of compose.yaml and Backend/docker-compose.yml
+  containers.json    services of compose.yaml
+  k8s.json           workloads of k8s/textadventure.yaml
   packages.json      backend packages with class counts and import dependencies
   endpoints.json     REST endpoints from the controllers in api/
   parser.json        phrases the deterministic command parser accepts
@@ -208,7 +209,6 @@ CONFIG_PURPOSE = {
 
 COMPOSE_FILES = (
     ("compose.yaml", "Betrieb"),
-    ("Backend/docker-compose.yml", "Entwicklung"),
 )
 
 
@@ -267,6 +267,60 @@ def config() -> list[dict]:
         rows.append({"group": "Spielwelt", "key": "gameTime." + k, "default": str(v), "env": "",
                      "type": t, "purpose": p, "source": "Story/content-yaml/world.yaml"})
     return rows
+
+
+# ------------------------------------------------------------------ kubernetes
+K8S_FILE = "k8s/textadventure.yaml"
+
+
+def k8s() -> dict:
+    """Workloads of the Kubernetes manifest: kind, image, service, storage, probes, updates."""
+    path = ROOT / K8S_FILE
+    if not path.exists():
+        return {"file": K8S_FILE, "workloads": []}
+    docs = [d for d in yaml.safe_load_all(path.read_text(encoding="utf-8")) if d]
+    services = {d["metadata"]["name"]: d for d in docs if d.get("kind") == "Service"}
+    workloads = []
+    for d in docs:
+        if d.get("kind") not in ("Deployment", "StatefulSet"):
+            continue
+        name = d["metadata"]["name"]
+        spec = d["spec"]
+        pod = spec["template"]["spec"]
+        c = pod["containers"][0]
+        svc = services.get(name, {}).get("spec", {})
+        probes = []
+        for key, label in (("startupProbe", "Start"), ("readinessProbe", "Readiness"), ("livenessProbe", "Liveness")):
+            pr = c.get(key)
+            if not pr:
+                continue
+            if "httpGet" in pr:
+                probes.append(f"{label} {pr['httpGet']['path']}")
+            else:
+                probes.append(f"{label} pg_isready")
+        secrets = sorted({e["valueFrom"]["secretKeyRef"]["name"] for e in c.get("env", [])
+                          if isinstance(e.get("valueFrom"), dict) and "secretKeyRef" in e["valueFrom"]})
+        secrets += [s["name"] for s in pod.get("imagePullSecrets", [])]
+        storage = ""
+        for t in spec.get("volumeClaimTemplates", []):
+            storage = t["spec"]["resources"]["requests"]["storage"]
+        ann = d["metadata"].get("annotations", {})
+        ru = spec.get("strategy", {}).get("rollingUpdate", {})
+        workloads.append({
+            "name": name,
+            "kind": d["kind"],
+            "image": c["image"],
+            "service_type": svc.get("type", "ClusterIP"),
+            "port": str(svc["ports"][0]["port"]) if svc.get("ports") else "",
+            "storage": storage,
+            "probes": probes,
+            "secrets": secrets,
+            "keel_poll": ann.get("keel.sh/pollSchedule", "").replace("@every ", ""),
+            "max_surge": str(ru.get("maxSurge", "")),
+            "max_unavailable": str(ru.get("maxUnavailable", "")),
+            "pre_stop": " ".join(c.get("lifecycle", {}).get("preStop", {}).get("exec", {}).get("command", [])),
+        })
+    return {"file": K8S_FILE, "workloads": workloads}
 
 
 # ------------------------------------------------------------------ containers
@@ -686,6 +740,7 @@ def main() -> None:
     (OUT / "config.json").write_text(json.dumps(config(), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "versions.json").write_text(json.dumps(versions(), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "containers.json").write_text(json.dumps(containers(), ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "k8s.json").write_text(json.dumps(k8s(), ensure_ascii=False, indent=2), encoding="utf-8")
     deps = package_deps()
     pk = packages()
     for row in pk:
