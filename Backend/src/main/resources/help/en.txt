@@ -6,7 +6,9 @@ GET /api/help - Read this help.
 POST /api/sessions - Create a new player and receive a private session token.
 GET /api/sessions/current - Resume your player identity with your session token.
 DELETE /api/sessions/current - Revoke your session token.
-POST /api/game/commands - Submit command text with your session token (execution is not implemented).
+GET /api/realtime - Receive private resync/state-change notices with your session token (no gameplay events yet).
+POST /api/game/commands (alias: /api/commands) - Submit command text with your session token (execution is not implemented).
+GET /api/game/view - Read your saved location with your session token (requires an existing world association).
 
 Send your token in the Authorization: Bearer <token> header. Keep it private.
 A name alone cannot recover a player. Lost, expired or revoked tokens cannot resume an identity.

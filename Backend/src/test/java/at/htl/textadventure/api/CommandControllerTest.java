@@ -1,10 +1,13 @@
 package at.htl.textadventure.api;
 
+import at.htl.textadventure.application.WorldTransactions;
+import at.htl.textadventure.application.game.GameViewProjector;
+import at.htl.textadventure.persistence.PlayerStateRepository;
+import at.htl.textadventure.application.GameCommandService;
 import at.htl.textadventure.api.session.CurrentPlayerResolver;
 import at.htl.textadventure.application.CommandDetails;
-import at.htl.textadventure.application.GameCommandOutcome;
-import at.htl.textadventure.application.GameCommandService;
-import at.htl.textadventure.application.GameView;
+import at.htl.textadventure.application.game.GameCommandResult;
+import at.htl.textadventure.application.game.GameView;
 import at.htl.textadventure.application.session.StoredPlayerSession;
 import at.htl.textadventure.domain.Tile;
 import at.htl.textadventure.domain.WorldMap;
@@ -65,12 +68,17 @@ class CommandControllerTest {
     @MockitoBean
     private CurrentPlayerResolver currentPlayer;
 
+    @MockitoBean private PlayerStateRepository players;
+    @MockitoBean private WorldTransactions transactions;
+    @MockitoBean private GameViewProjector views;
+
     private final PlayerIdentity player = new PlayerIdentity(UUID.randomUUID(), "Explorer");
     private static final GameView ENTRANCE = new GameView(
             new GameView.Location("Entrance Hall", "You are standing inside the school entrance."),
-            new GameView.Directions("A corridor stretches ahead.", "You see a classroom door.",
-                    "The entrance doors are closed.", "A noticeboard hangs on the wall."),
-            new GameView.GameTime(1, "08:15"));
+            Map.of(at.htl.textadventure.domain.Direction.NORTH, "A corridor stretches ahead.",
+                    at.htl.textadventure.domain.Direction.EAST, "You see a classroom door.",
+                    at.htl.textadventure.domain.Direction.SOUTH, "The entrance doors are closed.",
+                    at.htl.textadventure.domain.Direction.WEST, "A noticeboard hangs on the wall."));
 
     @BeforeEach
     void authenticatedPlayer() {
@@ -86,8 +94,8 @@ class CommandControllerTest {
                         .content(objectMapper.writeValueAsString(Map.of("text", text))))
                 .andExpect(status().isNotImplemented())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.status").value("rejected"))
-                .andExpect(jsonPath("$.code").value("COMMANDS_UNAVAILABLE"))
+                .andExpect(jsonPath("$.status").value("error"))
+                .andExpect(jsonPath("$.code").value("UNAVAILABLE"))
                 .andExpect(jsonPath("$.message").value(
                         "Commands cannot be executed yet. The game engine is not connected."));
 
@@ -104,7 +112,7 @@ class CommandControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"text\":\"look\"}"))
                 .andExpect(status().isNotImplemented())
-                .andExpect(jsonPath("$.code").value("COMMANDS_UNAVAILABLE"))
+                .andExpect(jsonPath("$.code").value("UNAVAILABLE"))
                 .andExpect(jsonPath("$.message").isString());
 
         verify(gameCommandService).submit(player, "look");
@@ -113,7 +121,7 @@ class CommandControllerTest {
     @Test
     @DisplayName("E13-09: renders an accepted outcome with the authoritative player view")
     void returnsAcceptedOutcomeAndView() throws Exception {
-        doReturn(new GameCommandOutcome.Accepted("You look around.\nYou can see a noticeboard.", ENTRANCE))
+        doReturn(new GameCommandResult(GameCommandResult.Outcome.OK, "You look around.\nYou can see a noticeboard.", null, ENTRANCE))
                 .when(gameCommandService).submit(player, "look");
 
         mockMvc.perform(post("/api/game/commands").contentType(MediaType.APPLICATION_JSON)
@@ -128,8 +136,7 @@ class CommandControllerTest {
                 .andExpect(jsonPath("$.view.directions.east").value("You see a classroom door."))
                 .andExpect(jsonPath("$.view.directions.south").value("The entrance doors are closed."))
                 .andExpect(jsonPath("$.view.directions.west").value("A noticeboard hangs on the wall."))
-                .andExpect(jsonPath("$.view.gameTime.day").value(1))
-                .andExpect(jsonPath("$.view.gameTime.time").value("08:15"))
+                .andExpect(jsonPath("$.view.gameTime").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.inventory").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.result").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.code").doesNotHaveJsonPath());
@@ -147,7 +154,7 @@ class CommandControllerTest {
                 .build();
         var state = new GameState(new PlayerState("entrance", carriedItems, Map.of()), WorldState.initial(content));
         var inventory = new DefaultGameEngine(content).inventory(state);
-        doReturn(new GameCommandOutcome.Accepted("You check your backpack.", ENTRANCE, null, inventory))
+        doReturn(new GameCommandResult(GameCommandResult.Outcome.OK, "You check your backpack.", null, ENTRANCE, null, inventory))
                 .when(gameCommandService).submit(player, "show inventory");
 
         mockMvc.perform(post("/api/game/commands").contentType(MediaType.APPLICATION_JSON)
@@ -175,7 +182,7 @@ class CommandControllerTest {
     @MethodSource("resultDetails")
     @DisplayName("E13-09: preserves the typed optional result for active quests and game time")
     void returnsOptionalCommandDetails(CommandDetails details, String expectedJson) throws Exception {
-        doReturn(new GameCommandOutcome.Accepted("Here it is.", ENTRANCE, details))
+        doReturn(new GameCommandResult(GameCommandResult.Outcome.OK, "Here it is.", null, ENTRANCE, details, null))
                 .when(gameCommandService).submit(player, "look");
 
         mockMvc.perform(post("/api/game/commands").contentType(MediaType.APPLICATION_JSON)
@@ -204,7 +211,7 @@ class CommandControllerTest {
     @Test
     @DisplayName("E02-04 / NFR-10: a gameplay rejection is a structured HTTP 200 response")
     void returnsDomainRejectionAsKnownOutcome() throws Exception {
-        doReturn(new GameCommandOutcome.Rejected(RejectionCode.MOVE_BLOCKED, "You cannot go that way."))
+        doReturn(new GameCommandResult(GameCommandResult.Outcome.REJECTED, "You cannot go that way.", RejectionCode.MOVE_BLOCKED, null))
                 .when(gameCommandService).submit(player, "go north");
 
         mockMvc.perform(post("/api/game/commands").contentType(MediaType.APPLICATION_JSON)
@@ -226,7 +233,7 @@ class CommandControllerTest {
                         .content(body))
                 .andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.status").value("rejected"))
+                .andExpect(jsonPath("$.status").value("error"))
                 .andExpect(jsonPath("$.code").value("INVALID_REQUEST"))
                 .andExpect(jsonPath("$.message").value(
                         "Please send a command as JSON with a non-blank 'text' string of at most 1000 characters."));

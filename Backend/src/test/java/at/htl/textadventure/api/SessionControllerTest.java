@@ -2,6 +2,9 @@ package at.htl.textadventure.api;
 
 import at.htl.textadventure.api.session.CurrentPlayerResolver;
 import at.htl.textadventure.application.GameCommandService;
+import at.htl.textadventure.application.WorldTransactions;
+import at.htl.textadventure.application.game.GameViewProjector;
+import at.htl.textadventure.persistence.PlayerStateRepository;
 import at.htl.textadventure.application.session.PlayerSessionService;
 import at.htl.textadventure.application.session.PlayerSessionStore;
 import at.htl.textadventure.application.session.StoredPlayerSession;
@@ -51,6 +54,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest({SessionController.class, CommandController.class})
 @Import({PlayerSessionConfiguration.class, PlayerSessionService.class, CurrentPlayerResolver.class, GameCommandService.class})
 class SessionControllerTest {
+    @MockitoBean private PlayerStateRepository players;
+    @MockitoBean private WorldTransactions transactions;
+    @MockitoBean private GameViewProjector views;
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper json;
     @MockitoBean private PlayerSessionStore store;
@@ -106,6 +112,11 @@ class SessionControllerTest {
                     .andExpect(jsonPath("$.token").doesNotExist()).andExpect(jsonPath("$.tokenHash").doesNotExist());
         }
         assertThat(rows).hasSize(1);
+    }
+
+    @Test
+    void streamingAcceptStillReceivesJson401WhenUnauthorized() throws Exception {
+        unauthorized(mvc.perform(get("/api/sessions/current").accept(MediaType.TEXT_EVENT_STREAM)));
     }
 
     @Test

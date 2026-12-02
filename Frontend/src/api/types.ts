@@ -4,8 +4,8 @@ import type { Quest } from '../game/quests';
 
 export interface GameView {
     location: { name: string; description: string };
-    directions: { north: string; east: string; south: string; west: string };
-    gameTime: { day: number; time: string };
+    directions?: Partial<Record<'north' | 'east' | 'south' | 'west', string>>;
+    gameTime?: { day: number; date?: string; time: string };
     /** Optional view extensions; the current server contract may send visible items in command text instead. */
     objects?: VisibleEntity[];
     npcs?: VisibleEntity[];

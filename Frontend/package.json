@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:proxy": "node --test scripts/realtime-proxy.test.mjs",
     "test:person3": "vitest run tests/person3.test.ts tests/console-backend.test.tsx"
   },
   "dependencies": {

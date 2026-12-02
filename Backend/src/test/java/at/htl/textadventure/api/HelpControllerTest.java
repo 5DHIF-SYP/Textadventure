@@ -36,6 +36,7 @@ class HelpControllerTest {
                 .andExpect(jsonPath("$.message", containsString("POST /api/sessions")))
                 .andExpect(jsonPath("$.message", containsString("GET /api/sessions/current")))
                 .andExpect(jsonPath("$.message", containsString("DELETE /api/sessions/current")))
+                .andExpect(jsonPath("$.message", containsString("GET /api/realtime")))
                 .andExpect(jsonPath("$.message", containsString("POST /api/game/commands")))
                 .andExpect(jsonPath("$.message", containsString("Authorization: Bearer <token>")))
                 .andExpect(jsonPath("$.message", containsString("A name alone cannot recover a player.")))

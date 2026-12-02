@@ -11,6 +11,29 @@ class MemoryStorage {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('player sessions (E10-05, E10-07)', () => {
+    it('enrolls the stored identity through POST without sending a player ID or resetting the token', async () => {
+        const storage = new MemoryStorage();
+        storage.setItem('textadventure-player-session-token', 'session-secret');
+        const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 204 }));
+        const api = createPlayerSessionApi(request, storage as unknown as Storage);
+        await api.initialize!();
+        await api.initialize!();
+        expect(request.mock.calls[0]).toEqual(['/api/game/start', {
+            method: 'POST', headers: { Accept: 'application/json', Authorization: 'Bearer session-secret' },
+            cache: 'no-store', signal: expect.any(AbortSignal),
+        }]);
+        expect(storage.getItem('textadventure-player-session-token')).toBe('session-secret');
+    });
+    it('retains the session for retry after enrollment failure and rejects missing credentials', async () => {
+        const storage = new MemoryStorage();
+        const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+        const api = createPlayerSessionApi(request, storage as unknown as Storage);
+        await expect(api.initialize!()).rejects.toThrow('session is required');
+        expect(request).not.toHaveBeenCalled();
+        storage.setItem('textadventure-player-session-token', 'saved-token');
+        await expect(api.initialize!()).rejects.toThrow('initialize');
+        expect(storage.getItem('textadventure-player-session-token')).toBe('saved-token');
+    });
     it('creates a server session and resumes it with the returned bearer token', async () => {
         const storage = new MemoryStorage();
         const request = vi.fn<typeof fetch>()

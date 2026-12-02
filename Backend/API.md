@@ -1,8 +1,12 @@
 # Text-Adventure – API & GameEngine-Schnittstelle
 
-Der Befehlsendpunkt `POST /api/game/commands` prüft eine Bearer-Session und liefert strukturierte Antworten. `POST /api/commands` bleibt als kompatibler Alias verfügbar. Solange die reine Java-Engine keine autoritativen Spielzustände aus der Datenbank erhält, liefert der Endpunkt für gültige Anfragen `501`. Die Session- und Datenbankverträge stehen in [README.md](README.md).
+Die Java-Engine ist als reine Bibliothek implementiert. Die Anwendungsgrenze nutzt diese Schnittstelle jetzt über `application/game/GameRuntime`; ein vollständiger Produktionsadapter für Content und gespeicherte Engine-Snapshots fehlt weiterhin. `POST /api/commands` und der Alias `POST /api/game/commands` verwenden dieselbe Orchestrierung und liefern deshalb aktuell `501`. `GET /api/game/view` ist mit Bearer-Authentifizierung implementiert und zeigt nur gespeicherte Raum-/Tile-Texte (ohne Runtime-Adapter keine Richtungen/Spielzeit); nicht zugeordnete Spieler erhalten `409 PLAYER_NOT_READY`, ohne Auto-Spawn. Die folgenden vollständigen `/api/game/**`-Formate sind weiterhin Entwürfe. Maßgeblich sind [die aktuellen HTTP-/Runtime-Verträge in README.md](README.md#application-boundary-and-read-only-view).
+
+Welt-, Raum-, Tile- und Verbindungsdefinitionen aus `world.yaml`/`rooms.yaml` werden jetzt über den konfigurierten externen Pfad validiert und sicher synchronisiert (V4). Das ist ein Teilimport, kein vollständiger YAML-zu-`GameContent`-/Runtime-Adapter; Inventar, Dialoge, Items, NPC-Zustand und vollständige Runtime-Anbindung bleiben offen. Die persistente Spieluhr ist implementiert, ihre HTTP-Ausgabe bleibt separat. Details: [Startup und Sync-Verträge](README.md#external-content-and-startup).
 
 ## Grundannahmen
+
+`GET /api/realtime` now provides bearer-authenticated metadata-only SSE invalidations. On connection/reconnect and each invalidation, refresh the existing `GET /api/game/view` with `Accept: application/json`; current recovery is location-only and an unassociated identity receives `409 PLAYER_NOT_READY`. No gameplay producer is wired into `GameRuntime.save` because the affected-player audience is not yet agreed. See the [publication and reconnect contract](README.md#real-time-delivery); the transport does not change the engine or expose snapshots.
 
 - Es gibt **eine gemeinsame, persistente Welt** für alle Spieler (E10-01, E10-03). Jeder Spieler hat genau eine Position darin. Nimmt ein Spieler die Kreide, ist sie für alle weg (E10-04).
 - Der Server ist die einzige Wahrheit (NFR-05). Das Frontend schickt nur Text und zeigt an, was zurückkommt (E13-09).
@@ -10,11 +14,13 @@ Der Befehlsendpunkt `POST /api/game/commands` prüft eine Bearer-Session und lie
 - Texte für Spieler sind Englisch und stehen in `messages.properties`, nicht im Code (E13-02). Namen und Beschreibungen kommen aus `Story/content-yaml/`.
 - Das Frontend schickt **nie** eine autorisierende `userId`, `playerId` oder `sessionId`. Welcher Spieler gemeint ist, bestimmt das Backend über `CurrentPlayerResolver` und den geprüften undurchsichtigen Bearer-Token. Ein Name allein autorisiert keinen Zugriff; es gibt keinen Demo-Fallback, kein JWT und keine Passwortanmeldung.
 
-## Frontend-API
+## Geplante Frontend-API (noch nicht umgesetzt)
+
+Die folgenden Formate sind Vorschläge für eine spätere Frontend-/Backend-Integration. Das aktuelle Frontend lädt lediglich `/api/hello`; die aktuellen Controller verwenden die in [README.md](README.md) beschriebenen Formate.
 
 ### `GET /api/game/view`
 
-Geplanter Endpunkt für die aktuelle Ansicht des Spielers. Das Frontend ruft ihn beim Laden auf und nach einem Fehler mit unbekanntem Befehlsresultat.
+Liefert die aktuelle Ansicht des Spielers. Das Frontend ruft das beim Laden auf und nach jedem Fehler, bei dem unklar ist, ob der Befehl durchgegangen ist.
 
 **Response `200 OK`:**
 
@@ -41,7 +47,7 @@ Geplanter Endpunkt für die aktuelle Ansicht des Spielers. Das Frontend ruft ihn
 
 ### `POST /api/game/commands`
 
-Empfängt einen Befehl für den durch die Session identifizierten Spieler. Die folgenden `200`-Antworten setzen einen angeschlossenen Spielbetrieb voraus.
+Führt einen Befehl aus.
 
 **Request:**
 
@@ -154,13 +160,12 @@ Ziele wie „chalk“ löst die Engine gegen das auf, was der Spieler gerade sie
 
 | Status | Wann | Body |
 |---|---|---|
-| `400 Bad Request` | Kein gültiges JSON, `text` fehlt, ist kein String, ist leer oder zu lang | `{ "status": "rejected", "code": "INVALID_REQUEST", "message": "..." }` |
+| `400 Bad Request` | Kein gültiges JSON, `text` fehlt, ist kein String, ist leer oder zu lang | `{ "code": "INVALID_REQUEST", "message": "..." }` |
 | `401 Unauthorized` | Kein gültiger Bearer-Token; die aktuelle Session-Prüfung ist bereits vorhanden | Aktuell `{ "message": "..." }` und `WWW-Authenticate: Bearer` |
 | `409 Conflict` | Gleichzeitige Änderung, die Transaktion wurde abgebrochen | kein Body |
 | `500 Internal Server Error` | Unerwarteter Fehler | kein Body, keine Stacktraces (NFR-10) |
-| `501 Not Implemented` | Der autoritative Spielbetrieb ist noch nicht angeschlossen | `{ "status": "rejected", "code": "COMMANDS_UNAVAILABLE", "message": "..." }` |
 
-Bei einer bekannten Ablehnung kann das Frontend den Fehler direkt anzeigen. Bei einem unklaren Befehlsresultat lädt es die Spielansicht erneut.
+Bei `400` zeigt das Frontend die `message` an. Bei allen anderen Fehlern meldet es, dass das Ergebnis unklar ist, und lädt `GET /api/game/view` neu. Deshalb reicht dort der Statuscode.
 
 ### Bestehende Spieler-Sessions
 
@@ -176,11 +181,6 @@ Die Engine kennt weder HTTP noch die Datenbank noch die Spieluhr. Sie bekommt de
 public interface GameEngine {
     EngineResult execute(EngineRequest request);          // Befehl prüfen und ausführen
     Optional<TileLookResult> view(GameState gameState);   // für GET /api/game/view und "view"
-    InventoryView inventory(GameState gameState);         // strukturierte Anzeige des Rucksacks (read-only)
-}
-
-public record InventoryView(List<Entry> items, double weightKg, double capacityKg) {
-    public record Entry(String key, String name, int amount, double weightKg) {}  // Gewicht pro Stück
 }
 
 public record EngineRequest(GameState gameState, GameCommand command) {}
@@ -231,20 +231,19 @@ public record EngineMessage(String key, List<String> args) {}   // Text-Key + We
 
 `WorldState.initial(content)` liefert einen initialen Snapshot: Items und NPCs auf ihren Startkacheln. `PlayerState.startingAt(content.startTileKey())` liefert den Snapshot eines neuen Spielers. Diese Methoden speichern nichts und werden beim Anwendungsstart nicht automatisch aufgerufen. Eine spätere Integration darf Initialzustände nur bei fehlenden Laufzeitdaten anlegen und niemals gespeicherten Fortschritt zurücksetzen.
 
-### Geplanter Ablauf mit angeschlossenem Spielbetrieb
+### Ablauf eines Befehls
 
 ```text
 Frontend
-  → CommandController     POST /api/game/commands, prüft das JSON (sonst 400)
-                           CurrentPlayerResolver: geprüfte Session-UUID
+  → GameController        POST /api/game/commands, prüft das JSON (sonst 400)
   → GameCommandService    alles in einer Transaktion:
-      1. CommandParser           Text → GameCommand, sonst Rejected(UNKNOWN_COMMAND)
-      2. GameState laden         unter WorldTransactions.inWorld: Spieler + gemeinsame Welt
-      3. GameEngine.execute
-      4. bei Accepted:           geänderte Teile speichern (alter und neuer Zustand vergleichen)
-      5. GameEngine.view         + Spielzeit → view
-      6. bei Inventory:          GameEngine.inventory → inventory
-  → Response                     { status, message, view[, inventory][, result] } bzw. { status, code, message }
+      1. Spieler bestimmen       CurrentPlayerResolver: geprüfte Session-UUID
+      2. CommandParser           Text → GameCommand, sonst Rejected(UNKNOWN_COMMAND)
+      3. GameState laden         unter WorldTransactions.inWorld: Spieler + gemeinsame Welt
+      4. GameEngine.execute
+      5. bei Accepted:           geänderte Teile speichern (alter und neuer Zustand vergleichen)
+      6. GameEngine.view         + Spielzeit → view
+  → Response                     { status, message, view } bzw. { status, code, message }
 ```
 
 ### Persistenz
@@ -278,26 +277,35 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 
 ## Stand
 
-**Als reine Java-Bibliothek umgesetzt:** Befehle aus der Tabelle oben, strukturierte Inventaransicht, explizite Welt-Snapshots, Gewichtslimit, `maxStack`, versperrte Wege, Dialog-Snapshots pro Spieler, Rezepte und Validierung übergebener Inhalte. Die Engine besitzt keine autoritative Datenbankanbindung. Eigene Tests und die vorhandenen Parser-Tests prüfen dieses Bibliotheksverhalten; tatsächliche Verifikation und Befehle stehen in [README.md](README.md).
+**Als reine Java-Bibliothek umgesetzt:** Befehle aus der Tabelle oben, explizite Welt-Snapshots, Gewichtslimit, `maxStack`, versperrte Wege, Dialog-Snapshots pro Spieler, Rezepte und Validierung übergebener Inhalte. Die Engine besitzt keine autoritative Datenbankanbindung. Eigene Tests und die vorhandenen Parser-Tests prüfen dieses Bibliotheksverhalten; tatsächliche Verifikation und Befehle stehen in [README.md](README.md).
 
-**HTTP-Vertrag umgesetzt:** `POST /api/game/commands` validiert Eingaben und Sessions und serialisiert die typisierten Ergebnisse aus dem Application Layer. Die laufende Anwendung liefert bis zur Engine-Anbindung eine strukturierte `501`-Antwort. Controller-Tests prüfen auch die `200`-Antworten mit vorgegebenen Ergebnissen.
-
-**Noch nicht umgesetzt:** `GET /api/game/view`, Engine-Orchestrierung, Laden/Speichern der Engine-Snapshots über die Datenbank, YAML-Import in `GameContent`, Spieluhr, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06). Spieler-Sessions und interne Positionspersistenz existieren bereits separat.
+**Noch nicht umgesetzt:** vollständiger Produktionsadapter zum Laden/Speichern der Engine-Snapshots, YAML-Import in `GameContent`, HTTP-Ausgabe der Spielzeit, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06). Die Orchestrierung ist implementiert und wird mit realer Engine/PostgreSQL über einen Testadapter geprüft; Produktionsbefehle bleiben bis zur vollständigen Runtime-Anbindung bei 501. Spieler-Sessions, interne Positionspersistenz und eine schreibgeschützte Positionsansicht existieren.
 
 **Offene Punkte zur Abstimmung:**
 
-- **Backend:** Engine und Spielzustand über die gemeinsame Befehls-API anbinden und `GET /api/game/view` ergänzen.
-- **DB:** Persistenz für Welt-Items, Inventar und Dialog-Fortschritt muss noch abgestimmt werden. Kollisionen bleiben eine Spielregel; eine zusätzliche Belegungs-Constraint darf nicht ohne Abstimmung ergänzt werden. Der Persistence-Entwickler besitzt Migrationen unter `db/migration/`; V1 und V2 sind bereits vergeben und bleiben unverändert. Neue Migrationen erhalten die nächste abgestimmte Versionsnummer.
+- **Backend:** Die Antwortabbildung, `INVALID_REQUEST`, gemeinsame 1000-Codeeinheiten-Grenze und `GET /api/game/view` sind implementiert. Die Command-Pfade `/api/commands` und `/api/game/commands` sind implementierte Aliase. Die hier skizzierte vollständige Ansicht braucht den `GameRuntime`-Adapter und die Anbindung der vorhandenen Spieluhr. GET führt keinen Auto-Spawn aus.
+- **DB:** Persistenz für Welt-Items, Inventar und Dialog-Fortschritt muss noch abgestimmt werden. Kollisionen bleiben eine Spielregel; eine zusätzliche Belegungs-Constraint darf nicht ohne Abstimmung ergänzt werden. Der Persistence-Entwickler besitzt Migrationen unter `db/migration/`; V1 bis V4 sind bereits vergeben und bleiben unverändert. Neue Migrationen erhalten die nächste abgestimmte Versionsnummer.
 - **Story-Team:** Was genau ist `doorKey` in `connections`? Die Engine braucht pro versperrtem Weg den Key des Items, das ihn öffnet. Wenn `doorKey` auf ein Objekt (die Tür) zeigt, braucht das Objekt ein Feld wie `requiredItemKey`. Außerdem: Bei Dialogen geht `talk` immer zur ersten Antwort weiter. Wenn Spieler Antworten auswählen sollen, brauchen wir einen eigenen Befehl dafür.
-- **Frontend:** Session-Erstellung, private Token-Aufbewahrung, Reconnect und den `Authorization`-Header für den bestehenden Session-Vertrag integrieren.
+- **Frontend:** Session-Erstellung und Bearer-Weitergabe sind integriert. Die vollständige Ansichtsvalidierung und der vorgeschlagene `/api/events`-Consumer müssen noch mit der partiellen Ansicht und `/api/realtime` abgestimmt werden.
 
 ## Änderungen gegenüber der vorigen Version
 
 - Alle Pfade liegen jetzt unter `/api`.
 - Request `{ "command" }` heißt jetzt `{ "text" }`, Response `{ "response" }` heißt jetzt `{ "status", "message", "view" }`.
-- Geplant: `GET /api/game/view`.
-- `POST /game` entfällt im Entwurf. Der erste Einstieg in die gemeinsame Welt bleibt Teil der späteren Engine-Anbindung.
+- Neu: `GET /api/game/view`.
+- `POST /game` fällt weg. Spieler kommen beim ersten Aufruf automatisch in die gemeinsame Welt. Damit fällt auch `404 ohne aktive GameSession` weg.
 - Die Engine bekommt einen `GameCommand` statt eines Strings. `sendToBackend` fällt weg, das Umbauen in JSON macht die API-Schicht.
 - Der Zustand ist in Spieler und gemeinsame Welt aufgeteilt und liegt in den Tabellen des DB-Teams statt als JSONB pro User.
 - Die ursprünglich skizzierte LDAP-/JWT-Anmeldung wurde durch den bestehenden Spieler-Session-Vertrag ersetzt; eine Frontend-Anbindung fehlt noch.
 - Neu: alle Befehle aus der alten Game-Logic-Bibliothek, Inhalte aus `Story/content-yaml`.
+
+## Merged response contract (E05-02, E05-04, E08-06, E09-06, E13-06)
+
+Accepted inventory commands project `GameEngine.inventory(updatedState)` through
+`GameCommandResult` into the optional top-level `inventory` field. Existing
+transactional execution and authorized `GameViewResponse` remain authoritative;
+no synthetic directions or time are added. Optional typed `result` serialization
+supports the future quest/time contract shown above, with controller tests only;
+quest/time command execution is still deferred. Missing runtime and other boundary
+failures keep the existing HTTP status and `{status:"error",code,message}` format.
+The full view examples above remain proposed until clock/runtime integration.

@@ -39,7 +39,7 @@ function LocationEntry({ view }: { view: GameView }) {
                 {directionOrder.map((direction) => (
                     <div key={direction}>
                         <dt>{uiText.directions[direction]}</dt>
-                        <dd>{view.directions[direction]}</dd>
+                        <dd>{view.directions?.[direction] ?? uiText.directionUnavailable}</dd>
                     </div>
                 ))}
             </dl>
@@ -137,7 +137,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     {fixtureMode && <span>{uiText.fixtureMode}</span>}
                     {session && <span>{session.playerName}</span>}
                     {session && <span>{connected ? uiText.liveConnected : uiText.liveReconnecting}</span>}
-                    {view && <span>{uiText.gameTime(view.gameTime.day, view.gameTime.time)}</span>}
+                    {view?.gameTime && <span>{uiText.gameTime(view.gameTime.day, view.gameTime.time)}</span>}
                 </div>
             </header>
 

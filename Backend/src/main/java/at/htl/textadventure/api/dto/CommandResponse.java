@@ -1,22 +1,23 @@
 package at.htl.textadventure.api.dto;
 
+import at.htl.textadventure.application.game.GameCommandResult;
 import at.htl.textadventure.application.CommandDetails;
-import at.htl.textadventure.application.GameView;
 import at.htl.textadventure.engine.InventoryView;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-public sealed interface CommandResponse permits CommandResponse.Accepted, CommandResponse.Rejected {
-    record Accepted(String message, GameView view,
-                    @JsonInclude(JsonInclude.Include.NON_NULL) CommandDetails result,
-                    @JsonInclude(JsonInclude.Include.NON_NULL) InventoryView inventory) implements CommandResponse {
-        public String getStatus() {
-            return "ok";
-        }
+import java.util.Locale;
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record CommandResponse(String status, String code, String message, GameViewResponse view,
+                              CommandDetails result, InventoryView inventory) {
+    public static CommandResponse from(GameCommandResult result) {
+        return new CommandResponse(result.outcome().name().toLowerCase(Locale.ROOT),
+                result.code() == null ? null : result.code().name(), result.message(),
+                result.view() == null ? null : GameViewResponse.from(result.view()),
+                result.details(), result.inventory());
     }
 
-    record Rejected(String code, String message) implements CommandResponse {
-        public String getStatus() {
-            return "rejected";
-        }
+    public static CommandResponse error(String code, String message) {
+        return new CommandResponse("error", code, message, null, null, null);
     }
 }

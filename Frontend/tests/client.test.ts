@@ -11,6 +11,24 @@ const view = {
 };
 
 describe('Game HTTP client', () => {
+    it('accepts a location-only backend view without inventing directions or time (E13-05)', async () => {
+        const partial = { location: { name: 'Hall', description: 'Current tile' } };
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(partial));
+        await expect(createHttpGameApi(request).getView()).resolves.toEqual(partial);
+    });
+    it.each([409, 501, 503])('preserves backend boundary error codes and messages for HTTP %i', async (status) => {
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+            status: 'error', code: 'PLAYER_NOT_READY', message: 'Your player is not initialized.',
+        }, { status }));
+        await expect(createHttpGameApi(request).sendCommand({ text: 'look' })).resolves.toEqual({
+            status: 'rejected', code: 'PLAYER_NOT_READY', message: 'Your player is not initialized.',
+        });
+    });
+    it.each([{ directions: { north: 42 } }, { directions: { hidden: 'Secret' } }, { gameTime: { day: 0, time: '08:00' } }])
+    ('rejects malformed optional backend view fields: %o', async (extra) => {
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ location: view.location, ...extra }));
+        await expect(createHttpGameApi(request).getView()).rejects.toThrow();
+    });
     it('forwards free text unchanged to the command endpoint (E01-01)', async () => {
         const text = '  Could I walk north, please?  ';
         const signal = new AbortController().signal;

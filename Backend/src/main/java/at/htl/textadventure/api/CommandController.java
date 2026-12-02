@@ -2,13 +2,11 @@ package at.htl.textadventure.api;
 
 import at.htl.textadventure.api.dto.CommandRequest;
 import at.htl.textadventure.api.dto.CommandResponse;
-import at.htl.textadventure.api.session.CurrentPlayerResolver;
-import at.htl.textadventure.application.GameCommandOutcome;
 import at.htl.textadventure.application.GameCommandService;
+import at.htl.textadventure.api.session.CurrentPlayerResolver;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.context.MessageSource;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -37,20 +35,12 @@ public class CommandController {
     @PostMapping
     public ResponseEntity<CommandResponse> submit(@Valid @RequestBody CommandRequest request, HttpServletRequest httpRequest) {
         var player = currentPlayer.resolve(httpRequest).player();
-        return switch (gameCommandService.submit(player, request.text())) {
-            case GameCommandOutcome.Accepted accepted -> ResponseEntity.ok(
-                    new CommandResponse.Accepted(
-                            accepted.message(), accepted.view(), accepted.details(), accepted.inventory()));
-            case GameCommandOutcome.Rejected rejected -> ResponseEntity.ok(
-                    new CommandResponse.Rejected(rejected.code().name(), rejected.message()));
-            case GameCommandOutcome.Unavailable unavailable -> ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
-                    .body(new CommandResponse.Rejected("COMMANDS_UNAVAILABLE", unavailable.message()));
-        };
+        return ResponseEntity.ok(CommandResponse.from(gameCommandService.submit(player, request.text())));
     }
 
     @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
     public ResponseEntity<CommandResponse> invalidRequest() {
         String message = messages.getMessage("command.invalid", null, Locale.ENGLISH);
-        return ResponseEntity.badRequest().body(new CommandResponse.Rejected("INVALID_REQUEST", message));
+        return ResponseEntity.badRequest().body(CommandResponse.error("INVALID_REQUEST", message));
     }
 }
