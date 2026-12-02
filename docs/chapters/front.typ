@@ -31,19 +31,6 @@ Die Dokumentation trägt eine eigene Versionsnummer nach SemVer. Sie ist unabhä
   [v1.0.0], [#meta.date], [Erste vollständige Fassung: Spielkonzept, Zielarchitektur, Betrieb und Qualität.],
 )
 
-== Lesewege
-
-Jedes Kapitel ist einzeln lesbar. Die Tabelle zeigt, welche Kapitel für welche Leserschaft zuerst wichtig sind.
-
-#table(
-  columns: (42mm, 1fr),
-  table.header[Leserschaft][Empfohlene Kapitel],
-  [Entscheider und Bewerter], [@kap-summary, @kap-intro, @kap-game],
-  [Entwickler], [@kap-arch, @kap-engine, @kap-data, @kap-adr],
-  [Content-Autoren], [@kap-game, @kap-data, Anhang @app-commands],
-  [Betrieb und DevOps], [@kap-infra, @kap-quality],
-)
-
 == Konventionen
 
 Code-Bezeichner, Befehle und Dateinamen stehen in `Monospace`. Spieltexte erscheinen nur in Transkript-Blöcken. Anforderungen werden mit ihrer ID zitiert, zum Beispiel #req("E02-04"). Vier Boxtypen ordnen Zusatzinformationen ein:
