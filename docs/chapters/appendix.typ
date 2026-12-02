@@ -76,7 +76,6 @@ Ergänzend verlangt die Anforderungsliste diese Befehle der Benutzeroberfläche:
 )
 #set par(spacing: 0.9em)
 #term[Aktion][Strukturiertes Ergebnis einer Eingabe, etwa `MOVE EAST`. Nur Aktionen erreichen die Game Logic.]
-#term[ADR][Architecture Decision Record; kurze, versionierte Beschreibung einer Architekturentscheidung.]
 #term[Content][Inhalte des Spiels in YAML: Räume, Items, NPCs, Quests, Events, Rezepte.]
 #term[DS / LS][Dixi-Sticker und Lumbus-Sticker, die Währung der Story. 10 LS ergeben 1 DS.]
 #term[Event][Auslöser und Aktion; fest oder zufällig mit einstellbarer Wahrscheinlichkeit.]

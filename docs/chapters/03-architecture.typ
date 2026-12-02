@@ -18,7 +18,7 @@
   caption: [Die KI ist ein externer Dienst, der nur Vorschläge liefert],
   alt: "Kontextdiagramm mit Spieler, Story-Team, Content-Dateien, dem System Answer Key und der Schul-KI.") <fig-context>
 
-#decision(adr: [ADR-0002 (@adr-0002)], title: [KI deutet, Game Logic entscheidet])[Die KI ändert nie direkt den Spielstand. Sie liefert eine strukturierte Aktion, die das Backend prüft.]
+#decision(title: [KI deutet, Game Logic entscheidet])[Die KI ändert nie direkt den Spielstand. Sie liefert eine strukturierte Aktion, die das Backend prüft.]
 
 == Komponenten und Zuständigkeiten
 
@@ -92,7 +92,7 @@ Drei Regeln halten die Architektur stabil:
   [Zustandsautomat], [Eingaben, Quests und Events durchlaufen definierte Zustände (@kap-engine).],
 )
 
-#decision(adr: [ADR-0001 (@adr-0001)], title: [Modularer Monolith])[Das Backend ist ein einzelner Spring-Boot-Dienst mit fachlichen Paketen.]
+#decision(title: [Modularer Monolith])[Das Backend ist ein einzelner Spring-Boot-Dienst mit fachlichen Paketen.]
 
 == Repository-Struktur
 

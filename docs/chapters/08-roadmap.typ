@@ -39,7 +39,7 @@
     columns: (9mm, 1fr, 18mm, 1.2fr),
     table.header[Nr.][Risiko][Wahrsch.][Gegenmaßnahme],
     [R1], [Die Schul-KI ist langsam, begrenzt oder nicht erreichbar.], lvl("mittel"), [Parser zuerst, Timeouts, begrenzte Wiederholungen (#req("NFR-13")).],
-    [R2], [Eine Eingabe versucht, Regeln per Prompt-Injection zu umgehen.], lvl("hoch"), [Schema-Prüfung, Key-Auflösung, KI ohne Schreibrechte (@adr-0002).],
+    [R2], [Eine Eingabe versucht, Regeln per Prompt-Injection zu umgehen.], lvl("hoch"), [Schema-Prüfung, Key-Auflösung, KI ohne Schreibrechte (@kap-arch).],
     [R3], [Zwei Spielende greifen gleichzeitig nach einem einmaligen Item.], lvl("mittel"), [Transaktionen, Eindeutigkeitsregeln und Sperren in PostgreSQL (#req("E10-04")).],
     [R4], [Eine Content-Änderung verwaist Laufzeitdaten.], lvl("niedrig"), [Import lehnt unsichere Änderungen ab; Umbenennungen nur per Migration.],
     [R5], [Ein Questschritt braucht Sticker, obwohl Währung erst später kommt.], lvl("hoch"), [Story-Team legt für die erste Version einen alternativen Weg zu den Musical-Tickets fest.],

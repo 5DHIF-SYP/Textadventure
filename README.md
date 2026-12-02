@@ -58,7 +58,7 @@ and [backend response contracts](Backend/API.md).
 
 ## Documentation (PDF)
 
-The technical documentation (game concept, target architecture, operations, ADRs) is written in German under [`docs/`](docs/README.md) and built with Typst:
+The technical documentation (game concept, target architecture, operations) is written in German under [`docs/`](docs/README.md) and built with Typst:
 
 ```bash
 make docs-setup   # once: Python environment for the generators

@@ -38,10 +38,9 @@ docs/
   main.typ              Einstieg der technischen Dokumentation
   VERSION               Version der Dokumentation
   status.yaml           Umsetzungsstand je Anforderungsbereich (von Hand gepflegt)
-  chapters/             Titelei, Kapitel 0 bis 9, Anhang
+  chapters/             Titelei, Kapitel 0 bis 8, Anhang
   template/             Farben, Schriften, Layout, Komponenten, Titelseite
   diagrams/             Diagramme (D2 und Typst)
-  adr/                  Architekturentscheidungen, 0000 ist die Vorlage
   assets/fonts/         Inter und JetBrains Mono (SIL OFL)
   tools/                Build, Prüfungen, Generatoren, Wortliste
   projektvorstellung/   Projektvorstellung: Quelle und PDF

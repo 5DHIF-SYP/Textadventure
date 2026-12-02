@@ -34,11 +34,7 @@
 #let tip(title: none, body)      = callout(kind: "tip", title: title, body)
 #let warning(title: none, body)  = callout(kind: "warning", title: title, body)
 #let danger(title: none, body)   = callout(kind: "danger", title: title, body)
-#let decision(adr: none, title: none, body) = callout(
-  kind: "decision",
-  title: title,
-  [#body#if adr != none [ #h(2pt) #text(fill: slate, size: 8.5pt)[→ siehe #adr]]],
-)
+#let decision(title: none, body) = callout(kind: "decision", title: title, body)
 
 // ---------------------------------------------------------------- implementation status
 // Glyphs drawn in Typst: filled = done, half = partial, ring = planned.

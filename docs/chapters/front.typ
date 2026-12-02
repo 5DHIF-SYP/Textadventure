@@ -40,5 +40,5 @@ Code-Bezeichner, Befehle und Dateinamen stehen in `Monospace`. Spieltexte ersche
   note[Ergänzender Sachverhalt.],
   tip[Praktische Abkürzung im Alltag.],
   warning[Stelle mit Fehlerrisiko.],
-  decision(adr: "Kap. 8")[Verweis auf eine Architekturentscheidung.],
+  decision[Tragende Architekturentscheidung.],
 )
