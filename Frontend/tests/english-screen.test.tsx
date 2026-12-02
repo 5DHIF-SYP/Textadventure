@@ -1,19 +1,42 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen, within } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import indexHtml from '../index.html?raw';
 import type { GameView } from '../src/api/types';
 import { GameScreen } from '../src/components/GameScreen';
 import { uiText } from '../src/components/uiText';
 
-afterEach(cleanup);
+afterEach(() => {
+    cleanup();
+    vi.unstubAllEnvs();
+});
 
 it('E13-02 uses the English browser title and language', () => {
     const page = new DOMParser().parseFromString(indexHtml, 'text/html');
 
     expect(page.documentElement.lang).toBe('en');
     expect(page.title).toBe(uiText.title);
+});
+
+it.each([
+    ['v0.2.0', 'Version v0.2.0'],
+    [undefined, 'Development build'],
+    [' ', 'Development build'],
+])('E13-02 displays the build identity in the header before a session starts (%s)', (version, label) => {
+    vi.stubEnv('VITE_APP_VERSION', version);
+    render(
+        <GameScreen
+            entries={[]}
+            phase="loading"
+            fixtureMode={false}
+            sessionRequired
+            onCommand={() => false}
+            onRetry={() => undefined}
+        />,
+    );
+
+    expect(within(screen.getByRole('main')).getByText(label)).toBeTruthy();
 });
 
 it('E13-02 renders English controls, directions and the supplied game time', () => {

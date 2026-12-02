@@ -3,6 +3,7 @@ WORKDIR /app
 COPY Frontend/package*.json ./
 RUN npm ci
 COPY Frontend/ ./
+ARG VITE_APP_VERSION
 RUN npm run build
 
 FROM nginx:alpine

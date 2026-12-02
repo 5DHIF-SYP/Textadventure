@@ -18,6 +18,15 @@ to port 8080. Live gameplay requires PostgreSQL and the backend configured with
 The demo preserves its location in session storage when available and remains
 usable when storage is blocked. Live sessions require session storage.
 
+## Build version
+
+The console header shows the running build's release version. GitHub Actions
+passes the release tag as `VITE_APP_VERSION` to the frontend image build. Local
+builds without a version show `Development build`. To check a versioned build
+locally, set `VITE_APP_VERSION=v0.2.0` before `npm run build`, then run
+`npm run preview`. In PowerShell, set `$env:VITE_APP_VERSION = 'v0.2.0'`.
+For a manual frontend image build, use `--build-arg VITE_APP_VERSION=v0.2.0`.
+
 ## Session and command API
 
 The client creates/resumes a bearer session with `/api/sessions` and

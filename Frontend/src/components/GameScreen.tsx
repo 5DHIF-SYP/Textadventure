@@ -56,6 +56,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const [composing, setComposing] = useState(false);
     const log = useRef<HTMLDivElement | null>(null);
     const input = useRef<HTMLInputElement | null>(null);
+    const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
     const ready = phase === 'ready';
     const canEdit = ready || phase === 'sending';
     const tooLong = command.length > maxCommandLength;
@@ -138,6 +139,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     {session && <span>{session.playerName}</span>}
                     {session && <span>{connected ? uiText.liveConnected : uiText.liveReconnecting}</span>}
                     {view?.gameTime && <span>{uiText.gameTime(view.gameTime.day, view.gameTime.time)}</span>}
+                    <span>{buildVersion ? uiText.appVersion(buildVersion) : uiText.developmentBuild}</span>
                 </div>
             </header>
 

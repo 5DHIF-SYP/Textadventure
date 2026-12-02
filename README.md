@@ -14,6 +14,7 @@ root `.env`, set `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`,
 then run `docker compose up -d` from the root and open http://localhost:8367.
 Root Compose uses PostgreSQL 17 and separately published frontend/backend images;
 it pulls releases rather than building this checkout. Existing volumes are preserved.
+The console header displays the release version built into the frontend image.
 For current-source development, use a reachable PostgreSQL 17 instance and run
 the backend with the datasource/content environment settings below.
 
