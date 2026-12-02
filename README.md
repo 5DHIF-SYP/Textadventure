@@ -17,6 +17,21 @@ it pulls releases rather than building this checkout. Existing volumes are prese
 For current-source development, use a reachable PostgreSQL 17 instance and run
 the backend with the datasource/content environment settings below.
 
+The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). A documentation update does not implement or reprioritize those features.
+
+## Documentation (PDF)
+
+The technical documentation (game concept, target architecture, operations, ADRs) is written in German under [`docs/`](docs/README.md) and built with Typst:
+
+```bash
+make docs-setup   # once: Python environment for the generators
+make docs         # builds docs/build/answer-key-dokumentation-v<version>.pdf
+make docs-check   # spelling, links, references and PDF checks
+```
+
+Requirements: Typst 0.15.1, D2 0.9.0, Python 3.12+ and poppler. Nothing is built automatically; the workflow `.github/workflows/docs.yml` only runs when started from the Actions tab. Details are in [`docs/README.md`](docs/README.md).
+
+PDFs in the repository: an [example of the documentation](docs/examples/answer-key-dokumentation-v1.0.0.pdf) and the [project overview](docs/projektvorstellung/answer-key-projektvorstellung-v1.0.0.pdf).
 From `Frontend/` run `npm ci` and `npm run dev`, then open http://localhost:5173.
 Create a named session to start. An isolated UI demo remains available at
 http://localhost:5173/?mock=1; it does not use or change the shared backend world.
