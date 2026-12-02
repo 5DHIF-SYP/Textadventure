@@ -45,7 +45,7 @@
       text(size: 9pt, fill: ink, l))
     let items = (
       ([#stats.requirements.total], [Anforderungen in #stats.requirements.epics Bereichen, davon #stats.requirements.by_priority.at("Must") Pflicht]),
-      ([10], [Aktionstypen im Vertrag mit der KI]),
+      ([#stats.actions.count], [Aktionstypen im Vertrag mit der KI]),
       ([8], [Figuren mit Alltags- und Kultverhalten]),
       ([6], [Schauplätze in der ersten Questline]),
       ([4], [Teams vom Frontend bis zur Story]),
@@ -305,7 +305,7 @@ Das Backend ist ein einzelner Dienst mit klar getrennten Paketen. Jedes Paket ha
     down,
     layer([Eingang], (cell([api], [HTTP, Sitzung]), cell([application], [Transaktionen, Rechte]))),
     down,
-    layer([Deutung], (cell([command], [Parser, typisierte Aktionen]), cell([ai], [KI-Adapter, Antwortprüfung], dashed: true))),
+    layer([Deutung], (cell([command], [Parser, typisierte Aktionen]), cell([ai], [KI-Adapter, Antwortprüfung]))),
     down,
     layer([Regeln], (cell([domain], [Game Logic, Kacheln, Events], key: true), cell([time], [Spieluhr, Zeitpläne]))),
     down,
