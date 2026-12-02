@@ -78,6 +78,7 @@ jobs:
             echo "## Docker-Images"
             echo
             echo '```'
+            echo "docker pull ${IMAGE_BASE}/database:${NEXT#v}"
             echo "docker pull ${IMAGE_BASE}/backend:${NEXT#v}"
             echo "docker pull ${IMAGE_BASE}/frontend:${NEXT#v}"
             echo '```'
@@ -98,6 +99,8 @@ jobs:
       fail-fast: true
       matrix:
         include:
+          - name: database
+            file: Docker/database.Dockerfile
           - name: backend
             file: Docker/backend.Dockerfile
           - name: frontend
