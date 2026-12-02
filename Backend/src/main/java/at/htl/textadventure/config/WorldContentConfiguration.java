@@ -2,6 +2,7 @@ package at.htl.textadventure.config;
 
 import at.htl.textadventure.application.WorldDefinitionSync;
 import at.htl.textadventure.worlddefinition.importer.WorldYamlLoader;
+import at.htl.textadventure.worlddefinition.importer.GameplayYamlLoader;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.ApplicationArguments;
@@ -33,7 +34,8 @@ public class WorldContentConfiguration {
             }
             // Parse and validate the entire supported slice before beginning database writes.
             var content = new WorldYamlLoader().load(properties.path());
-            synchronization.synchronize(content);
+            var gameplay = new GameplayYamlLoader().load(properties.path(), content);
+            synchronization.synchronizeGameplay(content, gameplay);
             LoggerFactory.getLogger(WorldContentConfiguration.class).info(
                     "World definitions synchronized: {} rooms, {} tiles, {} directed connections",
                     content.rooms().size(), content.tiles().size(), content.connections().size());

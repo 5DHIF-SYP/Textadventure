@@ -1,5 +1,18 @@
 # YAML Game Content
 
+Current startup scope: the world/rooms importer described below is now combined
+transactionally with optional v1 items, objects, NPCs, dialogs, recipes and quests.
+See [live backend contract](../../Backend/README.md#live-gameplay-integration).
+These files are no longer all proposals. actions.yaml, events.yaml and
+schedules.yaml remain unexecuted proposals; scheduleKey is metadata only.
+Quests require assignedByNpcKey and nonempty ordered objectives using HAVE_ITEM,
+INTERACT_WITH_NPC or ENTER_ROOM, with stable objective keys, descriptions,
+targetKey and positive requiredAmount (talk/room require 1). rewards must be [].
+Changing assignment/objectives after import requires an explicit progress migration.
+The sample credit reward was removed because E18-02 excludes currency.
+The release Docker image now copies all YAML files; loaders read only the
+explicitly supported documents. Player enrollment is POST /api/game/start, never GET.
+
 These YAML files are the agreed source format for static game content and rules. They are input data for the backend importer, not LLM output. Stable keys link content across files; the importer should update content by key rather than create duplicates.
 
 ## World and rooms import scope
@@ -70,3 +83,27 @@ When the backend imports the YAML content, it should check at least the followin
 5. Connections and schedules are consistent; for example, a referenced tile belongs to the specified room.
 
 Invalid content should be reported during import with the file and key, rather than silently ignored.
+
+Production runtime integration (E02-05, E05, E06-08, E11-01/E11-04, E12-05):
+with APP_WORLD_CONTENT_PATH configured, startup validates optional items, objects,
+NPCs, dialogs, recipes and quests alongside world/rooms, then atomically imports
+all definitions. V5 adds separate definition, world snapshot, player snapshot and
+quest progress tables; V1-V4 are unchanged. Runtime content seeds each item/NPC key
+once, including items without an initial tile, and never resets inventories or
+respawns collected items. Unsafe key removal and quest objective changes fail.
+The persisted engine adapter restores position, inventory, dialogue, shared items,
+NPC locations and derived player occupancy under existing world transactions.
+Verify GameplayYamlLoaderTest and the PostgreSQL runtime integration suite.
+Live enrollment and commands (E02-06, E08-06, E09-03/E09-05/E09-06, E10-02):
+POST /api/game/start with a bearer session initializes a player/backpack once and
+preserves existing progress on repeated calls. GET remains read-only. With content
+configured, time/show quests and the existing engine commands execute against
+persisted state. Talking to assignedByNpcKey starts a quest; ordered HAVE_ITEM,
+INTERACT_WITH_NPC and ENTER_ROOM objectives advance from accepted server state.
+Completed progress is persisted per player. HAND_OVER_ITEM, rewards, quest-triggered
+events and schedules remain unsupported; nonempty rewards fail validation. The
+example quest has no currency reward, consistent with E18-02. Its return path is
+explicitly authored. Changed state/quest progress queues metadata invalidations
+for all enrolled players in that world only after successful commit; rejected and
+unchanged commands publish nothing. Verify QuestProgressRulesTest,
+GameStartControllerTest and LiveGameplayIntegrationTest (Docker required).

@@ -1,40 +1,109 @@
 # Textadventure
 
-`GET /api/realtime` now provides bearer-authenticated server-sent events (SSE). Each connection receives private metadata-only invalidations for its server-resolved player, with protocol version and per-connection ordering. Reconnect always requires a fresh authorized view; missed messages are not replayed. The tested publication boundary queues notifications only after successful database commit. This is delivery infrastructure for `E10-01`–`E10-04`, `E10-07` and `E13-07`/`E13-08`, not complete multiplayer: gameplay producers and frontend event history are still missing. Reconnect refreshes the existing authorized `GET /api/game/view`, currently location-only for associated players. See [protocol, examples, limits and verification](Backend/README.md#real-time-delivery).
+Java 21/Spring Boot backend, PostgreSQL, a React/TypeScript text console, and
+external YAML story content. The live slice supports authenticated player
+initialization, persistent tile movement, look/object/item/inventory commands,
+recipes, NPC dialogue, a small quest lifecycle, authoritative time and SSE view
+refreshes. This is a working integration slice, not completion of every product
+requirement.
 
-The frontend nginx template now forwards `/api/realtime` without buffering, compression or caching and with an explicit bearer header, HTTP/1.1 and a 75-second read timeout. The Vite proxy already streams `/api` unchanged. Any outer proxy must also allow streaming and idle timeouts above the heartbeat interval; the combined release image does not run this frontend nginx. Verify the template with `NGINX_BINARY=/path/to/nginx npm run test:proxy` from `Frontend/` (PowerShell setup in [Frontend/README.md](Frontend/README.md#real-time-proxy)). This uses a test-only upstream and real nginx, not gameplay.
+## Run locally
 
-The YAML import work adds a strict, bounded `WorldYamlLoader` and transactional `WorldDefinitionSync` for world schema versions 1/2 and room schema version 1 (`E12-05`, `E12-02`, `NFR-08`, `E11-01`/`E11-04`, `E02-06`). Published V3 supplies the persistent game clock; additive V4 adds connection definitions, separate authored time metadata and safe coordinate swaps. Published V1-V3 remain unchanged. Explicit synchronization validates and upserts definitions, creates the shared world only when absent, and never resets player/session state. Removed/renamed identities require an explicit migration. Player initialization is an explicit trusted-identity operation, never a session/GET side effect. Set `APP_WORLD_CONTENT_PATH` to enable startup import of the two external files. Component/root Compose mount `Story/content-yaml/` read-only; the combined image copies those files explicitly. Missing/invalid configured content prevents startup. With no path, import remains disabled. See [sync policy and contracts](Backend/README.md#world-definition-synchronization) and [supported authoring scope](Story/content-yaml/README.md#world-and-rooms-import-scope).
+Start Docker. Copy `Backend/.env.example` to `Backend/.env` and set
+`POSTGRES_PASSWORD`, matching existing credentials if reusing a database volume.
+From `Backend/` run `docker compose up --build` for the backend and PostgreSQL.
+Content is mounted read-only from `Story/content-yaml` and synchronized on startup.
 
-Text adventure project with a Java 21/Spring Boot backend, PostgreSQL/JDBC and Flyway persistence foundation, persistent player identities and sessions, a React/TypeScript frontend scaffold, and story content. Definition records, shared-world identity, and versioned player positions can be persisted internally. A pure game engine exists; gameplay through HTTP, complete game-state persistence, full content import, and full gameplay integration are not implemented yet. The persistent server-side game clock is implemented. The supported world/rooms YAML slice is loaded only when configured.
+From `Frontend/` run `npm ci` and `npm run dev`, then open http://localhost:5173.
+Create a named session to start. An isolated UI demo remains available at
+http://localhost:5173/?mock=1; it does not use or change the shared backend world.
 
-The backend provides read-only API help at `GET /api/help`, alongside the existing `/api/hello` connection check. English help loads from a text resource and includes session creation, reconnect and bearer-header usage. It is groundwork for `E13-11`, not an implemented in-game help command; see [backend API examples and tests](Backend/README.md#api-hilfe).
+For Maven/IDE/JAR startup set `SPRING_DATASOURCE_URL`,
+`SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD` and an absolute
+`APP_WORLD_CONTENT_PATH` pointing to `Story/content-yaml`, then run
+`.\mvnw.cmd spring-boot:run` from `Backend/` (`./mvnw` on Linux/macOS).
+Maven does not read Compose's `.env`. Without a content path, import and the live
+runtime are disabled; commands return 501 rather than inventing game state.
 
-`POST /api/commands` accepts `{"text":"go north"}` with `Authorization: Bearer <token>`. The application boundary now orchestrates the existing parser/engine through a `GameRuntime` content/persistence contract, under the shared-world transaction lock, with changed-state saving and explicit result/error mapping. No complete production adapter exists yet, so authenticated valid submissions still return `501`; invalid text/JSON returns `400`; missing/invalid sessions return `401`. API and parser share the original-text limit of 1000 UTF-16 code units without truncation. No production gameplay is fabricated. See [the application/API boundary and examples](Backend/README.md#application-boundary-and-read-only-view) (`E01-01`, `E02-05`, `E10-03`, `E12-04`, `NFR-05`/`NFR-06`; partial until runtime integration).
+Root `compose.yaml` starts the separately published frontend/backend/database
+images on port 8367. Set `SPRING_DATASOURCE_USERNAME` and
+`SPRING_DATASOURCE_PASSWORD`, then use `docker compose up -d`. It pulls published
+images rather than building current source. Existing volumes are preserved.
+See [backend setup](Backend/README.md), [frontend setup](Frontend/README.md),
+[optional Kubernetes deployment](k8s/README.md).
 
-`GET /api/game/view` uses the same bearer identity and a read-only transaction. For an already associated runtime player it returns only the current room name and tile description; a fresh session returns `409 PLAYER_NOT_READY`, without spawning or changing state. Until full runtime/content and clock-to-view integration, directions and game time are omitted. With a complete runtime, the explicit DTO also projects the existing engine's permitted direction descriptions. Raw snapshots, internal IDs, other players, hidden content and credentials are excluded.
+## Play and API
 
-Player sessions now support `POST /api/sessions` with `{"playerName":"Explorer"}` (new identity and secret token), `GET /api/sessions/current` (resume the same identity), and `DELETE /api/sessions/current` (revoke the token). GET/DELETE require the bearer header. Only a token authorizes access: names may repeat, and creating the same name never retrieves another player's state. Tokens expire after 30 days by default; `APP_SESSIONS_TTL` configures newly issued sessions. Retain the token securely for reconnects and browser/server restarts; lost, expired or revoked tokens cannot recover an identity by name. PostgreSQL stores only the token hash, UUID, nickname and creation/expiry metadata. Use HTTPS outside local development. All API responses use `Cache-Control: no-store`. See the [session contract, persistence model and verification](Backend/README.md#player-identity-and-sessions) (`E10-05`, `E10-07`, `NFR-05`, `NFR-07`; identity groundwork only for `E11-05`). The frontend has no session UI yet.
+The frontend stores the issued bearer token in sessionStorage. Session creation
+and authentication never spawn or reset a player. After signup or reconnect the
+client calls idempotent `POST /api/game/start`, which enrolls that trusted identity
+at the authored starting tile only when absent. Existing position, inventory,
+dialogue and quests are preserved. `GET /api/game/view` remains read-only.
 
-The backend also has a deterministic command parser for `look` and directional movement phrases, plus pure tile movement rules that validate exits, walkability, blocking, and collisions. These pure rules do not persist state. The application boundary can invoke them through the real engine once a complete runtime adapter is available; the world/rooms YAML slice can now be imported, while full engine content/state loading remains missing. AI interpretation and persistent movement are not implemented. See the [parser](Backend/README.md#command-parser-erster-game-logic-schritt) and [movement rules](Backend/README.md#tile-bewegungsregeln) (`E01-02`, `E01-03`, `E02-01`–`E02-04`, `NFR-06`).
+`POST /api/game/commands` (alias `/api/commands`) accepts unchanged JSON text with
+a bearer token. Try `look`, `go east`, `go west`, `inventory`, `take flashlight`,
+`drop flashlight`, `look at blackboard`, `talk to teacher`, `show quests`, `time`
+and `help`. A command moves at most one cardinal tile. Invalid actions leave
+state unchanged. Inventory is displayed only on command with server-owned weight.
 
-The merged game-logic library extends the parser and adds `engine/GameEngine` for look/movement, items/inventory, recipes and NPC dialogue (`E02`–`E06`, partial). It accepts explicit state snapshots and returns accepted/rejected results without persistence or HTTP access. The application pipeline is implemented; complete state loading/saving and authored-content integration remain missing. Real-engine/PostgreSQL boundary tests verify movement saving, rejection without mutation, and rollback through a test-only adapter. `/api/commands` continues to return `501` in production. See [engine behavior and verification](Backend/README.md#pure-game-engine) and [the Java engine contract and proposed full HTTP formats](Backend/API.md).
+The authored sample quest starts by talking to the teacher, then finding chalk
+and speaking to the teacher again. Ordered HAVE_ITEM, INTERACT_WITH_NPC and
+ENTER_ROOM objectives support persisted ACTIVE/COMPLETED progress per player;
+absence means NOT_STARTED. There are no currency rewards. This covers the query
+and basic lifecycle; handing over items, quest-triggered events and rewards
+remain separate work (E09-02/E09-04 partial; E18-02 excluded).
 
-`domain/TileLookRules` now builds a read-only tile view with the directly connected tiles in each cardinal direction. It provides the foundation for `look` (`E04-04` partial, `E13-05` partial); the read-only location endpoint supplies persisted room/tile text, while complete content/state integration and richer views remain future work. See [tile look behavior](Backend/README.md#tile-ansicht-look).
+Views expose only current-tile visible objects/items/NPCs/other players, permitted
+directions and backend-derived day/date/time. The default is exactly 20 real
+minutes per game day. PostgreSQL anchors preserve downtime; the frontend never
+advances authoritative time. Scale/version settings are documented in the backend.
 
-- [AGENTS.md](AGENTS.md) describes the repository structure, implementation rules, current gaps, known content/specification differences, and first backend milestone.
-- [Functional requirements](functional-requirements.md) define the intended product and its original priorities. Implementation policies, including the stricter AI state-change rule for `E14-01`, belong in AGENTS.md.
-- [Project overview](Project_Overview.md) describes the intended product in German; the implementation status and requirements above remain authoritative.
-- [Backend setup and verification](Backend/README.md): configure the PostgreSQL connection, then run `.\mvnw.cmd spring-boot:run` from `Backend/` to start or `.\mvnw.cmd -B verify` to test/build on Windows; use `./mvnw` on macOS/Linux. Verification requires a running Docker engine for isolated PostgreSQL integration tests.
-- [Frontend setup](Frontend/README.md): from `Frontend/`, run `npm ci`, then `npm run dev`; verify with `npm run lint` and `npm run build`.
-- [YAML content format](Story/content-yaml/README.md): authored content lives in `Story/content-yaml/`; only `world.yaml` and `rooms.yaml` are validated/synchronized when configured.
+`GET /api/realtime` sends private versioned metadata invalidations with bearer
+authentication. Committed changes notify enrolled players in the same world.
+The frontend refreshes the authorized view after connection/reconnection or a
+change, defers refresh while a command runs, and records changes in history.
+There is no replay cursor, separate `/api/events` protocol or command replay.
+Both frontend nginx configurations disable SSE buffering/caching/compression.
 
-To start with Compose, copy `Backend/.env.example` to `Backend/.env`, set `POSTGRES_PASSWORD` (matching existing credentials when reusing a database volume), then run `docker compose up --build` from `Backend/`. The backend now requires PostgreSQL; local Maven/IDE/JAR launches need `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` in their environment. Compose `.env` values are not automatically loaded by Maven. Database data remains in the existing named volume; no data reset is performed.
+## Persistence and authoring
 
-Flyway runs at startup with validation enabled and cleanup disabled. `V1__world_and_player_persistence.sql` creates empty world/room/tile definition tables and separate runtime world/player tables. JDBC repositories support explicit creation without overwriting existing runtime state, version-checked player position writes, and a world-lock transaction boundary. The persistence developer owns the additive `V2__create_player_sessions.sql`, which introduces identity and hashed session metadata while preserving backend V1. Session UUIDs are the trusted IDs for future runtime-player association; session creation does not spawn or change gameplay state. Configured startup synchronizes map definitions and creates the shared world only when absent. There is no automatic demo/session-player seed or enabled gameplay command execution. See [persistence contracts and ER model](Backend/README.md#persistence-contracts-and-er-model) for safe initialization and integration. This remains partial groundwork for `E11-01`–`E11-05`, `E12-01`–`E12-04`, and `E10-04`; inventory and integrated gameplay recovery remain deferred. The full UML model is not present (`E12-03`). A database initialized with the standalone session branch's former V1 requires explicitly reviewed migration reconciliation; startup never repairs history or resets data automatically.
+Published Flyway V1-V4 are unchanged. Additive V5 stores validated gameplay
+definitions separately from typed world/player JSONB snapshots and per-player
+quest progress. All relevant reads/rules/writes run under the shared-world lock;
+player versions detect stale writes and failed transactions roll back everything.
+Only committed changes publish notifications. Inventory and shared item transfers
+use the same transaction, so concurrent players cannot both take a unique item.
+See [schema and current HTTP contracts](Backend/README.md#live-gameplay-integration).
 
-Run `.\mvnw.cmd -B verify` from `Backend/` (or `./mvnw -B verify` on Linux/macOS) with Docker running. PostgreSQL tests exercise schema constraints, rollback, concurrent writes, initialization without resets, V1-to-V2 upgrades preserving runtime state, and session reconnect/revocation/expiry after application restart. Separate test-only migration fixtures remain outside the runtime JAR. Database health is included in readiness. See [database and migration policy](Backend/README.md#datenbank-und-migrationen). To run only unit/HTTP checks, explicitly select `.\mvnw.cmd -B "-Dtest=!TextadventureApplicationTests,!JdbcPlayerSessionStoreTest,!PersistenceIntegrationTest,!GameBoundaryIntegrationTest,!WorldDefinitionSyncIntegrationTest,!WorldContentStartupIntegrationTest,!JdbcGameClockStoreTest,!RealtimePublicationIntegrationTest" test`; this does not verify PostgreSQL or restart persistence.
+Startup imports `world.yaml`, `rooms.yaml` and optional v1 `items.yaml`,
+`objects.yaml`, `npcs.yaml`, `dialogs.yaml`, `recipes.yaml` and `quests.yaml`.
+Import is bounded, validated, transactional and idempotent. Runtime items/NPCs are
+seeded once by stable key; collected items never respawn on replay. Unsafe removal
+of keys or quest objective changes requires an explicit migration. No database or
+progress reset is performed. [Authoring format](Story/content-yaml/README.md).
 
-CI currently builds a combined frontend/backend release image using `Docker/Dockerfile`. Root `compose.yaml` runs that published image at `http://localhost:8367` with restart policy `unless-stopped`. Set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, and `SPRING_DATASOURCE_PASSWORD` in the shell or a private root `.env`, then run `docker compose config --quiet` and `docker compose up -d` from the repository root. The database must be reachable from inside the container; root Compose does not create one and does not build local source. For the local backend/PostgreSQL build, use `Backend/docker-compose.yml` as described above. Private `.env` and `.env.*` files remain excluded from all Docker build contexts. The intended separate frontend/backend/database deployment remains future work (`E15-01`–`E15-05`, partial).
+## Verify
 
-`GameClockService` derives continuous authoritative date/time from a persisted UTC anchor, including downtime, with an exact 20-minute-day default. `world.yaml` now uses schema 2 (`realSecondsPerGameDay: 1200`, `scaleVersion: 1`); other authored types remain schema 1. Startup imports map definitions first, then initializes clocks for existing shared worlds. Authored time is stored as metadata only: effective scale/origin/version still come from backend configuration and persisted anchors. Higher configured versions rebase safely; replaying YAML never resets time. See [clock settings and transitions](Backend/README.md#persistent-game-clock). NPC schedules, events, and clock-to-view delivery remain deferred.
+From `Backend/`: `.\mvnw.cmd -B verify` or `./mvnw -B verify`, with Docker running.
+The suite includes production PostgreSQL migrations, live gameplay, restart,
+rollback, concurrency, clock, session and content tests. No database tests are
+silently skipped.
+
+From `Frontend/`: `npm test`, `npm run test:person3`, `npm run lint`, and
+`npm run build`. With nginx available, set `NGINX_BINARY` and run
+`npm run test:proxy` to check streaming/authentication/cancellation for both Docker
+proxy paths. CI runs backend verification and frontend tests/lint/build.
+
+## Remaining product scope
+
+AI interpretation, extensive NPC schedules, timed events, handing over quest
+items/rewards, quest-triggered events, backups and complete crash/deployment
+acceptance remain outside this integration. Excluded currencies/maps/survival
+features remain excluded. Story text still contains intentional placeholders.
+See [functional requirements](functional-requirements.md) for priorities and
+[AGENTS.md](AGENTS.md) for architectural rules and implementation policy.
+
+This integration addresses E02-01–E02-06, E05-02/E05-04/E05-09, E06-08,
+E08-01–E08-03/E08-05/E08-06, E09-03/E09-05/E09-06, E10-02–E10-07,
+E11-01–E11-05, E12-04/E12-05 and E13-05–E13-09 as applicable to the implemented
+slice, without claiming every row or full product acceptance is complete.

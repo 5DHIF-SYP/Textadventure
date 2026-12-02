@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Locale;
 
 @RestController
-@RequestMapping("/api/commands")
+@RequestMapping({"/api/game/commands", "/api/commands"})
 public class CommandController {
 
     private final GameCommandService gameCommandService;

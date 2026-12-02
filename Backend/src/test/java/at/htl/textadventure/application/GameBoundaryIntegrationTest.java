@@ -89,6 +89,7 @@ class GameBoundaryIntegrationTest {
             players.createIfAbsent(session.player().id(), worldKey, "Explorer", "start");
             players.createIfAbsent(otherSession.player().id(), worldKey, "Explorer", "secret");
         });
+        context.getBean(at.htl.textadventure.time.GameClockService.class).initialize(worldKey);
     }
 
     @AfterEach
@@ -108,7 +109,11 @@ class GameBoundaryIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
                         {"location":{"name":"Hall","description":"Current tile."}}
-                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+                        """))
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.aMapWithSize(2)))
+                .andExpect(jsonPath("$.gameTime.day").value(1))
+                .andExpect(jsonPath("$.gameTime.date").isString())
+                .andExpect(jsonPath("$.gameTime.time").isString());
         assertUnchanged();
     }
 
@@ -122,7 +127,7 @@ class GameBoundaryIntegrationTest {
                 .andExpect(jsonPath("$.message").value("You walk east.\nYou see nothing special here."))
                 .andExpect(jsonPath("$.view.location.description").value("East tile."))
                 .andExpect(jsonPath("$.view.directions.west").value("Current tile."))
-                .andExpect(jsonPath("$.view.gameTime").doesNotExist())
+                .andExpect(jsonPath("$.view.gameTime.date").isString())
                 .andExpect(content().string(not(containsString("PRIVATE"))))
                 .andExpect(content().string(not(containsString("playerId"))));
         assertThat(players.findById(session.player().id()).orElseThrow().currentTileKey()).isEqualTo("east");
@@ -165,6 +170,22 @@ class GameBoundaryIntegrationTest {
     }
 
     @Test
+    @DisplayName("E05-02/E05-04/E13-06: inventory is projected through the real runtime without saving")
+    void inventoryReplyUsesRuntimeAndDoesNotSave() throws Exception {
+        TestRuntime runtime = installRuntime();
+        mvc.perform(post("/api/game/commands").header("Authorization", bearer(session))
+                        .contentType("application/json").content("{\"text\":\"show inventory\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ok"))
+                .andExpect(jsonPath("$.inventory.items").isEmpty())
+                .andExpect(jsonPath("$.inventory.weightKg").value(0))
+                .andExpect(jsonPath("$.inventory.capacityKg").isNumber());
+        assertThat(runtime.saveCalls).isZero();
+        assertUnchanged();
+        command("{\"text\":\"look\"}").andExpect(jsonPath("$.inventory").doesNotExist());
+    }
+
+    @Test
     @DisplayName("NFR-06: API/parser share original 1000-code-unit boundary without truncation")
     void parsesLongValidTextAndRejectsOverlongText() throws Exception {
         TestRuntime runtime = installRuntime();
@@ -203,6 +224,11 @@ class GameBoundaryIntegrationTest {
         TestRuntime runtime = installRuntime();
         GameEngine delegate = runtime.engine;
         runtime.engine = new GameEngine() {
+            @Override
+            public at.htl.textadventure.engine.InventoryView inventory(GameState state) {
+                return delegate.inventory(state);
+            }
+
             @Override
             public at.htl.textadventure.engine.EngineResult execute(at.htl.textadventure.engine.EngineRequest request) {
                 return delegate.execute(request);

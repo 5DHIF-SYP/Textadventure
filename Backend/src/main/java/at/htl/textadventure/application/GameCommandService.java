@@ -6,6 +6,7 @@ import at.htl.textadventure.application.game.GameRuntime;
 import at.htl.textadventure.application.game.GameViewProjector;
 import at.htl.textadventure.command.CommandParser;
 import at.htl.textadventure.command.CommandText;
+import at.htl.textadventure.command.GameCommand;
 import at.htl.textadventure.domain.player.PlayerIdentity;
 import at.htl.textadventure.engine.EngineMessage;
 import at.htl.textadventure.engine.EngineRequest;
@@ -35,14 +36,17 @@ public class GameCommandService {
     private final WorldTransactions transactions;
     private final GameViewProjector views;
     private final CommandParser parser = new CommandParser();
+    private final ObjectProvider<GameplayActions> gameplay;
 
     public GameCommandService(MessageSource messages, ObjectProvider<GameRuntime> runtimes,
-                              PlayerStateRepository players, WorldTransactions transactions, GameViewProjector views) {
+                              PlayerStateRepository players, WorldTransactions transactions, GameViewProjector views,
+                              ObjectProvider<GameplayActions> gameplay) {
         this.messages = messages;
         this.runtimes = runtimes;
         this.players = players;
         this.transactions = transactions;
         this.views = views;
+        this.gameplay = gameplay;
     }
 
     public GameCommandResult submit(PlayerIdentity player, String text) {
@@ -82,8 +86,13 @@ public class GameCommandService {
                     runtime.save(current, state, updated);
                 }
                 var view = engine.view(updated).orElseThrow(() -> new GameBoundaryException(WORLD_UNAVAILABLE));
-                return new GameCommandResult(GameCommandResult.Outcome.OK, render(accepted.messages()), null,
-                        views.fromEngine(world.worldKey(), updated.player().tileKey(), view));
+                var projected = runtime.enrich(views.fromEngine(world.worldKey(), updated.player().tileKey(), view), current, updated);
+                var actions = gameplay.getIfAvailable();
+                var presentation = actions == null ? new GameplayActions.Presentation(null, accepted.messages())
+                        : actions.accepted(current, command.orElseThrow(), state, updated, accepted.messages(), projected);
+                return new GameCommandResult(GameCommandResult.Outcome.OK, render(presentation.messages()), null,
+                        projected, presentation.details(),
+                        command.orElseThrow() instanceof GameCommand.Inventory ? engine.inventory(updated) : null);
             });
         } catch (RuntimeException failure) {
             throw GameBoundaryException.from(failure);

@@ -15,7 +15,10 @@ import java.util.Optional;
  */
 public sealed interface GameCommand permits GameCommand.Look, GameCommand.Move, GameCommand.LookAt,
         GameCommand.PickUp, GameCommand.Drop, GameCommand.Inventory, GameCommand.UseItem,
-        GameCommand.CombineItems, GameCommand.Talk, GameCommand.Help {
+        GameCommand.CombineItems, GameCommand.Talk, GameCommand.Help, GameCommand.Time, GameCommand.Quests {
+
+    record Time() implements GameCommand { }
+    record Quests() implements GameCommand { }
 
     record Look() implements GameCommand {
     }

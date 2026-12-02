@@ -1,6 +1,14 @@
 # Text-Adventure – API & GameEngine-Schnittstelle
 
-Die Java-Engine ist als reine Bibliothek implementiert. Die Anwendungsgrenze nutzt diese Schnittstelle jetzt über `application/game/GameRuntime`; ein vollständiger Produktionsadapter für Content und gespeicherte Engine-Snapshots fehlt weiterhin. `POST /api/commands` bleibt am bestehenden Pfad und liefert deshalb aktuell `501`. `GET /api/game/view` ist mit Bearer-Authentifizierung implementiert und zeigt nur gespeicherte Raum-/Tile-Texte (ohne Runtime-Adapter keine Richtungen/Spielzeit); nicht zugeordnete Spieler erhalten `409 PLAYER_NOT_READY`, ohne Auto-Spawn. Die folgenden vollständigen `/api/game/**`-Formate sind weiterhin Entwürfe. Maßgeblich sind [die aktuellen HTTP-/Runtime-Verträge in README.md](README.md#application-boundary-and-read-only-view).
+Current live contract: [Live gameplay integration](README.md#live-gameplay-integration)
+supersedes historical status/proposal notes below. With external content configured,
+both command routes execute against production V5 snapshots, GET includes permitted
+directions, visible entities and authoritative date/time, and authenticated POST
+`/api/game/start` safely initializes/resumes the player. The frontend consumes
+`/api/realtime` invalidations. Quest/time results and inventory are now supplied by
+production code; unsupported rewards/events/schedules remain deferred.
+
+Die Java-Engine ist als reine Bibliothek implementiert. Die Anwendungsgrenze nutzt diese Schnittstelle jetzt über `application/game/GameRuntime`; ein vollständiger Produktionsadapter für Content und gespeicherte Engine-Snapshots fehlt weiterhin. `POST /api/commands` und der Alias `POST /api/game/commands` verwenden dieselbe Orchestrierung und liefern deshalb aktuell `501`. `GET /api/game/view` ist mit Bearer-Authentifizierung implementiert und zeigt nur gespeicherte Raum-/Tile-Texte (ohne Runtime-Adapter keine Richtungen/Spielzeit); nicht zugeordnete Spieler erhalten `409 PLAYER_NOT_READY`, ohne Auto-Spawn. Die folgenden vollständigen `/api/game/**`-Formate sind weiterhin Entwürfe. Maßgeblich sind [die aktuellen HTTP-/Runtime-Verträge in README.md](README.md#application-boundary-and-read-only-view).
 
 Welt-, Raum-, Tile- und Verbindungsdefinitionen aus `world.yaml`/`rooms.yaml` werden jetzt über den konfigurierten externen Pfad validiert und sicher synchronisiert (V4). Das ist ein Teilimport, kein vollständiger YAML-zu-`GameContent`-/Runtime-Adapter; Inventar, Dialoge, Items, NPC-Zustand und vollständige Runtime-Anbindung bleiben offen. Die persistente Spieluhr ist implementiert, ihre HTTP-Ausgabe bleibt separat. Details: [Startup und Sync-Verträge](README.md#external-content-and-startup).
 
@@ -77,6 +85,42 @@ Führt einen Befehl aus.
 ```
 
 `message` kann mehrere Zeilen haben, getrennt durch `\n`. Das Frontend zeigt sie mit `white-space: pre-wrap` richtig an. `view` hat genau das Format von `GET /api/game/view` und zeigt den Zustand **nach** dem Befehl.
+
+Bei einem erfolgreichen Inventarbefehl enthält die Antwort das Feld `inventory` auf derselben Ebene wie `view` (E05-02, E05-04, E05-09, E13-06).
+
+```json
+{
+  "status": "ok",
+  "message": "You are carrying: Battery (3), Flashlight.\nWeight: 0.8 / 20 kg",
+  "view": {
+    "location": { "name": "Classroom", "description": "A classroom with a blackboard." },
+    "directions": {
+      "north": "There is a wall.",
+      "east": "There is a wall.",
+      "south": "There is a wall.",
+      "west": "A long hall."
+    },
+    "gameTime": { "day": 1, "time": "08:17" }
+  },
+  "inventory": {
+    "items": [
+      { "key": "battery", "name": "Battery", "amount": 3, "weightKg": 0.1 },
+      { "key": "flashlight", "name": "Flashlight", "amount": 1, "weightKg": 0.5 }
+    ],
+    "weightKg": 0.8,
+    "capacityKg": 20
+  }
+}
+```
+
+- `GameEngine.inventory(gameState)` liefert die Einträge nach `key` sortiert. Jeder Eintrag enthält die Stückzahl `amount` und das Gewicht `weightKg` je Stück in Kilogramm. Ein leerer Rucksack hat `items: []`.
+- `inventory.weightKg` und `capacityKg` sind das Gesamtgewicht und das Gewichtslimit in Kilogramm. Das Frontend verwendet die vom Server gelieferten Zahlen für den ASCII-Rahmen.
+- Das Feld `inventory` ist auf erfolgreiche Inventarbefehle beschränkt. `result` liefert die zusätzlichen Daten für Quest- und Zeitabfragen.
+
+| `result.kind` | Zusätzliche Felder |
+|---|---|
+| `active-quests` | `quests` mit `title` und `objectives` (Liste von Texten) pro Quest |
+| `game-time` | `gameTime` mit `date` und `time` als Texte |
 
 **Response `200 OK`, Befehl nicht erlaubt (am Spielzustand ändert sich nichts):**
 
@@ -247,10 +291,10 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 
 **Offene Punkte zur Abstimmung:**
 
-- **Backend:** Die Antwortabbildung, `INVALID_REQUEST`, gemeinsame 1000-Codeeinheiten-Grenze und `GET /api/game/view` sind implementiert. Der bestehende Command-Pfad bleibt `/api/commands`; `/api/game/commands` ist kein implementierter Alias. Die hier skizzierte vollständige Ansicht braucht den `GameRuntime`-Adapter und die Anbindung der vorhandenen Spieluhr. GET führt keinen Auto-Spawn aus.
+- **Backend:** Die Antwortabbildung, `INVALID_REQUEST`, gemeinsame 1000-Codeeinheiten-Grenze und `GET /api/game/view` sind implementiert. Die Command-Pfade `/api/commands` und `/api/game/commands` sind implementierte Aliase. Die hier skizzierte vollständige Ansicht braucht den `GameRuntime`-Adapter und die Anbindung der vorhandenen Spieluhr. GET führt keinen Auto-Spawn aus.
 - **DB:** Persistenz für Welt-Items, Inventar und Dialog-Fortschritt muss noch abgestimmt werden. Kollisionen bleiben eine Spielregel; eine zusätzliche Belegungs-Constraint darf nicht ohne Abstimmung ergänzt werden. Der Persistence-Entwickler besitzt Migrationen unter `db/migration/`; V1 bis V4 sind bereits vergeben und bleiben unverändert. Neue Migrationen erhalten die nächste abgestimmte Versionsnummer.
 - **Story-Team:** Was genau ist `doorKey` in `connections`? Die Engine braucht pro versperrtem Weg den Key des Items, das ihn öffnet. Wenn `doorKey` auf ein Objekt (die Tür) zeigt, braucht das Objekt ein Feld wie `requiredItemKey`. Außerdem: Bei Dialogen geht `talk` immer zur ersten Antwort weiter. Wenn Spieler Antworten auswählen sollen, brauchen wir einen eigenen Befehl dafür.
-- **Frontend:** Session-Erstellung, private Token-Aufbewahrung, Reconnect und den `Authorization`-Header für den bestehenden Session-Vertrag integrieren.
+- **Frontend:** Session-Erstellung und Bearer-Weitergabe sind integriert. Die vollständige Ansichtsvalidierung und der vorgeschlagene `/api/events`-Consumer müssen noch mit der partiellen Ansicht und `/api/realtime` abgestimmt werden.
 
 ## Änderungen gegenüber der vorigen Version
 
@@ -262,3 +306,14 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 - Der Zustand ist in Spieler und gemeinsame Welt aufgeteilt und liegt in den Tabellen des DB-Teams statt als JSONB pro User.
 - Die ursprünglich skizzierte LDAP-/JWT-Anmeldung wurde durch den bestehenden Spieler-Session-Vertrag ersetzt; eine Frontend-Anbindung fehlt noch.
 - Neu: alle Befehle aus der alten Game-Logic-Bibliothek, Inhalte aus `Story/content-yaml`.
+
+## Merged response contract (E05-02, E05-04, E08-06, E09-06, E13-06)
+
+Accepted inventory commands project `GameEngine.inventory(updatedState)` through
+`GameCommandResult` into the optional top-level `inventory` field. Existing
+transactional execution and authorized `GameViewResponse` remain authoritative;
+no synthetic directions or time are added. Optional typed `result` serialization
+supports the future quest/time contract shown above, with controller tests only;
+quest/time command execution is still deferred. Missing runtime and other boundary
+failures keep the existing HTTP status and `{status:"error",code,message}` format.
+The full view examples above remain proposed until clock/runtime integration.

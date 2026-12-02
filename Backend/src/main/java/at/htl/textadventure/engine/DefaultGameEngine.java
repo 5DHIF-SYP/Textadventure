@@ -55,12 +55,15 @@ public class DefaultGameEngine implements GameEngine {
         }
 
         return switch (request.command()) {
+            // Read-only application projections use the same validated state/view pipeline.
+            case GameCommand.Time ignored -> accepted(state, EngineMessage.of("game.time.reply"));
+            case GameCommand.Quests ignored -> accepted(state, EngineMessage.of("game.quests.reply"));
             case GameCommand.Look ignored -> look(state);
             case GameCommand.Move move -> move(state, move.direction());
             case GameCommand.LookAt lookAt -> lookAt(state, lookAt.target());
             case GameCommand.PickUp pickUp -> pickUp(state, pickUp.item());
             case GameCommand.Drop drop -> drop(state, drop.item());
-            case GameCommand.Inventory ignored -> inventory(state);
+            case GameCommand.Inventory ignored -> inventoryCommand(state);
             case GameCommand.UseItem use -> use(state, use.item(), use.target());
             case GameCommand.CombineItems combine -> use(state, combine.first(), Optional.of(combine.second()));
             case GameCommand.Talk talk -> talk(state, talk.npc());
@@ -72,6 +75,16 @@ public class DefaultGameEngine implements GameEngine {
     public Optional<TileLookResult> view(GameState gameState) {
         Objects.requireNonNull(gameState, "gameState must not be null");
         return lookRules.look(content.world(), gameState.player().tileKey());
+    }
+
+    @Override
+    public InventoryView inventory(GameState gameState) {
+        Objects.requireNonNull(gameState, "gameState must not be null");
+        Map<String, Integer> inventory = gameState.player().inventory();
+        List<InventoryView.Entry> entries = new ArrayList<>();
+        new TreeMap<>(inventory).forEach((key, amount) -> content.item(key).ifPresent(item ->
+                entries.add(new InventoryView.Entry(item.key(), item.name(), amount, item.weight()))));
+        return new InventoryView(entries, weight(inventory), content.carryCapacityKg());
     }
 
     // ----------------------------------------------------------------- look and movement
@@ -194,7 +207,7 @@ public class DefaultGameEngine implements GameEngine {
     }
 
     /** Lists the backpack and its weight, e.g. "Weight: 0.65 / 20 kg" (E05-04, E05-09). */
-    private EngineResult inventory(GameState state) {
+    private EngineResult inventoryCommand(GameState state) {
         Map<String, Integer> inventory = state.player().inventory();
         List<String> names = new ArrayList<>();
         inventory.forEach((key, amount) ->
@@ -202,8 +215,10 @@ public class DefaultGameEngine implements GameEngine {
         EngineMessage contents = names.isEmpty()
                 ? EngineMessage.of(MessageKeys.INVENTORY_EMPTY)
                 : EngineMessage.of(MessageKeys.INVENTORY, String.join(", ", names));
+        // Weight and limit come from the same view the frontend gets, so text and data match.
+        InventoryView view = inventory(state);
         return accepted(state, contents, EngineMessage.of(MessageKeys.INVENTORY_WEIGHT,
-                kilograms(weight(inventory)), kilograms(content.carryCapacityKg())));
+                kilograms(view.weightKg()), kilograms(view.capacityKg())));
     }
 
     // ----------------------------------------------------------------- use and combine

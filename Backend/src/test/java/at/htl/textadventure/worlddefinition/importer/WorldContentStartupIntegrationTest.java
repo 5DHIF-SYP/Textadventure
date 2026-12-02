@@ -63,7 +63,7 @@ class WorldContentStartupIntegrationTest {
         at.htl.textadventure.time.GameClockAnchor clockAnchor;
         try (var context = start(source)) {
             var jdbc = context.getBean(JdbcTemplate.class);
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM tile_connection_definition", Integer.class)).isEqualTo(1);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM tile_connection_definition", Integer.class)).isEqualTo(2);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM player_state", Integer.class)).isZero();
             // A first startup must import the world BEFORE the clock runner enumerates it.
             clockAnchor = context.getBean(at.htl.textadventure.time.GameClockStore.class).find("main-world").orElseThrow();
