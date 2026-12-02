@@ -1,5 +1,18 @@
 # YAML Game Content
 
+Current startup scope: the world/rooms importer described below is now combined
+transactionally with optional v1 items, objects, NPCs, dialogs, recipes and quests.
+See [live backend contract](../../Backend/README.md#live-gameplay-integration).
+These files are no longer all proposals. actions.yaml, events.yaml and
+schedules.yaml remain unexecuted proposals; scheduleKey is metadata only.
+Quests require assignedByNpcKey and nonempty ordered objectives using HAVE_ITEM,
+INTERACT_WITH_NPC or ENTER_ROOM, with stable objective keys, descriptions,
+targetKey and positive requiredAmount (talk/room require 1). rewards must be [].
+Changing assignment/objectives after import requires an explicit progress migration.
+The sample credit reward was removed because E18-02 excludes currency.
+The release Docker image now copies all YAML files; loaders read only the
+explicitly supported documents. Player enrollment is POST /api/game/start, never GET.
+
 These YAML files are the agreed source format for static game content and rules. They are input data for the backend importer, not LLM output. Stable keys link content across files; the importer should update content by key rather than create duplicates.
 
 ## World and rooms import scope

@@ -34,6 +34,9 @@ class LiveGameplayIntegrationTest {
             var commands=app.getBean(GameCommandService.class);
             var view=app.getBean(GameViewService.class).view(alice.player());
             assertThat(view.directions()).hasSize(4); assertThat(view.gameTime().date()).isNotBlank();
+            assertThat(view.objects()).extracting(at.htl.textadventure.application.game.GameView.VisibleEntity::name)
+                    .contains("Flashlight","Blackboard").doesNotContain("Chalk");
+            assertThat(view.npcs()).extracting(at.htl.textadventure.application.game.GameView.VisibleEntity::name).containsExactly("The Teacher");
             assertThat(commands.submit(alice.player(),"show quests").details()).isEqualTo(new CommandDetails.ActiveQuests(java.util.List.of()));
             assertThat(commands.submit(alice.player(),"time").details()).isInstanceOf(CommandDetails.GameTimeResult.class);
             assertThat(commands.submit(alice.player(),"talk to teacher").message()).contains("Quest updated");
@@ -56,6 +59,7 @@ class LiveGameplayIntegrationTest {
                         .containsExactlyInAnyOrder(GameCommandResult.Outcome.OK,GameCommandResult.Outcome.REJECTED);
             }
             commands.submit(alice.player(),"go east");
+            assertThat(app.getBean(GameViewService.class).view(alice.player()).npcs()).isEmpty();
             assertThat(commands.submit(bob.player(),"go east").code()).isEqualTo(at.htl.textadventure.engine.RejectionCode.TILE_OCCUPIED);
             assertThat(commands.submit(bob.player(),"show quests").details()).isEqualTo(new CommandDetails.ActiveQuests(java.util.List.of()));
             // A failure after a real save must roll back position, backpack and shared item changes.

@@ -40,7 +40,7 @@ class HelpControllerTest {
                 .andExpect(jsonPath("$.message", containsString("POST /api/game/commands")))
                 .andExpect(jsonPath("$.message", containsString("Authorization: Bearer <token>")))
                 .andExpect(jsonPath("$.message", containsString("A name alone cannot recover a player.")))
-                .andExpect(jsonPath("$.message", containsString("Gameplay commands are not available yet.")));
+                .andExpect(jsonPath("$.message", containsString("Gameplay commands require an imported world and an initialized player.")));
     }
 
     @Test

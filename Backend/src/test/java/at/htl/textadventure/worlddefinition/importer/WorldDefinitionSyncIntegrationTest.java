@@ -195,7 +195,7 @@ class WorldDefinitionSyncIntegrationTest {
         assertThat(sync.initializePlayer("test-world", session.player())).isEqualTo(saved);
         List<ConnectionDefinition> restored = transaction.execute(status -> imports.connections("test-world"));
         assertThat(restored).containsExactlyElementsOf(original.connections());
-        assertThat(context.getBean(Flyway.class).info().applied()).hasSize(4);
+        assertThat(context.getBean(Flyway.class).info().applied()).hasSize(5);
         assertThat(context.getBean(PlayerSessionService.class).authenticate(session.token()).player()).isEqualTo(session.player());
     }
 

@@ -1,5 +1,70 @@
 # Textadventure Backend
 
+## Live gameplay integration
+
+This current contract supersedes the older scaffold/deferred-runtime status notes
+in the architectural history below. Run the existing Java 21 backend with
+PostgreSQL and APP_WORLD_CONTENT_PATH pointing to Story/content-yaml. Import is
+explicit; without that path the production runtime is absent and commands return
+501. With the path, the live engine restores and persists its complete supported
+state through PersistentGameRuntime and GameplayStore.
+
+- Create/resume a bearer session, then POST `/api/game/start` (204). This explicit,
+  trusted-identity operation initializes absent player/backpack records only.
+  Repeating it preserves saved position, inventory, dialogue, quests and version.
+  GET/session authentication never spawns players or initializes missing state.
+- GET `/api/game/view` is read-only and returns location, four permitted direction
+  descriptions, `{day,date,time}` and current-tile visible `objects`, `npcs` and
+  `players`. No internal IDs, hidden targets or other players' inventories pass
+  through. Current-tile fixed objects and ground items share the objects list.
+- POST `/api/game/commands` and `/api/commands` share the unchanged-text, typed
+  parser, engine and world-locked transaction pipeline. Look, cardinal movement,
+  item/inventory/recipe and dialogue commands now execute in production. Inventory
+  is the optional top-level field; quest/time details are the optional `result`.
+- `time`/`show time` use the persisted clock; `quests`/`show quests` query only the
+  authenticated player's active progress. NPC conversations assign authored
+  quests. Ordered HAVE_ITEM, INTERACT_WITH_NPC and ENTER_ROOM objectives advance
+  only from accepted state, and completed quests never restart. Unstarted quests
+  have no row and are omitted. HAND_OVER_ITEM, rewards/events and schedules remain
+  unsupported. Nonempty quest rewards fail, preserving E18-02's exclusion.
+- Changed engine state or quest progress publishes through the existing
+  AfterCommitNotificationPublisher for all enrolled players in the same world.
+  Rejected/unchanged commands do not publish; rollback cancels notices. The
+  metadata-only `/api/realtime` stream always starts with resync-required. The
+  frontend refetches an authorized view; there is no gameplay payload or replay.
+- Boundary failures retain `{status:"error",code,message}` with appropriate HTTP
+  status. Gameplay rejection is HTTP 200 with `{status:"rejected",code,message}`.
+  A player who has not used the explicit start operation receives 409 from GET.
+
+V5 adds `gameplay_content` (schema version 1 validated definition JSONB),
+`world_game_state` (shared items, NPC positions and per-key seed markers),
+`player_game_state` (inventory and dialogue JSONB), and `player_quest_progress`
+(ACTIVE/COMPLETED plus completed objective keys). Position/version remain in the
+existing player_state table. Occupancy is derived, never persisted in snapshots.
+Definition import and runtime changes use the same world lock. Published V1-V4
+are unchanged; snapshots never replace missing state during reads/commands.
+Stable keys cannot disappear and quest assignment/objective changes require an
+explicit progress migration. New definition keys seed once; replay preserves
+collected items, inventories, NPC state and clock references.
+
+```mermaid
+erDiagram
+    SHARED_WORLD ||--o| GAMEPLAY_CONTENT : defines
+    GAMEPLAY_CONTENT ||--|| WORLD_GAME_STATE : persists
+    SHARED_WORLD ||--o{ PLAYER_STATE : contains
+    PLAYER_STATE ||--o| PLAYER_GAME_STATE : persists
+    PLAYER_GAME_STATE ||--o{ PLAYER_QUEST_PROGRESS : tracks
+```
+
+This extends the documented persistence model; the original UML artifact is still
+unavailable, so this is not a claim of full E12-03 source verification.
+`LiveGameplayIntegrationTest` boots the real production importer/runtime, checks
+quest lifecycle, item-transfer concurrency, collisions, enrollment preservation,
+rollback and full-context restart. `RuntimeVisibilityTest`, `GameplayActionsTest`,
+`GameViewClockTest`, `QuestProgressRulesTest`, `GameStartControllerTest` and
+`GameplayYamlLoaderTest` cover projection, publication decisions, rules, input and
+contracts. Run `.\mvnw.cmd -B verify` from Backend/ with Docker (Linux: `./mvnw`).
+
 Authenticated SSE at `GET /api/realtime` and an after-commit publication boundary now provide delivery infrastructure. See [real-time delivery](#real-time-delivery) for the protocol and integration status. Clients refresh the existing authorized `/api/game/view`; production gameplay notification producers remain deferred.
 
 ## World YAML validation
@@ -308,7 +373,7 @@ Use `./mvnw` on Linux/macOS. Unit/configuration tests cover 72× scaling, midnig
 
 ## Player identity and sessions
 
-This slice implements `E10-05`, identity reconnects for `E10-07`, server-controlled request identity (`NFR-05`), and minimal identity data (`NFR-07`). `E11-05` is **partial**: returning requests resolve the existing UUID, and an internal position repository exists, but integrated position/inventory recovery and game rules are not implemented. The school-specific data-protection policy remains to be clarified. No account, password, email, IP address, user-agent or AI integration is added.
+This slice implements `E10-05`, identity reconnects for `E10-07`, server-controlled request identity (`NFR-05`), and minimal identity data (`NFR-07`). `E11-05` now includes production position/inventory recovery after explicit enrollment when content is configured; full product recovery acceptance remains separate. The school-specific data-protection policy remains to be clarified. No account, password, email, IP address, user-agent or AI integration is added.
 
 | Request | Contract |
 |---|---|
@@ -438,7 +503,7 @@ Publication requires an actual transaction with active synchronization and rejec
 
 Delivery is **best effort on one backend process**. There is no durable outbox, replay log, cross-instance fan-out or atomic database-to-network guarantee. A crash after commit can lose a notice; restart discards connections/queues but preserves existing PostgreSQL sessions/state, and reconnect starts with resync. Deploy one backend instance until shared delivery is designed; database world locking alone does not make notifications cross-instance. Complete production gameplay execution/producers, richer view loading, affected-player visibility rules, frontend event history and end-to-end multiplayer remain deferred. The current authorized location view can already be used after reconnect. Thus `E10`/`E13` are partial, and no gameplay event or schedule is implemented.
 
-Proxy contract: `Frontend/nginx/default.conf.template` has an exact `/api/realtime` location using HTTP/1.1, explicit Authorization forwarding, empty Connection header, response buffering/cache/gzip disabled, `X-Accel-Buffering: no`, and `proxy_read_timeout 75s`. It preserves the original URI so the backend can reject selectors. No WebSocket upgrade is needed. The Vite `/api` proxy needs no change. Outer ingress/CDN proxies must also disable buffering/caching/compression for this path and keep idle timeouts greater than the configured heartbeat (at most 60 seconds). Nginx documents [buffering and its response header control](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering). TLS remains the deployment owner's responsibility; redact Authorization and never put tokens in URLs. Root combined-image Compose serves Spring directly on port 8367 and does not use the frontend nginx template. Component Compose exposes the backend on port 8080; no frontend service or broker is added.
+Proxy contract: `Frontend/nginx/default.conf.template` has an exact `/api/realtime` location using HTTP/1.1, explicit Authorization forwarding, empty Connection header, response buffering/cache/gzip disabled, `X-Accel-Buffering: no`, and `proxy_read_timeout 75s`. It preserves the original URI so the backend can reject selectors. No WebSocket upgrade is needed. The Vite `/api` proxy needs no change. Outer ingress/CDN proxies must also disable buffering/caching/compression for this path and keep idle timeouts greater than the configured heartbeat (at most 60 seconds). Nginx documents [buffering and its response header control](https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_buffering). TLS remains the deployment owner's responsibility; redact Authorization and never put tokens in URLs. Root Compose now serves the separately published frontend nginx image on port 8367; its Docker/nginx.conf has equivalent streaming settings. Component Compose exposes the backend on port 8080; no frontend service or broker is added.
 
 Verification from `Backend/` (PowerShell: replace `./mvnw` with `.\mvnw.cmd`):
 
@@ -534,11 +599,11 @@ This change implements orchestration and response mapping for `E01-01`, `E02-05`
 
 This example represents already persisted authored data, not a startup seed. Fresh sessions currently have no runtime-player association: GET returns **409 `PLAYER_NOT_READY`**, without creating a world, spawning a player, resetting state or revealing another player's location. Session creation also remains free of gameplay side effects. Body/query fields such as `playerId`, `worldKey`, or `tileKey` never select the acting player. All API responses retain `Cache-Control: no-store`.
 
-The default view deliberately omits directions and game time: the complete runtime/content adapter and clock-to-view delivery are not implemented. It does not infer adjacency from coordinates, return a map, or invent time. When a complete runtime is registered, the same endpoint and successful command responses additionally include four lower-case direction descriptions projected from `GameEngine.view`; absent passages use an English resource message. Tile keys, coordinates, walkability/blocking flags, raw engine snapshots, inventories, dialogue progress, occupancy, credentials and remote world content are never serialized by this view DTO. Engine-returned message arguments remain player-visible output under the engine's visibility policy.
+Without a configured runtime the fallback view omits directions; both projections now include the persisted clock. The configured production runtime additionally projects visible entities. It does not infer adjacency from coordinates, return a map, or invent time. When a complete runtime is registered, the same endpoint and successful command responses additionally include four lower-case direction descriptions projected from `GameEngine.view`; absent passages use an English resource message. Tile keys, coordinates, walkability/blocking flags, raw engine snapshots, inventories, dialogue progress, occupancy, credentials and remote world content are never serialized by this view DTO. Engine-returned message arguments remain player-visible output under the engine's visibility policy.
 
 Integration contracts for the content/persistence developers:
 
-1. Register exactly one `application/game/GameRuntime` bean only when it can provide real, validated content and fully restore/save engine state. No production adapter or fake fallback is registered by this change.
+1. Register exactly one `application/game/GameRuntime` bean only when it can provide real, validated content and fully restore/save engine state. PersistentGameRuntime is registered when app.world-content.path is configured, with V5 state persistence; no fake fallback is registered.
 2. `engineFor(worldKey)` supplies the existing `engine.GameEngine` bound to that world's content. `load(persistence.PlayerState)` restores the full `engine.GameState` for that player/world, including inventory, dialogue, items, NPCs and authoritative derived occupancy. It must support read-only transactions and must not silently use `startingAt`, `initial`, or empty maps to replace missing saved state.
 3. `save(previousPlayer, before, after)` persists **every changed field**, joins the current transaction, and uses the loaded player's optimistic version. Unsupported state must fail rather than be partially saved. Derived occupancy is not stored as a separate snapshot. Needed remaining schema extensions (runtime items/inventory/dialogue/NPC state) must be submitted to the migration owner as new migrations; V1-V4 are reserved.
 4. `GameCommandService` validates the original text, checks runtime availability, parses to the existing `GameCommand`, then routes by the persisted player's world. Inside `WorldTransactions.inWorld` it reloads the player, loads the complete state, invokes `GameEngine.execute`, and saves only changed `Accepted` results. `Rejected` and read-only `Accepted` results save nothing. No rules are duplicated. Rendering and view projection happen inside that transaction so their failures also roll back writes. The outer service translates failures only after the transaction boundary returns or rolls back. It does not automatically retry state-changing commands.
@@ -672,37 +737,13 @@ src/test/java/...                   Tests
 src/test/resources/db/test-migration/  Ausschließlich Testmigrationen
 ```
 
-The application/API boundary, read-only location view and authenticated SSE infrastructure are implemented. Map definitions import through the configured external path; the persistent game clock is implemented and initializes after map synchronization. Complete production GameRuntime state/content loading is still missing, so authenticated commands remain 501. Inventory/NPC/dialogue/quest/event persistence, AI, gameplay notification producers and frontend real-time integration remain deferred; HTTP views do not yet include the clock.
+The application/API boundary, read-only location view and authenticated SSE infrastructure are implemented. Map definitions import through the configured external path; the persistent game clock is implemented and initializes after map synchronization. Configured PersistentGameRuntime now executes commands, restores inventory/dialogue/shared world snapshots, persists basic quests, includes clock/visible entities in views and publishes committed invalidations consumed by the frontend. AI, timed/quest events and schedules remain deferred.
 
 ## Konventionen
 
 - Alle Endpunkte liegen unter `/api/...`.
 - `server.shutdown=graceful` ist aktiv: Laufende Anfragen werden beim Herunterfahren noch fertig bearbeitet.
   Das ist die Voraussetzung für Updates ohne Ausfall (z. B. später in Kubernetes).
-
-## Frontend merge compatibility
-
-`POST /api/game/commands` is now an alias of `/api/commands`, using the same
-validation, bearer identity, parser, world-lock transaction and runtime adapter.
-The newer orchestration and all published migrations are preserved. Missing
-production runtime still returns HTTP 501 with `status: "error"`, `code: "UNAVAILABLE"`.
-Existing boundary error/status semantics are preserved; domain rejection is HTTP
-200 with `status: "rejected"`.
-
-Accepted inventory commands expose the pure engine's `InventoryView` at the
-top-level `inventory` field (E05-02, E05-04, E05-09, E13-06). Other commands and
-rejections omit it. Optional typed `result` retains the active-quest/time display
-contract; those commands are not implemented by the engine. The authorized view
-projection still omits game time. No duplicate application outcome/view hierarchy,
-production adapter, automatic spawn, persistence schema or runtime seed is added.
-
-`CommandControllerTest` covers both routes, unchanged input, invalid input,
-authoritative inventory, rejection and optional typed details. The PostgreSQL
-`GameBoundaryIntegrationTest` additionally checks an inventory request through the
-real runtime without saving or changing player position/version. Run
-`.\mvnw.cmd -B verify` with Docker (or `./mvnw -B verify`). The frontend's proposed
-full-view and `/api/events` contracts still need reconciliation with the current
-partial view and `/api/realtime`; see [frontend compatibility](../Frontend/README.md#current-backend-compatibility-after-merge).
 
 Game views now include authoritative game day, ISO date and HH:mm from the persisted clock (E08-01, E08-03). Verify with GameViewClockTest and the backend Maven test suite. No client time extrapolation is needed.
 

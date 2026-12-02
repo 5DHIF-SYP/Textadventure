@@ -18,4 +18,19 @@ public class PersistentGameRuntime implements GameRuntime {
     }
     @Override public GameState load(PlayerState player) { return store.load(player); }
     @Override public void save(PlayerState previous,GameState before,GameState after) { store.save(previous,before,after); }
+    @Override public GameView enrich(GameView view,PlayerState player,GameState state) {
+        var definitions=store.content(player.worldKey());
+        String tile=state.player().tileKey();
+        var objects=new java.util.ArrayList<GameView.VisibleEntity>();
+        definitions.objects().stream().filter(o -> o.tileKey().equals(tile))
+                .forEach(o -> objects.add(new GameView.VisibleEntity(o.name(),o.description())));
+        definitions.items().stream().filter(i -> state.world().itemsOn(tile).containsKey(i.key()))
+                .forEach(i -> objects.add(new GameView.VisibleEntity(i.name(),i.description())));
+        objects.sort(java.util.Comparator.comparing(GameView.VisibleEntity::name));
+        var npcs=definitions.npcs().stream().filter(n -> state.world().npcsOn(tile).contains(n.key()))
+                .sorted(java.util.Comparator.comparing(at.htl.textadventure.worlddefinition.NpcDefinition::key))
+                .map(n -> new GameView.VisibleEntity(n.name(),n.description())).toList();
+        var players=store.visiblePlayerNames(player.worldKey(),tile,player.playerId()).stream().map(GameView.VisiblePlayer::new).toList();
+        return new GameView(view.location(),view.directions(),view.gameTime(),objects,npcs,players);
+    }
 }

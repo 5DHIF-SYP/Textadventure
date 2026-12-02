@@ -22,4 +22,7 @@ public interface GameRuntime {
      * the caller's transaction; never commit independently or persist derived occupancy.
      */
     void save(PlayerState previous, GameState before, GameState after);
+
+    /** Add only current-tile visible entities; test/limited adapters may retain the basic projection. */
+    default GameView enrich(GameView view, PlayerState player, GameState state) { return view; }
 }

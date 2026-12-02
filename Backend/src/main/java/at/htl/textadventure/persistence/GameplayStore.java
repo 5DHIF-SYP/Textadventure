@@ -81,6 +81,9 @@ public class GameplayStore {
     public Set<UUID> audience(String world) {
         return Set.copyOf(jdbc.queryForList("SELECT player_id FROM player_state WHERE world_key = ?",UUID.class,world));
     }
+    public List<String> visiblePlayerNames(String world,String tile,UUID current) {
+        return jdbc.queryForList("SELECT display_name FROM player_state WHERE world_key=? AND current_tile_key=? AND player_id<>? ORDER BY display_name,player_id",String.class,world,tile,current);
+    }
     public Map<String,at.htl.textadventure.domain.QuestProgressRules.Progress> quests(UUID player) {
         var result=new TreeMap<String,at.htl.textadventure.domain.QuestProgressRules.Progress>();
         jdbc.query("SELECT quest_key,status,completed_objectives::text FROM player_quest_progress WHERE player_id = ? ORDER BY quest_key",rs -> {

@@ -86,7 +86,7 @@ public class GameCommandService {
                     runtime.save(current, state, updated);
                 }
                 var view = engine.view(updated).orElseThrow(() -> new GameBoundaryException(WORLD_UNAVAILABLE));
-                var projected = views.fromEngine(world.worldKey(), updated.player().tileKey(), view);
+                var projected = runtime.enrich(views.fromEngine(world.worldKey(), updated.player().tileKey(), view), current, updated);
                 var actions = gameplay.getIfAvailable();
                 var presentation = actions == null ? new GameplayActions.Presentation(null, accepted.messages())
                         : actions.accepted(current, command.orElseThrow(), state, updated, accepted.messages(), projected);

@@ -109,7 +109,11 @@ class GameBoundaryIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().json("""
                         {"location":{"name":"Hall","description":"Current tile."}}
-                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+                        """))
+                .andExpect(jsonPath("$", org.hamcrest.Matchers.aMapWithSize(2)))
+                .andExpect(jsonPath("$.gameTime.day").value(1))
+                .andExpect(jsonPath("$.gameTime.date").isString())
+                .andExpect(jsonPath("$.gameTime.time").isString());
         assertUnchanged();
     }
 
@@ -123,7 +127,7 @@ class GameBoundaryIntegrationTest {
                 .andExpect(jsonPath("$.message").value("You walk east.\nYou see nothing special here."))
                 .andExpect(jsonPath("$.view.location.description").value("East tile."))
                 .andExpect(jsonPath("$.view.directions.west").value("Current tile."))
-                .andExpect(jsonPath("$.view.gameTime").doesNotExist())
+                .andExpect(jsonPath("$.view.gameTime.date").isString())
                 .andExpect(content().string(not(containsString("PRIVATE"))))
                 .andExpect(content().string(not(containsString("playerId"))));
         assertThat(players.findById(session.player().id()).orElseThrow().currentTileKey()).isEqualTo("east");
