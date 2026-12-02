@@ -24,6 +24,23 @@ Ein Generator liest die YAML-Dateien und erzeugt daraus @fig-entity-world und @f
 
 Das relationale Schema leitet sich aus dem UML-Modell ab und wird als ER-Diagramm dokumentiert (#req("E12-03")). Neue Inhalte brauchen keine Schemaänderung (#req("E12-02")).
 
+== Datenbank-Schema
+
+Die Datenbank trennt Definitionen aus YAML von Laufzeitdaten wie Position, Sitzung und Spieluhr. Flyway legt das Schema in versionierten Migrationen an; bestehende Migrationen werden nie geändert, Erweiterungen kommen als neue Version dazu. @fig-db-schema und @tab-db-schema werden aus den Migrationen unter `Backend/src/main/resources/db/migration/` erzeugt.
+
+#diagram("db-schema", max-height: 140mm,
+  caption: [Das Datenbank-Schema nach allen Migrationen; Pfeile zeigen auf die referenzierte Tabelle],
+  alt: "ER-Diagramm der PostgreSQL-Tabellen, generiert aus den Flyway-Migrationen: Welt-, Raum-, Kachel- und Verbindungsdefinitionen, gemeinsame Welt, Spielerzustand, Identität, Sitzung und Spieluhr.") <fig-db-schema>
+
+#figure(
+  caption: [Tabellen der Datenbank mit Migration und Verweisen],
+  table(
+    columns: (46mm, 22mm, 1fr),
+    table.header[Tabelle][Migration][Verweist auf],
+    ..db-schema.map(t => (raw(t.name), t.migration, if t.references.len() == 0 [–] else { t.references.map(raw).join(", ") })).flatten(),
+  ),
+) <tab-db-schema>
+
 == Content-Dateien
 
 @tab-content-files listet alle Dateien. Jede beginnt mit `schemaVersion`. Der Import prüft diese Version, bevor er Inhalte übernimmt.
@@ -59,13 +76,13 @@ Items tragen Gewicht und Typ. Das Gewicht begrenzt das Inventar (#req("E05-04"))
 
 #grid(
   columns: (1fr, 1fr), column-gutter: g(2),
-  [#listing("Story/content-yaml/items.yaml", from: 2, to: 13, caption: [Ein Item mit Gewicht und Startort]) <lst-item>],
-  [#listing("Story/content-yaml/recipes.yaml", from: 2, to: 10, caption: [Taschenlampe und Batterie ergeben eine funktionierende Taschenlampe]) <lst-recipe>],
+  [#listing("Story/content-yaml/items.yaml", from: "items:", to: "initialTileKey", caption: [Ein Item mit Gewicht und Startort]) <lst-item>],
+  [#listing("Story/content-yaml/recipes.yaml", from: "recipes:", to: "consumeInputs", caption: [Taschenlampe und Batterie ergeben eine funktionierende Taschenlampe]) <lst-recipe>],
 )
 
 Quests bestehen aus Zielen mit Typ und Ziel-Key. @lst-quest verlangt erst ein Item und dann ein Gespräch.
 
-#listing("Story/content-yaml/quests.yaml", from: 2, to: 16, caption: [Eine Quest mit zwei Zielen]) <lst-quest>
+#listing("Story/content-yaml/quests.yaml", from: "quests:", to: "INTERACT_WITH_NPC", after: 2, caption: [Eine Quest mit zwei Zielen]) <lst-quest>
 
 == Validierungsregeln
 

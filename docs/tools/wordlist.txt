@@ -236,3 +236,8 @@ Fehlerfix
 Zufalls-Seed
 definitionseigene
 Entwicklungs-Compose
+uuid
+bigint
+nanos
+Vitest
+Healthcheck

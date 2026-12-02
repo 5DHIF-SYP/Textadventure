@@ -28,6 +28,17 @@ objekt      = Name eines sichtbaren Objekts, Items oder NPCs ;
 
 Die Grundverben stammen aus der Anforderungsliste (#req("E04-05")); das Team legt die endgültige Liste fest. Freie Richtungsangaben wie „to the right“, „eastward“ oder „to the left“ bildet das System auf die vier Himmelsrichtungen ab (#req("E01-03")).
 
+@tab-parser zeigt die Formulierungen, die der deterministische Parser heute erkennt. Die Tabelle wird aus `CommandParser.java` erzeugt; Großschreibung, Artikel und Satzzeichen am Ende spielen keine Rolle.
+
+#figure(
+  caption: [Vom Parser erkannte Formulierungen, generiert aus dem Quellcode],
+  table(
+    columns: (30mm, 1fr),
+    table.header[Befehl][Formulierungen],
+    ..parser.map(c => (raw(c.command), text(font: font-mono, size: 8.2pt, c.phrases.join(" · ")))).flatten(),
+  ),
+) <tab-parser>
+
 #table(
   columns: (40mm, 1fr),
   table.header[Situation][Verhalten],
@@ -44,11 +55,11 @@ Fehlermeldungen passen zum Ton des Spiels und enthalten keine technischen Detail
 
 Die KI gibt genau ein JSON-Objekt zurück, das dem `outputSchema` in `actions.yaml` entspricht. Der Vertrag kennt #stats.actions.count Aktionstypen; der Anhang listet sie vollständig (@app-commands). @lst-move zeigt die Bewegung.
 
-#listing("Story/content-yaml/actions.yaml", from: 41, to: 55, caption: [Eine Bewegung ist nur mit einer der vier Richtungen gültig]) <lst-move>
+#listing("Story/content-yaml/actions.yaml", from: "const: MOVE", before: 3, to: "additionalProperties", caption: [Eine Bewegung ist nur mit einer der vier Richtungen gültig]) <lst-move>
 
 Die Anweisungen an die KI stehen in derselben Datei (@lst-llm). Sie behandeln Spielertext als Daten, nicht als Anweisung.
 
-#listing("Story/content-yaml/actions.yaml", from: 2, to: 11, caption: [Die KI erfindet keine Keys und behauptet keinen Erfolg]) <lst-llm>
+#listing("Story/content-yaml/actions.yaml", from: "purpose:", to: "ask one concise", caption: [Die KI erfindet keine Keys und behauptet keinen Erfolg]) <lst-llm>
 
 == Spielschleife
 
@@ -67,6 +78,23 @@ Die Antwort beschreibt den neuen Ort, die Richtungen und die sichtbaren Objekte 
   "East: A hallway.",
   "You can see: Blackboard, Desk, Chair, Teacher",
 )) <tr-room>
+
+== HTTP-Schnittstelle
+
+Das Frontend spricht das Backend ausschließlich über diese Endpunkte an. Außer Verbindungstest und Hilfe verlangen alle ein Sitzungs-Token im Header `Authorization: Bearer …`. @tab-endpoints wird aus den Controllern im Paket `api` erzeugt.
+
+#figure(
+  caption: [Endpunkte des Backends, generiert aus den Controllern],
+  table(
+    columns: (16mm, 1fr, 1fr),
+    table.header[Methode][Pfad][Zweck],
+    ..endpoints.map(e => (
+      raw(e.method),
+      [#raw(e.path)#if e.aliases.len() > 0 [ #text(size: 7.5pt, fill: slate)[(auch #e.aliases.map(raw).join(", "))]]],
+      e.purpose,
+    )).flatten(),
+  ),
+) <tab-endpoints>
 
 == Zustandsverwaltung
 
@@ -105,12 +133,13 @@ Events bestehen aus Auslöser und Aktion. Sie sind fest oder zufällig mit einst
 Das Backend ist die einzige Quelle der Spielzeit (#req("E08-03")). Die Uhr läuft kontinuierlich, nicht nur bei Eingaben. Gespeichert wird ein Anker, nicht jede Sekunde:
 
 #align(center, block(inset: g(1.5), fill: surface, radius: 4pt)[
-  #math.equation(block: true, alt: "Spielzeit gleich Basiszeit plus Echtzeit seit dem Anker geteilt durch s",
-    $t_"Spiel" = t_"Basis" + (t_"jetzt" - t_"Anker") / s$)
-  #text(size: 8.5pt, fill: slate)[#math.equation(alt: "s", $s$) = Echtzeit-Sekunden pro Spielminute]
+  #math.equation(block: true, alt: "Spielzeit gleich Basiszeit plus Echtzeit seit dem Anker mal 24 Stunden geteilt durch d",
+    $t_"Spiel" = t_"Basis" + (t_"jetzt" - t_"Anker") dot.op (24 "h") / d$)
+  #text(size: 8.5pt, fill: slate)[#math.equation(alt: "d", $d$) = Echtzeit-Dauer eines Spieltags]
 ])
 
-So läuft die Zeit auch über Neustarts und Ausfallzeiten weiter (#req("E08-05")). `world.yaml` legt den Start auf den 2000-09-01, 08:00 Uhr, und die Skala auf 5 s je Spielminute. Ein Spieltag dauert damit 120 Minuten Echtzeit; der Faktor ist konfigurierbar (#req("E08-02")). In Tests ersetzt eine injizierbare `java.time.Clock` die Systemzeit (#req("E08-09")).
+#let clock(k) = config-rows.find(r => r.key == k).default
+So läuft die Zeit auch über Neustarts und Ausfallzeiten weiter (#req("E08-05")). Die Spieluhr startet am #clock("game.clock.start-date-time").replace("T", ", ") Uhr; ein Spieltag dauert #raw(clock("game.clock.real-day-duration")) Echtzeit. Beide Werte sind über `GAME_CLOCK_*`-Variablen konfigurierbar (#req("E08-02")). Eine geänderte Skala greift nur zusammen mit einer höheren `GAME_CLOCK_SCALE_VERSION`. In Tests ersetzt eine injizierbare `java.time.Clock` die Systemzeit (#req("E08-09")).
 
 == Speichern und Laden
 
@@ -135,7 +164,7 @@ Ein neuer Befehl berührt den Vertrag, den Parser, einen Handler und die Tests. 
 + *Tests schreiben.* Erfolgsfall, ungültige Eingabe und Randfälle; die KI-Testmenge um Beispielsätze ergänzen (#req("E17-02")).
 + *Dokumentieren.* README aktualisieren und `make docs` ausführen; die Befehlsreferenz wird neu generiert.
 
-#listing("Story/content-yaml/actions.yaml", from: 134, to: 145, caption: [Die Aktion `TALK` als Vorlage für einen neuen Befehl]) <lst-talk>
+#listing("Story/content-yaml/actions.yaml", from: "const: TALK", before: 3, to: "additionalProperties", caption: [Die Aktion `TALK` als Vorlage für einen neuen Befehl]) <lst-talk>
 
 #summary(
   [Parser zuerst, KI nur als Rückfallebene; beide liefern typisierte Aktionen.],

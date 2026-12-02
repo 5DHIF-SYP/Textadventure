@@ -42,13 +42,33 @@ Ein Walkthrough-Test spielt eine Questline vollständig und automatisch durch. E
   [Testcontainers], [PostgreSQL-Integrationstests gegen eine echte Datenbank.],
   [`java.time.Clock`, Seed], [Austauschbare Zeit- und Zufallsquelle (#req("E08-09"), #req("E07-04")).],
   [oxlint, `tsc`], [Lint und Typprüfung des Frontends bei jedem Build.],
-  [GitHub Actions], [Führt Tests, Lint und Build für jede Änderung an `main` aus.],
+  [GitHub Actions], [Führt die Backend-Tests sowie Lint und Build des Frontends für jede Änderung an `main` aus.],
   [Code-Review], [Jeder Pull Request wird von einer zweiten Person geprüft (#req("E17-05")).],
 )
 
 Ein bestehender Test zeigt das Muster für Slice-Tests (@lst-test).
 
-#listing("Backend/src/test/java/at/htl/textadventure/api/HelloControllerTest.java", from: 12, to: 23, caption: [Ein Slice-Test prüft einen REST-Endpunkt ohne den ganzen Server]) <lst-test>
+#listing("Backend/src/test/java/at/htl/textadventure/api/HelloControllerTest.java", from: "@WebMvcTest", to: "isNotEmpty", after: 2, caption: [Ein Slice-Test prüft einen REST-Endpunkt ohne den ganzen Server]) <lst-test>
+
+== Aktueller Teststand
+
+@tab-tests wird bei jedem Build aus dem Repository gezählt. Integrationstests starten mit Testcontainers eine echte PostgreSQL-Datenbank; dafür muss Docker laufen.
+
+#figure(
+  caption: [Automatisierte Tests im Repository, generiert],
+  table(
+    columns: (1fr, 34mm),
+    align: (left, right),
+    table.header[Kennzahl][Wert],
+    [Testklassen im Backend], [#test-stats.backend_classes],
+    [Testmethoden im Backend (JUnit 5)], [#test-stats.backend_methods],
+    [davon Klassen mit PostgreSQL über Testcontainers], [#test-stats.backend_testcontainers.len()],
+    [Testdateien im Frontend (Vitest)], [#test-stats.frontend_files],
+    [Test-Skripte im Frontend], [#test-stats.frontend_scripts.map(raw).join(", ")],
+  ),
+) <tab-tests>
+
+Das Backend testet mit `./mvnw -B verify`, das Frontend mit `npm test`.
 
 == Qualitätsziele
 
@@ -70,12 +90,11 @@ Die Ziele stammen aus den nicht-funktionalen Anforderungen. Zu jedem Ziel legt @
 
 == Bekannte Abweichungen
 
-Drei Stellen weichen zwischen Content, Story und Anforderungen voneinander ab. Das Team klärt sie vor der Umsetzung des jeweiligen Bereichs.
+Zwei Stellen weichen zwischen Story und Anforderungen voneinander ab. Das Team klärt sie vor der Umsetzung des jeweiligen Bereichs.
 
 #table(
   columns: (32mm, 1fr, 1fr),
   table.header[Thema][Abweichung][Umgang],
-  [Zeitskala], [`world.yaml` sieht 5 s je Spielminute vor, ein Spieltag dauert 120 Minuten. Der geplante Standard liegt bei 20 Minuten.], [Wert wird beim Bau der Uhr abgestimmt; die Skala ist konfigurierbar (#req("E08-02")).],
   [NPC-Zeitpläne], [Umfangreiche Zeitpläne stehen als Could (#req("E06-07")) und als Won't (#req("E18-07")).], [Einfache Zeitpläne nach #req("E06-06"); der Umfang wird mit dem Team geklärt.],
   [Währung], [Die Questline nutzt Sticker und Rosies Shop; beides ist Won't für die erste Version.], [Siehe Risiko R5 in @kap-roadmap.],
 )

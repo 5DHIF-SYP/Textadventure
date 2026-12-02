@@ -181,7 +181,8 @@
   show figure.caption: it => {
     set text(size: size-small, fill: slate)
     set par(justify: false)
-    block(width: 100%, align(left)[
+    // a caption above its content (tables) never stays alone at a page end
+    block(width: 100%, sticky: it.position == top, align(left)[
       #text(weight: 600, fill: ink)[#it.supplement #context it.counter.display(it.numbering)]#it.separator#it.body
     ])
   }

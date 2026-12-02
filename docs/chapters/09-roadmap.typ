@@ -22,8 +22,6 @@
 #table(
   columns: (36mm, 1fr),
   table.header[Stelle][Beschreibung],
-  [Release-Image], [Der Release-Workflow baut ein kombiniertes Image aus Frontend und Backend. Der Betrieb sieht getrennte Container vor (#req("E15-01")).],
-  [Entwicklungs-Compose], [Die lokale Compose-Datei enthält Zugangsdaten als Klartext für die Entwicklung. Für den Betrieb kommen sie aus Secrets (#req("E15-03")).],
   [CI-Auslöser], [Die Anwendungs-CI läuft für Pushes und Pull Requests auf `main`, nicht für jeden Branch (#req("E15-06")).],
 )
 
@@ -84,7 +82,7 @@ Die Roadmap folgt Meilensteinen, nicht Wünschen. Jeder Meilenstein endet mit Te
 
 #summary(
   [Grenzen sind gewollt: Text statt Karte, Englisch zuerst, Server als einzige Wahrheit.],
-  [Drei technische Schulden betreffen Release-Image, lokale Zugangsdaten und CI-Auslöser.],
+  [Die Anwendungs-CI prüft nur Änderungen an `main`, nicht jeden Branch.],
   [Größte Risiken: Prompt-Injection und die Währungsabhängigkeit der ersten Questline.],
   [Drei Meilensteine: spielbarer Kern, vollständiges Produkt, spätere Releases.],
 )
