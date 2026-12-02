@@ -23,3 +23,8 @@ The input preserves drafts above the command length limit and shows how to corre
 The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). A documentation update does not implement or reprioritize those features.
 
 The first release uses English text (`E13-02`). See the [frontend text resources and preview instructions](Frontend/README.md#englische-texte-e13-02).
+
+Person 3's inventory, quest and time display is integrated into the shared console
+(`E05-02`, `E05-04`, `E05-09`, `E08-06`, `E09-06`, `E13-06`). Verify with
+`npm run test:person3`, `npm test`, `npm run lint` and `npm run build` from Frontend/.
+See [frontend integration contracts](Frontend/README.md#person-3-integration).

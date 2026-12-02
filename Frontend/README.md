@@ -135,3 +135,20 @@ Die erste Version verwendet englische Texte. Frontend-eigene Beschriftungen, Sta
 Mit `npm run dev` und `http://localhost:5173/?mock=1` lassen sich Beschriftungen, Richtungen und Spielzeit lokal prüfen.
 
 Die lokale Demo bezieht englische Ortsbeschreibungen aus `src/mocks/views.json` und Befehlsantworten aus `src/mocks/messages.en.json`. In der Vorschau zeigen etwa `look`, `go north` und `go east` die Ausgabe für einen gültigen Befehl, eine Bewegung und einen blockierten Weg.
+
+## Person 3 integration
+
+The inventory, quest and time features from `person-3/inventory-quests-time`
+use the shared console and authenticated client in `src/api/client.ts`.
+Commands continue to use `POST /api/game/commands`. Inventory is the optional
+ top-level `inventory` field with `items: [{ key, name, amount, weightKg }]`,
+`weightKg` and `capacityKg`; quest and time replies use `result` as documented above.
+Quest events and command replies share the history format. English UI strings
+remain in `src/content/en.ts` (E13-02).
+
+The earlier standalone command form, unauthenticated adapter and Node test runner
+are superseded by this integration. `npm run test:person3` runs
+`tests/person3.test.ts` and `tests/console-backend.test.tsx` with Vitest, covering
+ASCII inventory, authoritative weight/rejections, quests, time, session forwarding,
+startup without an inventory frame and preserved reply spacing. Run `npm test`,
+`npm run lint` and `npm run build` for full frontend verification.
