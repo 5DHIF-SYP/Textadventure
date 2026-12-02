@@ -57,6 +57,24 @@ curl http://localhost:8367/api/hello
 
 If the packages are made public, skip step 3 and remove `imagePullSecrets` from the manifest.
 
+### Secret API key (optional)
+
+The backend container receives `AI_API_KEY` from the cluster secret `textadventure-ai` (key `api-key`). The manifest only references the secret by name. The key itself is never committed, built into an image or passed to GitHub Actions. The reference is `optional`, so the backend also starts without the secret. The backend does not read `AI_API_KEY` yet; it is prepared for the future AI interpreter (`E14-02`, `E14-03`).
+
+```bash
+# 6. Create or replace the API key. The prompt hides the input; the key is passed on stdin,
+#    so it appears neither in the shell history nor in the process list.
+read -rsp "API key: " AI_KEY; echo
+printf '%s' "$AI_KEY" | kubectl create secret generic textadventure-ai \
+  --from-file=api-key=/dev/stdin --dry-run=client -o yaml | kubectl apply -f -
+unset AI_KEY
+kubectl rollout restart deploy/backend    # environment variables are read only at pod start
+```
+
+The same command replaces an existing key. Check that the secret exists without printing it: `kubectl get secret textadventure-ai`. Never log the key or return it to the frontend. k3s stores secrets base64-encoded, not encrypted, in its own database, so anyone with root on the server can read them; k3s offers `--secrets-encryption` if that is not acceptable.
+
+For local Docker Compose runs, put the key into the ignored `.env` file, never into `.env.example`.
+
 Configuration that `compose.yaml` takes from the environment is set directly in the backend's `env` section (`GAME_CLOCK_REAL_DAY_DURATION`, `GAME_CLOCK_START_DATE_TIME`, `GAME_CLOCK_SCALE_VERSION`). A changed day duration also needs a higher `GAME_CLOCK_SCALE_VERSION`; see the backend README.
 
 ## Smoke test

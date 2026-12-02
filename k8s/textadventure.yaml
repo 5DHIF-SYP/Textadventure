@@ -178,6 +178,13 @@ spec:
             # world.yaml and rooms.yaml are baked into the image (Docker/backend.Dockerfile)
             - name: APP_WORLD_CONTENT_PATH
               value: /app/content
+            # Secret API key for the future AI interpreter (E14-02/E14-03). The value lives
+            # only in the cluster secret textadventure-ai (see k8s/README.md, step 6), never
+            # in the repository. optional: the backend also starts while the secret is absent.
+            # The backend does not read this variable yet.
+            - name: AI_API_KEY
+              valueFrom:
+                secretKeyRef: { name: textadventure-ai, key: api-key, optional: true }
           # Keep running for 10 s after the stop signal: that is how long Kubernetes needs to
           # remove the pod from the Service. Without it, a few requests fail during a rolling
           # update (shown by smoke-test.sh --rollout).

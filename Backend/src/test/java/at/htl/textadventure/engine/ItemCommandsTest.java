@@ -1,5 +1,6 @@
 package at.htl.textadventure.engine;
 
+import at.htl.textadventure.command.CommandParser;
 import at.htl.textadventure.command.GameCommand;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -92,6 +93,38 @@ class ItemCommandsTest {
         assertEquals(List.of("Blue Pen or Red Pen"), rejected.args());
         assertEquals(Map.of("red-pen", 1),
                 accepted(run(at("storage"), new GameCommand.PickUp("red pen"))).updatedState().player().inventory());
+    }
+
+    @Test
+    @DisplayName("E01-05 / NFR-10: repeated words do not crash and are resolved like single ones")
+    void repeatedWordsAreResolved() {
+        GameCommand command = new CommandParser().parse("take red red pen").orElseThrow();
+
+        assertEquals(Map.of("red-pen", 1),
+                accepted(run(at("storage"), command)).updatedState().player().inventory());
+    }
+
+    @Test
+    @DisplayName("E01-07 / E04-06: a stable key is never resolved to another item with a similar name")
+    void stableKeyDoesNotMatchOtherNames() {
+        assertRejected(run(besideBigBattery(), new GameCommand.PickUp("battery")), RejectionCode.NOT_HERE);
+    }
+
+    @Test
+    @DisplayName("E01-02: words that are not a stable key still find the item by name")
+    void nameStillFindsItem() {
+        for (String words : List.of("big battery", "big", "Big Battery", "big-battery")) {
+            var accepted = accepted(run(besideBigBattery(), new GameCommand.PickUp(words)));
+
+            assertEquals(Map.of("battery", 1, "big-battery", 1), accepted.updatedState().player().inventory());
+            assertEquals(Map.of(), accepted.updatedState().world().itemsOn("storage"));
+        }
+    }
+
+    /** The player carries the battery; only the big battery lies here. */
+    private static GameState besideBigBattery() {
+        GameState state = at("storage").withPlayer(new PlayerState("storage", Map.of("battery", 1), Map.of()));
+        return state.withWorld(state.world().withItemsOn("storage", Map.of("big-battery", 1)));
     }
 
     @Test

@@ -40,7 +40,14 @@ public enum RejectionCode {
     NO_EFFECT("engine.rejected.no-effect", 0),
 
     /** The stored position or the world data is inconsistent. */
-    WORLD_ERROR("engine.rejected.world-error", 0);
+    WORLD_ERROR("engine.rejected.world-error", 0),
+
+    /**
+     * The parser did not understand the text and a configured AI failed, timed out or answered in
+     * an invalid format, even after a retry. Without a configured AI it is {@link #UNKNOWN_COMMAND}.
+     * Nothing is changed (E01-06, NFR-13).
+     */
+    AI_UNAVAILABLE("engine.rejected.ai-unavailable", 0);
 
     private final String messageKey;
     private final int argumentCount;

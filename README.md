@@ -125,6 +125,10 @@ AI interpretation, extensive NPC schedules, timed events, handing over quest
 items/rewards, quest-triggered events, backups and complete crash/deployment
 acceptance remain outside this integration. Excluded currencies/maps/survival
 features remain excluded. Story text still contains intentional placeholders.
+An AI interpreter for text the parser does not understand is prepared in the
+backend `ai` package, including a client for the school AI that is only active when
+`AI_API_KEY` is set, but it is not wired into command execution yet (`E01` partial,
+`E14-01`, `E14-03`); see [Backend/API.md](Backend/API.md).
 See [functional requirements](functional-requirements.md) for priorities and
 [AGENTS.md](AGENTS.md) for architectural rules and implementation policy.
 
