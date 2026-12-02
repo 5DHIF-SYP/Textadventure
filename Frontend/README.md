@@ -25,6 +25,10 @@ The client creates/resumes a bearer session with `/api/sessions` and
 Authorization header. Names never authorize access. Before loading the view after
 signup, reconnect or retry, it calls idempotent `POST /api/game/start`. Enrollment
 failure retains the token for a safe retry and does not create another identity.
+Both session endpoints return the backend shape
+`{ "player": { "id": "…", "playerName": "…" }, "expiresAt": "…" }` (plus `token`
+on creation); a response without `player.playerName` is rejected and no token is
+stored. `tests/session.test.ts` pins this contract.
 
 `POST /api/game/commands` sends `{ "text": "go east" }` unchanged, with the current
 bearer token. The backend interprets commands and owns all rules and persistence.

@@ -34,8 +34,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function playerNameFrom(value: unknown): string | undefined {
-    if (!isRecord(value) || !isRecord(value.player) || typeof value.player.name !== 'string') return undefined;
-    return value.player.name;
+    if (!isRecord(value) || !isRecord(value.player) || typeof value.player.playerName !== 'string') return undefined;
+    return value.player.playerName;
 }
 
 async function readJson(response: Response): Promise<unknown> {
