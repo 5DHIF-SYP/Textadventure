@@ -60,7 +60,7 @@ Nicht-funktionale Ziele sind prüfbar formuliert (@tab-nfr). Zahlen mit dem Zusa
 
 == Bewusste Nicht-Ziele
 
-Diese Won't-Anforderungen sind für die erste Version bewusst ausgeschlossen (@kap-roadmap):
+Diese Won't-Anforderungen sind für Version 1 bewusst ausgeschlossen (@kap-roadmap):
 
 #for r in requirements.filter(r => r.priority == "Won't") [
   - #text(lang: "en", r.text) #req(r.id)
