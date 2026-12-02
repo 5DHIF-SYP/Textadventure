@@ -67,7 +67,9 @@ class WorldYamlLoaderTest {
         assertThat(example.world().worldKey()).isEqualTo("main-world");
         assertThat(example.rooms()).hasSize(1);
         assertThat(example.tiles()).hasSize(2).allMatch(tile -> tile.walkable());
-        assertThat(example.connections()).containsExactly(new ConnectionDefinition("main-hall-0-0", Direction.EAST, "main-hall-1-0"));
+        assertThat(example.connections()).containsExactly(
+                new ConnectionDefinition("main-hall-0-0", Direction.EAST, "main-hall-1-0"),
+                new ConnectionDefinition("main-hall-1-0", Direction.WEST, "main-hall-0-0"));
         assertThat(example.gameTime().orElseThrow().realSecondsPerGameDay()).isEqualByComparingTo("1200");
         // Only these two files are read; unrelated content can be edited independently.
         Files.writeString(directory.resolve("items.yaml"), "not: [valid YAML");

@@ -111,7 +111,7 @@ public class WorldYamlLoader {
         return result;
     }
 
-    private Map<?, ?> document(Path file, Set<Integer> versions) {
+    Map<?, ?> document(Path file, Set<Integer> versions) {
         try (var input = Files.newInputStream(file)) {
             byte[] bytes = input.readNBytes(MAX_FILE_BYTES + 1);
             require(bytes.length <= MAX_FILE_BYTES, file.getFileName() + ": file exceeds 1 MiB limit");
@@ -133,23 +133,23 @@ public class WorldYamlLoader {
         }
     }
 
-    private static void fields(Map<?, ?> value, String path, Set<String> allowed) {
+    static void fields(Map<?, ?> value, String path, Set<String> allowed) {
         for (Object key : value.keySet()) {
             require(key instanceof String && allowed.contains(key), path + ": unsupported field '" + key + "'");
         }
     }
 
-    private static Map<?, ?> map(Object value, String path) {
+    static Map<?, ?> map(Object value, String path) {
         require(value instanceof Map<?, ?>, path + " must be a mapping");
         return (Map<?, ?>) value;
     }
 
-    private static List<?> list(Object value, String path) {
+    static List<?> list(Object value, String path) {
         require(value instanceof List<?>, path + " must be a list");
         return (List<?>) value;
     }
 
-    private static String text(Map<?, ?> value, String field, String path, boolean nonblank) {
+    static String text(Map<?, ?> value, String field, String path, boolean nonblank) {
         Object text = value.get(field);
         require(text instanceof String, path + "." + field + " must be a string");
         if (nonblank) {
@@ -158,7 +158,7 @@ public class WorldYamlLoader {
         return (String) text;
     }
 
-    private static int integer(Object value, String path) {
+    static int integer(Object value, String path) {
         require(value instanceof Integer || value instanceof Long || value instanceof java.math.BigInteger,
                 path + " must be a 32-bit integer");
         try {
