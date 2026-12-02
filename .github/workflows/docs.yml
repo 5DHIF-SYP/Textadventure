@@ -1,16 +1,26 @@
 name: Documentation PDF
 
-# Builds and checks the documentation PDF. Started by hand from the Actions
-# tab ("Run workflow"); there are no push, pull request or tag triggers.
-# When started on a tag docs-vMAJOR.MINOR.PATCH it also creates a release.
+# Builds and checks the documentation PDF and attaches it to the app release.
+# Runs after "Build & Release" has published a release from a push to main;
+# release.yml itself stays unchanged, so a documentation error never blocks
+# the images. Started by hand ("Run workflow") it builds the current branch,
+# or, with a tag such as v0.1.22, attaches the PDF to that release again.
 on:
+  workflow_run:
+    workflows: ["Build & Release"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach the PDF to (optional, e.g. v0.1.22)"
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: docs-${{ github.ref }}
+  group: docs-${{ github.event.workflow_run.head_sha || inputs.tag || github.ref }}
   cancel-in-progress: true
 
 env:
@@ -19,7 +29,12 @@ env:
 
 jobs:
   pdf:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     services:
       languagetool:
         image: erikvl87/languagetool:latest
@@ -27,6 +42,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          ref: ${{ github.event.workflow_run.head_sha || inputs.tag || github.ref }}
           fetch-depth: 0
 
       - uses: actions/setup-python@v6
@@ -66,33 +82,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: documentation-pdf
-          path: docs/build/*-dokumentation-v*.pdf
+          path: docs/build/*-dokumentation.pdf
           if-no-files-found: error
 
-  release:
-    if: startsWith(github.ref, 'refs/tags/docs-v')
-    needs: pdf
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Tag must match docs/VERSION
-        run: |
-          test "docs-v$(tr -d ' \n' < docs/VERSION)" = "${GITHUB_REF_NAME}" \
-            || { echo "Tag ${GITHUB_REF_NAME} does not match docs/VERSION"; exit 1; }
-
-      - uses: actions/download-artifact@v5
-        with:
-          name: documentation-pdf
-          path: dist
-
-      - name: Create documentation release
+      - name: Attach PDF to the release
+        if: github.event_name == 'workflow_run' || inputs.tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" dist/*.pdf \
-            --title "Dokumentation ${GITHUB_REF_NAME#docs-}" \
-            --notes "Technische Dokumentation als PDF, gebaut aus ${GITHUB_SHA::7}." \
-            --target "${GITHUB_SHA}"
+          TAG="$(git tag --points-at HEAD --list 'v[0-9]*.[0-9]*.[0-9]*' | sort -V | tail -1)"
+          test -n "$TAG" || { echo "No release tag on $(git rev-parse --short HEAD)"; exit 1; }
+          gh release upload "$TAG" docs/build/answer-key-dokumentation.pdf --clobber

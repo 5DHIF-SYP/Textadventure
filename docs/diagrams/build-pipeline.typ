@@ -47,13 +47,13 @@
       (nodes: images.matrix.map(m => (body: [`images`\ #m]))),
       (nodes: ((body: [GHCR + GitHub\ Release], kind: "artifact"),), edge: [nur Push]),
     )),
-    lane([Dokumentation · `.github/workflows/docs.yml`], (
-      (nodes: ((body: [Manuell\ „Run workflow“], kind: "trigger"),)),
+    lane([Dokumentation · `.github/workflows/docs.yml` · nach jedem Release], (
+      (nodes: ((body: [Build & Release\ erfolgreich], kind: "trigger"),)),
       (nodes: ((body: [Generatoren]),)),
       (nodes: ((body: [Diagramme\ (D2)]),)),
       (nodes: ((body: [PDF\ (Typst)]),)),
       (nodes: ((body: [Prüfungen\ Text, Links]),)),
-      (nodes: ((body: [PDF-Artefakt,\ Doku-Release], kind: "artifact"),), edge: [bei Tag]),
+      (nodes: ((body: [PDF am\ Release], kind: "artifact"),)),
     )),
   )
 }

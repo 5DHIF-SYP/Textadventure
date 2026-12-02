@@ -159,10 +159,10 @@ Unter `http://localhost:5173/?mock=1` läuft die Oberfläche auch ohne Backend, 
 
 == Build-Pipeline und Images <sec-pipeline>
 
-Zwei Workflows laufen unabhängig voneinander (@fig-pipeline). Der Anwendungs-Workflow testet bei jedem Pull Request und Push auf `main`; nur ein Push veröffentlicht Images und legt ein Release an. Der Doku-Workflow läuft nur, wenn ihn jemand von Hand startet.
+Zwei Workflows greifen ineinander (@fig-pipeline). Der Anwendungs-Workflow testet bei jedem Pull Request und Push auf `main`; nur ein Push veröffentlicht Images und legt ein Release an. Danach baut der Doku-Workflow dieses Dokument, prüft es und hängt es als `answer-key-dokumentation.pdf` an dasselbe Release.
 
 #figure(build-pipeline(ci-jobs), kind: image, supplement: [Abb.],
-  caption: [Tests und Versionsbestimmung laufen parallel; danach entstehen die Images und das Release],
+  caption: [Tests und Versionsbestimmung laufen parallel; nach Images und Release folgt das PDF],
 ) <fig-pipeline>
 
 #let image-jobs = ci-jobs.jobs.find(j => j.name == "images")
@@ -175,7 +175,7 @@ Zwei Workflows laufen unabhängig voneinander (@fig-pipeline). Der Anwendungs-Wo
   [Release], [GitHub Release mit Änderungsnotizen und den `docker pull`-Befehlen für alle Images.],
   [Pull Requests], [Tests sowie Images bauen, aber nichts veröffentlichen.],
   [Branches], [Arbeit auf Feature-Branches; Integration per Pull Request nach `main`.],
-  [Dokumentation], [Eigene Versionen mit Tags `docs-vMAJOR.MINOR.PATCH`, unabhängig von der Anwendung.],
+  [Dokumentation], [PDF mit derselben Version am Release; ein Fehler darin hält die Images nicht auf.],
 )
 
 #listing(".github/workflows/release.yml", from: "Image-Namen und nächste Version", to: "RANGE=\"${LAST}..HEAD\"", after: 1, caption: [Die nächste Version ergibt sich aus dem letzten Tag]) <lst-version>
