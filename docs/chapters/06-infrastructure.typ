@@ -73,6 +73,13 @@ Die Schritte gelten für einen Linux-Server mit einem Checkout des Repositorys; 
   kubectl create secret generic textadventure-db \
     --from-literal=username=textadventure --from-literal=password="$DB_PASSWORD"
   ```]
++ Optional den Schlüssel der Schul-KI als Secret `textadventure-ai` anlegen. Er wird verdeckt eingegeben und erscheint weder in der Shell-Historie noch in der Prozessliste; ohne ihn startet das Backend ebenfalls.
+  #shell[```
+  read -rsp "API key: " AI_KEY; echo
+  printf '%s' "$AI_KEY" | kubectl create secret generic textadventure-ai \
+    --from-file=api-key=/dev/stdin
+  unset AI_KEY
+  ```]
 + Manifest anwenden und warten, bis alles bereit ist. Beim ersten Start legt Flyway das Schema an und das Backend importiert die Inhalte.
   #shell[```
   kubectl apply -f k8s/textadventure.yaml
@@ -83,7 +90,7 @@ Die Schritte gelten für einen Linux-Server mit einem Checkout des Repositorys; 
   bash k8s/smoke-test.sh
   ```]
 
-Das Spiel ist danach unter `http://<host>:`#raw(frontend-port) erreichbar. Optionale Einstellungen der Spieluhr (`GAME_CLOCK_*`) stehen im Manifest; die Referenz steht in @app-config.
+Das Spiel ist danach unter `http://<host>:`#raw(frontend-port) erreichbar. Optionale Einstellungen der Spieluhr (`GAME_CLOCK_*`) stehen im Manifest; die Referenz steht in @app-config. Ein später angelegter oder geänderter KI-Schlüssel greift nach `kubectl rollout restart deploy/backend`.
 
 == Automatische Updates
 
@@ -110,7 +117,7 @@ Die Datenbank nutzt ein fest eingetragenes PostgreSQL-Image und wird nie automat
 Ohne Kubernetes startet `compose.yaml` im Wurzelverzeichnis dieselben drei Container auf einem Docker-Host (#req("NFR-09")). Die Zugangsdaten kommen aus einer Datei `.env`, für die `example.env` als Vorlage dient; sie wird nicht committet.
 
 #shell[```
-cp example.env .env        # Passwort ändern
+cp example.env .env        # Passwort ändern, optional AI_API_KEY
 docker compose up -d
 ```]
 
