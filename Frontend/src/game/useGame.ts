@@ -34,7 +34,9 @@ function requestIssue(operation: DiagnosticOperation, error: unknown): Diagnosti
         operation,
         reason: error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'failed',
         httpStatus: error instanceof GameRequestError || error instanceof SessionRequestError ? error.status : undefined,
-        code: error instanceof Error ? error.name : undefined,
+        code: error instanceof GameRequestError || error instanceof SessionRequestError
+            ? error.code ?? error.name
+            : error instanceof Error ? error.name : undefined,
         message: error instanceof Error ? error.message : undefined,
     };
 }

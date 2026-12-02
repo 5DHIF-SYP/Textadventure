@@ -39,6 +39,12 @@ Both session endpoints return the backend shape
 on creation); a response without `player.playerName` is rejected and no token is
 stored. `tests/session.test.ts` pins this contract.
 
+In Vite development, API calls also log their endpoint, HTTP status and an
+available backend error code to the browser console under `[Text Adventure API]`.
+Network failures log only the error type. Request bodies, player names, tokens
+and response text are never logged; production logging is disabled. The debug
+panel shows the latest request issue and its status/code when available.
+
 `POST /api/game/commands` sends `{ "text": "go east" }` unchanged, with the current
 bearer token. The backend interprets commands and owns all rules and persistence.
 `GET /api/game/view` returns the authorized location, optional directions, and

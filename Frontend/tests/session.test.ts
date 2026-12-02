@@ -47,6 +47,8 @@ describe('player sessions (E10-05, E10-07)', () => {
 
         await expect(sessions.create('Ari')).resolves.toEqual({ playerName: 'Ari' });
         await expect(sessions.getCurrent()).resolves.toEqual({ playerName: 'Ari' });
+        expect(storage.getItem('textadventure-player-session-token')).toBe('session-secret');
+        expect(storage.getItem('textadventure-player-session-name')).toBe('Ari');
         expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/sessions', '/api/sessions/current']);
         expect(request.mock.calls[0]?.[1]?.body).toBe(JSON.stringify({ playerName: 'Ari' }));
         expect(request.mock.calls[1]?.[1]?.headers).toEqual({
@@ -88,5 +90,19 @@ describe('player sessions (E10-05, E10-07)', () => {
         await expect(sessions.getCurrent()).resolves.toBeNull();
         await expect(sessions.getCurrent()).resolves.toBeNull();
         expect(request).toHaveBeenCalledTimes(2);
+    });
+
+    it('preserves the HTTP status and backend error code when session creation fails', async () => {
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+            code: 'INVALID_PLAYER_NAME', message: 'The name is invalid.',
+        }, { status: 400 }));
+        const sessions = createPlayerSessionApi(request, new MemoryStorage() as unknown as Storage);
+
+        await expect(sessions.create('Ari')).rejects.toMatchObject({
+            name: 'SessionRequestError',
+            status: 400,
+            code: 'INVALID_PLAYER_NAME',
+            details: { endpoint: 'POST /api/sessions', status: 400, code: 'INVALID_PLAYER_NAME' },
+        });
     });
 });
