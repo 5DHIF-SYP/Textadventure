@@ -156,3 +156,15 @@ is 2 seconds and read timeout 8 seconds, with at most two attempts.
 The frontend uses the same command endpoint/loading/history and never contacts
 Carla directly. Provider testing for this integration uses simulated responses;
 a real Carla request is deliberately not run without an explicitly configured key.
+Carla integration verification: full backend verify succeeded (553 reported,
+552 passed, one opt-in live-provider test skipped at the user's request), including
+real PostgreSQL and a simulated HTTP provider. All 130 frontend tests, lint and
+production build passed. No live Carla credentials or requests were used.
+After setting AI_API_KEY in root .env, rebuild current-source images and recreate
+backend/frontend containers; changing .env alone does not update a running process.
+For this Compose file, build locally with `docker build -f Docker/backend.Dockerfile
+-t ghcr.io/5dhif-syp/textadventure/backend:latest .` and the corresponding
+`Docker/frontend.Dockerfile` / `ghcr.io/5dhif-syp/textadventure/frontend:latest`, then
+run `docker compose up -d --pull never backend frontend`. Existing database volumes
+are preserved. Compose has image references rather than build sections, so
+`docker compose up --build` alone does not compile this checkout.
