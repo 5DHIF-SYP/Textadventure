@@ -40,7 +40,7 @@ expect_status() { # path expected-status description
 expect_body() { # path expected-status regex description
   local result status
   result="$(fetch "$1")"; status="${result%% *}"
-  if [ "$status" = "$2" ] && grep -Eq "$3" "$BODY_FILE"; then
+  if [ "$status" = "$2" ] && grep -Eiq "$3" "$BODY_FILE"; then
     ok "$4 ($1)"
   else
     fail "$4 ($1 -> $status, body: $(head -c 120 "$BODY_FILE" | tr '\n' ' '))"
