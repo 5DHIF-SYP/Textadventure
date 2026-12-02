@@ -1,8 +1,8 @@
 package at.htl.textadventure.ai;
 
 /**
- * Port to a language model, replaceable per provider (E14-03). The school AI (E14-02) gets its
- * own implementation once the access data is available; until then {@link DisabledAiClient} is used.
+ * Port to a language model, replaceable per provider (E14-03). The school AI (E14-02) uses
+ * {@link HttpAiClient}; without an API key {@link DisabledAiClient} is used.
  *
  * <p>Implementations must enforce their own timeout, must not log or return API keys, and must
  * report every failure (timeout, HTTP error, rate limit, empty answer) as

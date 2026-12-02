@@ -171,7 +171,39 @@ Bei `Unclear` und `Unavailable` wird nichts gespeichert, genau wie bei jedem and
 - **Wiederholung (NFR-13):** Bei Timeout, Fehler oder ungültigem Format höchstens 1 Wiederholung, danach `Unavailable`. `Unclear` wird nicht wiederholt.
 - **Logging (NFR-12):** SLF4J mit Zeitstempel: auf 80 Zeichen gekürzter Eingabetext in einer Zeile, erkannter Befehl, Ergebnis, Grund für eine abgelehnte Antwort. Nicht geloggt werden die Anweisungen, die volle KI-Antwort und Meldungen von Exceptions (die könnten URLs mit Schlüsseln enthalten), nur deren Typ.
 
-**Schnittstelle zum KI-Anbieter (E14-03):** `AiClient.complete(String instructions, String userMessage)` gibt den rohen Antworttext zurück und wirft `AiUnavailableException` bei Timeout, Fehler oder Rate Limit. Den Timeout setzt die jeweilige Implementierung. Solange die Zugangsdaten zur Schul-KI (E14-02) fehlen, gibt es nur `DisabledAiClient`: Er meldet `isConfigured() == false` und wird deshalb nicht gefragt. Das Spiel läuft ohne KI weiter, und alles, was der Parser nicht kennt, ergibt wie bisher `UNKNOWN_COMMAND`. `AI_UNAVAILABLE` gibt es nur, wenn ein echter Client eingerichtet ist und auch nach der Wiederholung scheitert.
+**Schnittstelle zum KI-Anbieter (E14-03):** `AiClient.complete(String instructions, String userMessage)` gibt den Antworttext zurück und wirft `AiUnavailableException` bei Timeout, Fehler oder Rate Limit. `config/AiConfiguration` wählt beim Start den Client:
+
+- **`HttpAiClient`** für die Schul-KI (E14-02, Open WebUI, OpenAI-kompatibel), wenn Basis-URL, Modell und Key gesetzt sind. Er schickt `POST {AI_BASE_URL}/chat/completions` mit `Authorization: Bearer {AI_API_KEY}` und `{ "model", "temperature": 0, "messages": [system = Anweisungen, user = Nachricht] }` und liest `choices[0].message.content`. Ein `<think>…</think>`-Block am Anfang und ein Markdown-Codeblock rund um das JSON werden entfernt. Text davor oder danach bleibt stehen, und der `AiActionMapper` lehnt die Antwort ab. Timeout: je 10 Sekunden für Verbindung und Lesen. HTTP-Fehler (401, 429, 500, …), Timeout, Verbindungsfehler, kaputtes JSON und leere Antworten ergeben `AiUnavailableException`. Deren Text nennt nur den HTTP-Status oder die Art des Fehlers, nie den Key und nie den Inhalt.
+- **`DisabledAiClient`** sonst. Er meldet `isConfigured() == false` und wird deshalb nicht gefragt. Das Spiel läuft ohne KI weiter, und alles, was der Parser nicht kennt, ergibt wie bisher `UNKNOWN_COMMAND`. `AI_UNAVAILABLE` gibt es nur, wenn die Schul-KI eingerichtet ist und auch nach der Wiederholung scheitert.
+
+**Konfiguration** (`application.properties`, Prefix `ai`):
+
+| Umgebungsvariable | Property | Standard |
+|---|---|---|
+| `AI_BASE_URL` | `ai.base-url` | `https://carla.htl-kaindorf.at/api` |
+| `AI_MODEL` | `ai.model` | `kaindorf/Qwen3.5-9B` |
+| `AI_API_KEY` | `ai.api-key` | leer, also keine KI |
+
+Setzen muss man nur `AI_API_KEY`. Ohne Key laufen App und Tests genau wie ohne KI, die CI braucht keinen Key.
+
+**Key am Server:** Der Key wird nur zur Laufzeit als Umgebungsvariable übergeben. Er steht in keinem Dockerfile, in keinem Image und in keiner Datei im Repo. Die Compose-Datei reicht `AI_API_KEY: ${AI_API_KEY:-}` an den Backend-Container weiter. Am Server liegt dafür eine `.env` neben der Compose-Datei:
+
+```sh
+cp .env.example .env     # dann in .env eintragen: AI_API_KEY=<Key von der Schule>
+chmod 600 .env           # nur der Besitzer darf sie lesen
+docker compose up -d
+```
+
+`.env` steht in `.gitignore` und in `.dockerignore` und wird **nie committet**. Die `.env.example` enthält nur den leeren Platzhalter `AI_API_KEY=`. `AiProperties.toString()` und `HttpAiClient.toString()` zeigen den Key nicht. Beim Start wird nur geloggt, ob eine KI eingerichtet ist, mit URL und Modell.
+
+**Das Frontend ruft die KI nie direkt auf.** Es schickt nur den Text an `POST /api/game/commands`. Nur das Backend kennt den Key und spricht mit der Schul-KI.
+
+**Live-Test:** `AiInterpreterLiveTest` fragt die echte Schul-KI mit ein paar deutschen Eingaben gegen die Testwelt und gibt jede rohe Antwort aus. Er läuft nur, wenn `AI_API_KEY` gesetzt ist (in der CI wird er übersprungen), und braucht weder Spring noch PostgreSQL:
+
+```sh
+cd Backend
+AI_API_KEY=... ./mvnw test -Dtest=AiInterpreterLiveTest
+```
 
 `AiCommandInterpreter` bekommt `llm.instructions` und `outputSchema` aus `Story/content-yaml/actions.yaml` als String im Konstruktor. Das Laden aus dem YAML übernimmt später der Import.
 
@@ -329,9 +361,9 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 
 ## Stand
 
-**Umgesetzt** (mit 177 eigenen Tests): alle Befehle aus der Tabelle oben, gemeinsame Welt, Gewichtslimit, `maxStack`, versperrte Wege, Dialoge mit Fortschritt pro Spieler, Rezepte, Prüfung der Inhalte beim Laden, `GameEngine.inventory` für das strukturierte Inventar, KI-Interpretation mit strenger Prüfung der Antwort, Kontext, einer Wiederholung und Logging (Paket `ai`, getestet mit einem Fake-Client). Die bestehenden Tests vom Backend-Team (`CommandParserTest`) laufen weiter durch.
+**Umgesetzt** (mit 190 eigenen Tests): alle Befehle aus der Tabelle oben, gemeinsame Welt, Gewichtslimit, `maxStack`, versperrte Wege, Dialoge mit Fortschritt pro Spieler, Rezepte, Prüfung der Inhalte beim Laden, `GameEngine.inventory` für das strukturierte Inventar, KI-Interpretation mit strenger Prüfung der Antwort, Kontext, einer Wiederholung und Logging (Paket `ai`, getestet mit einem Fake-Client), `HttpAiClient` für die Schul-KI (getestet mit `MockRestServiceServer`, live nur mit Key). Die bestehenden Tests vom Backend-Team (`CommandParserTest`) laufen weiter durch.
 
-**Noch nicht umgesetzt:** echter `AiClient` für die Schul-KI (E14-02, es fehlen noch Zugangsdaten und Doku der Schnittstelle), Verdrahtung von `ParserFirstInterpreter` im `GameCommandService` (inklusive Laden von `llm.instructions` und `outputSchema` aus `actions.yaml`), MCP (E14-04), Controller und Service für `/api/game/**`, Laden und Speichern über die Datenbank, YAML-Import in `GameContent`, Spieluhr, Login, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06). Die Engine ist also noch nicht über HTTP erreichbar.
+**Noch nicht umgesetzt:** Verdrahtung von `ParserFirstInterpreter` im `GameCommandService` (inklusive Laden von `llm.instructions` und `outputSchema` aus `actions.yaml`), MCP (E14-04), Controller und Service für `/api/game/**`, Laden und Speichern über die Datenbank, YAML-Import in `GameContent`, Spieluhr, Login, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06). Die Engine ist also noch nicht über HTTP erreichbar.
 
 **Offene Punkte zur Abstimmung:**
 
@@ -352,4 +384,5 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 - Login ist in Phase 2 verschoben, damit das Frontend ohne Änderungen weiter funktioniert.
 - Neu: alle Befehle aus der alten Game-Logic-Bibliothek, Inhalte aus `Story/content-yaml`.
 - Neu: Feld `inventory` (Items, Gewicht, Limit) in der Antwort auf den Befehl `inventory`, aus `GameEngine.inventory(...)`. Fehlt bei allen anderen Antworten.
-- Neu: KI-Interpretation im Paket `ai` (noch ohne echten Client), Rejection-Code `AI_UNAVAILABLE`, Aktionen `INVENTORY` und `HELP` in `actions.yaml`, weitere Inventar-Formulierungen im Parser.
+- Neu: `HttpAiClient` für die Schul-KI, Konfiguration über `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY`.
+- Neu: KI-Interpretation im Paket `ai`, Rejection-Code `AI_UNAVAILABLE`, Aktionen `INVENTORY` und `HELP` in `actions.yaml`, weitere Inventar-Formulierungen im Parser.
