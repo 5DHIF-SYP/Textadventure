@@ -1,4 +1,6 @@
-# Traits
+# Name: Johannes Loibner
+
+## Traits
 
  - locked in during lessons
  - very nice and calm person out of class
@@ -16,4 +18,10 @@
 Once joined...
 
  - doesn't give you homework anymore
- - 
+
+## Subjects
+
+ - SYP - Systemplanung und Projektentwicklung
+ - DBI - Datenbanken und Informationssysteme
+ - WMC - Webprogrammieren und Mobile Computing
+ - POS - Programmieren und Software Engineering
