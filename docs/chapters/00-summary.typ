@@ -29,7 +29,7 @@
       [Backend], [Java 21, Spring Boot 3.5],
       [Daten], [PostgreSQL 17, Flyway],
       [KI], [Schul-KI über Adapter],
-      [Betrieb], [Docker Compose, GitHub Actions],
+      [Betrieb], [Kubernetes, GitHub Actions],
     )
   ],
 )

@@ -350,10 +350,10 @@ PostgreSQL speichert alles, was zum Spielstand gehört: Position, Inventar, Ques
 
 == Betrieb
 
-#figure(deployment(), kind: image, supplement: [Abb.],
-  caption: [Drei Container auf einem Docker-Host; nur das Frontend ist von außen erreichbar])
+#figure(deployment(k8s), kind: image, supplement: [Abb.],
+  caption: [Drei Container auf Kubernetes; nur das Frontend ist von außen erreichbar])
 
-Ein Befehl, `docker compose up -d`, startet alle drei Container aus fertigen Images der GitHub Container Registry. Die Datenbank liegt in einem persistenten Volume, abgestürzte Container starten automatisch neu, und Zugangsdaten kommen aus Umgebungsvariablen statt aus dem Code. Das Backend startet erst, wenn der Healthcheck der Datenbank meldet, dass sie bereit ist.
+Das Spiel läuft auf Kubernetes in drei getrennten Containern aus fertigen Images der GitHub Container Registry. Jede Änderung an `main` wird getestet und veröffentlicht; Keel spielt sie innerhalb einer Minute ohne Ausfallzeit ein. Die Spielstände liegen in einem persistenten Volume, abgestürzte Container starten automatisch neu, und Zugangsdaten liegen in Secrets statt im Code. Ohne Kubernetes startet `docker compose up -d` dieselben Container.
 
 == Sicherheit und Datenschutz
 
@@ -380,7 +380,7 @@ Ein Befehl, `docker compose up -d`, startet alle drei Container aus fertigen Ima
   [Backend], [Java 21, Spring Boot 3.5],
   [Daten], [PostgreSQL 17, Inhalte als YAML],
   [KI], [Schul-KI über einen austauschbaren Adapter],
-  [Betrieb], [Docker Compose, GitHub Actions],
+  [Betrieb], [Kubernetes mit automatischen Updates, GitHub Actions],
 )
 
 == Meilensteine
