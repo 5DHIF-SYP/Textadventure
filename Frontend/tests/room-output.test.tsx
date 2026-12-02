@@ -34,6 +34,13 @@ function renderRoom(view: GameView) {
 }
 
 describe('room display (E02-05, E04-01, E04-04, E13-05)', () => {
+    it('renders a location-only backend response without inventing time or directions', () => {
+        renderRoom({ location: { name: 'Hall', description: 'Current tile' } });
+        const log = within(screen.getByRole('log'));
+        expect(log.getByText('Current tile')).toBeTruthy();
+        expect(log.getAllByText(uiText.directionUnavailable)).toHaveLength(4);
+        expect(screen.queryByText(/Day \d/)).toBeNull();
+    });
     it('shows the new tile location and all four directions with empty lists', () => {
         renderRoom(emptyRoom);
         const log = screen.getByRole('log', { name: uiText.history });

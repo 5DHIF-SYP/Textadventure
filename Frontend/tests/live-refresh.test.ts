@@ -48,3 +48,25 @@ it('resynchronizes after reconnect without adding transport metadata to history'
     expect(result.current.entries.some((entry) => entry.kind === 'event')).toBe(false);
     unmount(); expect(stop).toHaveBeenCalledTimes(1);
 });
+
+it('cancels a stale refresh when a command starts so it cannot overwrite the newer result', async () => {
+    let receive!: (event: GameEvent) => void;
+    let finishOld!: (view: typeof views.start) => void;
+    vi.mocked(subscribeToGameEvents).mockImplementation((callback) => { receive = callback; return () => undefined; });
+    const getView = vi.fn<GameApi['getView']>().mockResolvedValueOnce(views.start)
+        .mockImplementationOnce(() => new Promise((resolve) => { finishOld = resolve; }))
+        .mockResolvedValue(views.corridor);
+    const api: GameApi = { getView, sendCommand: vi.fn().mockResolvedValue({ status: 'ok', message: 'Moved.', view: views.corridor }) };
+    const sessions: PlayerSessionApi = { getCurrent: async () => ({ playerName: 'Ari' }), create: vi.fn() };
+    const resolveApi = async () => api;
+    const { result } = renderHook(() => useGame(resolveApi, sessions, true));
+    await waitFor(() => expect(result.current.phase).toBe('ready'));
+    act(() => receive(event));
+    await waitFor(() => expect(getView).toHaveBeenCalledTimes(2));
+    act(() => { result.current.submit('go north'); });
+    await waitFor(() => expect(result.current.view).toEqual(views.corridor));
+    expect(getView.mock.calls[1]?.[0]?.aborted).toBe(true);
+    await act(async () => { finishOld(views.start); });
+    expect(result.current.view).toEqual(views.corridor);
+    expect(api.sendCommand).toHaveBeenCalledTimes(1);
+});

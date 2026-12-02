@@ -110,3 +110,4 @@ CI runs the frontend Vitest suite, lint and build. Tests cover partial views,
 sessions/enrollment/retries, command rendering, bounded SSE parsing, reconnects
 and deferred refresh without command resubmission (E02-06, E08-03, E10-02/E10-07,
 E13-01/E13-05/E13-06/E13-08/E13-09, NFR-06/NFR-10).
+Regression checks also render a location-only response with no fabricated clock and verify that an aborted older refresh cannot overwrite the result of a newer command.
