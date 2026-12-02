@@ -679,3 +679,27 @@ The application/API boundary, read-only location view and authenticated SSE infr
 - Alle Endpunkte liegen unter `/api/...`.
 - `server.shutdown=graceful` ist aktiv: Laufende Anfragen werden beim Herunterfahren noch fertig bearbeitet.
   Das ist die Voraussetzung für Updates ohne Ausfall (z. B. später in Kubernetes).
+
+## Frontend merge compatibility
+
+`POST /api/game/commands` is now an alias of `/api/commands`, using the same
+validation, bearer identity, parser, world-lock transaction and runtime adapter.
+The newer orchestration and all published migrations are preserved. Missing
+production runtime still returns HTTP 501 with `status: "error"`, `code: "UNAVAILABLE"`.
+Existing boundary error/status semantics are preserved; domain rejection is HTTP
+200 with `status: "rejected"`.
+
+Accepted inventory commands expose the pure engine's `InventoryView` at the
+top-level `inventory` field (E05-02, E05-04, E05-09, E13-06). Other commands and
+rejections omit it. Optional typed `result` retains the active-quest/time display
+contract; those commands are not implemented by the engine. The authorized view
+projection still omits game time. No duplicate application outcome/view hierarchy,
+production adapter, automatic spawn, persistence schema or runtime seed is added.
+
+`CommandControllerTest` covers both routes, unchanged input, invalid input,
+authoritative inventory, rejection and optional typed details. The PostgreSQL
+`GameBoundaryIntegrationTest` additionally checks an inventory request through the
+real runtime without saving or changing player position/version. Run
+`.\mvnw.cmd -B verify` with Docker (or `./mvnw -B verify`). The frontend's proposed
+full-view and `/api/events` contracts still need reconciliation with the current
+partial view and `/api/realtime`; see [frontend compatibility](../Frontend/README.md#current-backend-compatibility-after-merge).

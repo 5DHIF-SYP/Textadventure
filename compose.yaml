@@ -1,9 +1,8 @@
 services:
   database:
-    image: postgres:17-alpine
+    image: ghcr.io/5dhif-syp/textadventure/database:latest
     container_name: textadventure-database
     environment:
-      POSTGRES_DB: textadventure
       POSTGRES_USER: ${SPRING_DATASOURCE_USERNAME:?Set the database username}
       POSTGRES_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:?Set the database password}
     volumes:

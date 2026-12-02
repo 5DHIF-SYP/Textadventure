@@ -8,6 +8,8 @@
 | backend | `ghcr.io/5dhif-syp/textadventure/backend:latest` | Deployment `backend`, Service `backend:8080` (cluster-internal only) |
 | frontend | `ghcr.io/5dhif-syp/textadventure/frontend:latest` | Deployment `frontend`, LoadBalancer Service `frontend` on port **8367** |
 
+`compose.yaml` uses the image `ghcr.io/5dhif-syp/textadventure/database`, which is `postgres:17-alpine` with `POSTGRES_DB=textadventure`. The manifest uses `postgres:17-alpine` directly and sets `POSTGRES_DB` itself. That way, a push to `main` never restarts the database: CI rebuilds the database image on every push, and Keel would roll it out each time.
+
 The frontend's nginx serves the React app and forwards `/api/` to `http://backend:8080`. Only port 8367 is reachable from outside. The backend's actuator endpoints and the database stay inside the cluster.
 
 `.github/workflows/release.yml` publishes new `backend` and `frontend` images on every push to `main`. [Keel](https://keel.sh) polls the registry every minute. When the `:latest` digest of either image changes, it triggers a rolling update of that deployment: the new pod starts first, and the old pod is stopped only once the new one passes its readiness probe (`maxSurge: 1`, `maxUnavailable: 0`). The backend's readiness includes the database connection. The cluster pulls from GitHub, so the server does not need to be reachable from the internet.
