@@ -35,9 +35,11 @@ it('E01/E13: forwards natural text unchanged, shows processing and server AI fai
 
 it('E10-05: accepts the real session envelope before enrollment and the initial view', async () => {
     const values = new Map<string, string>();
-    const storage = { getItem: (key: string) => values.get(key) ?? null,
-        setItem: (key: string, value: string) => values.set(key, value),
-        removeItem: (key: string) => values.delete(key) } as Storage;
+    const storage: Storage = { get length() { return values.size; },
+        clear: () => values.clear(), key: (index) => [...values.keys()][index] ?? null,
+        getItem: (key) => values.get(key) ?? null,
+        setItem: (key, value) => { values.set(key, value); },
+        removeItem: (key) => { values.delete(key); } };
     const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({
         player: { id: 'player-1', playerName: 'Ari' }, token: 'test-secret', expiresAt: '2027-01-01T00:00:00Z',
     }, { status: 201 })).mockResolvedValueOnce(new Response(null, { status: 204 })).mockResolvedValueOnce(Response.json(views.start));

@@ -388,3 +388,19 @@ supports the future quest/time contract shown above, with controller tests only;
 quest/time command execution is still deferred. Missing runtime and other boundary
 failures keep the existing HTTP status and `{status:"error",code,message}` format.
 The full view examples above remain proposed until clock/runtime integration.
+
+## Carla fallback in the current HTTP pipeline
+
+`POST /api/game/commands` (alias `/api/commands`) now tries the deterministic parser
+and then the configured Carla interpreter. The request/response contract and bearer
+identity are unchanged. `AI_API_KEY` enables the backend-only client; no key keeps
+unknown input at UNKNOWN_COMMAND. Malformed/unavailable AI returns HTTP 200 with
+`status:"rejected",code:"AI_UNAVAILABLE"`; a bounded clarification is an ordinary
+rejected history message. Recognized typed proposals run through the same engine
+and persistence transaction. Concurrent version/visible-context changes return
+HTTP 409 CONFLICT. The frontend shows processing while waiting and never retries
+an unknown outcome automatically. Only visible/currently carried entity keys are
+sent; player identities, session tokens, hidden definitions and quest progress
+are omitted. Context messages are capped at 16,384 UTF-16 code units. Direct quest
+assignment remains an NPC rule; TIME/QUESTS are read queries. See backend README
+for provider configuration and simulated HTTP/PostgreSQL verification.

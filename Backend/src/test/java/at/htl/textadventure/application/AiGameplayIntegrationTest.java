@@ -74,6 +74,7 @@ class AiGameplayIntegrationTest {
     @Autowired WorldTransactions transactions;
     @Autowired PlatformTransactionManager manager;
     @Autowired ObjectMapper json;
+    @Autowired GameCommandService commandService;
 
     @Test void e01E14ExecutesValidatedAiProposalsAndRejectsFailuresAndStaleContext() throws Exception {
         var session=sessions.create("Private test player"); start.start(session.player());
@@ -121,5 +122,15 @@ class AiGameplayIntegrationTest {
         assertThat(failure.get()).isNull(); // Provider hook acquired the world lock: AI call held no transaction lock.
         assertThat(players.findById(session.player().id()).orElseThrow().currentTileKey()).isEqualTo("main-hall-0-0");
         assertThat(jdbc.queryForObject("SELECT snapshot->'inventory'->>'chalk' FROM player_game_state WHERE player_id=?",String.class,session.player().id())).isEqualTo("1");
+        // A shared-world change must also invalidate the proposal when this player's version is unchanged.
+        var bob=sessions.create("Other private player"); start.start(bob.player());
+        long savedVersion=players.findById(session.player().id()).orElseThrow().version();
+        action.set("{\"type\":\"MOVE\",\"direction\":\"EAST\"}");
+        duringRequest.set(() -> org.assertj.core.api.Assertions.assertThat(
+                commandService.submit(bob.player(),"take flashlight").outcome())
+                .isEqualTo(at.htl.textadventure.application.game.GameCommandResult.Outcome.OK));
+        submit.apply("Could you move me a little farther?").andExpect(status().isConflict());
+        assertThat(players.findById(session.player().id()).orElseThrow().version()).isEqualTo(savedVersion);
+        assertThat(failure.get()).isNull();
     }
 }

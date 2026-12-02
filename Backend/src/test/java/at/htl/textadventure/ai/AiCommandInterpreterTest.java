@@ -125,7 +125,7 @@ class AiCommandInterpreterTest {
     }
 
     @Test
-    @DisplayName("E09: START_QUEST is valid, but there are no quests yet, so it is Unclear")
+    @DisplayName("E09/E14-01: AI cannot bypass NPC quest assignment using START_QUEST")
     void startQuestIsUnclear() {
         assertEquals(InterpretationResult.Unclear.withoutQuestion(),
                 answer("{\"type\":\"START_QUEST\",\"questKey\":\"find-the-key\"}"));

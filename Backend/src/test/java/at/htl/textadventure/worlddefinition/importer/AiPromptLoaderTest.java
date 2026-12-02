@@ -22,7 +22,7 @@ class AiPromptLoaderTest {
         Files.writeString(temp.resolve("actions.yaml"),"schemaVersion: 1\nschemaVersion: 1");
         assertThatThrownBy(() -> new AiPromptLoader().load(temp)).isInstanceOf(ContentValidationException.class);
     }
-    @Test void nfr06CapsVisibleContextBeforeCallingProvider() {
+    @Test void nfr06CapsVisibleContextBeforeCallingProvider() throws Exception {
         var client=org.mockito.Mockito.mock(AiClient.class);
         org.mockito.Mockito.when(client.isConfigured()).thenReturn(true);
         var prompt=new AiPromptLoader().load(Path.of("../Story/content-yaml"));
