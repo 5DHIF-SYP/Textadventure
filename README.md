@@ -57,3 +57,11 @@ push require further integration. See [frontend contracts and verification](Fron
 and [backend response contracts](Backend/API.md).
 
 [Kubernetes deployment](k8s/README.md): `k8s/textadventure.yaml` runs the same three components as `compose.yaml` (PostgreSQL 17, backend, frontend) on k3s, with a persistent database volume and credentials in a Kubernetes Secret. Keel rolls out each new `backend`/`frontend` `:latest` build automatically with zero-downtime rolling updates; `k8s/smoke-test.sh` verifies the deployment. Use either Compose or Kubernetes on one host, not both, since both publish port 8367.
+
+The live frontend now calls authenticated POST /api/game/start before reading the
+view after session creation, reconnect or retry. Enrollment is idempotent and keeps
+saved progress. Location-only views and partial directions are accepted; missing
+direction text gets an English placeholder and absent game time is hidden rather
+than simulated. Backend boundary errors preserve their codes/messages without
+resending commands. Verify with npm test, npm run lint and npm run build
+(E02-06, E08-03, E10-07, E13-05, NFR-10).

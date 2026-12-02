@@ -21,6 +21,9 @@ export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
 const requestRejectionMessages = new Map<string, string>([
     ['INVALID_REQUEST', uiText.invalid],
     ['COMMANDS_UNAVAILABLE', uiText.commandsUnavailable],
+    ['UNAVAILABLE', uiText.commandsUnavailable],
+    ['PLAYER_NOT_READY', uiText.playerNotReady],
+    ['WORLD_UNAVAILABLE', uiText.viewUnavailable],
     ['AUTHENTICATION_REQUIRED', uiText.sessionUnavailable],
     ['ACCESS_DENIED', uiText.commandAccessDenied],
     ['RATE_LIMITED', uiText.commandRateLimited],
@@ -57,6 +60,7 @@ export function useGame(
 
         async function fetchView() {
             const api = await resolveApi();
+            await sessionApi?.initialize?.(controller.signal);
             controller.signal.throwIfAborted();
             return api.getView(controller.signal);
         }
@@ -82,7 +86,7 @@ export function useGame(
         ).finally(() => {
             if (activeRequest.current === controller) activeRequest.current = null;
         });
-    }, [append, resolveApi, showView]);
+    }, [append, resolveApi, sessionApi, showView]);
 
     const loadSession = useCallback(() => {
         if (!sessionApi || activeRequest.current) return;
