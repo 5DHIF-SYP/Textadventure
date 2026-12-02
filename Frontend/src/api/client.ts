@@ -40,14 +40,16 @@ function isGameView(value: unknown): value is GameView {
       isRecord(location) &&
       typeof location.name === 'string' &&
       typeof location.description === 'string' &&
-      isRecord(directions) &&
-      ['north', 'east', 'south', 'west'].every((key) => typeof directions[key] === 'string') &&
-      isRecord(gameTime) &&
+      (directions === undefined || (isRecord(directions) &&
+      Object.entries(directions).every(([key, description]) =>
+        ['north', 'east', 'south', 'west'].includes(key) && typeof description === 'string'))) &&
+      (gameTime === undefined || (isRecord(gameTime) &&
       typeof gameTime.day === 'number' &&
       Number.isInteger(gameTime.day) &&
       gameTime.day >= 1 &&
       typeof gameTime.time === 'string' &&
       /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/.test(gameTime.time) &&
+      (gameTime.date === undefined || (typeof gameTime.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(gameTime.date))))) &&
       (value.objects === undefined || (Array.isArray(value.objects) && value.objects.every(isVisibleEntity))) &&
       (value.npcs === undefined || (Array.isArray(value.npcs) && value.npcs.every(isVisibleEntity))) &&
       (value.interactions === undefined || (Array.isArray(value.interactions) && value.interactions.every((item) => typeof item === 'string'))) &&
@@ -114,9 +116,16 @@ async function decodeCommand(response: Response): Promise<CommandResult> {
     return { status: 'rejected', code: rejectionCode, message: '' };
   }
 
-  if (response.status === 400 || response.status === 501) {
+  if ([400, 409, 500, 501, 503].includes(response.status)) {
     const payload: unknown = await response.json().catch(() => undefined);
     if (isCommandResult(payload) && payload.status === 'rejected') return payload;
+
+    if (isRecord(payload) && payload.status === 'error' && typeof payload.code === 'string' &&
+      typeof payload.message === 'string') {
+      return { status: 'rejected', code: payload.code, message: payload.message };
+    }
+
+    if (response.status !== 400 && response.status !== 501) throw new GameRequestError(response.status);
 
     return {
       status: 'rejected',

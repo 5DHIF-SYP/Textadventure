@@ -8,7 +8,7 @@ export default defineConfig({
     // Lokale Entwicklung: /api-Aufrufe an das Spring-Boot-Backend weiterleiten
     proxy: {
       // SSE-Verbindungen müssen als laufender Stream durchgereicht werden.
-      '/api/events': { target: 'http://localhost:8080', changeOrigin: true },
+      '/api/realtime': { target: 'http://localhost:8080', changeOrigin: true },
       '/api': 'http://localhost:8080',
     },
   },

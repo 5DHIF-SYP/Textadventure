@@ -9,10 +9,13 @@ requirement.
 
 ## Run locally
 
-Start Docker. Copy `Backend/.env.example` to `Backend/.env` and set
-`POSTGRES_PASSWORD`, matching existing credentials if reusing a database volume.
-From `Backend/` run `docker compose up --build` for the backend and PostgreSQL.
-Content is mounted read-only from `Story/content-yaml` and synchronized on startup.
+For the released container stack, start Docker, copy `example.env` to a private
+root `.env`, set `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`,
+then run `docker compose up -d` from the root and open http://localhost:8367.
+Root Compose uses PostgreSQL 17 and separately published frontend/backend images;
+it pulls releases rather than building this checkout. Existing volumes are preserved.
+For current-source development, use a reachable PostgreSQL 17 instance and run
+the backend with the datasource/content environment settings below.
 
 From `Frontend/` run `npm ci` and `npm run dev`, then open http://localhost:5173.
 Create a named session to start. An isolated UI demo remains available at
@@ -25,7 +28,7 @@ For Maven/IDE/JAR startup set `SPRING_DATASOURCE_URL`,
 Maven does not read Compose's `.env`. Without a content path, import and the live
 runtime are disabled; commands return 501 rather than inventing game state.
 
-Root `compose.yaml` starts the separately published frontend/backend/database
+Root `compose.yaml` starts PostgreSQL and the separately published frontend/backend
 images on port 8367. Set `SPRING_DATASOURCE_USERNAME` and
 `SPRING_DATASOURCE_PASSWORD`, then use `docker compose up -d`. It pulls published
 images rather than building current source. Existing volumes are preserved.
