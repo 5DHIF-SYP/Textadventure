@@ -132,7 +132,7 @@ docker compose up -d
   ),
 ) <tab-containers>
 
-Das Backend wartet auf den Healthcheck der Datenbank. Die Daten liegen im benannten Volume `database-data`; `docker compose down -v` würde es löschen.
+@tab-containers zeigt die Container. Das Backend wartet auf den Healthcheck der Datenbank. Die Daten liegen im benannten Volume `database-data`; `docker compose down -v` würde es löschen.
 
 == Lokale Entwicklung
 
@@ -184,7 +184,7 @@ Zwei Workflows greifen ineinander (@fig-pipeline). Der Anwendungs-Workflow teste
 
 == Konfiguration
 
-Alle Parameter kommen aus `application.properties`, dem Kubernetes-Manifest, `compose.yaml` oder Umgebungsvariablen (#req("E15-03")). @tab-config-short zeigt die wichtigsten; die vollständige Referenz steht in @app-config.
+Alle Parameter kommen aus `application.properties`, dem Kubernetes-Manifest, `compose.yaml` oder Umgebungsvariablen (#req("E15-03")). @tab-config-short zeigt die wichtigsten, @app-config alle.
 
 #let key-rows = config-rows.filter(r => r.key in ("server.port", "SPRING_DATASOURCE_URL", "SPRING_DATASOURCE_USERNAME", "SPRING_DATASOURCE_PASSWORD", "APP_WORLD_CONTENT_PATH", "game.clock.real-day-duration", "app.sessions.ttl", "management.endpoints.web.exposure.include"))
 #figure(
