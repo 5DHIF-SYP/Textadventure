@@ -71,3 +71,16 @@ respawns collected items. Unsafe key removal and quest objective changes fail.
 The persisted engine adapter restores position, inventory, dialogue, shared items,
 NPC locations and derived player occupancy under existing world transactions.
 Verify GameplayYamlLoaderTest and the PostgreSQL runtime integration suite.
+Live enrollment and commands (E02-06, E08-06, E09-03/E09-05/E09-06, E10-02):
+POST /api/game/start with a bearer session initializes a player/backpack once and
+preserves existing progress on repeated calls. GET remains read-only. With content
+configured, time/show quests and the existing engine commands execute against
+persisted state. Talking to assignedByNpcKey starts a quest; ordered HAVE_ITEM,
+INTERACT_WITH_NPC and ENTER_ROOM objectives advance from accepted server state.
+Completed progress is persisted per player. HAND_OVER_ITEM, rewards, quest-triggered
+events and schedules remain unsupported; nonempty rewards fail validation. The
+example quest has no currency reward, consistent with E18-02. Its return path is
+explicitly authored. Changed state/quest progress queues metadata invalidations
+for all enrolled players in that world only after successful commit; rejected and
+unchanged commands publish nothing. Verify QuestProgressRulesTest,
+GameStartControllerTest and LiveGameplayIntegrationTest (Docker required).

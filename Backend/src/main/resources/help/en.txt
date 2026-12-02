@@ -14,3 +14,7 @@ Send your token in the Authorization: Bearer <token> header. Keep it private.
 A name alone cannot recover a player. Lost, expired or revoked tokens cannot resume an identity.
 
 Gameplay commands are not available yet.
+
+POST /api/game/start - Initialize your player once, or preserve and resume existing progress.
+After enrollment: look, go north/east/south/west, inventory, take/drop/use/combine items,
+talk to an NPC, show quests and time. Only visible targets and valid actions succeed.

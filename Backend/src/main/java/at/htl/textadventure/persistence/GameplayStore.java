@@ -32,6 +32,12 @@ public class GameplayStore {
     public GameplayDefinitions content(String world) {
         return read(jdbc.queryForObject("SELECT definitions::text FROM gameplay_content WHERE world_key = ?",String.class,world), GameplayDefinitions.class);
     }
+    public String availableWorld() {
+        var worlds=jdbc.queryForList("SELECT world_key FROM gameplay_content ORDER BY world_key",String.class);
+        if(worlds.size()!=1) throw new at.htl.textadventure.application.game.GameBoundaryException(
+                at.htl.textadventure.application.game.GameBoundaryException.Reason.WORLD_UNAVAILABLE);
+        return worlds.getFirst();
+    }
     public ImportedWorld map(String world) {
         var rooms = jdbc.queryForList("SELECT room_key FROM room_definition WHERE world_key = ? ORDER BY room_key",String.class,world)
                 .stream().map(key -> definitions.findRoom(world,key).orElseThrow()).toList();

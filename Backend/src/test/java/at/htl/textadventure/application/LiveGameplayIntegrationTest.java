@@ -1,0 +1,82 @@
+package at.htl.textadventure.application;
+
+import at.htl.textadventure.TextadventureApplication;
+import at.htl.textadventure.application.game.GameCommandResult;
+import at.htl.textadventure.application.session.PlayerSessionService;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.*;
+import java.nio.file.Path;
+import java.util.concurrent.*;
+import static org.assertj.core.api.Assertions.*;
+
+/** Production migrations, importer, runtime and services; no test-only game adapter. */
+@Testcontainers
+class LiveGameplayIntegrationTest {
+    @Container static final PostgreSQLContainer<?> POSTGRES=new PostgreSQLContainer<>("postgres:17-alpine");
+    private ConfigurableApplicationContext boot() {
+        return new SpringApplicationBuilder(TextadventureApplication.class).web(WebApplicationType.NONE)
+                .run("--spring.datasource.url="+POSTGRES.getJdbcUrl(),"--spring.datasource.username="+POSTGRES.getUsername(),
+                        "--spring.datasource.password="+POSTGRES.getPassword(),
+                        "--app.world-content.path="+Path.of("../Story/content-yaml").toAbsolutePath().normalize());
+    }
+    @Test void e0205E0504E0905E1004E1105ExecutesAndRestoresRealGameplay() throws Exception {
+        String token;
+        try(var app=boot()) {
+            var sessions=app.getBean(PlayerSessionService.class);
+            var alice=sessions.create("Alice"); token=alice.token();
+            var start=app.getBean(GameStartService.class); start.start(alice.player());
+            var commands=app.getBean(GameCommandService.class);
+            var view=app.getBean(GameViewService.class).view(alice.player());
+            assertThat(view.directions()).hasSize(4); assertThat(view.gameTime().date()).isNotBlank();
+            assertThat(commands.submit(alice.player(),"show quests").details()).isEqualTo(new CommandDetails.ActiveQuests(java.util.List.of()));
+            assertThat(commands.submit(alice.player(),"time").details()).isInstanceOf(CommandDetails.GameTimeResult.class);
+            assertThat(commands.submit(alice.player(),"talk to teacher").message()).contains("Quest updated");
+            assertThat(commands.submit(alice.player(),"go east").outcome()).isEqualTo(GameCommandResult.Outcome.OK);
+            assertThat(commands.submit(alice.player(),"take chalk").message()).contains("Quest updated");
+            commands.submit(alice.player(),"go west");
+            assertThat(commands.submit(alice.player(),"talk to teacher").message()).contains("Quest completed");
+            assertThat(commands.submit(alice.player(),"take flashlight").outcome()).isEqualTo(GameCommandResult.Outcome.OK);
+            var before=commands.submit(alice.player(),"inventory").inventory();
+            start.start(alice.player());
+            assertThat(commands.submit(alice.player(),"inventory").inventory()).isEqualTo(before);
+            assertThat(commands.submit(alice.player(),"fly to the moon").outcome()).isEqualTo(GameCommandResult.Outcome.REJECTED);
+            // Both players compete for a unique dropped item under the production world lock.
+            var bob=sessions.create("Bob"); start.start(bob.player());
+            commands.submit(alice.player(),"drop flashlight");
+            try(var pool=Executors.newFixedThreadPool(2)) {
+                var first=pool.submit(() -> commands.submit(alice.player(),"take flashlight"));
+                var second=pool.submit(() -> commands.submit(bob.player(),"take flashlight"));
+                assertThat(java.util.List.of(first.get(15,TimeUnit.SECONDS).outcome(),second.get(15,TimeUnit.SECONDS).outcome()))
+                        .containsExactlyInAnyOrder(GameCommandResult.Outcome.OK,GameCommandResult.Outcome.REJECTED);
+            }
+            commands.submit(alice.player(),"go east");
+            assertThat(commands.submit(bob.player(),"go east").code()).isEqualTo(at.htl.textadventure.engine.RejectionCode.TILE_OCCUPIED);
+            assertThat(commands.submit(bob.player(),"show quests").details()).isEqualTo(new CommandDetails.ActiveQuests(java.util.List.of()));
+            // A failure after a real save must roll back position, backpack and shared item changes.
+            var jdbc=app.getBean(JdbcTemplate.class);
+            String saved=jdbc.queryForObject("SELECT snapshot::text FROM player_game_state WHERE player_id=?",String.class,alice.player().id());
+            var tx=app.getBean(TransactionTemplate.class);
+            assertThatThrownBy(() -> tx.executeWithoutResult(status -> {
+                commands.submit(alice.player(),"drop chalk"); throw new IllegalStateException("test rollback");
+            })).isInstanceOf(IllegalStateException.class);
+            assertThat(jdbc.queryForObject("SELECT snapshot::text FROM player_game_state WHERE player_id=?",String.class,alice.player().id())).isEqualTo(saved);
+        }
+        // Full Spring context restart replays definitions, never runtime resets or item respawns.
+        try(var app=boot()) {
+            var alice=app.getBean(PlayerSessionService.class).authenticate(token).player();
+            app.getBean(GameStartService.class).start(alice);
+            var commands=app.getBean(GameCommandService.class);
+            var inventory=commands.submit(alice,"inventory").inventory();
+            assertThat(inventory.items()).anyMatch(item -> item.key().equals("chalk"));
+            assertThat(app.getBean(JdbcTemplate.class).queryForObject("SELECT status FROM player_quest_progress WHERE player_id=? AND quest_key='find-chalk'",String.class,alice.id())).isEqualTo("COMPLETED");
+            assertThat(commands.submit(alice,"take chalk").outcome()).isEqualTo(GameCommandResult.Outcome.REJECTED);
+            assertThat(app.getBean(GameViewService.class).view(alice).location().description()).isNotBlank();
+        }
+    }
+}

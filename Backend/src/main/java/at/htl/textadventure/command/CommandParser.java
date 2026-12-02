@@ -52,6 +52,8 @@ public class CommandParser {
     /** Commands besides look and movement (E04, E05, E06, E13-11). */
     private Optional<GameCommand> gameplayCommandFor(String input) {
         return switch (input) {
+            case "time", "show time", "what time is it" -> Optional.of(new GameCommand.Time());
+            case "quests", "show quests", "active quests", "show active quests" -> Optional.of(new GameCommand.Quests());
             case "look around", "l" -> Optional.of(new GameCommand.Look());
             case "n" -> Optional.of(new GameCommand.Move(Direction.NORTH));
             case "e" -> Optional.of(new GameCommand.Move(Direction.EAST));

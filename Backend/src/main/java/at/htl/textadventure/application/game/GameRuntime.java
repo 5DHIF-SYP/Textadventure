@@ -5,9 +5,9 @@ import at.htl.textadventure.engine.GameState;
 import at.htl.textadventure.persistence.PlayerState;
 
 /**
- * Integration contract for the content/persistence owners. No production adapter
- * exists yet: V1-V4 cannot restore all inventory, dialogue, NPC and item state.
- * Never implement this by replacing missing saved state with initial/empty state.
+ * Content/persistence contract implemented by PersistentGameRuntime when an external
+ * content directory is configured. V5 snapshots restore all fields used by the engine.
+ * Missing saved state must fail instead of being replaced with an empty snapshot.
  */
 public interface GameRuntime {
     /** A real engine bound to the requested world's validated authored content. */
