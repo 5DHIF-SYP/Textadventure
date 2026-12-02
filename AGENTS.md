@@ -1,5 +1,31 @@
 # AGENTS.md — Text Adventure Project
 
+## Current approved live integration
+
+The user's approved integration task expands the earlier scaffold milestone. This
+status supersedes older incomplete-runtime/view/frontend status paragraphs below;
+architectural rules and functional-requirements.md still apply. With
+APP_WORLD_CONTENT_PATH configured, PersistentGameRuntime restores V5 gameplay
+snapshots and executes existing engine commands. Startup validates/imports optional
+items, objects, NPCs, dialogs, recipes and quests atomically with world/rooms.
+Stable keys and per-key seed markers protect saved progress. Published V1-V4
+remain unchanged. Additive V5 stores definitions separately from world/player
+snapshots and per-player quest status/objective progress.
+
+Authenticated POST /api/game/start initializes absent player/backpack records once;
+GET and session creation/authentication remain free of spawning side effects. The
+frontend calls start before view loading after signup/reconnect/retry. Views include
+current-tile visible entities, permitted directions and persisted-clock date/time.
+Time and active-quest commands execute; NPC-assigned ordered HAVE_ITEM,
+INTERACT_WITH_NPC and ENTER_ROOM quests persist progress. HAND_OVER_ITEM, rewards,
+quest events and schedules remain unsupported; currency stays excluded. Changed
+state/progress publishes same-world metadata invalidations only after commit.
+The frontend consumes /api/realtime (no replay), refreshes authorized views,
+coalesces updates while commands run, accepts partial views and never resends
+commands automatically. Both nginx image paths stream SSE. Frontend Vitest and
+Node/nginx tests are separate, and CI runs Vitest/lint/build. See the current root,
+backend and frontend READMEs for contracts, run commands and remaining product scope.
+
 ## Mission and authoritative requirements
 
 This repository contains a **Java 21 Spring Boot backend scaffold**, a **React/TypeScript frontend scaffold**, and **story content in Markdown and YAML** for a text adventure game. The intended product includes a React text/ASCII frontend, a Java backend that owns all game logic and game state, a PostgreSQL database, an AI command interpreter, a persistent shared multiplayer world, and real-time events. The architectural rules and milestone below describe work to implement; they are not a claim that these features already exist.

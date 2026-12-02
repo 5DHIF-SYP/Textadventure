@@ -41,7 +41,7 @@ public class GameViewService {
             }
             var view = runtime.engineFor(player.worldKey()).view(state)
                     .orElseThrow(() -> new GameBoundaryException(WORLD_UNAVAILABLE));
-            return views.fromEngine(player.worldKey(), player.currentTileKey(), view);
+            return runtime.enrich(views.fromEngine(player.worldKey(), player.currentTileKey(), view), player, state);
         } catch (RuntimeException failure) {
             throw GameBoundaryException.from(failure);
         }

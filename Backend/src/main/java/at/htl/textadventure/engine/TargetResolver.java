@@ -15,28 +15,28 @@ import java.util.Set;
  * <p>Order: exact key, then exact name, then names that contain all the words.
  * Several equally good matches are reported as ambiguous instead of guessing (E01-07).
  */
-final class TargetResolver {
+public final class TargetResolver {
 
     private TargetResolver() {
     }
 
-    record Candidate<T>(String key, String name, T value) {
+    public record Candidate<T>(String key, String name, T value) {
     }
 
     @SuppressWarnings("unused") // T keeps Found<T> type-safe in switch statements
-    sealed interface Resolution<T> permits Found, Ambiguous, NotFound {
+    public sealed interface Resolution<T> permits Found, Ambiguous, NotFound {
     }
 
-    record Found<T>(T value) implements Resolution<T> {
+    public record Found<T>(T value) implements Resolution<T> {
     }
 
-    record Ambiguous<T>(List<String> names) implements Resolution<T> {
+    public record Ambiguous<T>(List<String> names) implements Resolution<T> {
     }
 
-    record NotFound<T>() implements Resolution<T> {
+    public record NotFound<T>() implements Resolution<T> {
     }
 
-    static <T> Resolution<T> resolve(String reference, List<Candidate<T>> candidates) {
+    public static <T> Resolution<T> resolve(String reference, List<Candidate<T>> candidates) {
         Map<String, Candidate<T>> unique = new LinkedHashMap<>();
         for (Candidate<T> candidate : candidates) {
             unique.putIfAbsent(candidate.key(), candidate);

@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Locale;
 
-@RestControllerAdvice(assignableTypes = {CommandController.class, GameViewController.class})
+@RestControllerAdvice(assignableTypes = {CommandController.class, GameViewController.class, GameStartController.class})
 public class GameBoundaryExceptionHandler {
     private final MessageSource messages;
 

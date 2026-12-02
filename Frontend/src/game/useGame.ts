@@ -6,7 +6,7 @@ import { subscribeToGameEvents } from '../api/events';
 import { readHelp } from '../api/help';
 import { maxCommandLength, type GameView } from '../api/types';
 import { uiText } from '../components/uiText';
-import { commandHistoryEntry, questUpdateEntry } from './history';
+import { commandHistoryEntry } from './history';
 import type { HistoryEntry as Reply } from './history';
 
 type NewEntry =
@@ -21,6 +21,9 @@ export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
 const requestRejectionMessages = new Map<string, string>([
     ['INVALID_REQUEST', uiText.invalid],
     ['COMMANDS_UNAVAILABLE', uiText.commandsUnavailable],
+    ['UNAVAILABLE', uiText.commandsUnavailable],
+    ['PLAYER_NOT_READY', uiText.playerNotReady],
+    ['WORLD_UNAVAILABLE', uiText.viewUnavailable],
     ['AUTHENTICATION_REQUIRED', uiText.sessionUnavailable],
     ['ACCESS_DENIED', uiText.commandAccessDenied],
     ['RATE_LIMITED', uiText.commandRateLimited],
@@ -39,6 +42,8 @@ export function useGame(
     const [connected, setConnected] = useState(false);
     const activeRequest = useRef<AbortController | null>(null);
     const nextId = useRef(1);
+    const [pendingRealtime, setPendingRealtime] = useState<{ revision: number; changed: boolean; session: PlayerSession }>();
+    const handledRealtime = useRef(0);
 
     const append = useCallback((entry: NewEntry) => {
         const item: HistoryEntry = { ...entry, id: nextId.current++ };
@@ -57,6 +62,7 @@ export function useGame(
 
         async function fetchView() {
             const api = await resolveApi();
+            await sessionApi?.initialize?.(controller.signal);
             controller.signal.throwIfAborted();
             return api.getView(controller.signal);
         }
@@ -82,7 +88,7 @@ export function useGame(
         ).finally(() => {
             if (activeRequest.current === controller) activeRequest.current = null;
         });
-    }, [append, resolveApi, showView]);
+    }, [append, resolveApi, sessionApi, showView]);
 
     const loadSession = useCallback(() => {
         if (!sessionApi || activeRequest.current) return;
@@ -148,15 +154,33 @@ export function useGame(
     useEffect(() => {
         if (!session || !sessionApi || !enableRealtime || useLocalFixtures) return;
         const unsubscribe = subscribeToGameEvents((event) => {
-            if ('kind' in event && event.kind === 'quest-update') {
-                append({ kind: 'reply', reply: questUpdateEntry(event) });
-            } else if ('type' in event && 'message' in event) {
-                append({ kind: 'event', eventType: event.type, text: event.message });
-            }
-            if (event.view) setView(event.view);
+            setPendingRealtime((previous) => ({
+                revision: (previous?.revision ?? 0) + 1,
+                session,
+                changed: event.type === 'state-changed' || Boolean(previous?.session === session && previous.changed && previous.revision > handledRealtime.current),
+            }));
         }, setConnected);
         return () => { unsubscribe(); setConnected(false); };
     }, [append, enableRealtime, sessionApi, session]);
+
+    // Coalesce invalidations and defer refresh until any command has finished. Never replay a command.
+    // A phase/session change aborts an older refresh so it cannot overwrite a newer command result.
+    useEffect(() => {
+        if (!pendingRealtime || pendingRealtime.session !== session || pendingRealtime.revision <= handledRealtime.current || phase !== 'ready' || sessionRequired) return;
+        const controller = new AbortController();
+        void resolveApi().then((api) => api.getView(controller.signal)).then((current) => {
+            if (controller.signal.aborted) return;
+            handledRealtime.current = pendingRealtime.revision;
+            setView(current);
+            if (pendingRealtime.changed) {
+                append({ kind: 'event', eventType: 'world', text: uiText.worldUpdated });
+                append({ kind: 'view', view: current });
+            }
+        }).catch(() => {
+            if (!controller.signal.aborted) setPhase('offline');
+        });
+        return () => controller.abort();
+    }, [append, pendingRealtime, phase, resolveApi, sessionRequired, session]);
 
     const submit = useCallback((command: string) => {
         if (!command.trim() || phase !== 'ready' || activeRequest.current) return false;

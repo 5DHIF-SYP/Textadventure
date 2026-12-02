@@ -38,6 +38,18 @@ afterEach(() => {
 });
 
 describe('game console', () => {
+    it('enrolls a restored session before loading the view and retries safely (E02-06, E10-07)', async () => {
+        const { api, resolveApi } = setup();
+        const initialize = vi.fn().mockRejectedValueOnce(new Error('World unavailable')).mockResolvedValue(undefined);
+        const sessions: PlayerSessionApi = { getCurrent: async () => ({ playerName: 'Ari' }), create: vi.fn(), initialize };
+        const { result } = renderHook(() => useGame(resolveApi, sessions, false));
+        await waitFor(() => expect(result.current.phase).toBe('offline'));
+        expect(api.getView).not.toHaveBeenCalled();
+        await act(async () => { await result.current.loadView(); });
+        await waitFor(() => expect(result.current.phase).toBe('ready'));
+        expect(initialize).toHaveBeenCalledTimes(2);
+        expect(api.getView).toHaveBeenCalledTimes(1);
+    });
     it('requires a session before loading the view, then starts a named player session (E10-05)', async () => {
         const { api, resolveApi } = setup();
         const sessions: PlayerSessionApi = {

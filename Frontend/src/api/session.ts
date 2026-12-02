@@ -1,3 +1,5 @@
+import { viewDeadlineMs, withinRequestDeadline } from './requestDeadline';
+
 export interface PlayerSession {
     playerName: string;
 }
@@ -5,6 +7,7 @@ export interface PlayerSession {
 export interface PlayerSessionApi {
     getCurrent(signal?: AbortSignal): Promise<PlayerSession | null>;
     create(playerName: string, signal?: AbortSignal): Promise<PlayerSession>;
+    initialize?(signal?: AbortSignal): Promise<void>;
 }
 
 const tokenKey = 'textadventure-player-session-token';
@@ -31,8 +34,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function playerNameFrom(value: unknown): string | undefined {
-    if (!isRecord(value) || !isRecord(value.player) || typeof value.player.name !== 'string') return undefined;
-    return value.player.name;
+    if (!isRecord(value) || !isRecord(value.player) || typeof value.player.playerName !== 'string') return undefined;
+    return value.player.playerName;
 }
 
 async function readJson(response: Response): Promise<unknown> {
@@ -48,6 +51,17 @@ export function createPlayerSessionApi(
     storage = getBrowserStorage(),
 ): PlayerSessionApi {
     return {
+        async initialize(callerSignal) {
+            const token = getPlayerSessionToken(storage);
+            if (!token) throw new Error('A player session is required.');
+            return withinRequestDeadline(callerSignal, viewDeadlineMs, async (signal) => {
+                const response = await request('/api/game/start', {
+                    method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+                    cache: 'no-store', signal,
+                });
+                if (!response.ok) throw new Error('Unable to initialize the player.');
+            });
+        },
         async getCurrent(signal) {
             const token = getPlayerSessionToken(storage);
             if (!token) return null;

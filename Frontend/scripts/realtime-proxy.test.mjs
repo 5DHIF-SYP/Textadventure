@@ -10,7 +10,8 @@ import test from 'node:test';
 
 // Explicit opt-in integration check: missing nginx is a failure, never a skipped test.
 // No production sessions/gameplay are created; the upstream below is a transport fixture.
-test('E13-08: nginx forwards private SSE promptly, preserves requests, and closes upstream', async () => {
+for (const config of ['../nginx/default.conf.template', '../../Docker/nginx.conf']) {
+test(`E13-08: ${config} forwards private SSE promptly and closes upstream`, async () => {
   const binary = process.env.NGINX_BINARY || 'nginx';
   const directory = await mkdtemp(join(tmpdir(), 'textadventure-proxy-'));
   let nginx;
@@ -49,9 +50,10 @@ test('E13-08: nginx forwards private SSE promptly, preserves requests, and close
     await new Promise((resolve) => reservation.close(resolve));
     await mkdir(join(directory, 'logs'));
     await mkdir(join(directory, 'temp'));
-    const template = (await readFile(new URL('../nginx/default.conf.template', import.meta.url), 'utf8'))
+    const template = (await readFile(new URL(config, import.meta.url), 'utf8'))
       .replaceAll('${NGINX_LOCAL_RESOLVERS}', '127.0.0.1')
       .replaceAll('${BACKEND_URL}', `http://127.0.0.1:${upstreamPort}`)
+      .replaceAll('http://backend:8080', `http://127.0.0.1:${upstreamPort}`)
       .replace('listen 80;', `listen 127.0.0.1:${proxyPort};`);
     await writeFile(join(directory, 'nginx.conf'),
       `daemon off;\nmaster_process off;\npid nginx.pid;\nerror_log logs/error.log warn;\nevents {}\nhttp { access_log off;\n${template}\n}\n`);
@@ -111,3 +113,4 @@ test('E13-08: nginx forwards private SSE promptly, preserves requests, and close
     await rm(directory, { recursive: true, force: true });
   }
 });
+}
