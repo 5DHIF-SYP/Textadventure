@@ -1,0 +1,286 @@
+# Kubernetes deployment (tested with k3s) for the three images that
+# .github/workflows/release.yml publishes on every push to main:
+#
+#   database  postgres:17-alpine                                 StatefulSet + volume
+#   backend   ghcr.io/5dhif-syp/textadventure/backend:latest     Deployment, Service "backend":8080
+#   frontend  ghcr.io/5dhif-syp/textadventure/frontend:latest    Deployment, LoadBalancer :8367
+#
+# Same layout as compose.yaml. The frontend's nginx forwards /api/ to http://backend:8080,
+# so the backend Service must be called "backend".
+#
+# Keel (https://keel.sh) checks every minute whether the :latest digest of backend or
+# frontend changed and then starts a rolling update: the new pod starts, and the old one
+# is stopped only once the new one is ready (maxUnavailable: 0).
+#
+# Required before applying (see k8s/README.md, never commit credentials):
+#   - Secret "textadventure-db" with keys "username" and "password"
+#   - Secret "ghcr" (docker-registry) while the ghcr packages are private
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: database
+  labels:
+    app: database
+spec:
+  selector:
+    app: database
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: database
+  labels:
+    app: database
+spec:
+  serviceName: database
+  replicas: 1
+  selector:
+    matchLabels:
+      app: database
+  template:
+    metadata:
+      labels:
+        app: database
+    spec:
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: postgres
+          # Pinned major version, not updated by Keel. A new major version needs a dump/restore.
+          image: postgres:17-alpine
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_DB
+              value: textadventure
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef: { name: textadventure-db, key: username }
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: textadventure-db, key: password }
+            # Subdirectory, so postgres never sees foreign files in the volume root
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 128Mi
+              cpu: 50m
+            limits:
+              memory: 512Mi
+  # Persistent volume (k3s: local-path provisioner, stored under /var/lib/rancher/k3s/storage).
+  # It survives pod restarts, updates and reboots. "kubectl delete -f" keeps it as well.
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  labels:
+    app: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  labels:
+    app: backend
+  annotations:
+    keel.sh/policy: force
+    keel.sh/match-tag: "true"
+    keel.sh/trigger: poll
+    keel.sh/pollSchedule: "@every 1m"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      imagePullSecrets:
+        - name: ghcr
+      terminationGracePeriodSeconds: 40
+      # Like "depends_on: condition: service_healthy" in compose.yaml: without it the backend
+      # crash-loops on the very first start while PostgreSQL is still initializing its volume.
+      initContainers:
+        - name: wait-for-database
+          image: postgres:17-alpine
+          command: ["sh", "-c", "until pg_isready -h database -p 5432 -t 2; do echo waiting for database; sleep 2; done"]
+          resources:
+            limits:
+              memory: 32Mi
+      containers:
+        - name: backend
+          image: ghcr.io/5dhif-syp/textadventure/backend:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: prod
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://database:5432/textadventure
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef: { name: textadventure-db, key: username }
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: textadventure-db, key: password }
+            # Same defaults as compose.yaml / application.properties (E08-02).
+            # A changed day duration needs a higher GAME_CLOCK_SCALE_VERSION.
+            - name: GAME_CLOCK_REAL_DAY_DURATION
+              value: PT20M
+            - name: GAME_CLOCK_START_DATE_TIME
+              value: "2000-09-01T08:00:00"
+            - name: GAME_CLOCK_SCALE_VERSION
+              value: "1"
+            # world.yaml and rooms.yaml are baked into the image (Docker/backend.Dockerfile)
+            - name: APP_WORLD_CONTENT_PATH
+              value: /app/content
+          # Keep running for 10 s after the stop signal: that is how long Kubernetes needs to
+          # remove the pod from the Service. Without it, a few requests fail during a rolling
+          # update (shown by smoke-test.sh --rollout).
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "10"]
+          # Startup (Flyway migrations, world import) may take a while on an old PC
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          # Readiness includes the database connection
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 100m
+            limits:
+              memory: 768Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  labels:
+    app: frontend
+spec:
+  # k3s ServiceLB opens port 8367 on the host, as "8367:80" does in compose.yaml
+  type: LoadBalancer
+  selector:
+    app: frontend
+  ports:
+    - name: http
+      port: 8367
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  labels:
+    app: frontend
+  annotations:
+    keel.sh/policy: force
+    keel.sh/match-tag: "true"
+    keel.sh/trigger: poll
+    keel.sh/pollSchedule: "@every 1m"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      imagePullSecrets:
+        - name: ghcr
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: frontend
+          image: ghcr.io/5dhif-syp/textadventure/frontend:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 80
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "10"]
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 32Mi
+              cpu: 20m
+            limits:
+              memory: 128Mi
