@@ -89,6 +89,7 @@ class GameBoundaryIntegrationTest {
             players.createIfAbsent(session.player().id(), worldKey, "Explorer", "start");
             players.createIfAbsent(otherSession.player().id(), worldKey, "Explorer", "secret");
         });
+        context.getBean(at.htl.textadventure.time.GameClockService.class).initialize(worldKey);
     }
 
     @AfterEach

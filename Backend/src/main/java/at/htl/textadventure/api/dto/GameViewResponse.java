@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
-public record GameViewResponse(Location location, Map<String, String> directions) {
+public record GameViewResponse(Location location, Map<String, String> directions, GameView.CalendarTime gameTime) {
     public record Location(String name, String description) {
     }
 
@@ -16,6 +16,6 @@ public record GameViewResponse(Location location, Map<String, String> directions
         Map<String, String> directions = new TreeMap<>();
         view.directions().forEach((direction, description) -> directions.put(direction.name().toLowerCase(Locale.ROOT), description));
         return new GameViewResponse(new Location(view.location().name(), view.location().description()),
-                directions.isEmpty() ? null : Map.copyOf(directions));
+                directions.isEmpty() ? null : Map.copyOf(directions), view.gameTime());
     }
 }

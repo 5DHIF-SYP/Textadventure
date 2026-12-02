@@ -703,3 +703,5 @@ real runtime without saving or changing player position/version. Run
 `.\mvnw.cmd -B verify` with Docker (or `./mvnw -B verify`). The frontend's proposed
 full-view and `/api/events` contracts still need reconciliation with the current
 partial view and `/api/realtime`; see [frontend compatibility](../Frontend/README.md#current-backend-compatibility-after-merge).
+
+Game views now include authoritative game day, ISO date and HH:mm from the persisted clock (E08-01, E08-03). Verify with GameViewClockTest and the backend Maven test suite. No client time extrapolation is needed.

@@ -57,3 +57,6 @@ push require further integration. See [frontend contracts and verification](Fron
 and [backend response contracts](Backend/API.md).
 
 [Kubernetes deployment](k8s/README.md): `k8s/textadventure.yaml` runs the same three components as `compose.yaml` (PostgreSQL 17, backend, frontend) on k3s, with a persistent database volume and credentials in a Kubernetes Secret. Keel rolls out each new `backend`/`frontend` `:latest` build automatically with zero-downtime rolling updates; `k8s/smoke-test.sh` verifies the deployment. Use either Compose or Kubernetes on one host, not both, since both publish port 8367.
+
+
+Game views now include authoritative game day, ISO date and HH:mm from the persisted clock (E08-01, E08-03). Verify with GameViewClockTest and the backend Maven test suite. No client time extrapolation is needed.
