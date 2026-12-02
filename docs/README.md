@@ -23,7 +23,7 @@ make docs-setup
 
 | Befehl | Ergebnis |
 |---|---|
-| `make docs` | `build/answer-key-dokumentation-v<version>.pdf` |
+| `make docs` | `build/answer-key-dokumentation.pdf` |
 | `make docs-check` | prüft Verweise, Rechtschreibung (de-AT), Links, Schriften, Tags und Dateigröße |
 | `make docs-preview` | alle Seiten als PNG in `build/preview/` |
 | `make overview` | `projektvorstellung/answer-key-projektvorstellung-v<version>.pdf` |
@@ -36,7 +36,6 @@ Für `make docs-check` muss ein LanguageTool-Server laufen, zum Beispiel mit `la
 ```
 docs/
   main.typ              Einstieg der technischen Dokumentation
-  VERSION               Version der Dokumentation
   status.yaml           Umsetzungsstand je Anforderungsbereich (von Hand gepflegt)
   chapters/             Titelei, Kapitel 0 bis 8, Anhang
   template/             Farben, Schriften, Layout, Komponenten, Titelseite
@@ -44,7 +43,6 @@ docs/
   assets/fonts/         Inter und JetBrains Mono (SIL OFL)
   tools/                Build, Prüfungen, Generatoren, Wortliste
   projektvorstellung/   Projektvorstellung: Quelle und PDF
-  examples/             Beispiel-PDF der technischen Dokumentation
   generated/            Ausgabe der Generatoren, nicht versioniert
   build/                PDF, SVGs und Vorschau, nicht versioniert
 ```
@@ -55,8 +53,9 @@ Was sich mit dem Code ändert, wird nicht abgeschrieben, sondern bei jedem `make
 
 | Inhalt | Quelle |
 |---|---|
-| Container, Ports, Volumes, Healthchecks | `compose.yaml`, `Backend/docker-compose.yml` |
-| Konfiguration | `application.properties`, Compose-Dateien, `Backend/.env.example`, `world.yaml` |
+| Kubernetes-Komponenten, Prüfungen, Updates | `k8s/textadventure.yaml` |
+| Container, Ports, Volumes, Healthchecks | `compose.yaml` |
+| Konfiguration | `application.properties`, `compose.yaml`, `Backend/.env.example`, `world.yaml` |
 | Versionen | `pom.xml`, `package.json`, Workflow, Dockerfiles |
 | Backend-Pakete und Abhängigkeiten | Verzeichnisse und Imports unter `Backend/src/main/java` |
 | HTTP-Endpunkte | Controller im Paket `api` |
@@ -74,29 +73,24 @@ Die Kapitel beschreiben die Zielarchitektur. Wie weit sie umgesetzt ist, steht i
 
 Die Datei wird im selben Pull Request angepasst wie die Änderung, die einen Bereich weiterbringt. `make docs` bricht ab, wenn eine Belegdatei nicht mehr existiert.
 
-## Build-Auslöser
+## Wo liegt das PDF?
 
-Die PDFs werden lokal gebaut. Commits, Pushes, Pull Requests und Merges lösen keinen Build aus.
+Zu jedem Release der Anwendung gehört das passende PDF. Der Workflow `.github/workflows/docs.yml` startet, sobald „Build & Release“ nach einem Push auf `main` ein Release angelegt hat. Er baut das PDF, prüft Verweise, Rechtschreibung und Links und hängt es als `answer-key-dokumentation.pdf` an dieses Release.
+
+Die neueste Fassung liegt immer unter [github.com/5DHIF-SYP/Textadventure/releases/latest/download/answer-key-dokumentation.pdf](https://github.com/5DHIF-SYP/Textadventure/releases/latest/download/answer-key-dokumentation.pdf).
 
 | Aufgabe | Auslöser |
 |---|---|
-| Dokumentation bauen | `make docs` |
-| Dokumentation prüfen | `make docs-check` |
-| Projektvorstellung bauen | `make overview` |
-| Workflow „Documentation PDF“ | manuell im Actions-Tab |
-| Release mit PDF | Workflow auf einem Tag `docs-v<version>` starten |
+| PDF am Release | automatisch nach jedem Release der Anwendung |
+| PDF erneut anhängen | Workflow „Documentation PDF“ im Actions-Tab mit dem Tag, etwa `v0.1.22` |
+| Probelauf eines Branches | Workflow im Actions-Tab ohne Tag; das PDF liegt dann als Artefakt am Lauf |
+| Lokal bauen und prüfen | `make docs`, `make docs-check` |
+| Projektvorstellung | `make overview`, danach committen |
 
-Der Workflow `.github/workflows/docs.yml` installiert Typst, D2, Python und poppler, führt `tools/build.sh` und `tools/check.sh` aus, prüft die Links und stellt das PDF als Artefakt bereit. Auf einem Tag, der zu `VERSION` passt, legt er zusätzlich ein Release an.
+Ein Fehler im Doku-Workflow hält die Images nicht auf; `release.yml` bleibt davon unberührt.
 
-Die Projektvorstellung enthält eigens gestaltete Grafiken und wird deshalb nur mit `make overview` gebaut, nicht im Workflow.
+## Version
 
-`.github/workflows/release.yml` gehört nicht zur Dokumentation. Er läuft bei Pushes und Pull Requests auf `main`.
+Die Dokumentation trägt die Version der Anwendung. `tools/build.sh` liest sie aus dem Git-Tag des Commits, etwa `0.1.22`. Liegt kein Release-Tag auf dem Commit, erscheint der letzte Tag mit dem Zusatz `-dev`. Mit `DOCS_VERSION` lässt sich die Version vorgeben.
 
-## Release
-
-Die Dokumentation hat eine eigene Versionsnummer nach SemVer in `VERSION`, unabhängig von der Anwendung. Ablauf:
-
-1. `VERSION` erhöhen und die Versionshistorie in `chapters/front.typ` ergänzen.
-2. Committen und pushen.
-3. Tag `docs-v<version>` setzen und pushen.
-4. Den Workflow im Actions-Tab auf diesem Tag starten.
+Die Projektvorstellung enthält eigens gestaltete Grafiken und wird deshalb nur mit `make overview` gebaut und committet; sie behält ihre eigene Version.
