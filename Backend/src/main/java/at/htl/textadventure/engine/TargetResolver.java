@@ -8,11 +8,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 /**
  * Finds what the player means: "chalk", "the chalk" or the stable key {@code chalk}.
  *
  * <p>Order: exact key, then exact name, then names that contain all the words.
+ * A reference that is the stable key of anything in the game is only matched by exact key, so it
+ * never resolves to something else with a similar name.
  * Several equally good matches are reported as ambiguous instead of guessing (E01-07).
  */
 public final class TargetResolver {
@@ -36,7 +39,13 @@ public final class TargetResolver {
     public record NotFound<T>() implements Resolution<T> {
     }
 
+    /** Like {@link #resolve(String, List, Predicate)} without the check for stable keys elsewhere in the game. */
     public static <T> Resolution<T> resolve(String reference, List<Candidate<T>> candidates) {
+        return resolve(reference, candidates, key -> false);
+    }
+
+    public static <T> Resolution<T> resolve(String reference, List<Candidate<T>> candidates,
+                                            Predicate<String> isStableKey) {
         Map<String, Candidate<T>> unique = new LinkedHashMap<>();
         for (Candidate<T> candidate : candidates) {
             unique.putIfAbsent(candidate.key(), candidate);
@@ -45,6 +54,9 @@ public final class TargetResolver {
         if (unique.containsKey(reference)) {
             return new Found<>(unique.get(reference).value());
         }
+        if (isStableKey.test(reference)) {
+            return new NotFound<>();
+        }
 
         String wanted = normalize(reference);
         if (wanted.isEmpty()) {
@@ -52,7 +64,7 @@ public final class TargetResolver {
         }
         List<Candidate<T>> exact = new ArrayList<>();
         List<Candidate<T>> partial = new ArrayList<>();
-        Set<String> wantedWords = Set.of(wanted.split(" "));
+        Set<String> wantedWords = new HashSet<>(Arrays.asList(wanted.split(" ")));
         for (Candidate<T> candidate : unique.values()) {
             String name = normalize(candidate.name());
             if (name.equals(wanted) || normalize(candidate.key()).equals(wanted)) {

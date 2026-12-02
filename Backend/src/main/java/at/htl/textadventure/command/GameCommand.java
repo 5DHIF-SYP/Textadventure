@@ -50,7 +50,7 @@ public sealed interface GameCommand permits GameCommand.Look, GameCommand.Move, 
         }
     }
 
-    /** Shows the backpack (E05-09). Not an AI action, only typed by the player. */
+    /** {@code INVENTORY} in actions.yaml: shows the backpack (E05-09). */
     record Inventory() implements GameCommand {
     }
 
@@ -81,7 +81,7 @@ public sealed interface GameCommand permits GameCommand.Look, GameCommand.Move, 
         }
     }
 
-    /** Explains how to play (E13-11). Not an AI action, only typed by the player. */
+    /** {@code HELP} in actions.yaml: explains how to play (E13-11). */
     record Help() implements GameCommand {
     }
 
