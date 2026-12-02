@@ -37,6 +37,7 @@ Für `make docs-check` muss ein LanguageTool-Server laufen, zum Beispiel mit `la
 docs/
   main.typ              Einstieg der technischen Dokumentation
   VERSION               Version der Dokumentation
+  status.yaml           Umsetzungsstand je Anforderungsbereich (von Hand gepflegt)
   chapters/             Titelei, Kapitel 0 bis 9, Anhang
   template/             Farben, Schriften, Layout, Komponenten, Titelseite
   diagrams/             Diagramme (D2 und Typst)
@@ -51,15 +52,28 @@ docs/
 
 ## Generierte Inhalte
 
-`tools/generate.py` liest Code und Inhalte und schreibt die Ergebnisse nach `generated/`:
+Was sich mit dem Code ändert, wird nicht abgeschrieben, sondern bei jedem `make docs` neu erzeugt. `tools/generate.py` liest dazu Code, Konfiguration und Inhalte und schreibt die Ergebnisse nach `generated/`:
 
-- Kennzahlen zu Anforderungen, Aktionstypen, Figuren und Content-Dateien
-- Befehlsreferenz aus `Story/content-yaml/actions.yaml`
-- Konfigurationstabelle aus `application.properties`, Compose-Dateien, Dockerfiles und `world.yaml`
-- Versionstabelle aus `pom.xml`, `package.json`, Workflow und Dockerfiles
-- Weltkarte und Entity-Diagramme aus den Content-Dateien
+| Inhalt | Quelle |
+|---|---|
+| Container, Ports, Volumes, Healthchecks | `compose.yaml`, `Backend/docker-compose.yml` |
+| Konfiguration | `application.properties`, Compose-Dateien, `Backend/.env.example`, `world.yaml` |
+| Versionen | `pom.xml`, `package.json`, Workflow, Dockerfiles |
+| Backend-Pakete und Abhängigkeiten | Verzeichnisse und Imports unter `Backend/src/main/java` |
+| HTTP-Endpunkte | Controller im Paket `api` |
+| Vom Parser erkannte Formulierungen | `command/CommandParser.java` |
+| Datenbank-Schema und ER-Diagramm | Flyway-Migrationen `db/migration/V*.sql` |
+| Teststand | Testklassen im Backend, Testdateien im Frontend |
+| Build-Pipeline und Images | `.github/workflows/release.yml`, Git-Tags |
+| Befehlsreferenz, Kennzahlen, Weltkarte, Entity-Diagramme | `Story/content-yaml/`, `functional-requirements.md` |
 
-Code-Ausschnitte werden direkt aus den Quelldateien eingebunden, mit Datei- und Zeilenangabe.
+Code-Ausschnitte werden direkt aus den Quelldateien eingebunden. Sie werden über Suchtexte statt fester Zeilennummern ausgewählt und folgen so Änderungen an der Quelle.
+
+## Umsetzungsstand
+
+Die Kapitel beschreiben die Zielarchitektur. Wie weit sie umgesetzt ist, steht in `status.yaml`: je Anforderungsbereich ein Status (`done`, `partial`, `planned`), Belegdateien und ein Satz zum Stand. Daraus entstehen die Zeile „Umsetzungsstand“ am Anfang der Kapitel und die Übersicht im Anhang.
+
+Die Datei wird im selben Pull Request angepasst wie die Änderung, die einen Bereich weiterbringt. `make docs` bricht ab, wenn eine Belegdatei nicht mehr existiert.
 
 ## Build-Auslöser
 

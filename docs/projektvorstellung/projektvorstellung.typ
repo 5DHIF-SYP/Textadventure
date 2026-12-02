@@ -330,7 +330,7 @@ Das Backend ist ein einzelner Dienst mit klar getrennten Paketen. Jedes Paket ha
 
 Räume, Items, Figuren, Dialoge und Quests stehen in elf YAML-Dateien. Stabile Keys verbinden sie. Beim Start prüft das Backend alle Dateien und übernimmt sie in die Datenbank; Spielstände wie Position oder Inventar bleiben dabei unangetastet.
 
-#listing("Story/content-yaml/items.yaml", from: 2, to: 13, caption: [Ein Item mit Gewicht, Typ und Startort; das Gewicht begrenzt das Inventar])
+#listing("Story/content-yaml/items.yaml", from: "items:", to: "initialTileKey", caption: [Ein Item mit Gewicht, Typ und Startort; das Gewicht begrenzt das Inventar])
 
 == Spielstand und Zeit
 
@@ -351,9 +351,9 @@ PostgreSQL speichert alles, was zum Spielstand gehört: Position, Inventar, Ques
 == Betrieb
 
 #figure(deployment(), kind: image, supplement: [Abb.],
-  caption: [Drei Container auf einem Docker-Host; nur das Backend spricht mit Datenbank und KI])
+  caption: [Drei Container auf einem Docker-Host; nur das Frontend ist von außen erreichbar])
 
-Ein Befehl, `docker compose up`, startet alle drei Container. Die Datenbank liegt in einem persistenten Volume, abgestürzte Container starten automatisch neu, und Zugangsdaten kommen aus Umgebungsvariablen statt aus dem Code. Health-Checks melden, ob das Backend bereit ist.
+Ein Befehl, `docker compose up -d`, startet alle drei Container aus fertigen Images der GitHub Container Registry. Die Datenbank liegt in einem persistenten Volume, abgestürzte Container starten automatisch neu, und Zugangsdaten kommen aus Umgebungsvariablen statt aus dem Code. Das Backend startet erst, wenn der Healthcheck der Datenbank meldet, dass sie bereit ist.
 
 == Sicherheit und Datenschutz
 
