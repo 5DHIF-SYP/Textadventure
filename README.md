@@ -30,7 +30,7 @@ make docs         # builds docs/build/answer-key-dokumentation.pdf
 make docs-check   # spelling, links, references and PDF checks
 ```
 
-Requirements: Typst 0.15.1, D2 0.9.0, Python 3.12+ and poppler. After every app release, `.github/workflows/docs.yml` builds the PDF and attaches it to that release; the latest version is always at [releases/latest](https://github.com/5DHIF-SYP/Textadventure/releases/latest/download/answer-key-dokumentation.pdf). Details are in [`docs/README.md`](docs/README.md).
+Requirements: Typst 0.15.1, D2 0.9.0, Python 3.12+ and poppler. After every app release, `.github/workflows/docs.yml` builds the PDF and attaches it to that release; the latest version is always at [releases/latest](https://github.com/5DHIF-SYP/Textadventure/releases/latest/download/answer-key-dokumentation.pdf). An [example PDF](docs/examples/answer-key-dokumentation.pdf) is committed and updated by hand. Details are in [`docs/README.md`](docs/README.md).
 
 The [project overview](docs/projektvorstellung/answer-key-projektvorstellung-v1.0.0.pdf) is built by hand and committed.
 From `Frontend/` run `npm ci` and `npm run dev`, then open http://localhost:5173.

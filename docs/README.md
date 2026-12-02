@@ -26,6 +26,7 @@ make docs-setup
 | `make docs` | `build/answer-key-dokumentation.pdf` |
 | `make docs-check` | prüft Verweise, Rechtschreibung (de-AT), Links, Schriften, Tags und Dateigröße |
 | `make docs-preview` | alle Seiten als PNG in `build/preview/` |
+| `make docs-example` | baut das PDF und kopiert es nach `examples/answer-key-dokumentation.pdf` |
 | `make overview` | `projektvorstellung/answer-key-projektvorstellung-v<version>.pdf` |
 | `make docs-clean` | löscht `build/` und `generated/` |
 
@@ -43,6 +44,7 @@ docs/
   assets/fonts/         Inter und JetBrains Mono (SIL OFL)
   tools/                Build, Prüfungen, Generatoren, Wortliste
   projektvorstellung/   Projektvorstellung: Quelle und PDF
+  examples/             Beispiel-PDF der Dokumentation
   generated/            Ausgabe der Generatoren, nicht versioniert
   build/                PDF, SVGs und Vorschau, nicht versioniert
 ```
@@ -85,9 +87,12 @@ Die neueste Fassung liegt immer unter [github.com/5DHIF-SYP/Textadventure/releas
 | PDF erneut anhängen | Workflow „Documentation PDF“ im Actions-Tab mit dem Tag, etwa `v0.1.22` |
 | Probelauf eines Branches | Workflow im Actions-Tab ohne Tag; das PDF liegt dann als Artefakt am Lauf |
 | Lokal bauen und prüfen | `make docs`, `make docs-check` |
+| Beispiel im Repository | `make docs-example`, danach committen |
 | Projektvorstellung | `make overview`, danach committen |
 
 Ein Fehler im Doku-Workflow hält die Images nicht auf; `release.yml` bleibt davon unberührt.
+
+Dazu liegt ein Beispiel in [`examples/`](examples/). Es zeigt das Ergebnis ohne eigenen Build, wird aber nur von Hand aktualisiert.
 
 ## Version
 

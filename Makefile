@@ -1,5 +1,5 @@
 # Documentation build (see docs/README.md)
-.PHONY: docs docs-check docs-preview docs-clean docs-setup overview
+.PHONY: docs docs-check docs-preview docs-clean docs-setup docs-example overview
 
 docs-setup:
 	python3 -m venv docs/tools/.venv
@@ -13,6 +13,10 @@ docs-check: docs
 
 docs-preview: docs
 	docs/tools/preview.sh
+
+# Example PDF in the repository; updated by hand, then committed
+docs-example: docs
+	cp docs/build/answer-key-dokumentation.pdf docs/examples/answer-key-dokumentation.pdf
 
 docs-clean:
 	rm -rf docs/build docs/generated
