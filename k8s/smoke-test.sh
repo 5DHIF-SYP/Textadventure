@@ -65,6 +65,9 @@ fi
 PVC="$(k get pvc data-database-0 -o jsonpath='{.status.phase}' 2>/dev/null)"
 if [ "$PVC" = "Bound" ]; then ok "database volume data-database-0 is Bound"; else fail "database volume is ${PVC:-missing}"; fi
 
+# Read Keel's log once. Piping kubectl into "grep -q" fails under pipefail when grep stops early.
+KEEL_LOG="$(kubectl -n keel logs deploy/keel 2>/dev/null)"
+
 for app in $APPS; do
   if k rollout status "deploy/$app" --timeout=180s >/dev/null 2>&1; then
     ok "deployment $app is rolled out"
@@ -89,7 +92,9 @@ for app in $APPS; do
   fi
 
   if kubectl -n keel get deploy keel >/dev/null 2>&1; then
-    if kubectl -n keel logs deploy/keel --tail=1000 2>/dev/null | grep -q "job_name=\"$IMAGE\""; then
+    # Keel logs the image without the registry ("5dhif-syp/...") once it watches it, and again
+    # on every detected change. Search the whole log, error lines can push it out of a tail.
+    if grep -Fq "${IMAGE#*/}" <<< "$KEEL_LOG"; then
       ok "Keel is polling $IMAGE"
     else
       fail "Keel does not poll $IMAGE yet (wait 1 min or check: kubectl logs -n keel deploy/keel)"
@@ -98,7 +103,7 @@ for app in $APPS; do
 done
 
 if kubectl -n keel get deploy keel >/dev/null 2>&1; then
-  if kubectl -n keel logs deploy/keel --tail=500 2>/dev/null | grep -Eiq 'unauthorized|authentication required'; then
+  if tail -n 500 <<< "$KEEL_LOG" | grep -Eiq 'unauthorized|authentication required'; then
     fail "Keel reports registry authentication errors"
   fi
 else
