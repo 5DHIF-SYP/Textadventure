@@ -38,10 +38,10 @@ describe('player sessions (E10-05, E10-07)', () => {
         const storage = new MemoryStorage();
         const request = vi.fn<typeof fetch>()
             .mockResolvedValueOnce(Response.json({
-                player: { id: 'player-1', name: 'Ari' }, token: 'session-secret', expiresAt: '2026-12-01T12:00:00Z',
+                player: { id: 'player-1', playerName: 'Ari' }, token: 'session-secret', expiresAt: '2026-12-01T12:00:00Z',
             }, { status: 201 }))
             .mockResolvedValueOnce(Response.json({
-                player: { id: 'player-1', name: 'Ari' }, expiresAt: '2026-12-01T12:00:00Z',
+                player: { id: 'player-1', playerName: 'Ari' }, expiresAt: '2026-12-01T12:00:00Z',
             }));
         const sessions = createPlayerSessionApi(request, storage as unknown as Storage);
 
@@ -54,11 +54,33 @@ describe('player sessions (E10-05, E10-07)', () => {
         });
     });
 
+    it('accepts the exact backend session payload and stores its token (E10-05 regression)', async () => {
+        const storage = new MemoryStorage();
+        // Shape of IssuedPlayerSession(PlayerIdentity(id, playerName), token, expiresAt) as serialized by Spring.
+        const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({
+            player: { id: '7e073419-cb3a-4c2f-855c-07f4ce703b9d', playerName: 'Ari' },
+            token: 'backend-token', expiresAt: '2027-01-01T14:43:04.183260Z',
+        }, { status: 201 }));
+        const sessions = createPlayerSessionApi(request, storage as unknown as Storage);
+
+        await expect(sessions.create('Ari')).resolves.toEqual({ playerName: 'Ari' });
+        expect(storage.getItem('textadventure-player-session-token')).toBe('backend-token');
+    });
+    it('rejects a session payload without player.playerName and stores no token', async () => {
+        const storage = new MemoryStorage();
+        const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({
+            player: { id: 'player-1', name: 'Ari' }, token: 'session-secret', expiresAt: '2026-12-01T12:00:00Z',
+        }, { status: 201 }));
+        const sessions = createPlayerSessionApi(request, storage as unknown as Storage);
+
+        await expect(sessions.create('Ari')).rejects.toThrow('Unexpected player session response.');
+        expect(storage.getItem('textadventure-player-session-token')).toBeNull();
+    });
     it('clears an expired session token so the player can start a new session', async () => {
         const storage = new MemoryStorage();
         const request = vi.fn<typeof fetch>()
             .mockResolvedValueOnce(Response.json({
-                player: { id: 'player-1', name: 'Ari' }, token: 'expired-token', expiresAt: '2026-12-01T12:00:00Z',
+                player: { id: 'player-1', playerName: 'Ari' }, token: 'expired-token', expiresAt: '2026-12-01T12:00:00Z',
             }, { status: 201 }))
             .mockResolvedValueOnce(new Response(null, { status: 401 }));
         const sessions = createPlayerSessionApi(request, storage as unknown as Storage);
