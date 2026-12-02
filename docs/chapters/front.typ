@@ -4,7 +4,7 @@
 
 = Dokumentinformation <docinfo>
 
-Dieses Dokument ist das Referenzwerk zu #emph(project.name). Es beschreibt das Spielkonzept, die Zielarchitektur und den Betrieb des Systems. Die README im Repository bleibt der schnelle Einstieg und verweist hierher.
+Dieses Dokument ist das Referenzwerk zu #emph(project.name). Es beschreibt das Spielkonzept, die Zielarchitektur und den Betrieb des Systems. Die README im Repository bleibt der schnelle Einstieg und verweist hierher. Die Kapitel beschreiben die Zielarchitektur. Wie weit sie umgesetzt ist, zeigen die Zeile „Umsetzungsstand“ am Anfang der Kapitel und die Übersicht in @app-status.
 
 #table(
   columns: (34mm, 1fr),

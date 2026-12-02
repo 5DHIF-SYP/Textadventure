@@ -6,6 +6,7 @@
 #import "template/cover.typ": cover
 
 #show: doc
+#status-rows.update(true)
 
 #cover()
 

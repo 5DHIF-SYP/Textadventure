@@ -10,6 +10,40 @@
   lead: [Der Anhang dient zum Nachschlagen. Befehlsreferenz, Konfiguration und Anforderungsliste erzeugt der Build direkt aus Code und Content.],
 )
 
+== Umsetzungsstand <app-status>
+
+Die Kapitel beschreiben die Zielarchitektur. @tab-status zeigt, wie weit sie umgesetzt ist. Grundlage ist `docs/status.yaml`; jeder Beleg verweist auf eine Datei im Repository. Stand: #meta.date, Commit #raw(meta.commit).
+
+#let counts = (
+  done: status-areas.filter(a => a.status == "done").len(),
+  partial: status-areas.filter(a => a.status == "partial").len(),
+  planned: status-areas.filter(a => a.status == "planned").len(),
+)
+#block(above: g(2), below: g(2), grid(
+  columns: (auto, auto, auto, 1fr), column-gutter: g(3), align: horizon,
+  ..("done", "partial", "planned").map(k => [
+    #status-glyph(k) #h(4pt)
+    #text(font: font-display, size: 15pt, weight: 700)[#counts.at(k)]
+    #h(3pt) #text(size: 9pt, fill: slate)[#status-names.at(k)]
+  ]),
+  [],
+))
+
+#figure(
+  caption: [Umsetzungsstand je Anforderungsbereich mit Belegen im Repository],
+  table(
+    columns: (30mm, 22mm, 1fr, 40mm),
+    table.header[Bereich][Status][Stand][Belege],
+    ..status-areas.map(a => (
+      [#text(font: font-mono, size: 8pt, fill: slate, a.id) \ #text(weight: 600, a.title)],
+      status-label(a.status),
+      text(size: 8.8pt, a.note),
+      text(font: font-mono, size: 7.2pt, fill: slate,
+        a.at("evidence", default: ()).map(e => e.split("/").last()).join(linebreak())),
+    )).flatten(),
+  ),
+) <tab-status>
+
 == Befehlsreferenz <app-commands>
 
 @tab-commands entsteht aus dem `outputSchema` in `actions.yaml`. Beispiele und Quellen stammen aus der Anforderungsliste. Pflichtfelder sind fett gesetzt.

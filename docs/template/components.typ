@@ -40,6 +40,63 @@
   [#body#if adr != none [ #h(2pt) #text(fill: slate, size: 8.5pt)[→ siehe #adr]]],
 )
 
+// ---------------------------------------------------------------- implementation status
+// Glyphs drawn in Typst: filled = done, half = partial, ring = planned.
+#let status-names = (done: "umgesetzt", partial: "teilweise", planned: "geplant")
+
+#let status-glyph(s, size: 6.5pt) = {
+  let r = size / 2
+  box(width: size, height: size, baseline: 0.5pt, {
+    if s == "done" {
+      circle(radius: r, fill: accent-fill, stroke: 0.8pt + accent-fill)
+    } else if s == "partial" {
+      place(circle(radius: r, fill: none, stroke: 0.8pt + accent-fill))
+      place(box(width: r, height: size, clip: true, circle(radius: r, fill: accent-fill, stroke: 0.8pt + accent-fill)))
+    } else {
+      circle(radius: r, fill: none, stroke: 0.8pt + slate)
+    }
+  })
+}
+
+#let status-label(s) = [#status-glyph(s) #h(3pt) #status-names.at(s)]
+
+// The status row is only shown in the technical documentation (see main.typ).
+#let status-rows = state("status-rows", false)
+
+// Areas from docs/status.yaml whose `chapters` list contains this chapter.
+#let chapter-status-row() = context {
+  if not status-rows.get() { return }
+  let hs = query(heading.where(level: 1).before(here()))
+  if hs.len() == 0 { return }
+  let h = hs.last()
+  if type(h.numbering) != function { return }
+  let no = counter(heading).at(h.location()).first() - 1
+  let areas = json("/docs/generated/status.json").filter(a => no in a.at("chapters", default: ()))
+  if areas.len() == 0 { return }
+  let target = query(<app-status>)
+  v(g(1.25))
+  line(length: 100%, stroke: 0.5pt + hairline)
+  v(g(1))
+  grid(
+    columns: (1fr, auto), align: horizon,
+    label-text[Umsetzungsstand],
+    if target.len() > 0 {
+      let loc = target.first().location()
+      link(loc, text(size: 8pt, fill: slate)[Details: Anhang #numbering(target.first().numbering, ..counter(heading).at(loc)), S.~#counter(page).at(loc).first()])
+    },
+  )
+  v(4pt)
+  set text(size: 9.6pt)
+  grid(
+    columns: (1fr, 1fr), column-gutter: g(3), row-gutter: 6pt,
+    ..areas.map(a => grid(
+      columns: (12pt, 1fr), align: horizon,
+      status-glyph(a.status),
+      [#a.label #text(fill: slate, size: 8.5pt)[· #status-names.at(a.status)]],
+    ))
+  )
+}
+
 // ---------------------------------------------------------------- chapter intro
 // Rendered directly below the level-1 heading.
 #let intro(audience: (), lead: [], topics: ()) = {
@@ -76,6 +133,7 @@
           text(fill: accent, weight: 700)[›], t,
         ))
       )
+      #chapter-status-row()
     ]
   }
 }
@@ -139,17 +197,27 @@
 // ---------------------------------------------------------------- code listing
 // Include lines [from, to] (1-based, inclusive) of a repository file.
 // `path` is relative to the repository root (compile with --root ..).
-#let source-lines(path, from: none, to: none) = {
+#let source-lines(path, from: none, to: none, before: 0, after: 0) = {
   let all = read("/" + path).replace("\r\n", "\n").split("\n").map(l => l.replace(
     regex("(:\s*)['\"]?TODO[^'\"]*['\"]?\s*$"), m => m.captures.at(0) + "…"))
   if all.len() > 0 and all.last() == "" { all = all.slice(0, -1) }
-  let a = if from == none { 1 } else { from }
-  let b = if to == none { all.len() } else { calc.min(to, all.len()) }
+  // `from`/`to` are line numbers or search texts. A text selects the first
+  // line containing it (for `to`: the first such line at or after `from`),
+  // so excerpts follow the source when lines are added above them.
+  let find(needle, start) = {
+    let hit = all.slice(start - 1).position(l => l.contains(needle))
+    assert(hit != none, message: path + ": text not found: " + needle)
+    start + hit
+  }
+  let a = if from == none { 1 } else if type(from) == str { find(from, 1) } else { from }
+  let b = if to == none { all.len() } else if type(to) == str { find(to, a) } else { calc.min(to, all.len()) }
+  a = calc.max(1, a - before)
+  b = calc.min(all.len(), b + after)
   (text: all.slice(a - 1, b).join("\n"), from: a, to: b, total: all.len())
 }
 
-#let listing(path, from: none, to: none, lang: none, caption: none, numbers: true, omit: ()) = {
-  let src = source-lines(path, from: from, to: to)
+#let listing(path, from: none, to: none, before: 0, after: 0, lang: none, caption: none, numbers: true, omit: ()) = {
+  let src = source-lines(path, from: from, to: to, before: before, after: after)
   let ext = path.split(".").last()
   let language = if lang != none { lang } else if ext == "yml" { "yaml" } else if path.ends-with("Dockerfile") { "dockerfile" } else { ext }
   let range = if src.from == 1 and src.to == src.total { "" } else { ":" + str(src.from) + "–" + str(src.to) }

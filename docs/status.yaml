@@ -1,0 +1,190 @@
+# Umsetzungsstand je Anforderungsbereich (functional-requirements.md).
+#
+# status:   done | partial | planned
+# chapters: Kapitel, deren Einstieg den Bereich in der Zeile „Umsetzungsstand“ zeigt
+# label:    Kurzname in dieser Zeile
+# evidence: Dateien im Repository, die den Stand belegen. make docs bricht ab,
+#           wenn eine dieser Dateien fehlt.
+# note:     ein Satz zum Stand
+#
+# Die Datei wird von Hand gepflegt: bei jeder Änderung, die einen Bereich
+# weiterbringt, im selben Pull Request anpassen.
+
+- id: E01
+  title: KI-Eingabe
+  label: Freie Eingabe
+  status: partial
+  chapters: [4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/command/CommandParser.java
+  note: Ein fester Parser versteht Bewegungen in natürlichen Formulierungen und die Grundverben; die KI-Deutung folgt.
+
+- id: E02
+  title: Spielwelt und Bewegung
+  label: Bewegung
+  status: partial
+  chapters: [4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/domain/MovementRules.java
+    - Backend/src/main/java/at/htl/textadventure/engine/DefaultGameEngine.java
+  note: Kacheln, Startkachel und Bewegungsregeln sind umgesetzt; Spielzüge über die HTTP-Schnittstelle folgen.
+
+- id: E03
+  title: Räume und Schlüssel
+  label: Räume
+  status: partial
+  chapters: [2, 5]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/worlddefinition/ExitLock.java
+    - Backend/src/main/java/at/htl/textadventure/application/WorldDefinitionSync.java
+  note: Räume werden aus YAML geladen; verschlossene Ausgänge prüft die Spiellogik.
+
+- id: E04
+  title: Umsehen und Objekte
+  label: Umsehen
+  status: partial
+  chapters: [2, 4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/domain/TileLookRules.java
+    - Backend/src/main/java/at/htl/textadventure/api/GameViewController.java
+  note: look und look at sind in der Spiellogik umgesetzt; die Ansicht liefert derzeit Ort und Beschreibung.
+
+- id: E05
+  title: Items und Inventar
+  label: Inventar
+  status: partial
+  chapters: [2]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/engine/InventoryView.java
+    - Frontend/src/game/inventory.ts
+  note: Aufnehmen, Ablegen, Gewichtsgrenze und Kombinieren sind in der Spiellogik umgesetzt; die Speicherung folgt.
+
+- id: E06
+  title: NPCs
+  label: Figuren
+  status: partial
+  chapters: [2]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/worlddefinition/DialogDefinition.java
+  note: Gespräche mit Dialogknoten sind umgesetzt; Tagesabläufe folgen.
+
+- id: E07
+  title: Events
+  label: Events
+  status: planned
+  chapters: [2]
+  note: Das Inhaltsformat ist in events.yaml beschrieben.
+
+- id: E08
+  title: Spielzeit
+  label: Spielzeit
+  status: partial
+  chapters: [4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/time/GameClockService.java
+    - Backend/src/main/resources/db/migration/V3__create_world_clock.sql
+  note: Die beschleunigte Uhr läuft persistent über Neustarts; die Anzeige für Spielende folgt.
+
+- id: E09
+  title: Quests
+  label: Quests
+  status: planned
+  chapters: [2]
+  evidence:
+    - Frontend/src/game/quests.ts
+  note: Die Anzeige im Frontend ist vorbereitet; die Quest-Logik folgt.
+
+- id: E10
+  title: Mehrspieler
+  label: Mehrspieler
+  status: partial
+  chapters: [4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/api/SessionController.java
+    - Backend/src/main/java/at/htl/textadventure/realtime/RealtimeHub.java
+  note: Sitzungen und der Live-Kanal per Server-Sent Events sind umgesetzt; Spielereignisse darüber folgen.
+
+- id: E11
+  title: Persistenz
+  label: Spielstand
+  status: partial
+  chapters: [4, 5]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/persistence/PlayerStateRepository.java
+    - Backend/src/main/java/at/htl/textadventure/persistence/JdbcPlayerSessionStore.java
+  note: Position, Sitzungen und Spieluhr werden transaktional gespeichert; Inventar und Quest-Fortschritt folgen.
+
+- id: E12
+  title: Datenbank
+  label: Datenbank
+  status: partial
+  chapters: [5]
+  evidence:
+    - Backend/src/main/resources/db/migration/V4__world_definition_import.sql
+    - Backend/src/main/java/at/htl/textadventure/worlddefinition/importer/WorldYamlLoader.java
+  note: Versionierte Migrationen V1–V4; der Import umfasst world.yaml und rooms.yaml.
+
+- id: E13
+  title: Frontend
+  label: Oberfläche
+  status: partial
+  chapters: [3]
+  evidence:
+    - Frontend/src/components/GameScreen.tsx
+    - Frontend/src/content/en.ts
+  note: Eingabe, Verlauf, Hilfe, Inventar- und Zeitanzeige sind umgesetzt; die Anbindung an die Spiel-API folgt.
+
+- id: E14
+  title: KI und MCP
+  label: KI-Adapter
+  status: planned
+  chapters: [3, 4]
+  note: Der Aktionsvertrag für die KI ist in actions.yaml festgelegt.
+
+- id: E15
+  title: Docker
+  label: Container
+  status: done
+  chapters: [6]
+  evidence:
+    - compose.yaml
+    - Docker/backend.Dockerfile
+    - Docker/frontend.Dockerfile
+    - Docker/database.Dockerfile
+    - .github/workflows/release.yml
+  note: Drei Container mit Volume und Restart-Policy; die Images baut und veröffentlicht die CI.
+
+- id: E16
+  title: Humor und Story
+  label: Story
+  status: partial
+  chapters: [2]
+  evidence:
+    - Story/Main_Plot/Notes.md
+  note: Handlung und Figuren sind ausgearbeitet; die Spieltexte in den YAML-Dateien entstehen.
+
+- id: E17
+  title: Qualität und Tests
+  label: Tests
+  status: partial
+  chapters: [7]
+  evidence:
+    - Backend/src/test/java/at/htl/textadventure/engine/DefaultGameEngineTest.java
+    - Frontend/tests/GameScreen.test.tsx
+  note: Automatisierte Tests für Backend und Frontend; die KI-Testmenge folgt.
+
+- id: E18
+  title: Spätere Releases
+  label: Spätere Releases
+  status: planned
+  chapters: [9]
+  note: Bewusst nicht Teil der ersten Version.
+
+- id: NFR
+  title: Nicht-funktionale Anforderungen
+  label: Qualitätsziele
+  status: partial
+  chapters: [7]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/command/CommandText.java
+  note: Serverhoheit, Eingabegrenzen, sparsame Datenhaltung und austauschbare Uhr sind umgesetzt; Messungen folgen.
