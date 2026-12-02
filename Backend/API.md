@@ -1,0 +1,319 @@
+# Text-Adventure – API & GameEngine-Schnittstelle
+
+Current live contract: [Live gameplay integration](README.md#live-gameplay-integration)
+supersedes historical status/proposal notes below. With external content configured,
+both command routes execute against production V5 snapshots, GET includes permitted
+directions, visible entities and authoritative date/time, and authenticated POST
+`/api/game/start` safely initializes/resumes the player. The frontend consumes
+`/api/realtime` invalidations. Quest/time results and inventory are now supplied by
+production code; unsupported rewards/events/schedules remain deferred.
+
+Die Java-Engine ist als reine Bibliothek implementiert. Die Anwendungsgrenze nutzt diese Schnittstelle jetzt über `application/game/GameRuntime`; ein vollständiger Produktionsadapter für Content und gespeicherte Engine-Snapshots fehlt weiterhin. `POST /api/commands` und der Alias `POST /api/game/commands` verwenden dieselbe Orchestrierung und liefern deshalb aktuell `501`. `GET /api/game/view` ist mit Bearer-Authentifizierung implementiert und zeigt nur gespeicherte Raum-/Tile-Texte (ohne Runtime-Adapter keine Richtungen/Spielzeit); nicht zugeordnete Spieler erhalten `409 PLAYER_NOT_READY`, ohne Auto-Spawn. Die folgenden vollständigen `/api/game/**`-Formate sind weiterhin Entwürfe. Maßgeblich sind [die aktuellen HTTP-/Runtime-Verträge in README.md](README.md#application-boundary-and-read-only-view).
+
+Welt-, Raum-, Tile- und Verbindungsdefinitionen aus `world.yaml`/`rooms.yaml` werden jetzt über den konfigurierten externen Pfad validiert und sicher synchronisiert (V4). Das ist ein Teilimport, kein vollständiger YAML-zu-`GameContent`-/Runtime-Adapter; Inventar, Dialoge, Items, NPC-Zustand und vollständige Runtime-Anbindung bleiben offen. Die persistente Spieluhr ist implementiert, ihre HTTP-Ausgabe bleibt separat. Details: [Startup und Sync-Verträge](README.md#external-content-and-startup).
+
+## Grundannahmen
+
+`GET /api/realtime` now provides bearer-authenticated metadata-only SSE invalidations. On connection/reconnect and each invalidation, refresh the existing `GET /api/game/view` with `Accept: application/json`; current recovery is location-only and an unassociated identity receives `409 PLAYER_NOT_READY`. No gameplay producer is wired into `GameRuntime.save` because the affected-player audience is not yet agreed. See the [publication and reconnect contract](README.md#real-time-delivery); the transport does not change the engine or expose snapshots.
+
+- Es gibt **eine gemeinsame, persistente Welt** für alle Spieler (E10-01, E10-03). Jeder Spieler hat genau eine Position darin. Nimmt ein Spieler die Kreide, ist sie für alle weg (E10-04).
+- Der Server ist die einzige Wahrheit (NFR-05). Das Frontend schickt nur Text und zeigt an, was zurückkommt (E13-09).
+- Alle Endpunkte liegen unter `/api/...`. Das ist die Konvention aus `Backend/README.md`, und Vite leitet im Dev-Modus nur `/api` ans Backend weiter.
+- Texte für Spieler sind Englisch und stehen in `messages.properties`, nicht im Code (E13-02). Namen und Beschreibungen kommen aus `Story/content-yaml/`.
+- Das Frontend schickt **nie** eine autorisierende `userId`, `playerId` oder `sessionId`. Welcher Spieler gemeint ist, bestimmt das Backend über `CurrentPlayerResolver` und den geprüften undurchsichtigen Bearer-Token. Ein Name allein autorisiert keinen Zugriff; es gibt keinen Demo-Fallback, kein JWT und keine Passwortanmeldung.
+
+## Geplante Frontend-API (noch nicht umgesetzt)
+
+Die folgenden Formate sind Vorschläge für eine spätere Frontend-/Backend-Integration. Das aktuelle Frontend lädt lediglich `/api/hello`; die aktuellen Controller verwenden die in [README.md](README.md) beschriebenen Formate.
+
+### `GET /api/game/view`
+
+Liefert die aktuelle Ansicht des Spielers. Das Frontend ruft das beim Laden auf und nach jedem Fehler, bei dem unklar ist, ob der Befehl durchgegangen ist.
+
+**Response `200 OK`:**
+
+```json
+{
+  "location": {
+    "name": "Entrance Hall",
+    "description": "You are standing inside the school entrance."
+  },
+  "directions": {
+    "north": "A corridor stretches ahead.",
+    "east": "You see a classroom door.",
+    "south": "The entrance doors are closed.",
+    "west": "There is a wall."
+  },
+  "gameTime": { "day": 1, "time": "08:15" }
+}
+```
+
+- `location.description`: Beschreibung der aktuellen Kachel. `location.name` ist der Name des Raums, zu dem die Kachel gehört (E03-01). Solange es im Code noch keine Räume gibt, steht dort der Tile-Key.
+- `directions`: Alle vier Richtungen sind **immer** gesetzt. Gibt es in einer Richtung eine Kachel, steht dort deren Beschreibung. Sonst kommt ein fester Text aus `messages.properties` (z. B. `There is a wall.`) (E04-04, E13-05).
+- `gameTime`: `day` ist eine ganze Zahl ab 1, `time` hat das Format `HH:mm`. Beides kommt aus der Spieluhr des Backends (E08-01, E08-03).
+- Ist der Spieler noch nicht in der Welt, setzt ihn das Backend beim ersten Aufruf auf die Startkachel aus `world.yaml` (E02-06). Wer zurückkommt, steht wieder dort, wo er aufgehört hat, mit seinem Inventar (E11-05).
+
+### `POST /api/game/commands`
+
+Führt einen Befehl aus.
+
+**Request:**
+
+```json
+{ "text": "take the chalk" }
+```
+
+`text` ist Pflicht, muss ein String sein, darf nicht leer sein und höchstens 1000 Zeichen haben (wie `CommandRequest` im `backend`-Branch).
+
+**Response `200 OK`, Befehl ausgeführt:**
+
+```json
+{
+  "status": "ok",
+  "message": "You walk east.\nYou can see: Chalk, Blackboard, The Teacher.",
+  "view": {
+    "location": { "name": "Classroom", "description": "A classroom with a blackboard." },
+    "directions": {
+      "north": "There is a wall.",
+      "east": "There is a wall.",
+      "south": "There is a wall.",
+      "west": "A long hall."
+    },
+    "gameTime": { "day": 1, "time": "08:17" }
+  }
+}
+```
+
+`message` kann mehrere Zeilen haben, getrennt durch `\n`. Das Frontend zeigt sie mit `white-space: pre-wrap` richtig an. `view` hat genau das Format von `GET /api/game/view` und zeigt den Zustand **nach** dem Befehl.
+
+Bei einem erfolgreichen Inventarbefehl enthält die Antwort das Feld `inventory` auf derselben Ebene wie `view` (E05-02, E05-04, E05-09, E13-06).
+
+```json
+{
+  "status": "ok",
+  "message": "You are carrying: Battery (3), Flashlight.\nWeight: 0.8 / 20 kg",
+  "view": {
+    "location": { "name": "Classroom", "description": "A classroom with a blackboard." },
+    "directions": {
+      "north": "There is a wall.",
+      "east": "There is a wall.",
+      "south": "There is a wall.",
+      "west": "A long hall."
+    },
+    "gameTime": { "day": 1, "time": "08:17" }
+  },
+  "inventory": {
+    "items": [
+      { "key": "battery", "name": "Battery", "amount": 3, "weightKg": 0.1 },
+      { "key": "flashlight", "name": "Flashlight", "amount": 1, "weightKg": 0.5 }
+    ],
+    "weightKg": 0.8,
+    "capacityKg": 20
+  }
+}
+```
+
+- `GameEngine.inventory(gameState)` liefert die Einträge nach `key` sortiert. Jeder Eintrag enthält die Stückzahl `amount` und das Gewicht `weightKg` je Stück in Kilogramm. Ein leerer Rucksack hat `items: []`.
+- `inventory.weightKg` und `capacityKg` sind das Gesamtgewicht und das Gewichtslimit in Kilogramm. Das Frontend verwendet die vom Server gelieferten Zahlen für den ASCII-Rahmen.
+- Das Feld `inventory` ist auf erfolgreiche Inventarbefehle beschränkt. `result` liefert die zusätzlichen Daten für Quest- und Zeitabfragen.
+
+| `result.kind` | Zusätzliche Felder |
+|---|---|
+| `active-quests` | `quests` mit `title` und `objectives` (Liste von Texten) pro Quest |
+| `game-time` | `gameTime` mit `date` und `time` als Texte |
+
+**Response `200 OK`, Befehl nicht erlaubt (am Spielzustand ändert sich nichts):**
+
+```json
+{ "status": "rejected", "code": "LOCKED", "message": "The way is locked. You need something to open it." }
+```
+
+| `code` | Bedeutung |
+|---|---|
+| `UNKNOWN_COMMAND` | Der Text ließ sich keinem Befehl zuordnen (E01-05). |
+| `MOVE_BLOCKED` | Keine Verbindung in diese Richtung, oder das Ziel ist nicht begehbar oder blockiert (E02-04). |
+| `TILE_OCCUPIED` | Auf der Zielkachel steht schon ein anderer Spieler (E02-04, E10-04). |
+| `LOCKED` | Der Weg ist versperrt, und der Spieler hat das nötige Item nicht. Wo es liegt, wird nicht verraten (E03-03, E03-04, E03-07). |
+| `NOT_HERE` | So etwas ist hier nicht zu sehen (E04-06). |
+| `NOT_CARRIED` | So ein Item hat der Spieler nicht dabei. |
+| `AMBIGUOUS` | Die Wörter passen auf mehrere Dinge. Die Antwort fragt nach: „Which one do you mean: Blue Pen or Red Pen?“ (E01-07). |
+| `CANNOT_TAKE` | Objekte (z. B. die Tafel) und NPCs kann man nicht aufheben (E04-06). |
+| `TOO_HEAVY` | Mit dem Item wäre das Gewichtslimit überschritten (E05-04). |
+| `STACK_FULL` | Von dem Item trägt der Spieler schon so viele, wie `maxStack` erlaubt. |
+| `NO_EFFECT` | Für diese Kombination gibt es keine Regel in `recipes.yaml` (E05-07). |
+| `WORLD_ERROR` | Die gespeicherte Position oder die Weltdaten passen nicht zusammen. |
+
+Ein Befehl, der im Spiel nicht geht, ist **kein HTTP-Fehler**, sondern `200` mit `status: "rejected"`. Das Frontend zeigt nur `message` an. `code` ist für Logs und Tests da.
+
+### Befehle
+
+Der `CommandParser` versteht diese englischen Formulierungen. Groß-/Kleinschreibung, `the`/`a`/`an`/`my` und Satzzeichen am Ende sind egal. Die Befehle entsprechen den Aktionen in `Story/content-yaml/actions.yaml`, damit die KI später dieselben Befehle liefern kann (E01-02).
+
+| Befehl | Beispiele | `actions.yaml` |
+|---|---|---|
+| Umsehen | `look`, `look around`, `l` | `LOOK` |
+| Gehen | `north`, `go east`, `to the left`, `n`, `e`, `s`, `w` | `MOVE` |
+| Anschauen | `look at the blackboard`, `examine chalk`, `x key` | `LOOK_AT` |
+| Aufheben | `take the chalk`, `pick up red pen`, `pick the key up`, `grab battery` | `PICK_UP` |
+| Ablegen | `drop chalk`, `put down the key` | `DROP` |
+| Benutzen | `use key`, `use chalk on blackboard`, `use flashlight with battery` | `USE_ITEM` |
+| Kombinieren | `combine flashlight with battery`, `combine flashlight and battery` | `COMBINE_ITEMS` |
+| Reden | `talk to the teacher`, `speak with janitor` | `TALK` |
+| Inventar | `inventory`, `i`, `show backpack` | – |
+| Hilfe | `help` | – |
+
+Ziele wie „chalk“ löst die Engine gegen das auf, was der Spieler gerade sieht oder trägt: zuerst der genaue Key (`working-flashlight`), dann der genaue Name, dann Namen, die alle Wörter enthalten. Passen mehrere gleich gut, kommt `AMBIGUOUS` statt einer Vermutung.
+
+### Fehler
+
+| Status | Wann | Body |
+|---|---|---|
+| `400 Bad Request` | Kein gültiges JSON, `text` fehlt, ist kein String, ist leer oder zu lang | `{ "code": "INVALID_REQUEST", "message": "..." }` |
+| `401 Unauthorized` | Kein gültiger Bearer-Token; die aktuelle Session-Prüfung ist bereits vorhanden | Aktuell `{ "message": "..." }` und `WWW-Authenticate: Bearer` |
+| `409 Conflict` | Gleichzeitige Änderung, die Transaktion wurde abgebrochen | kein Body |
+| `500 Internal Server Error` | Unerwarteter Fehler | kein Body, keine Stacktraces (NFR-10) |
+
+Bei `400` zeigt das Frontend die `message` an. Bei allen anderen Fehlern meldet es, dass das Ergebnis unklar ist, und lädt `GET /api/game/view` neu. Deshalb reicht dort der Statuscode.
+
+### Bestehende Spieler-Sessions
+
+`POST /api/sessions` nimmt `{ "playerName": "Explorer" }` entgegen und erstellt immer eine neue UUID mit geheimem Token. `GET /api/sessions/current` setzt dieselbe Identität mit `Authorization: Bearer <token>` fort; `DELETE /api/sessions/current` widerruft den Token serverseitig. Die absolute Laufzeit ist standardmäßig 30 Tage; ungültige, abgelaufene und widerrufene Tokens liefern `401` mit einer festen englischen Meldung. Nur der Token-Hash wird gespeichert. Namen dürfen mehrfach vorkommen und können bestehende Identitäten nicht wiederherstellen. Vollständiger Vertrag und Einschränkungen: [README.md](README.md#player-identity-and-sessions) (`E10-05`, `E10-07`, `NFR-05`, `NFR-07`). LDAP-, Passwort- und JWT-Anmeldung sind nicht Bestandteil dieses Vertrags.
+
+## GameEngine ↔ Backend (Java)
+
+Paket: `at.htl.textadventure.engine`
+
+Die Engine kennt weder HTTP noch die Datenbank noch die Spieluhr. Sie bekommt den geladenen Zustand und einen **schon geparsten, typisierten** Befehl und gibt einen neuen Zustand zurück. Speichern macht das Backend, und zwar **bevor** es die HTTP-Antwort schickt.
+
+```java
+public interface GameEngine {
+    EngineResult execute(EngineRequest request);          // Befehl prüfen und ausführen
+    Optional<TileLookResult> view(GameState gameState);   // für GET /api/game/view und "view"
+}
+
+public record EngineRequest(GameState gameState, GameCommand command) {}
+
+// Zustand für einen Befehl: der handelnde Spieler + die gemeinsame Welt
+public record GameState(PlayerState player, WorldState world) {}
+
+public record PlayerState(
+        String tileKey,                       // Position
+        Map<String, Integer> inventory,       // Item-Key → Anzahl
+        Map<String, String> dialogNodes) {}   // NPC-Key → aktueller Dialog-Knoten
+
+public record WorldState(
+        Map<String, Map<String, Integer>> itemsByTile,  // Kachel → Items, die dort liegen
+        Map<String, String> npcTileKeys,                // NPC-Key → Kachel
+        Set<String> occupiedTileKeys) {}                // Kacheln der anderen Spieler
+
+public sealed interface EngineResult {
+    List<EngineMessage> messages();
+    record Accepted(GameState updatedState, List<EngineMessage> messages) implements EngineResult {}
+    record Rejected(RejectionCode code, List<String> args) implements EngineResult {}
+}
+
+public record EngineMessage(String key, List<String> args) {}   // Text-Key + Werte für {0}, {1}, ...
+```
+
+- `GameCommand` (`Look`, `Move`, `LookAt`, `PickUp`, `Drop`, `UseItem`, `CombineItems`, `Talk`, `Inventory`, `Help`) und `CommandParser` liegen im Paket `command`, `WorldMap`, `MovementRules` und `TileLookRules` im Paket `domain` vom Backend-Team.
+- Jede `EngineMessage` ist eine Zeile. Das Backend rendert sie mit `MessageSource` von Spring (`messageSource.getMessage(key, args.toArray(), Locale.ENGLISH)`) und verbindet sie mit `\n` zu `message`.
+- `Rejected` heißt immer: **nichts speichern** (E02-04, E04-06).
+- Die statische Welt (`GameContent`, siehe unten) bekommt `DefaultGameEngine` einmal im Konstruktor. Sie bleibt im RAM.
+- Die Engine bekommt nie den rohen Text. Später übersetzt die KI Text, den der Parser nicht versteht, in einen `GameCommand` (E01, E14-01). Die Engine bleibt dabei gleich, und die KI kann den Zustand nicht selbst ändern.
+
+### Inhalte aus `Story/content-yaml` (Paket `worlddefinition`)
+
+`GameContent` hält die explizit übergebenen statischen Inhalte. Ein späterer YAML-Import kann dieses Modell erstellen; ein solcher Import oder eine Startup-Anbindung existiert noch nicht. `GameContent.builder(...).build()` prüft Verweise (Start-Kachel, Kacheln von Items, Objekten und NPCs, Dialog-Knoten, Rezept-Zutaten, Schlösser) und sammelt Validierungsfehler (Grundlage für `E12-05`). Die folgende Tabelle beschreibt eine vorgeschlagene Zuordnung, keinen vorhandenen Import.
+
+| Java | YAML | Felder |
+|---|---|---|
+| `WorldMap` (Backend-Team) | `rooms.yaml` → `tiles`, `connections` | Kacheln und Verbindungen |
+| `GameContent.startTileKey()` | `world.yaml` → `startTileKey` | |
+| `ItemDefinition` | `items.yaml` | `key`, `name`, `description`, `weight`, `maxStack` (`stackable: false` = 1), `initialTileKey` |
+| `ObjectDefinition` | `objects.yaml` | `key`, `name`, `description`, `tileKey`, `properties.lookText` |
+| `NpcDefinition` | `npcs.yaml` | `key`, `name`, `description`, `initialTileKey`, `dialogKey` |
+| `DialogDefinition` | `dialogs.yaml` | `nodes` mit `key`, `text`, `choices` (`text`, `nextNodeKey`) |
+| `RecipeDefinition` | `recipes.yaml` | `inputItemKeys`, `targetObjectKey`, `resultItemKey`, `consumeInputs` |
+| `ExitLock` | `rooms.yaml` → `connections[].doorKey` | siehe offene Punkte |
+| `carryCapacityKg` | – (Standard 20 kg) | Gewichtslimit pro Spieler (E05-04) |
+
+`WorldState.initial(content)` liefert einen initialen Snapshot: Items und NPCs auf ihren Startkacheln. `PlayerState.startingAt(content.startTileKey())` liefert den Snapshot eines neuen Spielers. Diese Methoden speichern nichts und werden beim Anwendungsstart nicht automatisch aufgerufen. Eine spätere Integration darf Initialzustände nur bei fehlenden Laufzeitdaten anlegen und niemals gespeicherten Fortschritt zurücksetzen.
+
+### Ablauf eines Befehls
+
+```text
+Frontend
+  → GameController        POST /api/game/commands, prüft das JSON (sonst 400)
+  → GameCommandService    alles in einer Transaktion:
+      1. Spieler bestimmen       CurrentPlayerResolver: geprüfte Session-UUID
+      2. CommandParser           Text → GameCommand, sonst Rejected(UNKNOWN_COMMAND)
+      3. GameState laden         unter WorldTransactions.inWorld: Spieler + gemeinsame Welt
+      4. GameEngine.execute
+      5. bei Accepted:           geänderte Teile speichern (alter und neuer Zustand vergleichen)
+      6. GameEngine.view         + Spielzeit → view
+  → Response                     { status, message, view } bzw. { status, code, message }
+```
+
+### Persistenz
+
+Die folgende historische Schema-Skizze aus dem `db`-Branch ist **kein implementierter Persistenzvertrag**. Das zusammengeführte Backend verwendet die unveränderte Welt-/Spielerpositionsmigration V1 und die Session-Migration V2 aus [README.md](README.md#persistence-contracts-and-er-model). `engine.PlayerState` und `persistence.PlayerState` sind unterschiedliche Snapshots; der Adapter für Inventar/Dialog/Welt-Items fehlt. Weitere Tabellen müssen mit dem Persistence-Entwickler als neue Migrationen abgestimmt werden. Vorgeschlagene Zuordnung aus dem alten Entwurf:
+
+| Was | Wo |
+|---|---|
+| Spieler | `players` (`username`) |
+| Die gemeinsame Welt | eine Zeile in `game_sessions` |
+| Spieler in der Welt | `session_players` |
+| `PlayerState.tileKey` | `player_positions.tile_key` (+ `room_key`) |
+| `PlayerState.inventory` | `player_inventory` (`item_key`, `quantity`) |
+| `PlayerState.dialogNodes` | fehlt noch im Schema, siehe unten |
+| `WorldState.itemsByTile` | fehlt noch im Schema, siehe unten |
+| `WorldState.npcTileKeys` | `session_npc_states.current_tile_key` |
+| `WorldState.occupiedTileKeys` | aus `player_positions` der anderen Spieler |
+| Statische Inhalte | `game_content` (YAML-Import), beim Start in `GameContent` geladen |
+
+## Aus der alten Game-Logic-Bibliothek
+
+Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusammengeführt.
+
+**Übernommen:** look, Bewegung, Gegenstand anschauen, aufheben, ablegen (war dort noch ein TODO), Inventar, benutzen/kombinieren (dort ein TODO, jetzt über `recipes.yaml`), mit NPCs reden, Hilfe, versperrte Wege (`lockedBy` → `ExitLock`), Item-Suche über Namen, nie den übergebenen Zustand verändern.
+
+**Geändert:** Texte auf Englisch und in `messages.properties` (E13-02). Inhalte aus `Story/content-yaml` statt `school.json`. Gemeinsame Welt statt eigener Kopie pro Spieler (E10-04). Kacheln über Verbindungen aus `rooms.yaml` statt über ein x/y-Raster.
+
+**Nicht übernommen**, weil es in `actions.yaml` bzw. im YAML-Format keine Entsprechung gibt: `search` mit versteckten Items, an die Tafel schreiben mit freiem Text, NPCs Items geben (`give`). Wenn ihr das wollt, muss das Story-Team zuerst das Format erweitern.
+
+**Sentence Transformer (DJL):** nicht übernommen. Er bringt mehrere hundert MB PyTorch ins Backend, und laut E14-02 soll bevorzugt die KI der Schule verwendet werden. Als KI-Adapter (E14-03) kann er später wieder dazukommen, wenn das Team das so entscheidet.
+
+## Stand
+
+**Als reine Java-Bibliothek umgesetzt:** Befehle aus der Tabelle oben, explizite Welt-Snapshots, Gewichtslimit, `maxStack`, versperrte Wege, Dialog-Snapshots pro Spieler, Rezepte und Validierung übergebener Inhalte. Die Engine besitzt keine autoritative Datenbankanbindung. Eigene Tests und die vorhandenen Parser-Tests prüfen dieses Bibliotheksverhalten; tatsächliche Verifikation und Befehle stehen in [README.md](README.md).
+
+**Noch nicht umgesetzt:** vollständiger Produktionsadapter zum Laden/Speichern der Engine-Snapshots, YAML-Import in `GameContent`, HTTP-Ausgabe der Spielzeit, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06). Die Orchestrierung ist implementiert und wird mit realer Engine/PostgreSQL über einen Testadapter geprüft; Produktionsbefehle bleiben bis zur vollständigen Runtime-Anbindung bei 501. Spieler-Sessions, interne Positionspersistenz und eine schreibgeschützte Positionsansicht existieren.
+
+**Offene Punkte zur Abstimmung:**
+
+- **Backend:** Die Antwortabbildung, `INVALID_REQUEST`, gemeinsame 1000-Codeeinheiten-Grenze und `GET /api/game/view` sind implementiert. Die Command-Pfade `/api/commands` und `/api/game/commands` sind implementierte Aliase. Die hier skizzierte vollständige Ansicht braucht den `GameRuntime`-Adapter und die Anbindung der vorhandenen Spieluhr. GET führt keinen Auto-Spawn aus.
+- **DB:** Persistenz für Welt-Items, Inventar und Dialog-Fortschritt muss noch abgestimmt werden. Kollisionen bleiben eine Spielregel; eine zusätzliche Belegungs-Constraint darf nicht ohne Abstimmung ergänzt werden. Der Persistence-Entwickler besitzt Migrationen unter `db/migration/`; V1 bis V4 sind bereits vergeben und bleiben unverändert. Neue Migrationen erhalten die nächste abgestimmte Versionsnummer.
+- **Story-Team:** Was genau ist `doorKey` in `connections`? Die Engine braucht pro versperrtem Weg den Key des Items, das ihn öffnet. Wenn `doorKey` auf ein Objekt (die Tür) zeigt, braucht das Objekt ein Feld wie `requiredItemKey`. Außerdem: Bei Dialogen geht `talk` immer zur ersten Antwort weiter. Wenn Spieler Antworten auswählen sollen, brauchen wir einen eigenen Befehl dafür.
+- **Frontend:** Session-Erstellung und Bearer-Weitergabe sind integriert. Die vollständige Ansichtsvalidierung und der vorgeschlagene `/api/events`-Consumer müssen noch mit der partiellen Ansicht und `/api/realtime` abgestimmt werden.
+
+## Änderungen gegenüber der vorigen Version
+
+- Alle Pfade liegen jetzt unter `/api`.
+- Request `{ "command" }` heißt jetzt `{ "text" }`, Response `{ "response" }` heißt jetzt `{ "status", "message", "view" }`.
+- Neu: `GET /api/game/view`.
+- `POST /game` fällt weg. Spieler kommen beim ersten Aufruf automatisch in die gemeinsame Welt. Damit fällt auch `404 ohne aktive GameSession` weg.
+- Die Engine bekommt einen `GameCommand` statt eines Strings. `sendToBackend` fällt weg, das Umbauen in JSON macht die API-Schicht.
+- Der Zustand ist in Spieler und gemeinsame Welt aufgeteilt und liegt in den Tabellen des DB-Teams statt als JSONB pro User.
+- Die ursprünglich skizzierte LDAP-/JWT-Anmeldung wurde durch den bestehenden Spieler-Session-Vertrag ersetzt; eine Frontend-Anbindung fehlt noch.
+- Neu: alle Befehle aus der alten Game-Logic-Bibliothek, Inhalte aus `Story/content-yaml`.
+
+## Merged response contract (E05-02, E05-04, E08-06, E09-06, E13-06)
+
+Accepted inventory commands project `GameEngine.inventory(updatedState)` through
+`GameCommandResult` into the optional top-level `inventory` field. Existing
+transactional execution and authorized `GameViewResponse` remain authoritative;
+no synthetic directions or time are added. Optional typed `result` serialization
+supports the future quest/time contract shown above, with controller tests only;
+quest/time command execution is still deferred. Missing runtime and other boundary
+failures keep the existing HTTP status and `{status:"error",code,message}` format.
+The full view examples above remain proposed until clock/runtime integration.

@@ -1,43 +1,113 @@
 # Textadventure Frontend
 
-Text-Oberfläche für das Textadventure.
-React + TypeScript, gebaut mit Vite.
-
-## Voraussetzungen
-
-- Node.js 22 oder neuer
+React/TypeScript text console. Node.js 22.12+ is required.
 
 ## Starten
 
+From `Frontend/`:
+
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
-Das Frontend läuft dann auf http://localhost:5173.
+Open http://localhost:5173 for the live backend or
+http://localhost:5173/?mock=1 for the isolated local UI demo. Vite proxies `/api`
+to port 8080. Live gameplay requires PostgreSQL and the backend configured with
+`APP_WORLD_CONTENT_PATH`; see [backend setup](../Backend/README.md).
+The demo preserves its location in session storage when available and remains
+usable when storage is blocked. Live sessions require session storage.
 
-Alle Aufrufe auf `/api/...` leitet der Vite-Dev-Server an das Backend auf http://localhost:8080 weiter
-(siehe `vite.config.ts`). Läuft das Backend, zeigt die Startseite die Antwort von `/api/hello`.
+## Session and command API
 
-## Lint und Build
+The client creates/resumes a bearer session with `/api/sessions` and
+`/api/sessions/current`. Tokens are kept in sessionStorage and sent only in the
+Authorization header. Names never authorize access. Before loading the view after
+signup, reconnect or retry, it calls idempotent `POST /api/game/start`. Enrollment
+failure retains the token for a safe retry and does not create another identity.
+
+`POST /api/game/commands` sends `{ "text": "go east" }` unchanged, with the current
+bearer token. The backend interprets commands and owns all rules and persistence.
+`GET /api/game/view` returns the authorized location, optional directions, and
+optional authoritative `{day,date,time}`. The UI accepts older location-only
+responses, shows a placeholder for missing directions and hides missing time.
+It never computes game time or reveals unprovided content.
+
+Accepted commands return `{status:"ok",message,view}` with optional top-level
+`inventory: {items:[{key,name,amount,weightKg}],weightKg,capacityKg}`. Inventory
+is shown as an ASCII frame only when returned by a command, never on startup.
+Optional `result` carries `{kind:"active-quests",quests:[{title,objectives}]}` or
+`{kind:"game-time",gameTime:{date,time}}`. `show inventory`, `show quests`,
+`time`, `look`, `take/drop/use/combine` and `talk to` use the same command pipeline.
+The authored backend sample starts its quest by talking to the teacher.
+
+Gameplay rejections use HTTP 200 with `{status:"rejected",code,message}`.
+Boundary errors use HTTP 400/409/500/501/503 with `{status:"error",code,message}`;
+the client displays a rejection without replaying the command. Authentication,
+permission and rate-limit errors have English fallbacks. Unknown outcomes refresh
+the view; only the player can submit another command. Request deadlines are
+30 seconds for commands and 10 seconds for view/enrollment/help requests.
+
+## Real-time proxy
+
+The browser consumes bearer-authenticated `GET /api/realtime` using fetch streams.
+It validates protocolVersion 1, stream IDs and sequence ordering; frames are
+bounded at 64 KiB. Heartbeats and malformed payloads do not become game messages.
+It cancels readers on unmount, reconnects with backoff and fresh credentials, and
+stops retrying denied credentials. There is no replay cursor or Last-Event-ID.
+
+The backend sends metadata-only `resync-required` and `state-changed` notices.
+Both trigger an authorized view refresh. Changes appear in history with the
+refreshed location. Notifications during command processing are coalesced and
+refreshed afterward; older refreshes are cancelled so they cannot overwrite a
+newer command response. No gameplay payload is trusted from the event stream.
+Quest details arrive through command replies, not a second event protocol.
+
+Both `nginx/default.conf.template` (component image) and `Docker/nginx.conf`
+(release image) disable SSE buffering, caching and compression, preserve bearer
+headers and use HTTP/1.1 with a 75-second read timeout. Outer proxies must also
+allow streaming and timeouts above the backend heartbeat interval.
+
+## Konsolenverlauf
+
+The history follows new output while scrolled to the bottom. While reading older
+entries it holds position; `Jump to latest` resumes following. Up/Down recalls
+commands, and Escape restores the draft. The input keeps over-limit drafts for
+correction and waits for text composition before sending.
+
+## Hilfe im Spiel
+
+Type `help` for local instructions plus available backend help. If loading fails,
+`Game help` remains accessible beside `Reload game view`.
+
+## Befehlsverarbeitung
+
+`Processing command…` remains visible while a command is pending. Duplicate
+submissions are blocked; reduced-motion settings disable the loading animation.
+
+## Englische Texte (E13-02)
+
+Client labels, placeholders, error fallbacks and formatting live in
+`src/content/en.ts`; help is in `src/content/help.en.ts`. Game narrative comes from
+the backend. The UI is text/ASCII without a permanent map.
+
+## Tests, lint and build
 
 ```bash
-npm run lint    # Code prüfen (oxlint)
-npm run build   # Typprüfung + Produktions-Build nach dist/
+npm test
+npm run test:person3
+npm run lint
+npm run build
+# Optional real nginx integration test, explicitly requires nginx:
+NGINX_BINARY=/path/to/nginx npm run test:proxy
 ```
 
-## Aufbau
-
-```
-src/
-├── main.tsx        Einstiegspunkt
-├── App.tsx         Startseite
-├── index.css       Globale Styles
-└── api/client.ts   Alle Aufrufe ans Backend
-```
-
-## Konventionen
-
-- Das Backend wird nur über relative Pfade aufgerufen (`fetch('/api/...')`), nie über eine feste URL.
-  So funktioniert derselbe Code lokal, im Docker-Setup und später in Kubernetes.
-- Alle Backend-Aufrufe liegen in `src/api/`.
+In PowerShell set `$env:NGINX_BINARY = 'C:/tools/nginx/nginx.exe'` first.
+Vitest includes only `tests/**/*.test.{ts,tsx}`. The separate Node proxy suite
+tests both production nginx configurations with a hidden test process, fake
+upstream, heartbeats, authentication and cancellation. It fails if nginx is absent.
+CI runs the frontend Vitest suite, lint and build. Tests cover partial views,
+sessions/enrollment/retries, command rendering, bounded SSE parsing, reconnects
+and deferred refresh without command resubmission (E02-06, E08-03, E10-02/E10-07,
+E13-01/E13-05/E13-06/E13-08/E13-09, NFR-06/NFR-10).
+Regression checks also render a location-only response with no fabricated clock and verify that an aborted older refresh cannot overwrite the result of a newer command.
