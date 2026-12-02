@@ -156,13 +156,13 @@ So läuft die Zeit auch über Neustarts und Ausfallzeiten weiter (#req("E08-05")
 
 == Neuen Befehl hinzufügen
 
-Ein neuer Befehl berührt den Vertrag, den Parser, einen Handler und die Tests. Die Befehlsreferenz im Anhang entsteht danach automatisch.
+Ein neuer Befehl braucht Vertrag, Parser-Regel, Handler und Tests:
 
-+ *Vertrag erweitern.* Ergänze in `actions.yaml` eine neue Variante unter `outputSchema.oneOf`. @lst-talk zeigt `TALK` als Vorlage.
-+ *Parser-Regel ergänzen.* Erkenne die häufigsten Formulierungen deterministisch im Paket `command`.
-+ *Handler schreiben.* Der Handler prüft Sichtbarkeit, Inventar und Rechte am echten Serverzustand und ruft die Domäne auf.
-+ *Tests schreiben.* Erfolgsfall, ungültige Eingabe und Randfälle; die KI-Testmenge um Beispielsätze ergänzen (#req("E17-02")).
-+ *Dokumentieren.* README aktualisieren und `make docs` ausführen; die Befehlsreferenz wird neu generiert.
++ *Vertrag erweitern.* Neue Variante unter `outputSchema.oneOf` in `actions.yaml` (@lst-talk).
++ *Parser-Regel ergänzen.* Häufige Formulierungen deterministisch in `command` erkennen.
++ *Handler schreiben.* Er prüft Sichtbarkeit, Inventar und Rechte und ruft die Domäne auf.
++ *Tests schreiben.* Erfolgsfall, ungültige Eingabe, Randfälle, KI-Beispielsätze (#req("E17-02")).
++ *Dokumentieren.* README aktualisieren; `make docs` erneuert die Befehlsreferenz.
 
 #listing("Story/content-yaml/actions.yaml", from: "const: TALK", before: 3, to: "additionalProperties", caption: [Die Aktion `TALK` als Vorlage für einen neuen Befehl]) <lst-talk>
 
