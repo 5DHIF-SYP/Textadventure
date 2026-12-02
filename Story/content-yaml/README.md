@@ -3,8 +3,7 @@
 Current startup scope: the world/rooms importer described below is now combined
 transactionally with optional v1 items, objects, NPCs, dialogs, recipes and quests.
 See [live backend contract](../../Backend/README.md#live-gameplay-integration).
-These files are no longer all proposals. actions.yaml, events.yaml and
-schedules.yaml remain unexecuted proposals; scheduleKey is metadata only.
+These files are no longer all proposals. actions.yaml now provides validated production AI instructions/schema. events.yaml and schedules.yaml remain unexecuted proposals; scheduleKey is metadata only.
 Quests require assignedByNpcKey and nonempty ordered objectives using HAVE_ITEM,
 INTERACT_WITH_NPC or ENTER_ROOM, with stable objective keys, descriptions,
 targetKey and positive requiredAmount (talk/room require 1). rewards must be [].
@@ -17,7 +16,7 @@ These YAML files are the agreed source format for static game content and rules.
 
 ## World and rooms import scope
 
-The backend's `WorldYamlLoader` supports world **schemaVersion: 2** (plus explicit legacy v1 support) and room **schemaVersion: 1** only (`E12-05`, partial). `WorldDefinitionSync` synchronizes that validated slice transactionally at startup when `APP_WORLD_CONTENT_PATH` is configured. Other files, including `actions.yaml`, are not loaded or claimed as implemented.
+The backend's `WorldYamlLoader` supports world **schemaVersion: 2** (plus explicit legacy v1 support) and room **schemaVersion: 1** only (`E12-05`, partial). `WorldDefinitionSync` synchronizes that validated slice transactionally at startup when `APP_WORLD_CONTENT_PATH` is configured. Separate gameplay and AI loaders now read their explicitly supported files; actions.yaml is used when AI is configured.
 
 - World requires `worldKey`, `name`, string `description`, and `startTileKey`. Optional `notes` is a list of strings. Optional `gameTime` requires a quoted ISO local `startDateTime` and a positive finite numeric `realSecondsPerGameDay` and positive integer `scaleVersion` in world v2. V2 rejects `realSecondsPerGameMinute` and mixed fields. Legacy world v1 accepts only the minute field and converts it exactly to day seconds (1440 times the value), with metadata scale version 1. Origins must have microsecond precision. This remains metadata, not effective runtime clock configuration.
 - Each room requires `key`, `name`, string `description`, nonempty `tiles`, and a `connections` list (possibly empty). Each tile requires `key`, 32-bit integer `x/y/z`, and string `description`; `walkable` defaults to `true` and must be a YAML boolean if supplied. Coordinates are world-relative and unique across rooms. `TODO` text is accepted.
@@ -52,7 +51,7 @@ Verification: from `Backend/`, run `.\mvnw.cmd -B verify` (`./mvnw` on Linux/mac
 
 ## Why does only `actions.yaml` have an output schema?
 
-The `outputSchema` in `actions.yaml` describes the **LLM response**. It defines the JSON structure of a recognized action, which fields it requires, and which values are allowed. The backend must validate this response, check keys against the current game state, and only then execute an action. The schema does not execute an action and is not automatically used by the LLM or backend.
+The `outputSchema` in `actions.yaml` describes the **LLM response**. It defines the JSON structure of a recognized action, which fields it requires, and which values are allowed. The backend must validate this response, check keys against the current game state, and only then execute an action. The configured interpreter includes this schema in its prompt; AiActionMapper independently enforces the supported typed action fields. The schema itself never executes an action.
 
 The other files describe **game content**, not LLM responses. A JSON Schema for their data would not be an additional LLM output format. The backend importer should read the YAML files and validate content, for example by checking required fields, data types, allowed enum values, and referenced keys. This catches invalid content before it is loaded into the game.
 

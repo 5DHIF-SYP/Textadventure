@@ -229,7 +229,7 @@ cd Backend
 AI_API_KEY=... ./mvnw test -Dtest=AiInterpreterLiveTest
 ```
 
-`AiCommandInterpreter` bekommt `llm.instructions` und `outputSchema` aus `Story/content-yaml/actions.yaml` als String im Konstruktor. Das Laden aus dem YAML übernimmt später der Import.
+`AiCommandInterpreter` bekommt `llm.instructions` und `outputSchema` aus `Story/content-yaml/actions.yaml` als String im Konstruktor. AiPromptLoader lädt diese Daten beim Start aus dem konfigurierten externen Inhaltsverzeichnis, wenn die KI aktiviert ist.
 
 ### Fehler
 
@@ -355,7 +355,7 @@ Die Bibliothek `textadventure-gamelogic` vom 14.10. wurde mit diesem Stand zusam
 
 **Als reine Java-Bibliothek umgesetzt:** Befehle aus der Tabelle oben, explizite Welt-Snapshots, Gewichtslimit, `maxStack`, versperrte Wege, Dialog-Snapshots pro Spieler, Rezepte und Validierung übergebener Inhalte. Dazu kommt die KI-Interpretation im Paket `ai` mit strenger Prüfung der Antwort, Kontext, einer Wiederholung und Logging (getestet mit einem Fake-Client) sowie `HttpAiClient` für die Schul-KI (getestet mit `MockRestServiceServer`, live nur mit Key). Die Engine besitzt keine autoritative Datenbankanbindung. Eigene Tests und die vorhandenen Parser-Tests prüfen dieses Bibliotheksverhalten; tatsächliche Verifikation und Befehle stehen in [README.md](README.md).
 
-**Noch nicht umgesetzt:** vollständiger Produktionsadapter zum Laden/Speichern der Engine-Snapshots, YAML-Import in `GameContent`, HTTP-Ausgabe der Spielzeit, Quests (E09), Events (E07), NPC-Tagesabläufe (E06-06), Verdrahtung von `ParserFirstInterpreter` im `GameCommandService` (inklusive Laden von `llm.instructions` und `outputSchema` aus `actions.yaml`), MCP (E14-04). Die Orchestrierung ist implementiert und wird mit realer Engine/PostgreSQL über einen Testadapter geprüft; Produktionsbefehle bleiben bis zur vollständigen Runtime-Anbindung bei 501. Spieler-Sessions, interne Positionspersistenz und eine schreibgeschützte Positionsansicht existieren.
+**Noch nicht umgesetzt:** MCP (E14-04), zeitgesteuerte/questausgelöste Events, umfangreiche NPC-Zeitpläne sowie Questübergaben/Belohnungen. Produktions-Runtime, YAML-Import, Uhr-Ausgabe, einfacher Questfortschritt und die Carla-Anbindung an die autoritative Befehlsausführung sind implementiert; ausführliche Verträge stehen in README.md.
 
 **Offene Punkte zur Abstimmung:**
 
