@@ -37,7 +37,7 @@ class WorldContentConfigurationTest {
         runner(sync).withPropertyValues("app.world-content.path=" + source.toString().replace('\\', '/')).run(context -> {
             assertThat(context.getBean(WorldContentProperties.class).path()).isEqualTo(source);
             context.getBean(ApplicationRunner.class).run(new DefaultApplicationArguments());
-            verify(sync).synchronize(argThat(content -> content.world().worldKey().equals("main-world") && content.tiles().size() == 2));
+            verify(sync).synchronizeGameplay(argThat(content -> content.world().worldKey().equals("main-world") && content.tiles().size() == 2), any());
         });
     }
 

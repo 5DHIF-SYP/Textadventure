@@ -16,13 +16,22 @@ public class WorldDefinitionSync {
     private final SharedWorldRepository worlds;
     private final PlayerStateRepository players;
     private final WorldImportRepository imports;
+    private final GameplayStore gameplay;
 
     public WorldDefinitionSync(WorldDefinitionRepository definitions, SharedWorldRepository worlds,
-                               PlayerStateRepository players, WorldImportRepository imports) {
+                               PlayerStateRepository players, WorldImportRepository imports, GameplayStore gameplay) {
         this.definitions = definitions;
         this.worlds = worlds;
         this.players = players;
         this.imports = imports;
+        this.gameplay = gameplay;
+    }
+
+    @Transactional
+    public void synchronizeGameplay(ImportedWorld content, at.htl.textadventure.worlddefinition.GameplayDefinitions definitions) {
+        GameplayYamlLoader.validate(definitions, content);
+        synchronize(content);
+        gameplay.synchronize(content, definitions);
     }
 
     @Transactional

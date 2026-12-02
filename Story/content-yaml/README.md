@@ -70,3 +70,14 @@ When the backend imports the YAML content, it should check at least the followin
 5. Connections and schedules are consistent; for example, a referenced tile belongs to the specified room.
 
 Invalid content should be reported during import with the file and key, rather than silently ignored.
+
+Production runtime integration (E02-05, E05, E06-08, E11-01/E11-04, E12-05):
+with APP_WORLD_CONTENT_PATH configured, startup validates optional items, objects,
+NPCs, dialogs, recipes and quests alongside world/rooms, then atomically imports
+all definitions. V5 adds separate definition, world snapshot, player snapshot and
+quest progress tables; V1-V4 are unchanged. Runtime content seeds each item/NPC key
+once, including items without an initial tile, and never resets inventories or
+respawns collected items. Unsafe key removal and quest objective changes fail.
+The persisted engine adapter restores position, inventory, dialogue, shared items,
+NPC locations and derived player occupancy under existing world transactions.
+Verify GameplayYamlLoaderTest and the PostgreSQL runtime integration suite.
