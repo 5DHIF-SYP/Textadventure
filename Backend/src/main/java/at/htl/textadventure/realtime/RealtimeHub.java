@@ -2,6 +2,7 @@ package at.htl.textadventure.realtime;
 
 import at.htl.textadventure.application.session.PlayerSessionHandle;
 import at.htl.textadventure.application.session.PlayerSessionService;
+import at.htl.textadventure.application.PlayerPresence;
 import at.htl.textadventure.config.RealtimeProperties;
 import java.time.Clock;
 import java.time.Instant;
@@ -15,6 +16,7 @@ import java.util.concurrent.Executor;
 /** Instance-local, bounded connection registry. Network writes run only on the delivery executor. */
 public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
     private final PlayerSessionService sessions;
+    private final PlayerPresence presence;
     private final Clock clock;
     private final RealtimeProperties properties;
     private final Executor executor;
@@ -23,9 +25,10 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
     private int closing;
     private boolean stopped;
 
-    public RealtimeHub(PlayerSessionService sessions, Clock clock, RealtimeProperties properties,
+    public RealtimeHub(PlayerSessionService sessions, PlayerPresence presence, Clock clock, RealtimeProperties properties,
                        Executor executor, Executor closeExecutor) {
         this.sessions = sessions;
+        this.presence = presence;
         this.clock = clock;
         this.properties = properties;
         this.executor = executor;
@@ -45,6 +48,7 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
                 throw new RealtimeCapacityException();
             }
             connections.put(connection.id, connection);
+            presence.connected(handle.playerId());
         }
         try { executor.execute(() -> drain(connection)); }
         catch (RuntimeException rejected) {
@@ -129,7 +133,7 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
         Connection connection;
         synchronized (connections) {
             connection = connections.remove(streamId);
-            if (connection != null) { closing++; }
+            if (connection != null) { closing++; presence.disconnected(connection.handle.playerId()); }
         }
         if (connection != null) {
             synchronized (connection) { connection.closed = true; connection.pending.clear(); }

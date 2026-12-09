@@ -33,6 +33,11 @@ state through PersistentGameRuntime and GameplayStore.
   Rejected/unchanged commands do not publish; rollback cancels notices. The
   metadata-only `/api/realtime` stream always starts with resync-required. The
   frontend refetches an authorized view; there is no gameplay payload or replay.
+- Tile collisions and visible-player names include only players with at least one
+  active authenticated `/api/realtime` stream on this server instance. Players
+  who disconnect, expire, or have their stream closed stop blocking their saved
+  tile; their persisted position remains intact for reconnect. Presence is
+  instance-local, matching the current single-process realtime delivery contract.
 - Boundary failures retain `{status:"error",code,message}` with appropriate HTTP
   status. Gameplay rejection is HTTP 200 with `{status:"rejected",code,message}`.
   A player who has not used the explicit start operation receives 409 from GET.

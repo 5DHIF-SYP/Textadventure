@@ -1,6 +1,7 @@
 package at.htl.textadventure.persistence;
 
 import at.htl.textadventure.domain.Direction;
+import at.htl.textadventure.application.PlayerPresence;
 import at.htl.textadventure.engine.*;
 import at.htl.textadventure.worlddefinition.GameplayDefinitions;
 import at.htl.textadventure.worlddefinition.importer.*;
@@ -22,9 +23,10 @@ public class GameplayStore {
     private final PlayerStateRepository players;
     private final WorldDefinitionRepository definitions;
     private final WorldImportRepository imports;
+    private final PlayerPresence presence;
     public GameplayStore(JdbcTemplate jdbc, ObjectMapper json, PlayerStateRepository players,
-                         WorldDefinitionRepository definitions, WorldImportRepository imports) {
-        this.jdbc=jdbc; this.json=json; this.players=players; this.definitions=definitions; this.imports=imports;
+                         WorldDefinitionRepository definitions, WorldImportRepository imports, PlayerPresence presence) {
+        this.jdbc=jdbc; this.json=json; this.players=players; this.definitions=definitions; this.imports=imports; this.presence=presence;
     }
     public record WorldSnapshot(Map<String,Map<String,Integer>> itemsByTile, Map<String,String> npcTileKeys,
                                 Set<String> seededItems, Set<String> seededNpcs, Set<String> openedObjects) {
@@ -79,7 +81,11 @@ public class GameplayStore {
     public GameState load(PlayerState player) {
         var backpack = read(jdbc.queryForObject("SELECT snapshot::text FROM player_game_state WHERE player_id = ?",String.class,player.playerId()),Backpack.class);
         var world = world(player.worldKey());
-        var occupied = Set.copyOf(jdbc.queryForList("SELECT current_tile_key FROM player_state WHERE world_key = ? AND player_id <> ?",String.class,player.worldKey(),player.playerId()));
+        var onlinePlayers = presence.activePlayerIds();
+        var occupied = new HashSet<String>();
+        if (!onlinePlayers.isEmpty()) jdbc.query("SELECT player_id,current_tile_key FROM player_state WHERE world_key = ? AND player_id <> ?",
+                rs -> { if (onlinePlayers.contains(UUID.fromString(rs.getString(1)))) occupied.add(rs.getString(2)); },
+                player.worldKey(),player.playerId());
         return new GameState(new at.htl.textadventure.engine.PlayerState(player.currentTileKey(),backpack.inventory(),backpack.dialogNodes(),backpack.receivedDialogGrants(),backpack.shownDialogNodes()),
                 new WorldState(world.itemsByTile(),world.npcTileKeys(),occupied,world.openedObjects()));
     }
@@ -95,7 +101,11 @@ public class GameplayStore {
         return Set.copyOf(jdbc.queryForList("SELECT player_id FROM player_state WHERE world_key = ?",UUID.class,world));
     }
     public List<String> visiblePlayerNames(String world,String tile,UUID current) {
-        return jdbc.queryForList("SELECT display_name FROM player_state WHERE world_key=? AND current_tile_key=? AND player_id<>? ORDER BY display_name,player_id",String.class,world,tile,current);
+        var onlinePlayers = presence.activePlayerIds();
+        if (onlinePlayers.isEmpty()) return List.of();
+        return jdbc.query("SELECT player_id,display_name FROM player_state WHERE world_key=? AND current_tile_key=? AND player_id<>? ORDER BY display_name,player_id",
+                (rs,row) -> onlinePlayers.contains(UUID.fromString(rs.getString(1))) ? rs.getString(2) : null,world,tile,current)
+                .stream().filter(Objects::nonNull).toList();
     }
     public Map<String,at.htl.textadventure.domain.QuestProgressRules.Progress> quests(UUID player) {
         var result=new TreeMap<String,at.htl.textadventure.domain.QuestProgressRules.Progress>();
