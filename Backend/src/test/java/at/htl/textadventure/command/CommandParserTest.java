@@ -39,7 +39,16 @@ class CommandParserTest {
                 org.junit.jupiter.params.provider.Arguments.of("south", Direction.SOUTH),
                 org.junit.jupiter.params.provider.Arguments.of("down", Direction.SOUTH),
                 org.junit.jupiter.params.provider.Arguments.of("westward", Direction.WEST),
-                org.junit.jupiter.params.provider.Arguments.of("to the left", Direction.WEST));
+                org.junit.jupiter.params.provider.Arguments.of("to the left", Direction.WEST),
+                org.junit.jupiter.params.provider.Arguments.of("go n", Direction.NORTH),
+                org.junit.jupiter.params.provider.Arguments.of("go e", Direction.EAST),
+                org.junit.jupiter.params.provider.Arguments.of("go s", Direction.SOUTH),
+                org.junit.jupiter.params.provider.Arguments.of("go w", Direction.WEST),
+                org.junit.jupiter.params.provider.Arguments.of("move e", Direction.EAST),
+                org.junit.jupiter.params.provider.Arguments.of("walk to the north", Direction.NORTH),
+                org.junit.jupiter.params.provider.Arguments.of("go to the left", Direction.WEST),
+                org.junit.jupiter.params.provider.Arguments.of("head southwards", Direction.SOUTH),
+                org.junit.jupiter.params.provider.Arguments.of("go up", Direction.NORTH));
     }
 
     @Test
@@ -50,7 +59,7 @@ class CommandParserTest {
 
     @ParameterizedTest
     @NullSource
-    @ValueSource(strings = {"", " \t\n", "fly to the moon", "go somewhere"})
+    @ValueSource(strings = {"", " \t\n", "fly to the moon", "go somewhere", "I fly to the moon", "go", "go to", "go e e"})
     @DisplayName("E01-05 / E01-06: leaves unsupported and empty input unrecognized")
     void rejectsUnrecognizedInput(String text) {
         assertTrue(parser.parse(text).isEmpty());
