@@ -1,11 +1,10 @@
 schemaVersion: 1
 recipes:
-- key: charged-flashlight
-  name: Charge flashlight
+- key: repair-bunker-ladder
+  name: Repair Ladder in the Bunker
   inputItemKeys:
-  - flashlight
-  - battery
+  - ladder-parts
   targetObjectKey: null
-  resultItemKey: working-flashlight
+  resultItemKey: repaired-ladder
   consumeInputs: true
-  description: 'TODO: story team'
+  description: Combine the repair materials found in the bunker with the damaged ladder.
