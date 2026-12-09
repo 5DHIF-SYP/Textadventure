@@ -63,6 +63,9 @@ public final class AiActionMapper {
         USE_ITEM(Set.of("itemKey"), Set.of("targetKey")),
         COMBINE_ITEMS(Set.of("itemKeys"), Set.of("targetObjectKey")),
         TALK(Set.of("npcKey"), Set.of()),
+        OPEN(Set.of("targetKey"), Set.of()),
+        GIVE(Set.of("itemKey", "npcKey"), Set.of()),
+        CHOOSE(Set.of("npcKey", "choice"), Set.of()),
         START_QUEST(Set.of("questKey"), Set.of()),
         UNKNOWN(Set.of("message"), Set.of());
 
@@ -153,6 +156,19 @@ public final class AiActionMapper {
             case TALK -> {
                 String npc = text(node, "npcKey");
                 yield context.isKnown(npc) ? recognized(new GameCommand.Talk(npc)) : unclear();
+            }
+            case OPEN -> {
+                String key=text(node,"targetKey");
+                yield context.isKnown(key) ? recognized(new GameCommand.Open(key)) : unclear();
+            }
+            case GIVE -> {
+                String item=text(node,"itemKey"), npc=text(node,"npcKey");
+                yield context.isKnown(item) && context.isKnown(npc) ? recognized(new GameCommand.Give(item,npc)) : unclear();
+            }
+            case CHOOSE -> {
+                String npc=text(node,"npcKey"); var choice=node.get("choice");
+                if(!choice.isIntegralNumber() || !choice.canConvertToInt() || choice.intValue()<1) throw new InvalidAnswer("choice must be a positive integer");
+                yield context.isKnown(npc) ? recognized(new GameCommand.Choose(npc,choice.intValue())) : unclear();
             }
             // Authored NPC interactions own assignment; AI cannot directly start quests.
             case START_QUEST -> {

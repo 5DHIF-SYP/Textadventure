@@ -52,7 +52,7 @@ public record InterpretationContext(
         List<Entity> items = sorted(state.world().itemsOn(tile).keySet().stream()
                 .map(content::item).flatMap(Optional::stream)
                 .map(item -> new Entity(item.key(), item.name())).toList());
-        List<Entity> objects = sorted(content.objectsOn(tile).stream()
+        List<Entity> objects = sorted(content.visibleObjectsOn(tile).stream()
                 .map(object -> new Entity(object.key(), object.name())).toList());
         List<Entity> npcs = sorted(state.world().npcsOn(tile).stream()
                 .map(content::npc).flatMap(Optional::stream)

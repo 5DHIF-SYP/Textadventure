@@ -22,6 +22,26 @@ outputSchema:
   oneOf:
   - type: object
     properties:
+      type: {const: CHOOSE}
+      npcKey: {type: string, minLength: 1}
+      choice: {type: integer, minimum: 1, maximum: 2147483647}
+    required: [type, npcKey, choice]
+    additionalProperties: false
+  - type: object
+    properties:
+      type: {const: OPEN}
+      targetKey: {type: string, minLength: 1}
+    required: [type, targetKey]
+    additionalProperties: false
+  - type: object
+    properties:
+      type: {const: GIVE}
+      itemKey: {type: string, minLength: 1}
+      npcKey: {type: string, minLength: 1}
+    required: [type, itemKey, npcKey]
+    additionalProperties: false
+  - type: object
+    properties:
       type:
         const: TIME
     required: [type]
