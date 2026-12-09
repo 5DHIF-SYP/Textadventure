@@ -42,18 +42,19 @@ public class WorldImportRepository {
 
     public List<ConnectionDefinition> connections(String worldKey) {
         return jdbc.query("""
-                SELECT from_tile_key, direction, to_tile_key FROM tile_connection_definition
+                SELECT from_tile_key, direction, to_tile_key, door_key FROM tile_connection_definition
                 WHERE world_key = ? ORDER BY from_tile_key, direction
                 """, (rs, row) -> new ConnectionDefinition(rs.getString("from_tile_key"),
-                Direction.valueOf(rs.getString("direction")), rs.getString("to_tile_key")), worldKey);
+                Direction.valueOf(rs.getString("direction")), rs.getString("to_tile_key"),
+                Optional.ofNullable(rs.getString("door_key"))), worldKey);
     }
 
     public void upsertConnection(String worldKey, ConnectionDefinition edge) {
         jdbc.update("""
-                INSERT INTO tile_connection_definition (world_key, from_tile_key, direction, to_tile_key)
-                VALUES (?, ?, ?, ?) ON CONFLICT (world_key, from_tile_key, direction)
-                DO UPDATE SET to_tile_key = EXCLUDED.to_tile_key
-                """, worldKey, edge.fromTileKey(), edge.direction().name(), edge.toTileKey());
+                INSERT INTO tile_connection_definition (world_key, from_tile_key, direction, to_tile_key, door_key)
+                VALUES (?, ?, ?, ?, ?) ON CONFLICT (world_key, from_tile_key, direction)
+                DO UPDATE SET to_tile_key = EXCLUDED.to_tile_key, door_key = EXCLUDED.door_key
+                """, worldKey, edge.fromTileKey(), edge.direction().name(), edge.toTileKey(), edge.doorKey().orElse(null));
     }
 
     public Optional<GameTimeDefinition> gameTime(String worldKey) {

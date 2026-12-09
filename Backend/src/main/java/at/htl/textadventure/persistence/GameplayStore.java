@@ -27,8 +27,21 @@ public class GameplayStore {
         this.jdbc=jdbc; this.json=json; this.players=players; this.definitions=definitions; this.imports=imports;
     }
     public record WorldSnapshot(Map<String,Map<String,Integer>> itemsByTile, Map<String,String> npcTileKeys,
-                                Set<String> seededItems, Set<String> seededNpcs) { }
-    public record Backpack(Map<String,Integer> inventory, Map<String,String> dialogNodes) { }
+                                Set<String> seededItems, Set<String> seededNpcs, Set<String> openedObjects) {
+        public WorldSnapshot(Map<String,Map<String,Integer>> items,Map<String,String> npcs,Set<String> itemsSeeded,Set<String> npcsSeeded) {
+            this(items,npcs,itemsSeeded,npcsSeeded,Set.of());
+        }
+        public WorldSnapshot { openedObjects = openedObjects == null ? Set.of() : Set.copyOf(openedObjects); }
+    }
+    public record Backpack(Map<String,Integer> inventory, Map<String,String> dialogNodes, Set<String> receivedDialogGrants, Map<String,String> shownDialogNodes) {
+        public Backpack(Map<String,Integer> inventory,Map<String,String> nodes,Set<String> grants) { this(inventory,nodes,grants,Map.of()); }
+        public Backpack(Map<String,Integer> inventory,Map<String,String> nodes) { this(inventory,nodes,Set.of()); }
+        public Backpack {
+            receivedDialogGrants = receivedDialogGrants == null ? Set.of() : Set.copyOf(receivedDialogGrants);
+            shownDialogNodes = shownDialogNodes == null ? Map.of() : Map.copyOf(shownDialogNodes);
+        }
+    }
+    public record EventProgress(long evaluatedCount, long firedCount) { }
     public GameplayDefinitions content(String world) {
         return read(jdbc.queryForObject("SELECT definitions::text FROM gameplay_content WHERE world_key = ?",String.class,world), GameplayDefinitions.class);
     }
@@ -58,7 +71,7 @@ public class GameplayStore {
         var seededItems = new TreeSet<>(old.seededItems()); var seededNpcs = new TreeSet<>(old.seededNpcs());
         for (var item : next.items()) if (seededItems.add(item.key())) item.initialTileKey().ifPresent(tile -> items.computeIfAbsent(tile,k -> new TreeMap<>()).put(item.key(),1));
         for (var npc : next.npcs()) if (seededNpcs.add(npc.key())) npc.initialTileKey().ifPresent(tile -> npcs.put(npc.key(),tile));
-        jdbc.update("INSERT INTO world_game_state(world_key,snapshot) VALUES (?,?::jsonb) ON CONFLICT(world_key) DO UPDATE SET snapshot=EXCLUDED.snapshot",key,write(new WorldSnapshot(items,npcs,seededItems,seededNpcs)));
+        jdbc.update("INSERT INTO world_game_state(world_key,snapshot) VALUES (?,?::jsonb) ON CONFLICT(world_key) DO UPDATE SET snapshot=EXCLUDED.snapshot",key,write(new WorldSnapshot(items,npcs,seededItems,seededNpcs,old.openedObjects())));
     }
     public void initialize(PlayerState player) {
         jdbc.update("INSERT INTO player_game_state(player_id,snapshot) VALUES (?,?::jsonb) ON CONFLICT(player_id) DO NOTHING",player.playerId(),write(new Backpack(Map.of(),Map.of())));
@@ -67,16 +80,16 @@ public class GameplayStore {
         var backpack = read(jdbc.queryForObject("SELECT snapshot::text FROM player_game_state WHERE player_id = ?",String.class,player.playerId()),Backpack.class);
         var world = world(player.worldKey());
         var occupied = Set.copyOf(jdbc.queryForList("SELECT current_tile_key FROM player_state WHERE world_key = ? AND player_id <> ?",String.class,player.worldKey(),player.playerId()));
-        return new GameState(new at.htl.textadventure.engine.PlayerState(player.currentTileKey(),backpack.inventory(),backpack.dialogNodes()),
-                new WorldState(world.itemsByTile(),world.npcTileKeys(),occupied));
+        return new GameState(new at.htl.textadventure.engine.PlayerState(player.currentTileKey(),backpack.inventory(),backpack.dialogNodes(),backpack.receivedDialogGrants(),backpack.shownDialogNodes()),
+                new WorldState(world.itemsByTile(),world.npcTileKeys(),occupied,world.openedObjects()));
     }
     public void save(PlayerState previous, GameState before, GameState after) {
         if (!before.player().tileKey().equals(previous.currentTileKey())) throw new IllegalStateException("Mismatched position");
         players.savePosition(previous.playerId(),previous.worldKey(),after.player().tileKey(),previous.version());
-        if (jdbc.update("UPDATE player_game_state SET snapshot = ?::jsonb WHERE player_id = ?",write(new Backpack(after.player().inventory(),after.player().dialogNodes())),previous.playerId()) != 1)
+        if (jdbc.update("UPDATE player_game_state SET snapshot = ?::jsonb WHERE player_id = ?",write(new Backpack(after.player().inventory(),after.player().dialogNodes(),after.player().receivedDialogGrants(),after.player().shownDialogNodes())),previous.playerId()) != 1)
             throw new IllegalStateException("Missing saved player snapshot");
         var old = world(previous.worldKey());
-        jdbc.update("UPDATE world_game_state SET snapshot = ?::jsonb WHERE world_key = ?",write(new WorldSnapshot(after.world().itemsByTile(),after.world().npcTileKeys(),old.seededItems(),old.seededNpcs())),previous.worldKey());
+        jdbc.update("UPDATE world_game_state SET snapshot = ?::jsonb WHERE world_key = ?",write(new WorldSnapshot(after.world().itemsByTile(),after.world().npcTileKeys(),old.seededItems(),old.seededNpcs(),after.world().openedObjects())),previous.worldKey());
     }
     public Set<UUID> audience(String world) {
         return Set.copyOf(jdbc.queryForList("SELECT player_id FROM player_state WHERE world_key = ?",UUID.class,world));
@@ -98,6 +111,37 @@ public class GameplayStore {
     private WorldSnapshot world(String world) {
         return read(jdbc.queryForObject("SELECT snapshot::text FROM world_game_state WHERE world_key = ?",String.class,world),WorldSnapshot.class);
     }
+    public Map<String,EventProgress> events(UUID player) {
+        var result = new TreeMap<String,EventProgress>();
+        jdbc.query("SELECT event_key,evaluated_count,fired_count FROM player_event_progress WHERE player_id=?",rs -> {
+            result.put(rs.getString(1),new EventProgress(rs.getLong(2),rs.getLong(3)));
+        },player);
+        return Map.copyOf(result);
+    }
+    public void saveEvents(UUID player,Map<String,EventProgress> progress) {
+        progress.forEach((key,p) -> jdbc.update("INSERT INTO player_event_progress(player_id,event_key,evaluated_count,fired_count) VALUES (?,?,?,?) ON CONFLICT(player_id,event_key) DO UPDATE SET evaluated_count=EXCLUDED.evaluated_count,fired_count=EXCLUDED.fired_count",
+                player,key,p.evaluatedCount(),p.firedCount()));
+    }
+    public WorldState worldState(String world) {
+        var saved=world(world); return new WorldState(saved.itemsByTile(),saved.npcTileKeys(),Set.of(),saved.openedObjects());
+    }
+    public void saveWorld(String world,WorldState state) {
+        var old=world(world);
+        jdbc.update("UPDATE world_game_state SET snapshot=?::jsonb WHERE world_key=?",write(new WorldSnapshot(state.itemsByTile(),state.npcTileKeys(),old.seededItems(),old.seededNpcs(),state.openedObjects())),world);
+    }
+    public Set<String> evaluatedWorldEvents(String world) {
+        return Set.copyOf(jdbc.queryForList("SELECT event_key FROM world_event_progress WHERE world_key=?",String.class,world));
+    }
+    public void recordWorldEvent(String world,String event,boolean fired) {
+        jdbc.update("INSERT INTO world_event_progress(world_key,event_key,fired) VALUES (?,?,?)",world,event,fired);
+    }
+    public void announce(String world,String event,String message) {
+        jdbc.update("INSERT INTO player_event_inbox(player_id,event_key,message) SELECT p.player_id,?,? FROM player_state p JOIN player_game_state s ON s.player_id=p.player_id WHERE p.world_key=?",event,message,world);
+    }
+    public List<String> pendingMessages(UUID player) {
+        return jdbc.queryForList("SELECT message FROM player_event_inbox WHERE player_id=? ORDER BY message_id",String.class,player);
+    }
+    public void clearMessages(UUID player) { jdbc.update("DELETE FROM player_event_inbox WHERE player_id=?",player); }
     private void retain(GameplayDefinitions old,GameplayDefinitions next) {
         retained(old.items(),next.items(),at.htl.textadventure.worlddefinition.ItemDefinition::key);
         retained(old.objects(),next.objects(),at.htl.textadventure.worlddefinition.ObjectDefinition::key);
@@ -105,15 +149,46 @@ public class GameplayStore {
         retained(old.dialogs(),next.dialogs(),at.htl.textadventure.worlddefinition.DialogDefinition::key);
         retained(old.recipes(),next.recipes(),at.htl.textadventure.worlddefinition.RecipeDefinition::key);
         retained(old.quests(),next.quests(),GameplayDefinitions.QuestDefinition::key);
+        retained(old.events(),next.events(),GameplayDefinitions.EventDefinition::key);
+        retained(old.schedules(),next.schedules(),GameplayDefinitions.DailySchedule::key);
         for (var quest : old.quests()) {
             var replacement = next.quests().stream().filter(q -> q.key().equals(quest.key())).findFirst().orElseThrow();
-            if (!replacement.objectives().equals(quest.objectives()) || !replacement.assignedByNpcKey().equals(quest.assignedByNpcKey()))
+            if (!sameObjectives(replacement,quest) || !replacement.assignedByNpcKey().equals(quest.assignedByNpcKey()) || !replacement.rewards().equals(quest.rewards()))
                 throw new ContentValidationException("Quest objective/assignment changes require an explicit progress migration: " + quest.key());
         }
         for (var dialog : old.dialogs()) {
             var replacement = next.dialogs().stream().filter(d -> d.key().equals(dialog.key())).findFirst().orElseThrow();
             retained(dialog.nodes(),replacement.nodes(),at.htl.textadventure.worlddefinition.DialogDefinition.Node::key);
+            for (var node : dialog.nodes()) {
+                var updated = replacement.node(node.key()).orElseThrow();
+                if (!node.giveItems().isEmpty() && !node.giveItems().equals(updated.giveItems())) throw new ContentValidationException("Changing a stable dialogue gift requires an explicit progress migration: " + dialog.key() + "/" + node.key());
+                if (updated.choices().size()<node.choices().size() || !node.choices().stream().map(at.htl.textadventure.worlddefinition.DialogDefinition.Choice::nextNodeKey).toList()
+                        .equals(updated.choices().subList(0,node.choices().size()).stream().map(at.htl.textadventure.worlddefinition.DialogDefinition.Choice::nextNodeKey).toList()))
+                    throw new ContentValidationException("Changing stable dialogue choices requires an explicit progress migration: " + dialog.key() + "/" + node.key());
+            }
         }
+        for (var event : old.events()) {
+            var replacement=next.events().stream().filter(e -> e.key().equals(event.key())).findFirst().orElseThrow();
+            if (!sameEventMechanics(event,replacement)) throw new ContentValidationException("Changing event mechanics requires an explicit progress migration: " + event.key());
+        }
+    }
+    private boolean sameObjectives(GameplayDefinitions.QuestDefinition a,GameplayDefinitions.QuestDefinition b) {
+        if(a.objectives().size()!=b.objectives().size()) return false;
+        for(int i=0;i<a.objectives().size();i++) {
+            var x=a.objectives().get(i); var y=b.objectives().get(i);
+            if(!x.key().equals(y.key()) || !x.objectiveType().equals(y.objectiveType()) || !x.targetKey().equals(y.targetKey()) || x.requiredAmount()!=y.requiredAmount() || !x.recipientNpcKey().equals(y.recipientNpcKey())) return false;
+        }
+        return true;
+    }
+    private boolean sameEventMechanics(GameplayDefinitions.EventDefinition a,GameplayDefinitions.EventDefinition b) {
+        if(!a.triggerType().equals(b.triggerType()) || !a.targetKey().equals(b.targetKey()) || a.chancePercent()!=b.chancePercent()
+                || a.oncePerSession()!=b.oncePerSession() || a.actions().size()!=b.actions().size()) return false;
+        for(int i=0;i<a.actions().size();i++) {
+            var x=a.actions().get(i); var y=b.actions().get(i);
+            if(!x.type().equals(y.type()) || !Objects.equals(x.itemKey(),y.itemKey()) || x.amount()!=y.amount()
+                    || !Objects.equals(x.objectKey(),y.objectKey()) || !Objects.equals(x.tileKey(),y.tileKey())) return false;
+        }
+        return true;
     }
     private <T> void retained(List<T> old,List<T> next,Function<T,String> key) {
         var keys = next.stream().map(key).collect(Collectors.toSet());

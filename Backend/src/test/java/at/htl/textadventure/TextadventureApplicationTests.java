@@ -43,7 +43,7 @@ class TextadventureApplicationTests {
             assertThat(jdbc.queryForObject("SELECT 1", Integer.class)).isEqualTo(1);
             assertThat(jdbc.queryForObject("SELECT current_database()", String.class))
                     .isEqualTo(postgres.getDatabaseName());
-            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(5);
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(6);
             assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
             // Production migrations create empty tables, never authored content or runtime seeds.
             assertThat(jdbc.queryForObject("SELECT count(*) FROM world_definition", Long.class)).isZero();
@@ -117,7 +117,7 @@ class TextadventureApplicationTests {
             assertThat(context.getBean(WorldDefinitionRepository.class).findTile(worldKey, "saved"))
                     .contains(new TileDefinition(worldKey, "saved", "hall", 1, 0, 0, "Saved tile", true));
             assertThat(context.getBean(SharedWorldRepository.class).findByKey(worldKey)).isPresent();
-            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(5);
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(6);
             assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
             assertThat(jdbc.queryForObject(
                     "SELECT checksum FROM flyway_schema_history WHERE version = '1' AND success", Integer.class))
@@ -160,7 +160,7 @@ class TextadventureApplicationTests {
                     "SELECT checksum FROM flyway_schema_history WHERE version = '3' AND success", Integer.class);
         }
         try (var context = startApplication(Map.of())) {
-            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(5);
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(6);
             assertThat(context.getBean(PlayerStateRepository.class).findById(playerId)).contains(player);
             assertThat(context.getBean(at.htl.textadventure.time.GameClockStore.class).find(worldKey)).contains(clock);
             assertThat(context.getBean(JdbcTemplate.class).queryForObject(
