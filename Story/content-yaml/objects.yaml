@@ -1,13 +1,13 @@
 schemaVersion: 1
 objects:
 - key: blackboard
-  name: Blackboard
-  description: 'TODO: story team'
+  name: Tafel
+  description: An der Tafel stehen die Unterrichtsinhalte. Bei einer Lehrkraft, die dem Kult beigetreten ist, kann das Kreuz verschwunden oder durch ein fremdes Symbol ersetzt worden sein.
   objectType: SCENERY
   movable: false
   interactable: true
   roomKey: main-hall
   tileKey: main-hall-0-0
   properties:
-    lookText: TODO
+    lookText: Die Tafel kann Hinweise auf den Status des Klassenvorstands geben. Ein fehlendes Kreuz oder ein fremdes Symbol ist ein mögliches Kult-Indiz.
     asciiArtKey: null
