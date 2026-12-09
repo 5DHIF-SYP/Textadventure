@@ -1,7 +1,11 @@
 schemaVersion: 2
 worldKey: main-world
-name: Main World
-description: 'TODO: story team provides the world description.'
+name: Everyday School Life
+description: >-
+  A school day begins with the announcement of a standardized mathematics
+  exam that the class is unprepared for. While trying to get the answer key
+  from the teachers' lounge, the player comes across clues that something is
+  wrong at the school.
 startTileKey: main-hall-0-0
 gameTime:
   startDateTime: '2000-09-01T08:00:00'
@@ -9,3 +13,4 @@ gameTime:
   scaleVersion: 1
 notes:
 - Use stable keys; the importer should upsert by key.
+- Chapter 1 follows Story/Main_Plot/Notes.md. The exact starting classroom and target teacher office still need confirmation against the map.

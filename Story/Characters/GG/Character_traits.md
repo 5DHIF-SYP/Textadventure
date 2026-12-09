@@ -1,5 +1,9 @@
 # Name: Dipl.-Ing.in Dr.in Maria Graßmugg
 
+## Role
+
+ - Headmaster (Direktorin) of the school
+
 ## Traits
 
  - walks around the corridor randomly
@@ -9,7 +13,7 @@
 
 ## Ticks
 
- - wants to be adressed with her last name and all titles 
+ - wants to be addressed with her last name and all titles 
 
 ## Cult 
 

@@ -1,40 +1,99 @@
 schemaVersion: 1
 items:
-- key: flashlight
-  name: Flashlight
-  description: 'TODO: story team'
-  weight: 0.5
-  itemType: TOOL
+- key: musical-tickets
+  name: Musical Tickets "Maria Theresia"
+  description: Tickets for the musical that Loibner loves. Available from Rosie in exchange for DS/LS.
+  weight: 0.02
+  itemType: QUEST
+  stackable: true
+  maxStack: 2
+  tags:
+  - quest
+  - musical
+- key: bunker-key
+  name: Bunker Key
+  description: The key to the bunker. Loibner owns it and will lend it to you if you give him the musical tickets and promise to return the key.
+  weight: 0.1
+  itemType: QUEST
   stackable: false
   maxStack: 1
   tags:
-  - light
-  initialRoomKey: main-hall
-  initialTileKey: main-hall-0-0
-- key: battery
-  name: Battery
-  description: 'TODO: story team'
-  weight: 0.1
+  - quest
+  - key
+- key: ladder-parts
+  name: Ladder Parts
+  description: There are parts lying in the bunker that can be used to repair the damaged ladder.
+  weight: 0.5
   itemType: COMPONENT
   stackable: true
   maxStack: 10
   tags:
-  - power
-- key: chalk
-  name: Chalk
-  description: 'TODO: story team'
+  - quest
+  - ladder
+  - component
+  initialRoomKey: bunker
+  initialTileKey: bunker-0-0
+- key: repaired-ladder
+  name: Repaired Ladder
+  description: The ladder after being repaired in the bunker. With it you can reach the top shelf in the teachers' room.
+  weight: 4.0
+  itemType: QUEST
+  stackable: false
+  maxStack: 1
+  tags:
+  - quest
+  - tool
+- key: answer-key
+  name: Answer Key
+  description: The answer key for the normed math test. It lies on top of a shelf in the teachers' room.
   weight: 0.05
-  itemType: TOOL
+  itemType: QUEST
   stackable: false
   maxStack: 1
   tags:
-  - writing
-- key: working-flashlight
-  name: Working Flashlight
-  description: 'TODO: story team'
-  weight: 0.6
-  itemType: TOOL
+  - quest
+  - math
+  initialRoomKey: answer-key-room
+  initialTileKey: answer-key-room-0-0
+- key: dixi-sticker
+  name: Dixi Sticker
+  description: One of the two currencies used at Rosie's (DS).
+  weight: 0.0
+  itemType: CURRENCY
+  stackable: true
+  maxStack: 999
+  tags:
+  - currency
+  - rosie
+- key: lumbus-sticker
+  name: Lumbus Sticker
+  description: One of the two currencies used at Rosie's (LS).
+  weight: 0.0
+  itemType: CURRENCY
+  stackable: true
+  maxStack: 999
+  tags:
+  - currency
+  - rosie
+- key: coin
+  name: Coin
+  description: Found in various places. They spawn at the coffee machine at regular intervals. Can be traded for DS/LS at Rosie's.
+  weight: 0.0
+  itemType: CURRENCY
+  stackable: true
+  maxStack: 999
+  tags:
+  - currency
+  - rosie
+- key: broken-ladder
+  name: Broken Ladder
+  description: The damaged ladder lying in the bunker. It can be repaired with the parts found there.
+  weight: 4.0
+  itemType: QUEST
   stackable: false
   maxStack: 1
   tags:
-  - light
+  - quest
+  - ladder
+  initialRoomKey: bunker
+  initialTileKey: bunker-0-0
