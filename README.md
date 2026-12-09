@@ -125,6 +125,8 @@ SafeLog bounds and escapes diagnostic text, redacts common credential patterns, 
 
 LogContext provides scoped diagnostic IDs, explicit context snapshots and cleanup on reused worker threads. LogContextTest checks nested failures and thread reuse.
 
+Console output includes timestamp, severity, thread and request/command/player fields. INFO is the default; APP_LOG_LEVEL=DEBUG enables application diagnostics. Framework HTTP/JDBC logging stays at INFO to avoid payload and SQL-value dumps.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
