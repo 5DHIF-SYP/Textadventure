@@ -11,14 +11,19 @@ export const asciiMapFloorLabels: Record<MapFloor, string> = {
     og: 'Upper floor (OG)',
 };
 
-export const asciiMap = [
-    asciiMapFloorLabels.eg,
-    asciiMapFloors.eg,
-    '',
-    asciiMapFloorLabels.og,
-    asciiMapFloors.og,
-].join('\n\n');
+export type MapCommand =
+    | { action: 'show'; floor?: MapFloor }
+    | { action: 'hide' };
 
-export function isMapCommand(command: string): boolean {
-    return command.trim().toLowerCase() === 'map';
+export function parseMapCommand(command: string): MapCommand | undefined {
+    const normalized = command.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (['hide map', 'close map'].includes(normalized)) return { action: 'hide' };
+
+    const match = /^(?:map|show map|open map|display map|show me the map)(?: (eg|og|ground floor|upper floor))?$/.exec(normalized);
+    if (!match) return undefined;
+
+    const floor = match[1];
+    if (floor === 'eg' || floor === 'ground floor') return { action: 'show', floor: 'eg' };
+    if (floor === 'og' || floor === 'upper floor') return { action: 'show', floor: 'og' };
+    return { action: 'show' };
 }

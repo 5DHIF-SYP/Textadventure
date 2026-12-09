@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { createHttpGameApi } from '../src/api/client';
 import type { PlayerSessionApi } from '../src/api/session';
 import views from '../src/mocks/views.json';
 import { helpText } from '../src/content/help.en';
-import { asciiMap, asciiMapFloors } from '../src/content/map.en';
+import { asciiMapFloors } from '../src/content/map.en';
+import { uiText } from '../src/components/uiText';
 
 const signedInSession: PlayerSessionApi = {
     getCurrent: async () => ({ playerName: 'Test player' }),
@@ -15,10 +16,11 @@ const signedInSession: PlayerSessionApi = {
 
 afterEach(() => {
     cleanup();
+    window.sessionStorage.removeItem('textadventure-map-unavailable:test player');
     vi.unstubAllGlobals();
 });
 
-it.each(['map', ' Map ', 'MAP'])('shows the schematic ASCII map for "%s" without sending a game command (E13-03, E13-04)', async (command) => {
+it.each(['map', ' Map ', 'MAP', 'show map', 'open map'])('opens the map for "%s" from the command field without calling the backend (E13-03, E13-04)', async (command) => {
     const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(views.start));
     vi.stubGlobal('fetch', request);
     const api = createHttpGameApi(request);
@@ -28,11 +30,14 @@ it.each(['map', ' Map ', 'MAP'])('shows the schematic ASCII map for "%s" without
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: command } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
-    expect(await within(screen.getByRole('log')).findByText((_, element) => element?.tagName === 'P' && element.textContent === asciiMap)).toBeTruthy();
+    const map = await screen.findByRole('region', { name: 'School map' });
+    expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.eg);
+    expect(screen.queryByRole('button', { name: 'Show map' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Hide map' })).toBeNull();
     expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view']);
 });
 
-it('opens the persistent ASCII map panel from the visible button', async () => {
+it('switches and closes the persistent map panel using only commands', async () => {
     const request = vi.fn<typeof fetch>()
         .mockResolvedValueOnce(Response.json(views.start))
         .mockImplementation(() => Promise.resolve(Response.json({ status: 'ok', message: 'You look around.', view: views.start })));
@@ -45,26 +50,71 @@ it('opens the persistent ASCII map panel from the visible button', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await within(screen.getByRole('log')).findByText('You look around.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show map' }));
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'show map' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
 
     const map = await screen.findByRole('region', { name: 'School map' });
     expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.eg);
-    expect(screen.getByRole('button', { name: 'Hide map' }).getAttribute('aria-expanded')).toBe('true');
 
-    fireEvent.click(within(map).getByRole('button', { name: 'Upper floor (OG)' }));
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'map og' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.og);
-    fireEvent.click(within(map).getByRole('button', { name: 'Ground floor (EG)' }));
-    expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.eg);
 
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'look again' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     await within(screen.getByRole('log')).findByText('You look around.');
     expect(screen.getByRole('region', { name: 'School map' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hide map' }));
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'hide map' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(screen.queryByRole('region', { name: 'School map' })).toBeNull();
     expect(request.mock.calls.map(([url]) => url)).toEqual([
         '/api/game/view', '/api/game/commands', '/api/game/commands',
+    ]);
+});
+
+it('closes and disables the map after leaving the starting room', async () => {
+    const request = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json(views.start))
+        .mockResolvedValueOnce(Response.json({ status: 'ok', message: 'Moved east.', view: views.corridor }))
+        .mockResolvedValueOnce(Response.json(views.corridor))
+        .mockResolvedValueOnce(Response.json({ status: 'ok', message: 'Moved west.', view: views.start }));
+    vi.stubGlobal('fetch', request);
+    const api = createHttpGameApi(request);
+    const app = render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
+    await screen.findByText(views.start.location.name);
+
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'map' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByRole('region', { name: 'School map' })).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'go east' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText(views.corridor.location.name);
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'School map' })).toBeNull());
+
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'map' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText(uiText.mapUnavailable)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'School map' })).toBeNull();
+
+    app.unmount();
+    render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
+    await screen.findByText(views.corridor.location.name);
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'map' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText(uiText.mapUnavailable)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'School map' })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'go west' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await screen.findByText(views.start.location.name);
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'show map' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByText(uiText.mapUnavailable)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'School map' })).toBeNull();
+    expect(request.mock.calls.map(([url]) => url)).toEqual([
+        '/api/game/view', '/api/game/commands', '/api/game/view', '/api/game/commands',
     ]);
 });
 

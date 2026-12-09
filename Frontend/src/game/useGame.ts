@@ -9,7 +9,6 @@ import { maxCommandLength, type GameView } from '../api/types';
 import { uiText } from '../components/uiText';
 import { commandHistoryEntry } from './history';
 import type { HistoryEntry as Reply } from './history';
-import { asciiMap, isMapCommand } from '../content/map.en';
 
 type NewEntry =
     | { kind: 'command' | 'message'; text: string }
@@ -330,13 +329,6 @@ export function useGame(
                     const message = await readHelp(useLocalFixtures, controller.signal);
                     if (controller.signal.aborted) return;
                     append({ kind: 'message', text: message });
-                    setPhase('ready');
-                    return;
-                }
-
-                if (isMapCommand(command)) {
-                    if (controller.signal.aborted) return;
-                    append({ kind: 'message', text: asciiMap });
                     setPhase('ready');
                     return;
                 }

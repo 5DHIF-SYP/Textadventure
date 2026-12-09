@@ -119,10 +119,9 @@ body { margin: 0; }
     border-radius: .4rem;
     background: #142723;
 }
-.ta-map-panel h2 { flex: 0 0 auto; margin: 0 0 .65rem; font-size: 1.1rem; }
-.ta-map-floors { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: .4rem; margin-block-end: .65rem; }
-.ta-map-panel button { min-height: 2rem; padding: .3rem .55rem; font-size: .78rem; }
-.ta-map-panel button[aria-pressed="true"] { outline: 2px solid #9de0bd; outline-offset: 1px; }
+.ta-map-panel h2 { flex: 0 0 auto; margin: 0 0 .3rem; font-size: 1.1rem; }
+.ta-map-floor-label { flex: 0 0 auto; margin: 0 0 .65rem; color: #a8d9c5; font-size: .8rem; }
+.ta-map-notice { margin: 0; color: #f2cd95; font-size: .85rem; }
 .ta-map-panel pre {
     flex: 1 1 auto;
     min-height: 0;

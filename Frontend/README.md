@@ -120,12 +120,13 @@ for the supported sample commands. The frontend does not fetch `/api/help` or
 append developer API documentation to the player's conversation (`E13-02`,
 `E13-11`). Verify with `npm test`, `npm run lint` and `npm run build`.
 
-Press **Show map** at any point in a session to open the school grid beside the
-console output. Choose EG or OG in the map panel; it stays open while you continue
-playing and can be hidden with **Hide map**. Typing `map` appends both floor grids
-to the history. The diagrams follow `Story/map/grid_map_sketch.md`; the frontend
-ships a text copy and does not receive live player coordinates yet. The map is
-on-demand and does not send a gameplay command (`E13-03`, `E13-04`).
+At the starting room, type `map`, `show map` or `open map` in the command field to
+open the school grid beside the console output. Use `map eg` or `map og` to choose
+a floor and `hide map` to close it. Leaving the starting room closes and disables
+the map for the rest of the session. The diagrams follow
+`Story/map/grid_map_sketch.md`; the frontend ships a text copy and does not receive
+live player coordinates yet. These local commands do not call the backend
+(`E13-03`, `E13-04`).
 
 ## Befehlsverarbeitung
 

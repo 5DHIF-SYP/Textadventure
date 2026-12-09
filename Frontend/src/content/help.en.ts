@@ -6,7 +6,8 @@ export const helpText = {
         '',
         'Explore',
         'look — describe your location, directions, and visible objects and characters.',
-        'map — show a schematic ASCII map of the school floors.',
+        'map / show map — open the school grid beside the console while you are in your starting room.',
+        'map eg / map og — choose a floor. hide map — close the grid. The map becomes unavailable after you change rooms.',
         'go north / go east / go south / go west — move one tile in that direction. You can also use n, e, s, or w.',
         'look at <object> — examine an object or item more closely.',
         '',
@@ -35,6 +36,6 @@ export const helpText = {
         'In the demo, “go north” leads from the entrance to the corridor and “go south” leads back.',
         'Use “inventory” to show the sample backpack, “show quests” for the sample quest, and “time” for the demo date and time.',
         'Type “help” to show these instructions again.',
-        'Type “map” to show the schematic school map.',
+        'Type “map” or “show map” at the starting room to open the school grid; use “map eg” or “map og” to choose a floor.',
     ].join('\n'),
 } as const;
