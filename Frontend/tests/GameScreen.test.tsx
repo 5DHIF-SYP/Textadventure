@@ -258,115 +258,60 @@ describe('GameScreen command form (E13-01)', () => {
     });
 });
 
-describe('GameScreen history scrolling (E13-01)', () => {
-    const initial: HistoryEntry[] = [{ id: 1, kind: 'message', text: 'Old message' }];
-    const updated: HistoryEntry[] = [...initial, { id: 2, kind: 'message', text: 'New message' }];
+describe('GameScreen terminal paging', () => {
+    const entrance = {
+        location: { name: 'Entrance', description: 'The starting room.' },
+        directions: { north: 'A hall.', east: 'A wall.', south: 'A door.', west: 'A window.' },
+        gameTime: { day: 1, time: '08:00' },
+    };
+    const hall = { ...entrance, location: { name: 'Hall', description: 'A hallway.' } };
+    const entries: HistoryEntry[] = [
+        { id: 1, kind: 'view', view: entrance },
+        { id: 2, kind: 'command', text: 'go north' },
+        { id: 3, kind: 'reply', reply: { message: 'You walk north.' } },
+        { id: 4, kind: 'view', view: hall },
+        { id: 5, kind: 'command', text: 'look' },
+        { id: 6, kind: 'reply', reply: { message: 'You look around.' } },
+    ];
+    const props = { phase: 'ready' as const, fixtureMode: false, view: hall, onCommand: vi.fn(), onRetry: vi.fn() };
 
-    afterEach(() => vi.unstubAllGlobals());
+    it('shows only the current command context instead of the full transcript', () => {
+        render(<GameScreen {...props} entries={entries} />);
+        const terminal = screen.getByRole('log', { name: uiText.history });
 
-    function mockHistoryResize() {
-        let notifyResize: (() => void) | undefined;
-        const observe = vi.fn();
-        const disconnect = vi.fn(() => { notifyResize = undefined; });
-        vi.stubGlobal('ResizeObserver', class {
-            constructor(callback: () => void) { notifyResize = callback; }
-            observe = observe;
-            disconnect = disconnect;
-        });
-        return { observe, disconnect, resize: () => notifyResize?.() };
-    }
-
-    function setHistoryHeight(log: HTMLElement, height: number) {
-        Object.defineProperty(log, 'scrollHeight', { value: height, configurable: true });
-    }
-
-    function renderHistory() {
-        const props = { phase: 'ready' as const, fixtureMode: false, onCommand: vi.fn(), onRetry: vi.fn() };
-        const { rerender, unmount } = render(<GameScreen {...props} entries={initial} />);
-        const history = screen.getByRole('log', { name: uiText.history });
-        Object.defineProperty(history, 'clientHeight', { value: 100, configurable: true });
-        setHistoryHeight(history, 300);
-        return {
-            history,
-            unmount,
-            appendMessage() {
-                setHistoryHeight(history, 400);
-                rerender(<GameScreen {...props} entries={updated} />);
-            },
-        };
-    }
-
-    it('keeps the latest output visible when the history viewport shrinks', () => {
-        const { observe, disconnect, resize } = mockHistoryResize();
-        const { history, unmount } = renderHistory();
-        history.scrollTop = 200;
-        expect(observe).toHaveBeenCalledWith(history);
-
-        Object.defineProperty(history, 'clientHeight', { value: 50, configurable: true });
-        resize();
-
-        expect(history.scrollTop).toBeGreaterThanOrEqual(250);
-        unmount();
-        expect(disconnect).toHaveBeenCalledOnce();
+        expect(within(terminal).getByText('look')).toBeTruthy();
+        expect(within(terminal).getByText('You look around.')).toBeTruthy();
+        expect(within(terminal).getByRole('heading', { name: 'Hall' })).toBeTruthy();
+        expect(within(terminal).queryByText('go north')).toBeNull();
+        expect(within(terminal).queryByText('You walk north.')).toBeNull();
+        expect(screen.getByText('Page 3 of 3')).toBeTruthy();
     });
 
-    it('keeps the reading position when the history viewport shrinks after scrolling up', () => {
-        const { disconnect, resize } = mockHistoryResize();
-        const { history } = renderHistory();
-        history.scrollTop = 50;
-        fireEvent.scroll(history);
+    it('lets the player browse older pages and return to the newest one', () => {
+        render(<GameScreen {...props} entries={entries} />);
 
-        Object.defineProperty(history, 'clientHeight', { value: 50, configurable: true });
-        resize();
+        fireEvent.click(screen.getByRole('button', { name: uiText.previousPage }));
+        const terminal = screen.getByRole('log', { name: uiText.history });
+        expect(within(terminal).getByText('go north')).toBeTruthy();
+        expect(within(terminal).getByText('You walk north.')).toBeTruthy();
+        expect(within(terminal).queryByText('look')).toBeNull();
+        expect(screen.getByText('Page 2 of 3')).toBeTruthy();
 
-        expect(disconnect).toHaveBeenCalledOnce();
-        expect(history.scrollTop).toBe(50);
+        fireEvent.click(screen.getByRole('button', { name: uiText.nextPage }));
+        expect(within(screen.getByRole('log', { name: uiText.history })).getByText('look')).toBeTruthy();
+        expect(screen.getByText('Page 3 of 3')).toBeTruthy();
     });
 
-    it('follows new output from near the bottom without moving focus', () => {
-        const { history, appendMessage } = renderHistory();
-        const command = screen.getByRole('textbox', { name: uiText.command });
-        command.focus();
-        history.scrollTop = 190;
-        fireEvent.scroll(history);
+    it('returns to the newest page whenever fresh output arrives', () => {
+        const { rerender } = render(<GameScreen {...props} entries={entries} />);
+        fireEvent.click(screen.getByRole('button', { name: uiText.previousPage }));
 
-        appendMessage();
+        const updated = [...entries, { id: 7, kind: 'event' as const, eventType: 'message' as const, text: 'A player joined.' }];
+        rerender(<GameScreen {...props} entries={updated} />);
 
-        expect(history.scrollTop).toBeGreaterThanOrEqual(300);
-        expect(document.activeElement).toBe(command);
-        expect(screen.queryByRole('button', { name: uiText.jumpToLatest })).toBeNull();
-    });
-
-    it('preserves the reading position and lets the player jump to the latest output', () => {
-        const { history, appendMessage } = renderHistory();
-        expect(history.tabIndex).toBe(0);
-        history.scrollTop = 50;
-        fireEvent.scroll(history);
-
-        appendMessage();
-
-        expect(history.scrollTop).toBe(50);
-        expect(within(history).getByText('New message')).toBeTruthy();
-
-        const jump = screen.getByRole('button', { name: uiText.jumpToLatest });
-        jump.focus();
-        fireEvent.click(jump);
-
-        expect(history.scrollTop).toBeGreaterThanOrEqual(300);
-        expect(screen.queryByRole('button', { name: uiText.jumpToLatest })).toBeNull();
-        expect(document.activeElement).toBe(history);
-    });
-
-    it('resumes following when the player scrolls back near the bottom', () => {
-        const { history, appendMessage } = renderHistory();
-        history.scrollTop = 20;
-        fireEvent.scroll(history);
-        history.scrollTop = 195;
-        fireEvent.scroll(history);
-
-        appendMessage();
-
-        expect(history.scrollTop).toBeGreaterThanOrEqual(300);
-        expect(screen.queryByRole('button', { name: uiText.jumpToLatest })).toBeNull();
+        const terminal = screen.getByRole('log', { name: uiText.history });
+        expect(within(terminal).getByText('A player joined.')).toBeTruthy();
+        expect(within(terminal).queryByText('go north')).toBeNull();
+        expect(screen.getByText('Page 4 of 4')).toBeTruthy();
     });
 });

@@ -72,7 +72,9 @@ body { margin: 0; }
 .ta-screen input::placeholder { color: #a7bcb3; }
 .ta-screen button { background: #a4ddbd; color: #11261d; cursor: pointer; }
 .ta-screen button:disabled { background: #344b42; color: #d4e3da; cursor: default; }
-.ta-screen .ta-jump { margin-inline-start: auto; background: transparent; color: #9de0bd; }
+.ta-pagination { display: flex; justify-content: center; align-items: center; gap: .75rem; }
+.ta-pagination span { min-width: 6rem; text-align: center; color: #a8d9c5; }
+.ta-pagination button { min-height: 2.4rem; padding: .35rem .7rem; }
 .ta-screen :focus-visible { outline: 2px solid #f2cd95; outline-offset: 2px; }
 .ta-offline-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: .5rem 1rem; }
 .ta-offline-help { max-width: 100%; }

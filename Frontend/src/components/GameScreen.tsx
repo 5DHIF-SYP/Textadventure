@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { maxCommandLength, type GameView } from '../api/types';
 import type { GamePhase, HistoryEntry } from '../game/useGame';
@@ -6,6 +6,7 @@ import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
 import { uiText } from './uiText';
 import HistoryReply from '../game/HistoryReply';
+import { buildTerminalPages } from '../game/terminalPages';
 import { RoomContents } from './RoomContents';
 import './GameScreen.css';
 
@@ -23,7 +24,6 @@ interface Props {
 }
 
 const directionOrder = ['north', 'east', 'south', 'west'] as const;
-const latestScrollThreshold = 24;
 
 interface CommandRecall {
     index: number;
@@ -52,10 +52,18 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const [command, setCommand] = useState('');
     const [playerName, setPlayerName] = useState('');
     const [recall, setRecall] = useState<CommandRecall>();
-    const [followHistory, setFollowHistory] = useState(true);
+    const [selectedPage, setSelectedPage] = useState<{ id: number; entryCount: number } | null>(null);
     const [composing, setComposing] = useState(false);
-    const log = useRef<HTMLDivElement | null>(null);
     const input = useRef<HTMLInputElement | null>(null);
+    const pages = buildTerminalPages(entries);
+    const selectedIndex = selectedPage?.entryCount === entries.length
+        ? pages.findIndex((page) => page.id === selectedPage.id)
+        : -1;
+    const currentPageIndex = selectedIndex >= 0 ? selectedIndex : pages.length - 1;
+    const currentPage = pages[currentPageIndex];
+    const pageEntries = currentPage?.entries ?? [];
+    const pageHasView = pageEntries.some((entry) => entry.kind === 'view');
+    const appendCurrentView = currentPageIndex === pages.length - 1 && view && !pageHasView;
     const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
     const ready = phase === 'ready';
     const canEdit = ready || phase === 'sending';
@@ -64,29 +72,13 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const commandDescription = [canEdit && 'ta-command-hint', tooLong && 'ta-command-error']
         .filter(Boolean).join(' ') || undefined;
 
-    useLayoutEffect(() => {
-        if (followHistory && log.current) log.current.scrollTop = log.current.scrollHeight;
-    }, [entries, followHistory]);
-
-    useLayoutEffect(() => {
-        const history = log.current;
-        if (!followHistory || !history || typeof ResizeObserver === 'undefined') return;
-
-        const observer = new ResizeObserver(() => {
-            history.scrollTop = history.scrollHeight;
-        });
-        observer.observe(history);
-        return () => observer.disconnect();
-    }, [followHistory]);
-
-    function trackHistoryScroll(history: HTMLDivElement) {
-        const distanceToEnd = history.scrollHeight - history.clientHeight - history.scrollTop;
-        setFollowHistory(distanceToEnd <= latestScrollThreshold);
-    }
-
-    function jumpToLatest() {
-        log.current?.focus({ preventScroll: true });
-        setFollowHistory(true);
+    function selectPage(index: number) {
+        if (index >= pages.length - 1) {
+            setSelectedPage(null);
+            return;
+        }
+        const page = pages[index];
+        if (page) setSelectedPage({ id: page.id, entryCount: entries.length });
     }
 
     function retry() {
@@ -145,13 +137,11 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
 
             <div
                 className="ta-log"
-                ref={log}
                 role="log"
                 aria-label={uiText.history}
                 tabIndex={0}
-                onScroll={(event) => trackHistoryScroll(event.currentTarget)}
             >
-                {entries.map((entry) => (
+                {pageEntries.map((entry) => (
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
                         entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={entry.reply} /> :
                         <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : entry.kind === 'event' ? `ta-event ta-event-${entry.eventType}` : undefined}>
@@ -159,7 +149,20 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                             {entry.text}
                         </p>
                 ))}
+                {appendCurrentView && currentPage && <LocationEntry key={`current-view-${currentPage.id}`} view={view} />}
             </div>
+
+            {currentPage && (
+                <nav className="ta-pagination" aria-label={uiText.historyPages}>
+                    <button type="button" disabled={currentPageIndex <= 0} onClick={() => selectPage(currentPageIndex - 1)}>
+                        {uiText.previousPage}
+                    </button>
+                    <span>{uiText.pageCounter(currentPageIndex + 1, pages.length)}</span>
+                    <button type="button" disabled={currentPageIndex >= pages.length - 1} onClick={() => selectPage(currentPageIndex + 1)}>
+                        {uiText.nextPage}
+                    </button>
+                </nav>
+            )}
 
             <div className="ta-console-status">
                 <div className="ta-status" role="status">
@@ -172,9 +175,6 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     )}
                     {phase === 'offline' && uiText.offline}
                 </div>
-                {!followHistory && (
-                    <button className="ta-jump" type="button" onClick={jumpToLatest}>{uiText.jumpToLatest}</button>
-                )}
             </div>
 
             {phase === 'offline' && (
