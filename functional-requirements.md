@@ -37,6 +37,12 @@ This document is the **English translation of the 136 requirement entries** in t
 | `E02-06` | New players start on a defined starting tile. | **Must** | GL, DB | Filter!17 |
 | `E02-07` | Room-to-room movement, more complex movement actions, and other movement types are not part of the first version. | **Won't** | GL | Filter!18 |
 
+**User-approved movement policy (2026-12-09):** For `E02-04`, other players are not
+collision obstacles. Multiple players may share an otherwise accessible tile,
+regardless of session/connection status. Destination, connection, walkability,
+environmental blocking and access validation still apply. The translated rows and
+priorities above are preserved.
+
 ## E03 — Rooms / Keys
 
 | ID | Requirement | Priority | Teams | Source row |

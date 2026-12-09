@@ -1,5 +1,15 @@
 schemaVersion: 1
 recipes:
+- key: repair-bunker-ladder
+  name: Repair Ladder in the Bunker
+  inputItemKeys:
+  - ladder-parts
+  targetObjectKey: null
+  resultItemKey: repaired-ladder
+  consumeInputs: true
+  description: Combine the repair materials found in the bunker with the damaged ladder.
+
+# Published compatibility keys: retain these for existing saves and references.
 - key: charged-flashlight
   name: Charge flashlight
   inputItemKeys:

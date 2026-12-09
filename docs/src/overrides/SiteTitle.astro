@@ -1,0 +1,18 @@
+---
+// starlight-theme-black's SiteTitle with our collapsible mobile menu (no top nav links are used).
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+import MobileNavTrigger from '../components/MobileNavTrigger.astro';
+---
+
+<div>
+  <Default />
+  <MobileNavTrigger />
+</div>
+
+<style>
+  div {
+    display: flex;
+    align-items: center;
+    gap: var(--sl-nav-gap);
+  }
+</style>

@@ -1,0 +1,34 @@
+---
+// "Das Wichtigste in Kürze": list of key points at the end of a page.
+---
+<aside class="ak-summary" aria-label="Das Wichtigste in Kürze">
+  <p class="ak-summary-title">Das Wichtigste in Kürze</p>
+  <slot />
+</aside>
+
+<style>
+  .ak-summary {
+    margin-top: 2.5rem;
+    padding: 1rem 1.25rem;
+    border-radius: 0.6rem;
+    background: var(--sl-color-accent-low);
+    border: 1px solid color-mix(in srgb, var(--sl-color-accent) 35%, transparent);
+  }
+  .ak-summary-title {
+    margin: 0 0 0.5rem;
+    font-size: var(--sl-text-xs);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sl-color-accent-high);
+  }
+  .ak-summary :global(ul) { margin: 0; padding-left: 0; list-style: none; }
+  .ak-summary :global(li) { position: relative; padding-left: 1.4rem; margin-top: 0.3rem; }
+  .ak-summary :global(li)::before {
+    content: '✓';
+    position: absolute;
+    left: 0;
+    font-weight: 700;
+    color: var(--sl-color-accent);
+  }
+</style>

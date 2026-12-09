@@ -30,15 +30,20 @@ public class WorldContentConfiguration {
         @Override
         public void run(ApplicationArguments arguments) {
             if (properties.path() == null) {
+                LoggerFactory.getLogger(WorldContentConfiguration.class).info("content.import_disabled");
                 return;
             }
+            long start = System.nanoTime();
+            LoggerFactory.getLogger(WorldContentConfiguration.class).info("content.import_started");
             // Parse and validate the entire supported slice before beginning database writes.
             var content = new WorldYamlLoader().load(properties.path());
             var gameplay = new GameplayYamlLoader().load(properties.path(), content);
             synchronization.synchronizeGameplay(content, gameplay);
             LoggerFactory.getLogger(WorldContentConfiguration.class).info(
-                    "World definitions synchronized: {} rooms, {} tiles, {} directed connections",
-                    content.rooms().size(), content.tiles().size(), content.connections().size());
+                    "content.import_completed rooms={} tiles={} connections={} items={} objects={} npcs={} dialogs={} recipes={} quests={} durationMs={}",
+                    content.rooms().size(), content.tiles().size(), content.connections().size(), gameplay.items().size(),
+                    gameplay.objects().size(), gameplay.npcs().size(), gameplay.dialogs().size(), gameplay.recipes().size(),
+                    gameplay.quests().size(), java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
         }
     }
 }

@@ -1,0 +1,45 @@
+---
+// Table for generated JSON rows. Columns: key (dot path), label, optional mono / list.
+// <DataTable rows={versions} columns={[{ key: 'tool', label: 'Werkzeug' }, { key: 'version', label: 'Version', mono: true }]} />
+interface Column { key: string; label: string; mono?: boolean; width?: string; align?: 'right' }
+interface Props { rows: Record<string, unknown>[]; columns: Column[]; caption?: string }
+const { rows, columns, caption } = Astro.props;
+const get = (row: Record<string, unknown>, path: string): unknown =>
+  path.split('.').reduce<unknown>((v, k) => (v == null ? v : (v as Record<string, unknown>)[k]), row);
+const values = (v: unknown): string[] =>
+  v == null || v === '' ? [] : Array.isArray(v) ? v.map(String) : [typeof v === 'boolean' ? (v ? 'ja' : 'nein') : String(v)];
+---
+<div class="ak-table">
+  <table>
+    {caption && <caption>{caption}</caption>}
+    <thead>
+      <tr>{columns.map((c) => <th class={c.align && 'r'} style={c.width && `width:${c.width}`}>{c.label}</th>)}</tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => (
+        <tr>
+          {columns.map((c) => {
+            const vs = values(get(row, c.key));
+            return (
+              <td class={c.align && 'r'}>
+                {vs.length === 0 ? <span class="empty">–</span>
+                  : c.mono ? vs.map((v, i) => <>{i > 0 && ' '}<code>{v.split('/').map((part, j) => <>{j > 0 && <>/<wbr /></>}{part}</>)}</code></>)
+                  : vs.join(', ')}
+              </td>
+            );
+          })}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .ak-table { overflow-x: auto; margin-block: 1rem; }
+  .ak-table table { display: table; width: 100%; margin: 0; }
+  caption { caption-side: bottom; padding-top: 0.5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+  .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .empty { color: var(--sl-color-gray-4); }
+  /* long paths break only after a slash (<wbr>) */
+  td code { word-break: keep-all; overflow-wrap: normal; }
+</style>

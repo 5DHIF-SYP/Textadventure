@@ -14,6 +14,10 @@ import at.htl.textadventure.engine.EngineResult;
 import at.htl.textadventure.engine.RejectionCode;
 import at.htl.textadventure.ai.InterpretationResult;
 import at.htl.textadventure.persistence.PlayerStateRepository;
+import at.htl.textadventure.logging.LogContext;
+import at.htl.textadventure.logging.SafeLog;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.MessageSource;
 import org.springframework.stereotype.Service;
@@ -30,6 +34,7 @@ import static at.htl.textadventure.application.game.GameBoundaryException.Reason
  */
 @Service
 public class GameCommandService {
+    private static final Logger LOG = LoggerFactory.getLogger(GameCommandService.class);
 
     private final MessageSource messages;
     private final ObjectProvider<GameRuntime> runtimes;
@@ -53,6 +58,31 @@ public class GameCommandService {
     }
 
     public GameCommandResult submit(PlayerIdentity player, String text) {
+        long start = System.nanoTime();
+        try (var ignored = LogContext.command(player.id())) {
+            LOG.info("command.started input=\"{}\"", CommandText.isValid(text) ? SafeLog.input(text) : "[INVALID INPUT]");
+            try {
+                var result = execute(player, text);
+                LOG.info("command.completed outcome={} code={} durationMs={}", result.outcome(),
+                        result.code() == null ? "NONE" : result.code(), elapsed(start));
+                return result;
+            } catch (RuntimeException failure) {
+                var boundary = GameBoundaryException.from(failure);
+                if (boundary.reason() == INTERNAL_ERROR || boundary.reason() == WORLD_UNAVAILABLE) {
+                    LOG.error("command.failed code={} durationMs={}", boundary.reason(), elapsed(start), SafeLog.exception(failure));
+                } else {
+                    LOG.warn("command.failed code={} durationMs={}", boundary.reason(), elapsed(start));
+                }
+                throw boundary;
+            }
+        }
+    }
+
+    private static long elapsed(long start) {
+        return java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+    }
+
+    private GameCommandResult execute(PlayerIdentity player, String text) {
         if (!CommandText.isValid(text)) {
             throw new GameBoundaryException(INVALID_REQUEST);
         }
@@ -62,6 +92,7 @@ public class GameCommandService {
                 throw new GameBoundaryException(UNAVAILABLE);
             }
             var command = parser.parse(text);
+            command.ifPresent(action -> LOG.info("command.parsed source=parser action={}", SafeLog.input(action.toString())));
             AiContextService.Snapshot interpretedContext = null;
             if (command.isEmpty()) {
                 var fallback=ai.getIfAvailable();
@@ -77,7 +108,10 @@ public class GameCommandService {
                                 question,RejectionCode.UNKNOWN_COMMAND,null))
                                 .orElseGet(() -> rejected(new EngineResult.Rejected(RejectionCode.UNKNOWN_COMMAND)));
                     }
-                    case InterpretationResult.Recognized recognized -> command=java.util.Optional.of(recognized.command());
+                    case InterpretationResult.Recognized recognized -> {
+                        command=java.util.Optional.of(recognized.command());
+                        LOG.info("command.parsed source=ai action={}", SafeLog.input(recognized.command().toString()));
+                    }
                 }
                 interpretedContext=proposal.get().snapshot();
             }
@@ -108,6 +142,7 @@ public class GameCommandService {
                 var updated = accepted.updatedState();
                 if (!updated.equals(state)) {
                     runtime.save(current, state, updated);
+                    LOG.debug("command.state_saved pendingCommit=true");
                 }
                 var view = engine.view(updated).orElseThrow(() -> new GameBoundaryException(WORLD_UNAVAILABLE));
                 var projected = runtime.enrich(views.fromEngine(world.worldKey(), updated.player().tileKey(), view), current, updated);

@@ -31,8 +31,16 @@ export function getGameApi(): Promise<GameApi> {
 }
 
 export function getPlayerSessionsApi(): PlayerSessionApi {
-    sessions ??= useLocalFixtures
-        ? createDemoSessionApi(getDemoStorage())
-        : createPlayerSessionApi(fetch, getBrowserStorage());
+    if (!sessions && useLocalFixtures) {
+        const demo = createDemoSessionApi(getDemoStorage());
+        sessions = {
+            ...demo,
+            async logout() {
+                await demo.logout?.();
+                api = undefined;
+            },
+        };
+    }
+    sessions ??= createPlayerSessionApi(fetch, getBrowserStorage());
     return sessions;
 }

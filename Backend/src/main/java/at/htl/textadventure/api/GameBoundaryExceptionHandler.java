@@ -9,9 +9,13 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Locale;
+import at.htl.textadventure.logging.SafeLog;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @RestControllerAdvice(assignableTypes = {CommandController.class, GameViewController.class, GameStartController.class})
 public class GameBoundaryExceptionHandler {
+    private static final Logger LOG = LoggerFactory.getLogger(GameBoundaryExceptionHandler.class);
     private final MessageSource messages;
 
     public GameBoundaryExceptionHandler(MessageSource messages) {
@@ -27,6 +31,12 @@ public class GameBoundaryExceptionHandler {
             case WORLD_UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
             case INTERNAL_ERROR -> HttpStatus.INTERNAL_SERVER_ERROR;
         };
+        if (failure.reason() == GameBoundaryException.Reason.INTERNAL_ERROR
+                || failure.reason() == GameBoundaryException.Reason.WORLD_UNAVAILABLE) {
+            LOG.error("game.request_failed code={} status={}", failure.reason(), status.value(), SafeLog.exception(failure));
+        } else {
+            LOG.warn("game.request_rejected code={} status={}", failure.reason(), status.value());
+        }
         String key = failure.reason() == GameBoundaryException.Reason.UNAVAILABLE ? "command.unavailable"
                 : "game.error." + failure.reason().name().toLowerCase(Locale.ROOT);
         return ResponseEntity.status(status).body(CommandResponse.error(failure.reason().name(),

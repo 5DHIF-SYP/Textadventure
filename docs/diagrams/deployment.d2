@@ -1,0 +1,40 @@
+# Deployment on the k3s cluster (k8s/textadventure.yaml)
+...@_theme
+grid-rows: 2
+grid-gap: 70
+
+extern: "Außerhalb des Clusters" {
+  class: boundary
+  grid-columns: 3
+  vertical-gap: 50
+  horizontal-gap: 120
+  ghcr: "GitHub Container Registry\nghcr.io" {class: external; width: 260; height: 80}
+  browser: "Browser\n[Spielende]" {class: external; width: 260; height: 80}
+  ki: "Schul-KI\n[extern]" {class: external; width: 260; height: 80}
+}
+
+# row 1: Keel and the deployments (one Update edge stands for all three); row 2: what backend and database need
+cluster: "k3s-Cluster" {
+  class: boundary
+  grid-rows: 2
+  grid-columns: 4
+  vertical-gap: 50
+  horizontal-gap: 120
+  keel: "Keel\nprüft jede Minute :latest\nrollt docs, frontend und backend neu aus" {class: component; width: 260; height: 90}
+  docs: "docs\n[Deployment, nginx]\nPort 8368 · LoadBalancer" {class: container; width: 260; height: 90}
+  frontend: "frontend\n[Deployment, nginx]\nPort 8367 · LoadBalancer" {class: container; width: 260; height: 90}
+  backend: "backend\n[Deployment, Spring Boot]\nPort 8080 · nur intern" {class: core; width: 260; height: 90}
+  empty: "" {width: 260; height: 120; style.opacity: 0}
+  secrets: "Secrets für backend und database\ntextadventure-db · textadventure-ai\nghcr (Pull-Zugang)" {class: note; width: 260; height: 120}
+  volume: "Volume\ndata-database-0" {class: volume; width: 260; height: 120}
+  database: "database\n[StatefulSet, PostgreSQL 17]\nPort 5432 · nur intern" {class: store; width: 260; height: 120}
+}
+
+extern.browser -> cluster.frontend: "HTTP"
+extern.browser -> cluster.docs: "HTTP"
+extern.ghcr -> cluster.keel: "neues Image" {class: optional}
+cluster.backend -> extern.ki: "HTTPS"
+cluster.frontend -> cluster.backend: "/api"
+cluster.keel -> cluster.docs: "Update" {class: optional}
+cluster.backend -> cluster.database: "JDBC"
+cluster.database -> cluster.volume

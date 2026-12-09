@@ -1,7 +1,11 @@
 schemaVersion: 2
 worldKey: main-world
-name: Main World
-description: 'TODO: story team provides the world description.'
+name: Schulalltag
+description: >-
+  Ein Schultag beginnt mit der Ankündigung einer normierten Mathematik-
+  Schularbeit, auf die die Klasse nicht vorbereitet ist. Bei dem Versuch,
+  den Lösungsschlüssel aus dem Lehrerzimmer zu holen, stößt der Spieler
+  auf Hinweise, dass an der Schule etwas nicht stimmt.
 startTileKey: main-hall-0-0
 gameTime:
   startDateTime: '2000-09-01T08:00:00'
@@ -9,3 +13,4 @@ gameTime:
   scaleVersion: 1
 notes:
 - Use stable keys; the importer should upsert by key.
+- Chapter 1 follows Story/Main_Plot/Notes.md. The exact starting classroom and target teacher office still need confirmation against the map.

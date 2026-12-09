@@ -2,12 +2,12 @@ schemaVersion: 1
 objects:
 - key: blackboard
   name: Blackboard
-  description: 'TODO: story team'
+  description: The lesson contents are written on the blackboard. For a teacher who has joined the cult, the cross may have disappeared or been replaced by a strange symbol.
   objectType: SCENERY
   movable: false
   interactable: true
   roomKey: main-hall
   tileKey: main-hall-0-0
   properties:
-    lookText: TODO
+    lookText: The blackboard can provide clues about the homeroom teacher's status. A missing cross or a strange symbol is a possible indicator of the cult.
     asciiArtKey: null

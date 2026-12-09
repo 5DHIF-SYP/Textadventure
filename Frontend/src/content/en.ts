@@ -1,5 +1,27 @@
 export const uiText = {
     title: 'Text Adventure',
+    logout: 'Log out',
+    logoutConfirmation: {
+        title: 'Log out?',
+        message: 'You’ll return to the welcome screen and this console history will be cleared.',
+        cancel: 'Cancel',
+    },
+    welcome: {
+        title: 'Welcome to Text Adventure',
+        intro: 'Explore the school, discover items, and solve quests. The game describes what you can see and what happens after each action.',
+        start: 'Enter a player name below and select Start game to begin.',
+        instructions: 'Once you are in, type a command and press Enter. Start with look to find out where you are and which way you can go.',
+        examplesTitle: 'Commands to try',
+        examples: [
+            { command: 'look', description: 'Describe your surroundings and what you can see.' },
+            { command: 'go north', description: 'Try moving one tile north. Check the room description for open routes.' },
+            { command: 'inventory', description: 'See what you are carrying and how much it weighs.' },
+            { command: 'show quests', description: 'Review your active quests and their objectives.' },
+            { command: 'time', description: 'Check the current game date and time.' },
+            { command: 'help', description: 'See more commands, including how to interact with items and characters.' },
+        ],
+        help: 'Type help and press Enter to see how to play.',
+    },
     debug: {
         hint: 'Debug: Alt+Shift+D or type debug',
         title: 'Runtime diagnostics',
@@ -39,7 +61,7 @@ export const uiText = {
     previousPage: 'Previous page',
     nextPage: 'Next page',
     pageCounter: (current: number, total: number) => `Page ${current} of ${total}`,
-    pageKeyboardHint: 'To switch pages with the keyboard, press Tab to leave the text field, then use Left/Right or A/D.',
+    pageKeyboardHint: 'Click the history window to select it, then use Left/Right or A/B to switch pages.',
     command: 'Command',
     commandHint: 'Type “help” for instructions. Use ↑ and ↓ to recall commands or Esc to restore your draft.',
     placeholder: 'Try “look” or “go north”',

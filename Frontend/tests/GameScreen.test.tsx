@@ -285,7 +285,7 @@ describe('GameScreen terminal paging', () => {
         expect(within(terminal).queryByText('go north')).toBeNull();
         expect(within(terminal).queryByText('You walk north.')).toBeNull();
         expect(screen.getByText('Page 3 of 3')).toBeTruthy();
-        expect(screen.getByText('To switch pages with the keyboard, press Tab to leave the text field, then use Left/Right or A/D.')).toBeTruthy();
+        expect(screen.getByText(uiText.pageKeyboardHint)).toBeTruthy();
     });
 
     it('lets the player browse older pages and return to the newest one', () => {
@@ -336,11 +336,22 @@ describe('GameScreen terminal paging', () => {
         expect(within(terminal).getAllByRole('heading', { name: 'Hall' })).toHaveLength(1);
     });
 
+    it('focuses the history window when clicked so page arrow keys work there', () => {
+        render(<GameScreen {...props} entries={entries} />);
+        const terminal = screen.getByRole('log', { name: uiText.history });
+
+        fireEvent.click(terminal);
+        expect(document.activeElement).toBe(terminal);
+        fireEvent.keyDown(terminal, { key: 'ArrowLeft' });
+
+        expect(screen.getByText('Page 2 of 3')).toBeTruthy();
+    });
+
     it.each([
         ['ArrowLeft', 'Page 1 of 3'],
         ['a', 'Page 1 of 3'],
         ['ArrowRight', 'Page 3 of 3'],
-        ['d', 'Page 3 of 3'],
+        ['b', 'Page 3 of 3'],
     ])('changes pages with %s when focus is outside text fields', (key, expectedPage) => {
         render(<GameScreen {...props} entries={entries} />);
 

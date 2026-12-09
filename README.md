@@ -7,6 +7,25 @@ recipes, NPC dialogue, a small quest lifecycle, authoritative time and SSE view
 refreshes. This is a working integration slice, not completion of every product
 requirement.
 
+Players may share any otherwise accessible tile, including entering one another's
+saved positions. Connected, disconnected and logged-out players never block
+movement. Player visibility and shared-item concurrency remain server-controlled;
+tile connections, walkability, environmental blocking and access checks still apply
+(`E02-04`, `E10-01`, `E10-04`, user-approved multiplayer movement policy).
+From `Backend/`, run `.\mvnw.cmd -B '-Dtest=SharedTileMovementIntegrationTest' test`
+with Docker for the isolated PostgreSQL shared-tile regression, including races,
+logout, rollback, unique-item ownership and restart preservation.
+See [the backend API contract](Backend/API.md) for the distinction between player
+presence and explicit non-player collision obstacles.
+
+Shared-tile verification (2026-12-09): 37 focused movement/engine/API tests and the
+isolated PostgreSQL shared-tile regression passed. Full `-B verify` ran 582 tests:
+574 passed, one failed, six errored, and the opt-in live AI test was skipped.
+The current story merge removed `chalk` while the quest still references it;
+six tests fail loading that content. Another startup test still replaces the old
+`Main World` name, while the authored name is now `Schulalltag`. These inherited
+story/test inconsistencies remain unresolved; the full suite is not green.
+
 ## Run locally
 
 For the released container stack, start Docker, copy `example.env` to a private
@@ -20,19 +39,6 @@ the backend with the datasource/content environment settings below.
 
 The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). A documentation update does not implement or reprioritize those features.
 
-## Documentation (PDF)
-
-The technical documentation (game concept, target architecture, operations, ADRs) is written in German under [`docs/`](docs/README.md) and built with Typst:
-
-```bash
-make docs-setup   # once: Python environment for the generators
-make docs         # builds docs/build/answer-key-dokumentation-v<version>.pdf
-make docs-check   # spelling, links, references and PDF checks
-```
-
-Requirements: Typst 0.15.1, D2 0.9.0, Python 3.12+ and poppler. Nothing is built automatically; the workflow `.github/workflows/docs.yml` only runs when started from the Actions tab. Details are in [`docs/README.md`](docs/README.md).
-
-PDFs in the repository: an [example of the documentation](docs/examples/answer-key-dokumentation-v1.0.0.pdf) and the [project overview](docs/projektvorstellung/answer-key-projektvorstellung-v1.0.0.pdf).
 From `Frontend/` run `npm ci` and `npm run dev`, then open http://localhost:5173.
 Create a named session to start. An isolated UI demo remains available at
 http://localhost:5173/?mock=1; it does not use or change the shared backend world.
@@ -50,6 +56,19 @@ images on port 8367. Set `SPRING_DATASOURCE_USERNAME` and
 images rather than building current source. Existing volumes are preserved.
 See [backend setup](Backend/README.md), [frontend setup](Frontend/README.md),
 [optional Kubernetes deployment](k8s/README.md).
+
+## Documentation
+
+The technical documentation (game concept, architecture, operations, reference) is a German website under [`docs/`](docs/README.md), built with Astro/Starlight and D2. Tables, diagrams and code excerpts are generated from the repository on every build.
+
+```bash
+make docs-setup   # once: Python environment and Node packages
+make docs-dev     # development server on http://localhost:4321
+make docs         # builds docs/dist and checks all internal links
+make docs-image   # same image as CI, on http://localhost:8368
+```
+
+Requirements: Node.js 22+, Python 3.12+ and D2 0.9.0 (or only Docker for `make docs-image`). The workflow `.github/workflows/docs.yml` checks the build on pull requests and, after every successful release on `main`, publishes `ghcr.io/5dhif-syp/textadventure/docs` with the release version. The Kubernetes manifest serves it on port 8368. Details are in [`docs/README.md`](docs/README.md).
 
 ## Play and API
 
@@ -107,6 +126,12 @@ seeded once by stable key; collected items never respawn on replay. Unsafe remov
 of keys or quest objective changes requires an explicit migration. No database or
 progress reset is performed. [Authoring format](Story/content-yaml/README.md).
 
+The authored content retains the published `chalk`, `flashlight`, `battery`,
+`working-flashlight` and `charged-flashlight` recipe keys alongside newer story
+definitions. This repairs the chalk quest reference and preserves compatibility
+with existing saves. `AuthoredContentTest` validates the real source and checks
+published item/recipe key retention (`E11-01`, `E12-05`).
+
 ## Verify
 
 From `Backend/`: `.\mvnw.cmd -B verify` or `./mvnw -B verify`, with Docker running.
@@ -114,10 +139,52 @@ The suite includes production PostgreSQL migrations, live gameplay, restart,
 rollback, concurrency, clock, session and content tests. No database tests are
 silently skipped.
 
+After switching branches, use `.\mvnw.cmd -B clean verify` (Linux/macOS:
+`./mvnw -B clean verify`) to remove stale compiled tests from other branches.
+Maven cleans build artifacts only; it does not reset PostgreSQL data or volumes.
+
+Gameplay, AI-orchestration, view, configuration and startup regression tests use
+fixed YAML under `Backend/src/test/resources/content/gameplay/` through the
+test-only `TestContent` helper. It uses stable keys and a deliberately independent
+world name, and is excluded from the runtime JAR (`E17-01`, `E17-03`). Startup tests
+edit parsed YAML fields, so a story title change cannot silently disable an update
+scenario. Separate authored-content tests still validate the production source.
+
+`AuthoredContentUpgradeIntegrationTest` boots the published fixture, saves gameplay,
+then restarts against the current authored story. It checks session, position,
+inventory, completed quest and clock preservation, and rejects item respawning
+(`E11-01`, `E11-05`, `E12-05`).
+
+Content/test repair verification (2026-12-09): `-B clean verify` passed with 584
+reported tests: 583 passed, zero failures/errors, one opt-in live AI skip. Real
+PostgreSQL tests ran, including authored-content upgrades and restart preservation.
+The built JAR was checked to exclude gameplay fixtures and test-only migrations.
+
 From `Frontend/`: `npm test`, `npm run test:person3`, `npm run lint`, and
 `npm run build`. With nginx available, set `NGINX_BINARY` and run
 `npm run test:proxy` to check streaming/authentication/cancellation for both Docker
 proxy paths. CI runs backend verification and frontend tests/lint/build.
+
+## Backend console logs
+
+Backend logs go to the console/stdout with timestamps, severity, thread, request ID,
+command ID and trusted player UUID (`NFR-12`, `E15-07`). HTTP responses include a
+server-generated `X-Request-ID` for finding the matching logs. Commands record
+sanitized input, the parser/AI action, outcome/error code and elapsed milliseconds.
+Session lifecycle, content imports, clock initialization and realtime delivery are
+also logged. Unexpected failures include source stack traces with exception
+messages omitted to protect credentials and payloads.
+
+Normal logging is `INFO`. Set `APP_LOG_LEVEL=DEBUG` in the backend process for
+transaction lock/commit and detailed realtime diagnostics. For Compose, follow
+`docker compose logs -f backend`; local Maven/JAR logs appear in its terminal.
+Log level changes require restarting/recreating the backend. No log file or
+database logging table is created. See [console logging](Backend/README.md#console-logging)
+for configuration, redaction limits and troubleshooting examples.
+
+Console logging verification (2026-12-09): `.\mvnw.cmd -B verify` from `Backend/` passed
+with 581 reported tests: 580 passed, no failures/errors, and only the opt-in live AI
+test skipped. PostgreSQL persistence, rollback and concurrency tests ran with Docker.
 
 ## Remaining product scope
 

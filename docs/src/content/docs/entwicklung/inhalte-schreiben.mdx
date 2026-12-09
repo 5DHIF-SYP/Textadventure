@@ -1,0 +1,186 @@
+---
+title: Inhalte schreiben
+description: Räume, Gegenstände und Rätsel als YAML anlegen.
+sidebar:
+  order: 2
+---
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Summary from '../../../components/Summary.astro';
+
+Die Spielwelt steht nicht im Java-Code, sondern in YAML-Dateien unter `Story/content-yaml/`. Das Story-Team kann dadurch Räume, Gegenstände, Figuren und Quests ergänzen, ohne eine Zeile Programmcode zu ändern (<Req id="NFR-08" />, <Req id="E12-05" />). Beim Start liest das Backend die Dateien ein, prüft sie vollständig und übernimmt sie in einer einzigen Transaktion in die Datenbank.
+
+Alle Spieltexte sind englisch, weil die Spielsprache Englisch ist (<Req id="E13-02" />).
+
+## Kommentiertes Minimalbeispiel
+
+Jede Welt braucht mindestens zwei Dateien. `world.yaml` legt die Welt und die Startkachel fest:
+
+```yaml title="Story/content-yaml/world.yaml"
+schemaVersion: 2
+worldKey: main-world
+name: Main World
+description: 'An old school on the edge of town. Somewhere in a staff room lies the answer key to tomorrow’s test.'
+startTileKey: main-hall-0-0
+gameTime:
+  startDateTime: '2000-09-01T08:00:00'
+  realSecondsPerGameDay: 1200
+  scaleVersion: 1
+```
+
+`rooms.yaml` beschreibt die Räume, ihre Kacheln und die Verbindungen zwischen den Kacheln. Jede Kachel hat einen festen Schlüssel und eindeutige Koordinaten. Verbindungen gelten immer nur in eine Richtung; wer in beide Richtungen gehen soll, braucht deshalb zwei Einträge:
+
+```yaml title="Story/content-yaml/rooms.yaml"
+schemaVersion: 1
+rooms:
+- key: main-hall
+  name: Main Hall
+  description: 'A wide hall with worn tiles. Voices echo from the classrooms.'
+  tiles:
+  - key: main-hall-0-0
+    x: 0
+    y: 0
+    z: 0
+    description: 'The entrance of the main hall.'
+  - key: main-hall-1-0
+    x: 1
+    y: 0
+    z: 0
+    description: 'The east end of the hall, next to the stairs.'
+  connections:
+  - fromTileKey: main-hall-0-0
+    direction: EAST
+    toTileKey: main-hall-1-0
+    doorKey: null
+  - fromTileKey: main-hall-1-0
+    direction: WEST
+    toTileKey: main-hall-0-0
+    doorKey: null
+  objectKeys: []
+  npcKeys: []
+  eventKeys: []
+```
+
+Gegenstände, Objekte, Figuren, Dialoge, Rezepte und Quests stehen jeweils in einer eigenen Datei. Sie verweisen über ihre Schlüssel auf Räume und Kacheln, zum Beispiel legt `initialTileKey` fest, wo ein Gegenstand zu Spielbeginn liegt:
+
+```yaml title="Story/content-yaml/items.yaml"
+- key: flashlight
+  name: Flashlight
+  description: 'A small flashlight. The batteries are missing.'
+  weight: 0.5
+  itemType: TOOL
+  stackable: false
+  maxStack: 1
+  tags:
+  - light
+  initialRoomKey: main-hall
+  initialTileKey: main-hall-0-0
+```
+
+Eine Übersicht aller Felder mit Typen und Pflichtangaben enthält die Seite [Content-Format](/referenz/content-format/).
+
+<Aside type="tip" title="Entscheidung: Schlüssel sind dauerhaft">
+Jeder Eintrag hat einen festen Schlüssel wie `main-hall-0-0`. Über diesen Schlüssel ordnet das Backend gespeicherte Spielstände den Inhalten zu. Texte, Koordinaten und Verbindungen dürfen sich jederzeit ändern; ein Schlüssel wird dagegen nie umbenannt oder entfernt.
+</Aside>
+
+## Ein Raum mit Rätsel in fünf Schritten
+
+Das folgende Beispiel ergänzt einen Abstellraum östlich der Eingangshalle. Dort liegt eine Batterie. Wer sie mit der Taschenlampe kombiniert, erhält eine funktionierende Taschenlampe und kann damit die Quest eines Hausmeisters abschließen.
+
+<Steps>
+
+1. **Raum anlegen.** In `rooms.yaml` kommt ein neuer Raum mit einer Kachel hinzu. Zusätzlich erhält die Kachel `main-hall-1-0` im Raum `main-hall` einen Ausgang nach Osten, weil eine Verbindung immer in dem Raum steht, in dem sie beginnt.
+
+    ```yaml
+    - key: storage-room
+      name: Storage Room
+      description: A narrow room that smells of dust and floor polish.
+      tiles:
+      - key: storage-room-2-0
+        x: 2
+        y: 0
+        z: 0
+        description: Shelves full of cleaning supplies line the walls.
+      connections:
+      - fromTileKey: storage-room-2-0
+        direction: WEST
+        toTileKey: main-hall-1-0
+    ```
+
+2. **Gegenstand platzieren.** In `items.yaml` bekommt die vorhandene Batterie einen Startort. Ohne `initialTileKey` existiert ein Gegenstand zwar, liegt aber nirgends in der Welt.
+
+    ```yaml
+    - key: battery
+      # ... bestehende Felder bleiben unverändert
+      initialRoomKey: storage-room
+      initialTileKey: storage-room-2-0
+    ```
+
+3. **Kombination festlegen.** Das Rezept `charged-flashlight` in `recipes.yaml` verbindet bereits Taschenlampe und Batterie zur `working-flashlight`. Für ein neues Rätsel legt man hier einen weiteren Eintrag mit `inputItemKeys` und `resultItemKey` an (<Req id="E05-06" />).
+
+4. **Figur und Dialog anlegen.** In `npcs.yaml` steht der Hausmeister mit Startkachel und Dialog, in `dialogs.yaml` der Dialog mit seinen Knoten. Jeder Dialog nennt die Figur, zu der er gehört, und jede Figur nennt ihren Dialog.
+
+    ```yaml
+    - key: janitor
+      name: The Janitor
+      description: He is looking for a light that actually works.
+      initialRoomKey: storage-room
+      initialTileKey: storage-room-2-0
+      dialogKey: janitor-intro
+    ```
+
+5. **Quest vergeben.** In `quests.yaml` vergibt der Hausmeister eine Quest mit zwei geordneten Zielen: Zuerst muss die Spielfigur die funktionierende Taschenlampe besitzen, danach mit ihm sprechen (<Req id="E09-02" />, <Req id="E09-03" />).
+
+    ```yaml
+    - key: fix-the-light
+      name: Fix the Light
+      description: The janitor needs a working flashlight.
+      assignedByNpcKey: janitor
+      objectives:
+      - key: have-working-flashlight
+        description: Get a working flashlight
+        objectiveType: HAVE_ITEM
+        targetKey: working-flashlight
+        requiredAmount: 1
+      - key: return-to-janitor
+        description: Bring it to the janitor
+        objectiveType: INTERACT_WITH_NPC
+        targetKey: janitor
+        requiredAmount: 1
+      rewards: []
+    ```
+
+</Steps>
+
+Danach startet man das Backend neu. Der Import prüft alle Dateien gemeinsam und übernimmt die Änderungen nur, wenn alles gültig ist. Im Spiel lässt sich das Rätsel anschließend mit `go east`, `take battery`, `combine flashlight with battery` und `talk to janitor` durchspielen.
+
+<Aside type="note" title="Änderungen erfordern einen Neustart">
+Das Backend liest die Inhalte nur beim Start. Eine laufende Welt ändert sich nicht, während man eine Datei bearbeitet. Gespeicherte Positionen, Inventare und Quest-Fortschritte bleiben beim Neustart erhalten.
+</Aside>
+
+## Validierungsregeln
+
+Der Import lehnt ungültige Inhalte ab, bevor er die Datenbank berührt. Die Fehlermeldung nennt die Datei und den betroffenen Schlüssel, und das Backend startet erst, wenn der Fehler behoben ist. Ein halber Import ist dadurch ausgeschlossen (<Req id="E11-04" />).
+
+| Regel | Bedeutung |
+|---|---|
+| Eindeutige Schlüssel | Jeder Schlüssel kommt innerhalb seiner Art nur einmal vor. Schlüssel dürfen weder leer sein noch Leerzeichen am Rand oder Steuerzeichen enthalten. |
+| Gültige Verweise | Jeder Verweis zeigt auf einen vorhandenen Eintrag, etwa eine Kachel, eine Figur oder ein Gegenstand. Kachel und Raum eines Eintrags müssen zusammenpassen. |
+| Eindeutige Koordinaten | Zwei Kacheln teilen sich nie dieselben Koordinaten, auch nicht über Raumgrenzen hinweg. |
+| Gültige Startkachel | Die Startkachel aus `world.yaml` existiert und ist begehbar. |
+| Saubere Verbindungen | Eine Verbindung beginnt in ihrem eigenen Raum, führt zu einer vorhandenen Kachel und nutzt `NORTH`, `EAST`, `SOUTH` oder `WEST`. Jede Richtung gibt es pro Kachel nur einmal. |
+| Bekannte Felder | Unbekannte oder doppelte Felder führen zu einem Fehler, damit Tippfehler sofort auffallen. Zahlen, Texte und Wahrheitswerte müssen den richtigen Typ haben. |
+| Stapelbare Gegenstände | Ein nicht stapelbarer Gegenstand hat `maxStack: 1`. |
+| Quest-Ziele | Ziele verwenden `HAVE_ITEM`, `INTERACT_WITH_NPC` oder `ENTER_ROOM` und verweisen auf einen vorhandenen Gegenstand, eine Figur oder einen Raum. Belohnungen bleiben vorerst leer. |
+| Dauerhafte Schlüssel | Ein bereits importierter Raum, eine Kachel oder ein Ausgang darf nicht verschwinden. Wer ihn wirklich entfernen will, stimmt eine eigene Datenbankmigration mit dem Backend-Team ab. |
+| Dateigröße | Jede Datei ist UTF-8-kodiert und höchstens 1 MiB groß. |
+
+Einige Felder sind für spätere Erweiterungen reserviert. Verschlossene Türen über `doorKey`, bewegliche Objekte und ASCII-Grafiken über `asciiArtKey` folgen mit den entsprechenden Funktionen; bis dahin bleiben diese Felder leer.
+
+<Summary>
+- Die Spielwelt steht in YAML-Dateien unter `Story/content-yaml/` und braucht keinen Java-Code.
+- Jeder Eintrag hat einen dauerhaften Schlüssel, über den gespeicherte Spielstände ihn finden.
+- Ein neues Rätsel entsteht aus Raum, Gegenstand, Rezept, Figur mit Dialog und Quest.
+- Das Backend prüft beim Start alle Dateien gemeinsam und übernimmt nur vollständig gültige Inhalte.
+- Gespeicherte Spielstände bleiben bei jedem Neustart erhalten.
+</Summary>

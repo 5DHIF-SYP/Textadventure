@@ -13,6 +13,7 @@ import { asciiMap, isMapCommand } from '../content/map.en';
 
 type NewEntry =
     | { kind: 'command' | 'message'; text: string }
+    | { kind: 'welcome'; text: string }
     | { kind: 'view'; view: GameView }
     | { kind: 'event'; eventType: 'world' | 'message' | 'system'; text: string }
     | { kind: 'reply'; reply: Reply };
@@ -200,6 +201,7 @@ export function useGame(
             if (controller.signal.aborted) return false;
             setSession(created);
             setSessionRequired(false);
+            append({ kind: 'welcome', text: uiText.welcome.help });
             activeRequest.current = null;
             await requestView();
             return true;
@@ -212,7 +214,7 @@ export function useGame(
         } finally {
             if (activeRequest.current === controller) activeRequest.current = null;
         }
-    }, [requestView, sessionApi]);
+    }, [append, requestView, sessionApi]);
 
     useEffect(() => {
         if (sessionApi) loadSession();
@@ -378,5 +380,22 @@ export function useGame(
         return true;
     }, [append, loadView, phase, resolveApi, showView]);
 
-    return { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected, diagnosticIssue };
+    function logout() {
+        if (!sessionApi?.logout) return;
+        activeRequest.current?.abort();
+        activeRequest.current = null;
+        void sessionApi.logout();
+        setSession(null);
+        setSessionRequired(true);
+        setConnected(false);
+        setView(undefined);
+        setEntries([]);
+        setPendingRealtime(undefined);
+        handledRealtime.current = 0;
+        setDiagnosticIssue(undefined);
+        setPhase('ready');
+    }
+
+    return { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected, diagnosticIssue,
+        logout: sessionApi?.logout ? logout : undefined };
 }

@@ -1,0 +1,70 @@
+---
+title: Neuen Befehl hinzufügen
+description: Von der Grammatik bis zum Test – ein Befehl Schritt für Schritt.
+sidebar:
+  order: 3
+---
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Summary from '../../../components/Summary.astro';
+import Listing from '../../../components/Listing.astro';
+
+Ein neuer Befehl berührt mehrere Stellen: den Vertrag mit der KI, den typisierten Befehl, den Parser, die Game Logic, die Spieltexte und die Tests. Diese Seite führt in der empfohlenen Reihenfolge durch alle Stellen. Als Beispiel dient der Befehl `TIME`, der Datum und Uhrzeit der Spielwelt anzeigt. Wie Eingaben grundsätzlich verarbeitet werden, beschreibt die Seite [Befehle und KI](/architektur/befehle-und-ki/).
+
+<Aside type="tip" title="Entscheidung: ein Befehl, ein Weg">
+Parser und KI erzeugen denselben typisierten Befehl. Die Game Logic kennt deshalb nur einen Weg pro Befehl und prüft jede Eingabe nach denselben Regeln, egal wie sie formuliert wurde (<Req id="E01-02" />, <Req id="E14-01" />).
+</Aside>
+
+## Schritte
+
+<Steps>
+
+1. **Aktion im KI-Vertrag beschreiben.** In `Story/content-yaml/actions.yaml` kommt ein neuer Eintrag in `outputSchema.oneOf`. Er legt den Aktionstyp und seine Felder fest. Wenn die KI einen Hinweis braucht, wann sie die Aktion wählen soll, ergänzt man außerdem eine Zeile in `instructions`.
+
+    <Listing file="Story/content-yaml/actions.yaml" from="const: TIME" before={4} to="additionalProperties" />
+
+2. **Typisierten Befehl anlegen.** In `command/GameCommand.java` kommt ein neuer `record` hinzu, der in der `permits`-Liste des Interfaces eingetragen wird. Pflichtfelder prüft der Konstruktor des Records.
+
+    <Listing file="Backend/src/main/java/at/htl/textadventure/command/GameCommand.java" from="public sealed interface GameCommand" to="record Quests()" />
+
+3. **Formulierungen im Parser ergänzen.** `command/CommandParser.java` ordnet feste Formulierungen dem neuen Befehl zu. Groß- und Kleinschreibung, Artikel und Satzzeichen am Ende entfernt der Parser bereits vorher.
+
+    <Listing file="Backend/src/main/java/at/htl/textadventure/command/CommandParser.java" from='case "time"' to='case "time"' />
+
+4. **KI-Antwort zuordnen.** In `ai/AiActionMapper.java` erhält der Aktionstyp einen Eintrag mit seinen Pflicht- und Zusatzfeldern sowie eine Zuordnung zum typisierten Befehl. Der Mapper lehnt jede Antwort ab, die andere Felder enthält.
+
+5. **Regel in der Game Logic umsetzen.** `engine/DefaultGameEngine.java` behandelt den neuen Befehl im zentralen `switch`. Die Regel liefert entweder einen neuen Spielzustand mit Meldungen oder eine Ablehnung mit einem `RejectionCode`. Weil `GameCommand` versiegelt ist, meldet der Compiler jede Stelle, an der der neue Fall noch fehlt.
+
+    <Listing file="Backend/src/main/java/at/htl/textadventure/engine/DefaultGameEngine.java" from="case GameCommand.Time" to="case GameCommand.Move" />
+
+6. **Spieltexte ergänzen.** Alle Meldungen stehen englisch in `Backend/src/main/resources/messages.properties` und nicht im Java-Code (<Req id="E13-02" />). Die Schlüssel der Game Logic stehen als Konstanten in `engine/MessageKeys.java`. Fehlermeldungen passen zum Ton des Spiels und enthalten keine technischen Details (<Req id="NFR-10" />).
+
+7. **Spielhilfe erweitern.** Die Hilfe, die Spielende mit `help` aufrufen, steht in `Frontend/src/content/help.en.ts`. Dort bekommt der Befehl eine Zeile mit einer kurzen Erklärung (<Req id="E13-11" />).
+
+8. **Tests schreiben.** Jeder neue Befehl bringt eigene Tests mit, die in der Checkliste unten aufgeführt sind.
+
+</Steps>
+
+Die Tabelle der erkannten Formulierungen auf den Seiten [Befehle](/referenz/befehle/) und [Spielanleitung](/ueberblick/spielanleitung/) aktualisiert sich beim nächsten Build der Dokumentation von selbst. Die kurze deutsche Beschreibung der Wirkung ergänzt man in `docs/tools/generate.py` im Wörterbuch `EFFECT`.
+
+## Checkliste
+
+Ein neuer Befehl ist fertig, wenn alle folgenden Punkte erfüllt sind:
+
+- Der Aktionstyp ist in `actions.yaml` beschrieben, und `AiActionMapper` ordnet ihn dem typisierten Befehl zu.
+- `CommandParserGameplayTest` prüft alle neuen Formulierungen und mindestens eine Eingabe, die nicht erkannt werden darf.
+- Ein Test in `engine/` prüft den Erfolgsfall, jede Ablehnung und dass der Spielzustand bei einer Ablehnung unverändert bleibt (<Req id="E17-03" />).
+- `AiCommandInterpreterTest` prüft eine gültige KI-Antwort und eine Antwort mit fehlenden oder zusätzlichen Feldern.
+- `EngineMessagesTest` findet zu jedem neuen Meldungsschlüssel einen englischen Text.
+- Wenn der Befehl den Spielstand ändert, prüft ein Integrationstest mit PostgreSQL, dass die Änderung gespeichert wird und einen Neustart übersteht.
+- Die Spielhilfe im Frontend nennt den Befehl, und `npm test` läuft erfolgreich.
+- `./mvnw -B verify` läuft mit laufendem Docker vollständig durch.
+- Der Pull Request nennt die betroffenen Anforderungen, zum Beispiel <Req id="E08-03" />, und aktualisiert bei Bedarf `docs/status.yaml`.
+
+<Summary>
+- Ein Befehl entsteht in acht Schritten, vom KI-Vertrag in `actions.yaml` bis zu den Tests.
+- Parser und KI erzeugen denselben typisierten Befehl, den die Game Logic nach festen Regeln prüft.
+- Der versiegelte Typ `GameCommand` sorgt dafür, dass der Compiler fehlende Fälle meldet.
+- Spieltexte stehen in `messages.properties`, die Spielhilfe in `help.en.ts`.
+- Die Tabellen der Dokumentation aktualisieren sich beim nächsten Build von selbst.
+</Summary>

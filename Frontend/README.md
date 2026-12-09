@@ -93,13 +93,23 @@ allow streaming and timeouts above the backend heartbeat interval.
 
 The terminal shows one context page at a time. A command and its response stay
 together, including the updated room view when available. Use Previous page and
-Next page to review earlier contexts; Left/Right or A/D also changes pages
-while focus is outside a text field. New output always returns the terminal to
+Next page to review earlier contexts; click the history window to focus it, then
+use Left/Right or A/B to change pages. New output always returns the terminal to
 the newest page. In the command field, Up/Down recalls commands, and Escape
 restores the draft. The input keeps over-limit drafts for correction and waits
 for text composition before sending.
 
+## Abmelden
+
+Über **Log out** neben dem Spielernamen kannst du zur Begrüßung und
+Namenseingabe zurückkehren. Erst nach der Bestätigung werden der lokale
+Spielverlauf und die Sitzungsdaten geleert. **Cancel** lässt das Spiel offen.
+
 ## Hilfe im Spiel
+
+Vor dem Spielstart erklärt der Verlauf das Spiel, die Anmeldung per
+Spielername und zeigt Beispiele für Befehle. Nach dem Anlegen einer Sitzung steht vor der ersten Raumansicht
+der Hinweis auf `help`. Die englischen Texte liegen in `src/content/en.ts`.
 
 Type `help` (case-insensitive, with surrounding whitespace allowed) for the local
 English player guide: exploration, one-tile movement, examining and using items,

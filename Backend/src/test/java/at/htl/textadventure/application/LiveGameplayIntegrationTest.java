@@ -11,7 +11,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
-import java.nio.file.Path;
 import java.util.concurrent.*;
 import static org.assertj.core.api.Assertions.*;
 
@@ -23,7 +22,7 @@ class LiveGameplayIntegrationTest {
         return new SpringApplicationBuilder(TextadventureApplication.class).web(WebApplicationType.NONE)
                 .run("--spring.datasource.url="+POSTGRES.getJdbcUrl(),"--spring.datasource.username="+POSTGRES.getUsername(),
                         "--spring.datasource.password="+POSTGRES.getPassword(),
-                        "--app.world-content.path="+Path.of("../Story/content-yaml").toAbsolutePath().normalize());
+                        "--app.world-content.path="+at.htl.textadventure.support.TestContent.gameplay());
     }
     @Test void e0205E0504E0905E1004E1105ExecutesAndRestoresRealGameplay() throws Exception {
         String token;
@@ -60,7 +59,9 @@ class LiveGameplayIntegrationTest {
             }
             commands.submit(alice.player(),"go east");
             assertThat(app.getBean(GameViewService.class).view(alice.player()).npcs()).isEmpty();
-            assertThat(commands.submit(bob.player(),"go east").code()).isEqualTo(at.htl.textadventure.engine.RejectionCode.TILE_OCCUPIED);
+            assertThat(commands.submit(bob.player(),"go east").outcome()).isEqualTo(GameCommandResult.Outcome.OK);
+            assertThat(app.getBean(GameViewService.class).view(bob.player()).players())
+                    .contains(new at.htl.textadventure.application.game.GameView.VisiblePlayer("Alice"));
             assertThat(commands.submit(bob.player(),"show quests").details()).isEqualTo(new CommandDetails.ActiveQuests(java.util.List.of()));
             // A failure after a real save must roll back position, backpack and shared item changes.
             var jdbc=app.getBean(JdbcTemplate.class);

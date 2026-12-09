@@ -9,7 +9,7 @@
 
 ## Ticks
 
- - wants to be adressed with her last name and all titles 
+ - wants to be addressed with her last name and all titles 
 
 ## Cult 
 

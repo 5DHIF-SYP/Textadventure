@@ -1,0 +1,68 @@
+---
+// Mobile menu: same entries as the sidebar; groups fold, only the current one is open.
+const { sidebar } = Astro.locals.starlightRoute;
+type Entry = (typeof sidebar)[number];
+const hasCurrent = (e: Entry): boolean =>
+  e.type === 'link' ? e.isCurrent : e.entries.some(hasCurrent);
+---
+
+<nav class="mobile-nav" aria-label="Seiten">
+  <ul class="mobile-nav-content">
+    {sidebar.map((entry) =>
+      entry.type === 'link' ? (
+        <li>
+          <a class="top" href={entry.href} aria-current={entry.isCurrent && 'page'}>{entry.label}</a>
+        </li>
+      ) : (
+        <li>
+          <details open={hasCurrent(entry)}>
+            <summary>{entry.label}</summary>
+            <ul>
+              {entry.entries.map((link) => link.type === 'link' && (
+                <li><a href={link.href} aria-current={link.isCurrent && 'page'}>{link.label}</a></li>
+              ))}
+            </ul>
+          </details>
+        </li>
+      ),
+    )}
+  </ul>
+</nav>
+
+<style>
+  :global([data-mobile-menu-expanded]) { --black-menu-visibility: visible; }
+  .mobile-nav {
+    visibility: var(--black-menu-visibility, hidden);
+    position: fixed;
+    inset: var(--sl-nav-height) 0 0 0;
+    z-index: calc(var(--sl-z-index-navbar) + 2);
+    background-color: var(--background);
+    overflow-y: auto;
+  }
+  ul { list-style: none; margin: 0; padding: 0; }
+  .mobile-nav-content { padding: 0.75rem 1rem 2rem; }
+  .mobile-nav-content > li { border-bottom: 1px solid var(--sl-color-gray-6); }
+  a, summary {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--foreground);
+    text-decoration: none;
+    font-size: 1rem;
+  }
+  a.top, summary { font-weight: 600; }
+  summary { cursor: pointer; list-style: none; justify-content: space-between; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after {
+    content: '';
+    width: 0.5rem; height: 0.5rem;
+    border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(-45deg);
+    transition: transform 0.15s;
+    margin-right: 0.25rem;
+  }
+  details[open] > summary::after { transform: rotate(45deg); }
+  details ul { padding: 0 0 0.5rem 0.75rem; }
+  details a { min-height: 2.5rem; color: var(--sl-color-gray-3); }
+  .mobile-nav a[aria-current='page'] { color: var(--sl-color-accent); font-weight: 600; }
+</style>

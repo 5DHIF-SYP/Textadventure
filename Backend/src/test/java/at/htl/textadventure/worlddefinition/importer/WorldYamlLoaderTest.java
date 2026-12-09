@@ -61,9 +61,9 @@ class WorldYamlLoaderTest {
     }
 
     @Test
-    @DisplayName("E12-05/E02-06: load authored world/rooms with valid spawn and directed exits, without inventing reverse exits")
-    void loadsRepositoryContent() throws Exception {
-        var example = loader.load(Path.of("..", "Story", "content-yaml"));
+    @DisplayName("E12-05/E02-06: load fixture world/rooms with valid spawn and directed exits, without inventing reverse exits")
+    void loadsFixtureContent() throws Exception {
+        var example = loader.load(at.htl.textadventure.support.TestContent.gameplay());
         assertThat(example.world().worldKey()).isEqualTo("main-world");
         assertThat(example.rooms()).hasSize(1);
         assertThat(example.tiles()).hasSize(2).allMatch(tile -> tile.walkable());
