@@ -218,3 +218,5 @@ are preserved. Compose has image references rather than build sections, so
 Legacy gameplay regression tests use the frozen YAML under Backend/src/test/resources/legacy-content so story edits do not change their scenarios. Production content tests load Story/content-yaml directly (E12-05).
 
 Final story import supports information/object objectives, conditional dialogues, container/tool definitions, quantity recipes and approved weekday routines. Compatibility aliases and the configurable floor link are resolved in memory; authored YAML is never rewritten (E06-07, E12-05).
+
+The engine executes pet/interact commands, conditional dialogue choices, quantity pickups/recipes, tool-gated shared containers and sticker purchases/exchanges. Trades use whole stickers and atomic capacity checks: coin = 1 LS, DS = 10 LS, tickets = 10 LS plus 20% tax (E04-06, E05-06, approved E18-02/E18-03).

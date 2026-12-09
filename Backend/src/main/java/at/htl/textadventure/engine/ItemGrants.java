@@ -10,7 +10,7 @@ public final class ItemGrants {
     private ItemGrants() { }
     public static final class Rejected extends RuntimeException {
         private final EngineResult.Rejected rejection;
-        public Rejected(RejectionCode code, String item) { rejection = new EngineResult.Rejected(code, item); }
+        public Rejected(RejectionCode code, String... args) { rejection = new EngineResult.Rejected(code, args); }
         public EngineResult.Rejected rejection() { return rejection; }
     }
     public static GameState apply(GameContent content, GameState state, List<ItemGrant> grants) {

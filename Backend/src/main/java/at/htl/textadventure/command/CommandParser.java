@@ -16,8 +16,12 @@ public class CommandParser {
 
     private final List<Rule> rules = List.of(
             new Rule(List.of("look at ", "examine ", "inspect ", "x "), rest -> target(rest).map(GameCommand.LookAt::new)),
-            new Rule(List.of("pick up ", "take ", "get ", "grab "), rest -> target(rest).map(GameCommand.PickUp::new)),
+            new Rule(List.of("pick up ", "take ", "get ", "grab "), this::pickCommand),
             new Rule(List.of("put down ", "drop "), rest -> target(rest).map(GameCommand.Drop::new)),
+            new Rule(List.of("pet "), rest -> target(rest).map(t -> new GameCommand.Interact(t,"PET"))),
+            new Rule(List.of("interact with ","tamper with ","manipulate "), rest -> target(rest).map(t -> new GameCommand.Interact(t,"INTERACT"))),
+            new Rule(List.of("buy "),this::buyCommand),
+            new Rule(List.of("exchange ","trade "),this::exchangeCommand),
             new Rule(List.of("open "), rest -> target(rest).map(GameCommand.Open::new)),
             new Rule(List.of("give ", "hand over "), this::giveCommand),
             new Rule(List.of("answer ", "choose "), this::chooseCommand),
@@ -74,7 +78,7 @@ public class CommandParser {
     private Optional<GameCommand> commandWithTarget(String input) {
         Matcher pickUp = PICK_SOMETHING_UP.matcher(input);
         if (pickUp.matches()) {
-            return target(pickUp.group(1)).map(GameCommand.PickUp::new);
+            return pickCommand(pickUp.group(1));
         }
         // The extra space lets "talk to" match "talk to " with nothing after it.
         String padded = input + " ";
@@ -114,6 +118,21 @@ public class CommandParser {
         });
     }
 
+    private record Quantity(String target,int amount) { }
+    private Optional<Quantity> quantity(String raw) {
+        String value=raw.trim();var match=Pattern.compile("([1-9][0-9]{0,8}) (.+)").matcher(value);
+        if(match.matches()) return target(match.group(2)).map(t -> new Quantity(t,Integer.parseInt(match.group(1))));
+        if(value.matches("[0-9].*")) return Optional.empty();
+        return target(value).map(t -> new Quantity(t,1));
+    }
+    private Optional<GameCommand> pickCommand(String raw) { return quantity(raw).map(q -> new GameCommand.PickUp(q.target(),q.amount())); }
+    private Optional<GameCommand> buyCommand(String raw) {
+        return splitOnce(raw," from ").flatMap(parts -> quantity(parts[0]).flatMap(q -> target(parts[1]).map(n -> new GameCommand.Buy(q.target(),n,q.amount()))));
+    }
+    private Optional<GameCommand> exchangeCommand(String raw) {
+        return splitOnce(raw," with ").flatMap(actor -> splitOnce(actor[0]," for ").flatMap(parts -> quantity(parts[0])
+                .flatMap(q -> target(parts[1]).flatMap(t -> target(actor[1]).map(n -> new GameCommand.Exchange(q.target(),t,n,q.amount()))))));
+    }
     private Optional<GameCommand> giveCommand(String rest) {
         return splitOnce(rest, " to ").flatMap(parts -> target(parts[0]).flatMap(item ->
                 target(parts[1]).map(npc -> new GameCommand.Give(item, npc))));
