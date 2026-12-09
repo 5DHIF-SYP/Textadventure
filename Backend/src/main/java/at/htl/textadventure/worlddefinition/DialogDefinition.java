@@ -24,13 +24,15 @@ public record DialogDefinition(String key, List<Node> nodes) {
         return nodes.stream().filter(node -> node.key().equals(nodeKey)).findFirst();
     }
 
-    public record Node(String key, String text, List<Choice> choices) {
+    public record Node(String key, String text, List<Choice> choices, List<GameplayDefinitions.ItemGrant> giveItems) {
+        public Node(String key, String text, List<Choice> choices) { this(key, text, choices, List.of()); }
 
         public Node {
             Keys.require(key, "dialog node key");
             Keys.require(text, "dialog node text");
             Objects.requireNonNull(choices, "dialog choices must not be null");
             choices = List.copyOf(choices);
+            giveItems = giveItems == null ? List.of() : List.copyOf(giveItems);
         }
     }
 

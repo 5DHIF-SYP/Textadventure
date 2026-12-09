@@ -12,7 +12,11 @@ import java.util.Set;
  */
 public record RecipeDefinition(String key, String name, Set<String> inputItemKeys,
                                Optional<String> targetObjectKey, Optional<String> resultItemKey,
-                               boolean consumeInputs) {
+                               boolean consumeInputs, boolean opensTarget) {
+    public RecipeDefinition(String key, String name, Set<String> inputs, Optional<String> target,
+                            Optional<String> result, boolean consume) {
+        this(key, name, inputs, target, result, consume, false);
+    }
 
     public RecipeDefinition {
         Keys.require(key, "recipe key");
@@ -24,5 +28,6 @@ public record RecipeDefinition(String key, String name, Set<String> inputItemKey
         }
         Keys.optional(targetObjectKey, "recipe targetObjectKey");
         Keys.optional(resultItemKey, "recipe resultItemKey");
+        if (opensTarget && targetObjectKey.isEmpty()) throw new IllegalArgumentException("opensTarget requires an object target");
     }
 }

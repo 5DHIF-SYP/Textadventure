@@ -23,7 +23,10 @@ import java.util.TreeSet;
  * @param occupiedTileKeys tiles other players stand on (collision, E02-04)
  */
 public record WorldState(Map<String, Map<String, Integer>> itemsByTile, Map<String, String> npcTileKeys,
-                         Set<String> occupiedTileKeys) {
+                         Set<String> occupiedTileKeys, Set<String> openedObjects) {
+    public WorldState(Map<String,Map<String,Integer>> items, Map<String,String> npcs, Set<String> occupied) {
+        this(items, npcs, occupied, Set.of());
+    }
 
     public WorldState {
         Objects.requireNonNull(itemsByTile, "itemsByTile must not be null");
@@ -39,6 +42,7 @@ public record WorldState(Map<String, Map<String, Integer>> itemsByTile, Map<Stri
         npcTileKeys = Collections.unmodifiableSortedMap(new TreeMap<>(npcTileKeys));
         Objects.requireNonNull(occupiedTileKeys, "occupiedTileKeys must not be null");
         occupiedTileKeys = Collections.unmodifiableSortedSet(new TreeSet<>(occupiedTileKeys));
+        openedObjects = openedObjects == null ? Set.of() : Set.copyOf(openedObjects);
     }
 
     /**
@@ -75,6 +79,13 @@ public record WorldState(Map<String, Map<String, Integer>> itemsByTile, Map<Stri
     public WorldState withItemsOn(String tileKey, Map<String, Integer> items) {
         var tiles = new TreeMap<>(itemsByTile);
         tiles.put(tileKey, items);
-        return new WorldState(tiles, npcTileKeys, occupiedTileKeys);
+        return new WorldState(tiles, npcTileKeys, occupiedTileKeys, openedObjects);
+    }
+    public WorldState withOpenedObject(String key) {
+        var opened = new TreeSet<>(openedObjects); opened.add(key);
+        return new WorldState(itemsByTile, npcTileKeys, occupiedTileKeys, opened);
+    }
+    public WorldState withNpcTiles(Map<String,String> npcs) {
+        return new WorldState(itemsByTile, npcs, occupiedTileKeys, openedObjects);
     }
 }
