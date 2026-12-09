@@ -99,6 +99,12 @@ the newest page. In the command field, Up/Down recalls commands, and Escape
 restores the draft. The input keeps over-limit drafts for correction and waits
 for text composition before sending.
 
+## Abmelden
+
+Über **Log out** neben dem Spielernamen kannst du zur Begrüßung und
+Namenseingabe zurückkehren. Erst nach der Bestätigung werden der lokale
+Spielverlauf und die Sitzungsdaten geleert. **Cancel** lässt das Spiel offen.
+
 ## Hilfe im Spiel
 
 Vor dem Spielstart erklärt der Verlauf das Spiel, die Anmeldung per

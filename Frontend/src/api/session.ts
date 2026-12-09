@@ -9,6 +9,7 @@ export interface PlayerSessionApi {
     getCurrent(signal?: AbortSignal): Promise<PlayerSession | null>;
     create(playerName: string, signal?: AbortSignal): Promise<PlayerSession>;
     initialize?(signal?: AbortSignal): Promise<void>;
+    logout?(): Promise<void>;
 }
 
 export class SessionRequestError extends ApiRequestError {
@@ -25,6 +26,16 @@ export class SessionRequestError extends ApiRequestError {
 
 const tokenKey = 'textadventure-player-session-token';
 const nameKey = 'textadventure-player-session-name';
+export const demoLocationKey = 'textadventure-mock-location';
+
+function clearSession(storage?: Storage) {
+    try {
+        storage?.removeItem(tokenKey);
+        storage?.removeItem(nameKey);
+    } catch {
+        // The game can still return to the welcome screen if storage is blocked.
+    }
+}
 
 export function getBrowserStorage(): Storage | undefined {
     try {
@@ -69,6 +80,22 @@ export function createPlayerSessionApi(
     storage = getBrowserStorage(),
 ): PlayerSessionApi {
     return {
+        async logout() {
+            const token = getPlayerSessionToken(storage);
+            clearSession(storage);
+            if (!token) return;
+            const endpoint = 'DELETE /api/sessions/current';
+            try {
+                await withinRequestDeadline(undefined, viewDeadlineMs, async (signal) => {
+                    const response = await request('/api/sessions/current', {
+                        method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, signal,
+                    });
+                    logApiResponse(endpoint, response.status);
+                });
+            } catch (error) {
+                logApiFailure(endpoint, error);
+            }
+        },
         async initialize(callerSignal) {
             const token = getPlayerSessionToken(storage);
             if (!token) throw new Error('A player session is required.');
@@ -106,12 +133,7 @@ export function createPlayerSessionApi(
             const code = response.ok ? undefined : await errorCodeFrom(response);
             logApiResponse('GET /api/sessions/current', response.status, code);
             if (response.status === 401 || response.status === 404) {
-                try {
-                    storage?.removeItem(tokenKey);
-                    storage?.removeItem(nameKey);
-                } catch {
-                    // The expired credential will still be rejected by the server.
-                }
+                clearSession(storage);
                 return null;
             }
             if (!response.ok) throw new SessionRequestError('Unable to restore the player session.', response.status, code, 'GET /api/sessions/current');
@@ -153,6 +175,14 @@ export function createPlayerSessionApi(
 
 export function createDemoSessionApi(storage = getBrowserStorage()): PlayerSessionApi {
     return {
+        async logout() {
+            try {
+                storage?.removeItem(nameKey);
+                storage?.removeItem(demoLocationKey);
+            } catch {
+                // Demo signup also supports unavailable storage.
+            }
+        },
         async getCurrent() {
             try {
                 const playerName = storage?.getItem(nameKey);

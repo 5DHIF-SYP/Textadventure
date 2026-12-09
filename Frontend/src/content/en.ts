@@ -1,5 +1,11 @@
 export const uiText = {
     title: 'Text Adventure',
+    logout: 'Log out',
+    logoutConfirmation: {
+        title: 'Log out?',
+        message: 'You’ll return to the welcome screen and this console history will be cleared.',
+        cancel: 'Cancel',
+    },
     welcome: {
         title: 'Welcome to Text Adventure',
         intro: 'Explore the school, discover items, and solve quests. The game describes what you can see and what happens after each action.',

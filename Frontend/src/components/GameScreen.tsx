@@ -21,6 +21,7 @@ interface Props {
     connected?: boolean;
     diagnosticIssue?: DiagnosticIssue;
     onStartSession?(playerName: string): Promise<boolean>;
+    onLogout?(): void;
     onCommand(text: string): boolean;
     onRetry(): void;
 }
@@ -50,7 +51,7 @@ function LocationEntry({ view }: { view: GameView }) {
     );
 }
 
-export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, onStartSession, onCommand, onRetry }: Props) {
+export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, onStartSession, onLogout, onCommand, onRetry }: Props) {
     const [command, setCommand] = useState('');
     const [playerName, setPlayerName] = useState('');
     const [recall, setRecall] = useState<CommandRecall>();
@@ -68,6 +69,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
         return () => window.removeEventListener('keydown', toggleDebug);
     }, []);
     const input = useRef<HTMLInputElement | null>(null);
+    const logoutDialog = useRef<HTMLDialogElement>(null);
+    const cancelLogout = useRef<HTMLButtonElement>(null);
     const pages = buildTerminalPages(entries);
     const selectedIndex = selectedPage?.entryCount === entries.length
         ? pages.findIndex((page) => page.id === selectedPage.id)
@@ -163,14 +166,60 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
             <header className="ta-header">
                 <h1>{uiText.title}</h1>
                 <div className="ta-meta">
-                    {fixtureMode && <span>{uiText.fixtureMode}</span>}
-                    {session && <span>{session.playerName}</span>}
-                    {session && <span>{connected ? uiText.liveConnected : uiText.liveReconnecting}</span>}
-                    {view?.gameTime && <span>{uiText.gameTime(view.gameTime.day, view.gameTime.time)}</span>}
-                    <span>{buildVersion ? uiText.appVersion(buildVersion) : uiText.developmentBuild}</span>
+                    <span className="ta-build">{buildVersion ? uiText.appVersion(buildVersion) : uiText.developmentBuild}</span>
                 </div>
-                <span className="ta-debug-hint">{uiText.debug.hint}</span>
+                {(view?.gameTime || session || fixtureMode) && (
+                    <div className="ta-statusbar">
+                        <div className="ta-game-meta">
+                            {view?.gameTime && (
+                                <span className="ta-game-clock">
+                                    <span className="ta-clock-icon" aria-hidden="true" />
+                                    {uiText.gameTime(view.gameTime.day, view.gameTime.time)}
+                                </span>
+                            )}
+                            {fixtureMode ? <span>{uiText.fixtureMode}</span> : session && (
+                                <span className="ta-live-indicator" data-connected={connected || undefined}>
+                                    {connected ? uiText.liveConnected : uiText.liveReconnecting}
+                                </span>
+                            )}
+                        </div>
+                        {session && (
+                            <div className="ta-profile">
+                                <span className="ta-player">
+                                    <span className="ta-user-icon" aria-hidden="true" />
+                                    {session.playerName}
+                                </span>
+                                {onLogout && (
+                                    <button className="ta-logout" type="button" onClick={() => {
+                                        logoutDialog.current?.showModal();
+                                        cancelLogout.current?.focus();
+                                    }}>{uiText.logout}</button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
             </header>
+
+            {session && onLogout && (
+                <dialog ref={logoutDialog} className="ta-logout-dialog"
+                    aria-labelledby="ta-logout-title" aria-describedby="ta-logout-message">
+                    <h2 id="ta-logout-title">{uiText.logoutConfirmation.title}</h2>
+                    <p id="ta-logout-message">{uiText.logoutConfirmation.message}</p>
+                    <div className="ta-dialog-actions">
+                        <button ref={cancelLogout} type="button" onClick={() => logoutDialog.current?.close()}>
+                            {uiText.logoutConfirmation.cancel}
+                        </button>
+                        <button type="button" onClick={() => {
+                            logoutDialog.current?.close();
+                            onLogout();
+                            updateCommand('');
+                            setPlayerName('');
+                            setSelectedPage(null);
+                        }}>{uiText.logout}</button>
+                    </div>
+                </dialog>
+            )}
 
             <div
                 className="ta-log"
@@ -281,6 +330,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 <p className="ta-command-error" id="ta-command-error" aria-live="polite">
                     {tooLong && uiText.tooLong(maxCommandLength)}
                 </p>
+                <p className="ta-debug-hint">{uiText.debug.hint}</p>
             </form>
             )}
         </main>

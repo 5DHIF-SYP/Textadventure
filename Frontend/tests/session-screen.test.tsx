@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { createHttpGameApi } from '../src/api/client';
+import { createPlayerSessionApi, getPlayerSessionToken } from '../src/api/session';
 import { GameScreen } from '../src/components/GameScreen';
 import { uiText } from '../src/components/uiText';
 import views from '../src/mocks/views.json';
@@ -60,4 +61,60 @@ it('introduces the game before login and puts help first after starting (#55, E1
     expect(logElement.firstElementChild?.textContent).toBe(uiText.welcome.help);
     expect(log.queryByText(uiText.welcome.title)).toBeNull();
     expect(screen.getByLabelText(uiText.command)).toBeTruthy();
+});
+
+it('logs out to the welcome screen and keeps the previous session out of the next game', async () => {
+    const storage = window.sessionStorage;
+    const sessionRequest = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json({ token: 'first-session', player: { playerName: 'Ari' } }))
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+        .mockResolvedValueOnce(new Response(null, { status: 204 }))
+        .mockResolvedValueOnce(Response.json({ token: 'second-session', player: { playerName: 'Sam' } }))
+        .mockResolvedValueOnce(new Response(null, { status: 204 }));
+    const sessionApi = createPlayerSessionApi(sessionRequest, storage);
+    const gameRequest = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json(views.start))
+        .mockResolvedValueOnce(Response.json(views.corridor));
+    const api = createHttpGameApi(gameRequest, () => getPlayerSessionToken(storage));
+    render(<App resolveApi={async () => api} sessionApi={sessionApi} />);
+    const log = within(screen.getByRole('log'));
+
+    await screen.findByLabelText(uiText.playerName);
+    const start = screen.getByRole<HTMLButtonElement>('button', { name: uiText.startGame });
+    fireEvent.change(screen.getByLabelText(uiText.playerName), { target: { value: 'Ari' } });
+    await vi.waitFor(() => expect(start.disabled).toBe(false));
+    fireEvent.click(start);
+    await log.findByRole('heading', { name: views.start.location.name });
+
+    const dialog = document.querySelector('dialog')!;
+    // jsdom does not implement native modal dialog methods.
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+    const logout = screen.getByRole('button', { name: uiText.logout });
+    fireEvent.click(logout);
+    const confirmation = within(screen.getByRole('dialog', { name: uiText.logoutConfirmation.title }));
+    const cancel = confirmation.getByRole('button', { name: uiText.logoutConfirmation.cancel });
+    expect(document.activeElement).toBe(cancel);
+    fireEvent.click(cancel);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(log.getByRole('heading', { name: views.start.location.name })).toBeTruthy();
+    expect(getPlayerSessionToken(storage)).toBe('first-session');
+
+    fireEvent.click(logout);
+    fireEvent.click(confirmation.getByRole('button', { name: uiText.logout }));
+    expect(log.getByRole('heading', { name: uiText.welcome.title })).toBeTruthy();
+    const playerName = screen.getByLabelText<HTMLInputElement>(uiText.playerName);
+    expect(playerName.value).toBe('');
+    expect(log.queryByText(views.start.location.name)).toBeNull();
+    expect(screen.queryByLabelText(uiText.command)).toBeNull();
+    expect(getPlayerSessionToken(storage)).toBeUndefined();
+    expect(sessionRequest).toHaveBeenCalledWith('/api/sessions/current', expect.objectContaining({
+        method: 'DELETE', headers: { Authorization: 'Bearer first-session' },
+    }));
+
+    fireEvent.change(playerName, { target: { value: 'Sam' } });
+    fireEvent.click(screen.getByRole('button', { name: uiText.startGame }));
+    expect(await log.findByRole('heading', { name: views.corridor.location.name })).toBeTruthy();
+    expect(gameRequest.mock.calls[1]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer second-session' });
+    storage.clear();
 });

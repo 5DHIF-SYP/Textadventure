@@ -372,5 +372,22 @@ export function useGame(
         return true;
     }, [append, loadView, phase, resolveApi, showView]);
 
-    return { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected, diagnosticIssue };
+    function logout() {
+        if (!sessionApi?.logout) return;
+        activeRequest.current?.abort();
+        activeRequest.current = null;
+        void sessionApi.logout();
+        setSession(null);
+        setSessionRequired(true);
+        setConnected(false);
+        setView(undefined);
+        setEntries([]);
+        setPendingRealtime(undefined);
+        handledRealtime.current = 0;
+        setDiagnosticIssue(undefined);
+        setPhase('ready');
+    }
+
+    return { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected, diagnosticIssue,
+        logout: sessionApi?.logout ? logout : undefined };
 }
