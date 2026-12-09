@@ -145,6 +145,8 @@ Explicit player start logs requested UUID and created/resumed enrollment prepara
 
 Startup logs whether content import is disabled, import start and successful counts/duration for the supported definitions. Content paths and authored payloads are omitted; existing content startup/import tests cover successful and failing imports.
 
+Clock startup reports the number of initialized worlds without dumping anchors or world definitions. Existing clock configuration and persistence tests cover initialization and preservation.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
