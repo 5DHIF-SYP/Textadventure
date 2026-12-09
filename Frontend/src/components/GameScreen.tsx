@@ -103,7 +103,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
         if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))) return;
 
         const key = event.key.toLowerCase();
-        const direction = key === 'arrowleft' || key === 'a' ? -1 : key === 'arrowright' || key === 'd' ? 1 : 0;
+        const direction = key === 'arrowleft' || key === 'a' ? -1 : key === 'arrowright' || key === 'b' ? 1 : 0;
         const nextIndex = currentPageIndex + direction;
         if (!direction || nextIndex < 0 || nextIndex >= pages.length) return;
 
@@ -176,7 +176,9 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 className="ta-log"
                 role="log"
                 aria-label={uiText.history}
+                aria-keyshortcuts="ArrowLeft ArrowRight A B"
                 tabIndex={0}
+                onClick={(event) => event.currentTarget.focus()}
             >
                 {pageEntries.map((entry) => (
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :

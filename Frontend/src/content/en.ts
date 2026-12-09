@@ -39,7 +39,7 @@ export const uiText = {
     previousPage: 'Previous page',
     nextPage: 'Next page',
     pageCounter: (current: number, total: number) => `Page ${current} of ${total}`,
-    pageKeyboardHint: 'To switch pages with the keyboard, press Tab to leave the text field, then use Left/Right or A/D.',
+    pageKeyboardHint: 'Click the history window to select it, then use Left/Right or A/B to switch pages.',
     command: 'Command',
     commandHint: 'Type “help” for instructions. Use ↑ and ↓ to recall commands or Esc to restore your draft.',
     placeholder: 'Try “look” or “go north”',
