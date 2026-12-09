@@ -12,15 +12,29 @@ export function createMockGameApi(
         // The demo can start normally when browser storage cannot be read.
     }
 
+    const startedAt = Date.now();
+    const [hour, minute] = views.start.gameTime.time.split(':').map(Number);
+    const minutesPerDay = 24 * 60;
+    const realMillisecondsPerDemoDay = 20 * 60 * 1000;
+
+    function currentView() {
+        const elapsed = Math.floor(Math.max(0, Date.now() - startedAt) * minutesPerDay / realMillisecondsPerDemoDay);
+        const total = hour * 60 + minute + elapsed;
+        const minuteOfDay = total % minutesPerDay;
+        const time = [Math.floor(minuteOfDay / 60), minuteOfDay % 60]
+            .map((part) => String(part).padStart(2, '0')).join(':');
+        return { ...views[location], gameTime: { day: views.start.gameTime.day + Math.floor(total / minutesPerDay), time } };
+    }
+
     return {
         async getView(signal) {
             signal?.throwIfAborted();
-            return views[location];
+            return currentView();
         },
         async sendCommand({ text }, signal) {
             signal?.throwIfAborted();
             const command = text.trim().toLowerCase();
-            const view = views[location];
+            const view = currentView();
 
             if (['inventory', 'inv', 'i', 'backpack', 'show inventory', 'show backpack'].includes(command)) {
                 return {
@@ -52,7 +66,7 @@ export function createMockGameApi(
             }
 
             if (command === 'look') {
-                return { status: 'ok', message: messages.look, view: views[location] };
+                return { status: 'ok', message: messages.look, view };
             }
 
             const goingNorth = ['n', 'north', 'go north'].includes(command);
@@ -67,7 +81,7 @@ export function createMockGameApi(
                 return {
                     status: 'ok',
                     message: goingNorth ? messages.moveNorth : messages.moveSouth,
-                    view: views[location],
+                    view: currentView(),
                 };
             }
 

@@ -121,6 +121,14 @@ Meldung, Fehlercode und verfügbarem HTTP-Status. Ein erfolgreicher Serverbefehl
 markiert den letzten Befehlsfehler als behoben. Zugangsdaten, rohe HTTP-Antworten
 und Stacktraces werden dort nicht angezeigt.
 
+## Laufende Spieluhr
+
+Bei bereiter Konsole aktualisiert das Frontend den Spieltag und die Uhrzeit
+alle fünf Sekunden aus der Spielansicht. Die Abfrage fügt keinen
+Verlaufseintrag hinzu. Während eines Befehls pausiert sie und bei einem Fehler
+bleibt die letzte bekannte Uhrzeit sichtbar. Die lokale Demo hat eine eigene
+Beispieluhr mit 20 realen Minuten pro Spieltag.
+
 ## Tests, lint and build
 
 ```bash

@@ -66,6 +66,7 @@ export function useGame(
     const nextId = useRef(1);
     const [pendingRealtime, setPendingRealtime] = useState<{ revision: number; changed: boolean; session: PlayerSession }>();
     const handledRealtime = useRef(0);
+    const hasView = Boolean(view);
 
     const append = useCallback((entry: NewEntry) => {
         const item: HistoryEntry = { ...entry, id: nextId.current++ };
@@ -211,6 +212,34 @@ export function useGame(
         });
         return () => controller.abort();
     }, [append, pendingRealtime, phase, resolveApi, sessionRequired, session]);
+
+    useEffect(() => {
+        if (!hasView || phase !== 'ready' || sessionRequired) return;
+
+        const controller = new AbortController();
+        let refreshing = false;
+        const timer = window.setInterval(async () => {
+            if (refreshing || activeRequest.current) return;
+            refreshing = true;
+            try {
+                const api = await resolveApi();
+                controller.signal.throwIfAborted();
+                const { gameTime } = await api.getView(controller.signal);
+                if (!controller.signal.aborted && !activeRequest.current && gameTime) {
+                    setView((current) => current && { ...current, gameTime });
+                }
+            } catch {
+                // Preserve the console and last known time on a failed refresh.
+            } finally {
+                refreshing = false;
+            }
+        }, 5000);
+
+        return () => {
+            window.clearInterval(timer);
+            controller.abort();
+        };
+    }, [hasView, phase, resolveApi, sessionRequired]);
 
     const submit = useCallback((command: string) => {
         if (!command.trim() || phase !== 'ready' || activeRequest.current) return false;
