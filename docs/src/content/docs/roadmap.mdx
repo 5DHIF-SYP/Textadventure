@@ -7,11 +7,12 @@ import Req from '../../components/Req.astro';
 import Summary from '../../components/Summary.astro';
 import DataTable from '../../components/DataTable.astro';
 import status from '../../../generated/status.json';
+import Name from '../../components/Name.astro';
 
 export const label = { done: 'Umgesetzt', partial: 'Teilweise umgesetzt', planned: 'Geplant' };
 export const areas = status.map((s) => ({ ...s, state: label[s.status] ?? s.status }));
 
-Answer Key entsteht in drei Meilensteinen. Der spielbare Kern ist fertig, und ein großer Teil des vollständigen Produkts ist bereits umgesetzt: Die Schul-KI deutet freie Eingaben, mehrere Spielende teilen sich eine Welt in Echtzeit, und Figuren vergeben Quests. Diese Seite zeigt, was als Nächstes folgt und wie das Team die wichtigsten Risiken abfängt.
+<Name /> entsteht in drei Meilensteinen. Der spielbare Kern ist fertig, und ein großer Teil des vollständigen Produkts ist bereits umgesetzt: Die Schul-KI deutet freie Eingaben, mehrere Spielende teilen sich eine Welt in Echtzeit, und Figuren vergeben Quests. Diese Seite zeigt, was als Nächstes folgt und wie das Team die wichtigsten Risiken abfängt.
 
 ## Meilensteine
 

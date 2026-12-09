@@ -11,10 +11,11 @@ import Listing from '../../../components/Listing.astro';
 import Summary from '../../../components/Summary.astro';
 import endpoints from '../../../../generated/endpoints.json';
 import interfaces from '../../../../generated/interfaces.json';
+import Name from '../../../components/Name.astro';
 
 export const api = endpoints.map((e) => ({ ...e, route: `${e.method} ${e.path}`, access: e.auth ? 'Sitzungs-Token' : 'öffentlich' }));
 
-Answer Key hat wenige, klar abgegrenzte Schnittstellen. Nach außen spricht das Backend mit dem Browser, der Schul-KI, der Datenbank und den Content-Dateien. Im Inneren trennen Java-Schnittstellen die Pakete voneinander, sodass sich einzelne Bausteine austauschen und isoliert testen lassen.
+<Name /> hat wenige, klar abgegrenzte Schnittstellen. Nach außen spricht das Backend mit dem Browser, der Schul-KI, der Datenbank und den Content-Dateien. Im Inneren trennen Java-Schnittstellen die Pakete voneinander, sodass sich einzelne Bausteine austauschen und isoliert testen lassen.
 
 ## Überblick
 

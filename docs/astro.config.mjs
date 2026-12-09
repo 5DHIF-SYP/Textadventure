@@ -1,3 +1,4 @@
+import project from './project.json' with { type: 'json' };
 // Documentation website (Starlight). See docs/README.md.
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
@@ -8,8 +9,8 @@ export default defineConfig({
   telemetry: false,
   integrations: [
     starlight({
-      title: 'Answer Key',
-      description: 'Technische Dokumentation des Text-Adventures Answer Key',
+      title: project.name,
+      description: `Technische Dokumentation des Text-Adventures ${project.name}`,
       defaultLocale: 'root',
       locales: { root: { label: 'Deutsch', lang: 'de-AT' } },
       customCss: [

@@ -14,8 +14,9 @@ import Summary from '../../../components/Summary.astro';
 import packages from '../../../../generated/packages.json';
 import versions from '../../../../generated/versions.json';
 import DataTable from '../../../components/DataTable.astro';
+import Name from '../../../components/Name.astro';
 
-Answer Key ist als modularer Monolith aufgebaut und besteht zur Laufzeit aus drei Bausteinen: dem Frontend, dem Backend und der Datenbank. Die Game Logic im Backend ist die einzige Instanz, die den Spielstand ändern darf.
+<Name /> ist als modularer Monolith aufgebaut und besteht zur Laufzeit aus drei Bausteinen: dem Frontend, dem Backend und der Datenbank. Die Game Logic im Backend ist die einzige Instanz, die den Spielstand ändern darf.
 
 <StatusLine areas={['E13', 'E14']} />
 
@@ -23,7 +24,7 @@ Answer Key ist als modularer Monolith aufgebaut und besteht zur Laufzeit aus dre
 
 Spielende nutzen das System über den Browser. Das Story-Team pflegt die Inhalte als YAML-Dateien im Repository. Die Schul-KI ist das einzige externe System; sie deutet Eingaben, die der Parser nicht erkennt.
 
-<Diagram name="context" alt="Kontextdiagramm mit Spieler, Story-Team, Content-Dateien, dem System Answer Key und der Schul-KI." caption="Die KI ist ein externer Dienst, der ausschließlich Vorschläge liefert." width="34rem" />
+<Diagram name="context" alt="Kontextdiagramm mit Spieler, Story-Team, Content-Dateien, dem Spiel und der Schul-KI." caption="Die KI ist ein externer Dienst, der ausschließlich Vorschläge liefert." width="34rem" />
 
 <Aside type="tip" title="Entscheidung: Die KI deutet, die Game Logic entscheidet">
 Die KI ändert den Spielstand nie direkt. Sie liefert eine strukturierte Aktion, die das Backend nach denselben Regeln prüft wie jeden anderen Befehl.

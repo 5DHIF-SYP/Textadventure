@@ -9,6 +9,7 @@ import Req from '../../../components/Req.astro';
 import Summary from '../../../components/Summary.astro';
 import DataTable from '../../../components/DataTable.astro';
 import k8s from '../../../../generated/k8s.json';
+import Name from '../../../components/Name.astro';
 
 export const workloads = k8s.workloads.map((w) => ({
   ...w,
@@ -17,7 +18,7 @@ export const workloads = k8s.workloads.map((w) => ({
 export const backend = k8s.workloads.find((w) => w.name === 'backend');
 export const frontend = k8s.workloads.find((w) => w.name === 'frontend');
 
-Im Produktivbetrieb läuft Answer Key auf einem k3s-Cluster mit einem Knoten. Das Manifest <code>{k8s.file}</code> startet {k8s.workloads.length} getrennte Container für Datenbank, Backend und Frontend (<Req id="E15-01" />). Es baut nichts selbst, sondern lädt fertige Images aus der GitHub Container Registry. Neue Versionen spielt Keel automatisch und ohne Ausfallzeit ein.
+Im Produktivbetrieb läuft <Name /> auf einem k3s-Cluster mit einem Knoten. Das Manifest <code>{k8s.file}</code> startet {k8s.workloads.length} getrennte Container für Datenbank, Backend und Frontend (<Req id="E15-01" />). Es baut nichts selbst, sondern lädt fertige Images aus der GitHub Container Registry. Neue Versionen spielt Keel automatisch und ohne Ausfallzeit ein.
 
 Die folgende Tabelle wird bei jedem Build aus dem Manifest erzeugt:
 

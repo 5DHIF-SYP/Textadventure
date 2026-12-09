@@ -6,6 +6,7 @@ Output:  docs/public/diagrams/<name>.light.svg and <name>.dark.svg (not versione
 The shared theme comes from d2theme.py; the dark variant swaps its colours.
 """
 import re
+import json
 import shutil
 import subprocess
 import sys
@@ -62,8 +63,9 @@ def main() -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             (tmp / "_theme.d2").write_text(theme(scheme == "dark"), encoding="utf-8")
+            name = json.loads((DOCS / "project.json").read_text(encoding="utf-8"))["name"]
             for src in sources:
-                shutil.copy(src, tmp / src.name)
+                (tmp / src.name).write_text(src.read_text(encoding="utf-8").replace("{{NAME}}", name), encoding="utf-8")
             for src in sources:
                 target = OUT / f"{src.stem}.{scheme}.svg"
                 result = subprocess.run(

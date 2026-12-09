@@ -11,6 +11,7 @@ import DataTable from '../../../components/DataTable.astro';
 import requirements from '../../../../generated/requirements.json';
 import status from '../../../../generated/status.json';
 import stats from '../../../../generated/stats.json';
+import Name from '../../../components/Name.astro';
 
 export const epics = status
   .filter((s) => /^E\d\d$/.test(s.id))
@@ -21,7 +22,7 @@ export const epics = status
   });
 export const nfr = requirements.filter((r) => r.id.startsWith('NFR-'));
 
-Answer Key ist ein textbasiertes Multiplayer-Adventure im Browser. Spielende tippen, was sie tun wollen, in eigenen Worten. Eine KI deutet die Eingabe, der Server prüft sie gegen die Spielregeln und führt sie aus. So entsteht ein Spiel, das freie Sprache versteht und trotzdem nachvollziehbar bleibt.
+<Name /> ist ein textbasiertes Multiplayer-Adventure im Browser. Spielende tippen, was sie tun wollen, in eigenen Worten. Eine KI deutet die Eingabe, der Server prüft sie gegen die Spielregeln und führt sie aus. So entsteht ein Spiel, das freie Sprache versteht und trotzdem nachvollziehbar bleibt.
 
 ## Motivation und Kontext
 
@@ -82,7 +83,7 @@ Einige Ideen sind für die erste Version bewusst zurückgestellt, damit das Kern
 Eine dauerhaft sichtbare Karte ist nicht vorgesehen, denn das Spiel bleibt textbasiert (<Req id="E13-03" />). Kubernetes ist laut Anforderungsliste keine Pflicht (<Req id="NFR-09" />); das Team nutzt es dennoch für den Betrieb.
 
 <Summary>
-- Answer Key ist ein Schulprojekt im SYP-Unterricht, an dem vier Teams in einem gemeinsamen Repository arbeiten.
+- <Name /> ist ein Schulprojekt im SYP-Unterricht, an dem vier Teams in einem gemeinsamen Repository arbeiten.
 - Die Anforderungsliste umfasst {stats.requirements.total} Anforderungen, davon {stats.requirements.by_priority.Must} mit der Priorität Must.
 - Die KI deutet freie Eingaben, der Server entscheidet nach festen Regeln.
 - Die Qualitätsziele sind messbar formuliert; einzelne Leistungswerte sind noch Vorschläge.
