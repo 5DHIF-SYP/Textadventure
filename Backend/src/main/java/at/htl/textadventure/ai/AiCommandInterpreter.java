@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Objects;
+import at.htl.textadventure.logging.SafeLog;
 
 /**
  * Asks the AI to turn player text the parser did not understand into one action of actions.yaml
@@ -32,7 +33,6 @@ public final class AiCommandInterpreter implements CommandInterpreter {
     /** One repetition after the first attempt (NFR-13). */
     static final int MAX_ATTEMPTS = 2;
 
-    private static final int LOGGED_INPUT_LENGTH = 80;
     private static final Logger log = LoggerFactory.getLogger(AiCommandInterpreter.class);
 
     private static final String MESSAGE_FORMAT = """
@@ -62,12 +62,12 @@ public final class AiCommandInterpreter implements CommandInterpreter {
     public InterpretationResult interpret(String playerText, InterpretationContext context) {
         Objects.requireNonNull(context, "context must not be null");
         if (playerText == null || playerText.isBlank() || playerText.length() > MAX_INPUT_LENGTH) {
-            log.info("AI interpretation skipped: input=\"{}\" result=Unclear (blank or too long)", shorten(playerText));
+            log.info("AI interpretation skipped: result=Unclear (blank or too long)");
             return InterpretationResult.Unclear.withoutQuestion();
         }
 
         if (!client.isConfigured()) {
-            log.info("AI interpretation skipped: input=\"{}\" result=Unclear (no AI configured)", shorten(playerText));
+            log.info("AI interpretation skipped: input=\"{}\" result=Unclear (no AI configured)", SafeLog.input(playerText));
             return InterpretationResult.Unclear.withoutQuestion();
         }
 
@@ -84,16 +84,21 @@ public final class AiCommandInterpreter implements CommandInterpreter {
             }
         }
         log.info("AI interpretation: input=\"{}\" action={} result={}",
-                shorten(playerText), action(result), result.getClass().getSimpleName());
+                SafeLog.input(playerText), action(result), result.getClass().getSimpleName());
         return result;
     }
 
     private InterpretationResult attempt(String userMessage, InterpretationContext context, int attempt) {
+        long start = System.nanoTime();
         try {
-            return mapper.map(client.complete(instructions, userMessage), context);
+            var result = mapper.map(client.complete(instructions, userMessage), context);
+            log.info("ai.attempt_completed attempt={} outcome={} durationMs={}", attempt,
+                    result.getClass().getSimpleName(), java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
+            return result;
         } catch (AiUnavailableException e) {
             // Only the exception type: messages of HTTP clients can contain URLs with keys.
-            log.warn("AI unavailable (attempt {} of {}): {}", attempt, MAX_ATTEMPTS, e.getClass().getSimpleName());
+            log.warn("ai.attempt_failed attempt={} maxAttempts={} type={} durationMs={}", attempt, MAX_ATTEMPTS,
+                    e.getClass().getSimpleName(), java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start));
             return new InterpretationResult.Unavailable();
         }
     }
@@ -115,15 +120,6 @@ public final class AiCommandInterpreter implements CommandInterpreter {
             case InterpretationResult.Unclear unclear -> unclear.question().isPresent() ? "UNKNOWN(question)" : "UNKNOWN";
             case InterpretationResult.Unavailable ignored -> "-";
         };
-    }
-
-    /** Shortened, on one line, so player text cannot fake extra log lines. */
-    private static String shorten(String text) {
-        if (text == null) {
-            return "";
-        }
-        String oneLine = text.replaceAll("\\p{Cntrl}+", " ");
-        return oneLine.length() <= LOGGED_INPUT_LENGTH ? oneLine : oneLine.substring(0, LOGGED_INPUT_LENGTH) + "...";
     }
 
     private static void requireText(String value, String field) {

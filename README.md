@@ -139,6 +139,8 @@ Mapped game errors log their reason and HTTP status; unexpected application/data
 
 World-lock wait and actual transaction completion are diagnosed at DEBUG; rollback is WARN. Prepared saves/service results are not commit guarantees inside an outer transaction. PostgreSQL tests check commit/outer-transaction rollback logs and preserved state.
 
+AI diagnostics include attempt number, outcome/type, duration and sanitized input; configured URLs, prompts, context and provider bodies are omitted. Unexpected fallback failures retain safe source traces. Simulated retry/fallback tests verify redaction.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
