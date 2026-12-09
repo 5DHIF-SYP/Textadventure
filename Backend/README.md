@@ -67,6 +67,87 @@ contracts. Run `.\mvnw.cmd -B verify` from Backend/ with Docker (Linux: `./mvnw`
 
 Authenticated SSE at `GET /api/realtime` and an after-commit publication boundary now provide delivery infrastructure. See [real-time delivery](#real-time-delivery) for the protocol and integration status. Clients refresh the existing authorized `/api/game/view`; production gameplay notification producers remain deferred.
 
+## Console logging
+
+The backend uses the existing SLF4J/Logback console appender; no additional service,
+database tables, log files or dependency is required (`NFR-12`, `E15-07`). Every
+application log line has an ISO timestamp with offset, level, thread and diagnostic
+IDs. For example (abbreviated UUIDs below are illustrative):
+
+```text
+2026-12-09T10:00:00.123+01:00 INFO [http-worker] [request=... command=... player=...] GameCommandService - command.parsed source=parser action=Move[direction=NORTH]
+2026-12-09T10:00:00.130+01:00 INFO [http-worker] [request=... command=... player=...] GameCommandService - command.completed outcome=OK code=NONE durationMs=7
+```
+
+- `RequestLoggingFilter` generates a new UUID for each request and returns it in
+  `X-Request-ID`; incoming IDs are ignored. HTTP completion logs include the matched
+  route template, method, status and duration. Unknown routes are `unmapped`.
+  Request URLs, query strings, headers and request/response bodies are not dumped.
+  Validation/authentication failures appear as HTTP 400/401 even when no command
+  reaches the application service. Healthy health-check requests log at DEBUG.
+- Each command gets its own `commandId`, including calls outside HTTP. Logs contain
+  bounded, escaped, redacted player input, the recognized typed action and its
+  arguments, parser/AI source, final outcome/code and duration. Normal engine
+  rejection is an INFO outcome, even though its HTTP status is 200. Conflicts and
+  unavailable runtime are WARN; unexpected application/database failures are ERROR.
+- Sessions log create/revoke by trusted player UUID and expiry, with authentication
+  at DEBUG. Player names, bearer tokens and token hashes are omitted. Startup logs
+  summarize import counts/duration and clock initialization. AI attempts log retry
+  number, result/type and duration; configured URLs, prompts, context and provider
+  response bodies are omitted.
+- `APP_LOG_LEVEL=DEBUG` adds world-lock wait times, actual transaction completion
+  (`COMMITTED`, `ROLLED_BACK`, `UNKNOWN`), pending saves and realtime frame/fanout
+  metadata. Rollback completion is always WARN. A prepared save or completed service
+  call is not a commit guarantee if an outer transaction still exists; use the
+  transaction completion event to establish the final database outcome.
+- Realtime logs identify stream and notification UUIDs, subscriptions, expiry,
+  bounded-queue/dispatch failures and disconnects. SSE HTTP logs distinguish opening
+  from completion/timeout/error. Scoped context is restored on reused threads,
+  transaction callbacks and asynchronous stream delivery. A notification transport
+  failure after commit explicitly logs `committed=true`; it does not undo gameplay.
+
+To enable application diagnostics locally, set the variable **in the backend
+process environment**, then start/restart it:
+
+```powershell
+$env:APP_LOG_LEVEL = 'DEBUG'
+.\mvnw.cmd spring-boot:run
+```
+
+Linux/macOS: `APP_LOG_LEVEL=DEBUG ./mvnw spring-boot:run`.
+Default: `INFO`; use `WARN` or `ERROR` for less application output. Standard Spring
+logging configuration can override levels and `logging.pattern.console`. Framework
+HTTP/JDBC logging stays at INFO by default because DEBUG/TRACE can expose DTOs or
+SQL bound values. Prefer `APP_LOG_LEVEL=DEBUG` over global/framework TRACE. These
+settings do not change game behavior or transaction boundaries. For container
+stdout use `docker compose logs -f backend`; `APP_LOG_LEVEL` must be passed into the
+container environment, and changing a host `.env` alone does not configure a
+variable absent from that Compose service's environment.
+
+Troubleshoot by copying `X-Request-ID` from the failing response and searching the
+console output for it, then use `commandId` to follow parsing, AI attempts and the
+transaction outcome. Unexpected failures retain exception/cause types and source
+frames; arbitrary exception messages and suppressed messages are omitted because
+they may contain SQL values, credentials or response bodies. Cause/frame counts are
+bounded. Player input redaction covers labelled passwords, secrets, tokens and API
+keys, Bearer/Basic credentials, long opaque tokens and common provider keys.
+Control characters are escaped/replaced and each input/action field is capped at
+1000 characters plus a truncation marker. This does not recognize every possible
+personal detail or arbitrary short secret; logs are developer diagnostics and
+should not be shared publicly. There is no durable audit-log guarantee.
+
+Verification: `.\mvnw.cmd -B verify` with Docker. `ConsoleLoggingTest` checks actual
+console output through MVC and the real command service, including validation,
+identity, parser/AI results and database-error mapping. `SafeLogTest`,
+`LogContextTest` and `RequestLoggingFilterTest` cover redaction, bounded/injection-safe
+fields, exception traces, context cleanup and async completion. Session, AI fallback,
+retry and realtime tests check their diagnostics. `PersistenceIntegrationTest`
+checks real PostgreSQL commit/outer-transaction rollback logs and preserved state.
+
+Verification on 2026-12-09: `-B verify` succeeded with 581 reported tests, 580 passed,
+zero failures/errors and one opt-in live-provider skip. All PostgreSQL tests ran;
+provider integration used simulated HTTP responses, without live AI credentials.
+
 ## World YAML validation
 
 `worlddefinition/importer/WorldYamlLoader.load(Path)` reads external UTF-8 `world.yaml` and `rooms.yaml`, validates world schema versions 1/2 and room schema version 1 and returns immutable `ImportedWorld` definitions. Only these files are read. Each is limited to 1 MiB, with safe YAML construction, duplicate-map rejection and bounded nesting/collection aliases. Numeric/string/boolean fields are checked without coercion. Duplicate keys/coordinates/exits, missing references, invalid spawn and unsupported fields fail with file/key diagnostics before any database work (`E12-05`, `E02-06`, `E11-04`).

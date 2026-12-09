@@ -121,35 +121,24 @@ proxy paths. CI runs backend verification and frontend tests/lint/build.
 
 ## Backend console logs
 
-SafeLog bounds and escapes diagnostic text, redacts common credential patterns, and retains exception types/source frames without arbitrary exception messages. SafeLogTest covers redaction, injection, size limits and cause cycles.
+Backend logs go to the console/stdout with timestamps, severity, thread, request ID,
+command ID and trusted player UUID (`NFR-12`, `E15-07`). HTTP responses include a
+server-generated `X-Request-ID` for finding the matching logs. Commands record
+sanitized input, the parser/AI action, outcome/error code and elapsed milliseconds.
+Session lifecycle, content imports, clock initialization and realtime delivery are
+also logged. Unexpected failures include source stack traces with exception
+messages omitted to protect credentials and payloads.
 
-LogContext provides scoped diagnostic IDs, explicit context snapshots and cleanup on reused worker threads. LogContextTest checks nested failures and thread reuse.
+Normal logging is `INFO`. Set `APP_LOG_LEVEL=DEBUG` in the backend process for
+transaction lock/commit and detailed realtime diagnostics. For Compose, follow
+`docker compose logs -f backend`; local Maven/JAR logs appear in its terminal.
+Log level changes require restarting/recreating the backend. No log file or
+database logging table is created. See [console logging](Backend/README.md#console-logging)
+for configuration, redaction limits and troubleshooting examples.
 
-Console output includes timestamp, severity, thread and request/command/player fields. INFO is the default; APP_LOG_LEVEL=DEBUG enables application diagnostics. Framework HTTP/JDBC logging stays at INFO to avoid payload and SQL-value dumps.
-
-HTTP requests receive a server-generated X-Request-ID and log mapped route, status and duration without raw URLs, queries or headers. SSE opening and terminal completion/timeout/error are separate; RequestLoggingFilterTest covers ID trust, errors and async cleanup.
-
-Session creation/revocation logs player UUID and expiry, with authentication at DEBUG. Player names, session tokens and token hashes are omitted and covered by session lifecycle tests.
-
-Authenticated request diagnostics attach only the server-resolved player UUID. Authentication rejection logs UNAUTHORIZED without credentials; existing session/controller tests cover unchanged authentication behavior.
-
-Each command logs a command UUID, sanitized input, typed parser/AI action, final outcome/code and duration. ConsoleLoggingTest checks actual MVC/console output for accepted/rejected commands, AI proposals, invalid input, authentication and database failures.
-
-Mapped game errors log their reason and HTTP status; unexpected application/database failures include credential-safe source stack traces. Existing boundary and console tests exercise HTTP error mapping.
-
-World-lock wait and actual transaction completion are diagnosed at DEBUG; rollback is WARN. Prepared saves/service results are not commit guarantees inside an outer transaction. PostgreSQL tests check commit/outer-transaction rollback logs and preserved state.
-
-AI diagnostics include attempt number, outcome/type, duration and sanitized input; configured URLs, prompts, context and provider bodies are omitted. Unexpected fallback failures retain safe source traces. Simulated retry/fallback tests verify redaction.
-
-Explicit player start logs requested UUID and created/resumed enrollment preparation with pendingCommit=true. Transaction completion establishes the final outcome; existing start and live-gameplay tests cover initialization/resume preservation.
-
-Startup logs whether content import is disabled, import start and successful counts/duration for the supported definitions. Content paths and authored payloads are omitted; existing content startup/import tests cover successful and failing imports.
-
-Clock startup reports the number of initialized worlds without dumping anchors or world definitions. Existing clock configuration and persistence tests cover initialization and preservation.
-
-After-commit invalidation logs correlate notification UUID and audience count. Transport failure explicitly records committed=true and resyncRequired=true without reporting a rollback; publisher tests check safe failure diagnostics.
-
-Realtime diagnostics identify subscriptions, streams, notification metadata, expiry and queue/dispatch/delivery failures. Worker context is explicitly restored and cleaned up; realtime tests verify correlation without thread leakage.
+Console logging verification (2026-12-09): `.\mvnw.cmd -B verify` from `Backend/` passed
+with 581 reported tests: 580 passed, no failures/errors, and only the opt-in live AI
+test skipped. PostgreSQL persistence, rollback and concurrency tests ran with Docker.
 
 ## Remaining product scope
 
