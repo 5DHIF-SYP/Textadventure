@@ -5,6 +5,7 @@ import at.htl.textadventure.application.game.GameCommandResult;
 import at.htl.textadventure.application.game.GameRuntime;
 import at.htl.textadventure.application.game.GameViewProjector;
 import at.htl.textadventure.command.CommandParser;
+import at.htl.textadventure.command.CommandSuggester;
 import at.htl.textadventure.command.CommandText;
 import at.htl.textadventure.command.GameCommand;
 import at.htl.textadventure.domain.player.PlayerIdentity;
@@ -37,6 +38,7 @@ public class GameCommandService {
     private final WorldTransactions transactions;
     private final GameViewProjector views;
     private final CommandParser parser = new CommandParser();
+    private final CommandSuggester suggester = new CommandSuggester(parser);
     private final ObjectProvider<GameplayActions> gameplay;
     private final ObjectProvider<AiCommandFallback> ai;
 
@@ -67,7 +69,7 @@ public class GameCommandService {
                 var fallback=ai.getIfAvailable();
                 var proposal=fallback==null ? java.util.Optional.<AiCommandFallback.Proposal>empty()
                         : fallback.interpret(player,text,runtime);
-                if(proposal.isEmpty()) return rejected(new EngineResult.Rejected(RejectionCode.UNKNOWN_COMMAND));
+                if(proposal.isEmpty()) return unknown(text);
                 switch(proposal.get().result()) {
                     case InterpretationResult.Unavailable ignored -> {
                         return rejected(new EngineResult.Rejected(RejectionCode.AI_UNAVAILABLE));
@@ -75,7 +77,7 @@ public class GameCommandService {
                     case InterpretationResult.Unclear unclear -> {
                         return unclear.question().map(question -> new GameCommandResult(GameCommandResult.Outcome.REJECTED,
                                 question,RejectionCode.UNKNOWN_COMMAND,null))
-                                .orElseGet(() -> rejected(new EngineResult.Rejected(RejectionCode.UNKNOWN_COMMAND)));
+                                .orElseGet(() -> unknown(text));
                     }
                     case InterpretationResult.Recognized recognized -> command=java.util.Optional.of(recognized.command());
                 }
@@ -128,6 +130,19 @@ public class GameCommandService {
 
     private GameCommandResult rejected(EngineResult.Rejected rejection) {
         return new GameCommandResult(GameCommandResult.Outcome.REJECTED, render(rejection.messages()), rejection.code(), null);
+    }
+
+    /** UNKNOWN_COMMAND with a hint for typos or a known verb used the wrong way (E01-05, E01-06). */
+    private GameCommandResult unknown(String text) {
+        var message = suggester.suggest(text).map(suggestion -> switch (suggestion) {
+            case CommandSuggester.DidYouMean didYouMean -> text("command.unknown.did-you-mean", didYouMean.text());
+            case CommandSuggester.Usage usage -> text("command.unknown.usage", text(usage.messageKey()));
+        }).orElseGet(() -> text(RejectionCode.UNKNOWN_COMMAND.messageKey()));
+        return new GameCommandResult(GameCommandResult.Outcome.REJECTED, message, RejectionCode.UNKNOWN_COMMAND, null);
+    }
+
+    private String text(String key, Object... args) {
+        return messages.getMessage(key, args, Locale.ENGLISH);
     }
 
     private String render(List<EngineMessage> lines) {
