@@ -8,3 +8,14 @@ recipes:
   resultItemKey: repaired-ladder
   consumeInputs: true
   description: Combine the repair materials found in the bunker with the damaged ladder.
+
+# Published compatibility keys: retain these for existing saves and references.
+- key: charged-flashlight
+  name: Charge flashlight
+  inputItemKeys:
+  - flashlight
+  - battery
+  targetObjectKey: null
+  resultItemKey: working-flashlight
+  consumeInputs: true
+  description: 'TODO: story team'

@@ -47,6 +47,13 @@ Stable keys cannot disappear and quest assignment/objective changes require an
 explicit progress migration. New definition keys seed once; replay preserves
 collected items, inventories, NPC state and clock references.
 
+The current story retains the published item keys `chalk`, `flashlight`, `battery`
+and `working-flashlight`, plus recipe `charged-flashlight`. New story definitions
+are additive. `AuthoredContentTest` validates supported files from the actual
+`Story/content-yaml` source and checks published item/recipe keys; it has no fixed
+item-count expectation. Do not remove those compatibility definitions to update
+story content without an explicit saved-state migration (`E11-01`, `E12-05`).
+
 ```mermaid
 erDiagram
     SHARED_WORLD ||--o| GAMEPLAY_CONTENT : defines

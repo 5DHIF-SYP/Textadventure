@@ -107,6 +107,12 @@ seeded once by stable key; collected items never respawn on replay. Unsafe remov
 of keys or quest objective changes requires an explicit migration. No database or
 progress reset is performed. [Authoring format](Story/content-yaml/README.md).
 
+The authored content retains the published `chalk`, `flashlight`, `battery`,
+`working-flashlight` and `charged-flashlight` recipe keys alongside newer story
+definitions. This repairs the chalk quest reference and preserves compatibility
+with existing saves. `AuthoredContentTest` validates the real source and checks
+published item/recipe key retention (`E11-01`, `E12-05`).
+
 ## Verify
 
 From `Backend/`: `.\mvnw.cmd -B verify` or `./mvnw -B verify`, with Docker running.

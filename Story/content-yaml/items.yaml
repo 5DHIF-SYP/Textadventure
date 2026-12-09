@@ -56,3 +56,45 @@ items:
   stackable: true
   maxStack: 999
   tags: [currency, rosie]
+
+# Published compatibility keys: retain these for existing saves and references.
+- key: flashlight
+  name: Flashlight
+  description: 'TODO: story team'
+  weight: 0.5
+  itemType: TOOL
+  stackable: false
+  maxStack: 1
+  tags:
+  - light
+  initialRoomKey: main-hall
+  initialTileKey: main-hall-0-0
+- key: battery
+  name: Battery
+  description: 'TODO: story team'
+  weight: 0.1
+  itemType: COMPONENT
+  stackable: true
+  maxStack: 10
+  tags:
+  - power
+- key: chalk
+  name: Chalk
+  description: 'TODO: story team'
+  weight: 0.05
+  itemType: TOOL
+  stackable: false
+  maxStack: 1
+  tags:
+  - writing
+  initialRoomKey: main-hall
+  initialTileKey: main-hall-1-0
+- key: working-flashlight
+  name: Working Flashlight
+  description: 'TODO: story team'
+  weight: 0.6
+  itemType: TOOL
+  stackable: false
+  maxStack: 1
+  tags:
+  - light
