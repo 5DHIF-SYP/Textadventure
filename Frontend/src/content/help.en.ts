@@ -6,6 +6,7 @@ export const helpText = {
         '',
         'Explore',
         'look — describe your location, directions, and visible objects and characters.',
+        'map — show a schematic ASCII map of the school floors.',
         'go north / go east / go south / go west — move one tile in that direction. You can also use n, e, s, or w.',
         'look at <object> — examine an object or item more closely.',
         '',
@@ -34,5 +35,6 @@ export const helpText = {
         'In the demo, “go north” leads from the entrance to the corridor and “go south” leads back.',
         'Use “inventory” to show the sample backpack, “show quests” for the sample quest, and “time” for the demo date and time.',
         'Type “help” to show these instructions again.',
+        'Type “map” to show the schematic school map.',
     ].join('\n'),
 } as const;

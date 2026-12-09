@@ -6,6 +6,7 @@ import { createHttpGameApi } from '../src/api/client';
 import type { PlayerSessionApi } from '../src/api/session';
 import views from '../src/mocks/views.json';
 import { helpText } from '../src/content/help.en';
+import { asciiMap } from '../src/content/map.en';
 
 const signedInSession: PlayerSessionApi = {
     getCurrent: async () => ({ playerName: 'Test player' }),
@@ -15,6 +16,20 @@ const signedInSession: PlayerSessionApi = {
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+});
+
+it.each(['map', ' Map ', 'MAP'])('shows the schematic ASCII map for "%s" without sending a game command (E13-03, E13-04)', async (command) => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(views.start));
+    vi.stubGlobal('fetch', request);
+    const api = createHttpGameApi(request);
+    render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
+    await screen.findByText(views.start.location.name);
+
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: command } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(await within(screen.getByRole('log')).findByText((_, element) => element?.tagName === 'P' && element.textContent === asciiMap)).toBeTruthy();
+    expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view']);
 });
 
 it.each(['help', ' Help ', 'HELP'])('shows player instructions for "%s" without requesting API help or submitting an action (E13-11)', async (command) => {

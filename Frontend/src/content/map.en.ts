@@ -1,0 +1,42 @@
+/** A schematic transcription of Story/map/roomlist.md and its floor-plan reference. */
+export const asciiMap = [
+    'SCHOOL MAP (schematic, not to scale)',
+    '',
+    'GROUND FLOOR (EG)',
+    '+----------------+  +----------------+  +----------------+  +---------+',
+    '| WING 3         |  | WING 2         |  | WING 1         |  | GYM     |',
+    '| EP31-EP36      |  | EP21-EP26      |  | EP11-EP17      |  |         |',
+    '+-------+--------+  +-------+--------+  +-------+--------+  +----+----+',
+    '        +================ CORRIDOR ============================+',
+    '+-------+--------+  +-------+--------+  +-------+--------+  +----+----+',
+    '| WC / L rooms   |  | EDV 1-2        |  | PRR / MT Lab    |  | ROB/CAD |',
+    '+----------------+  +----------------+  +----------------+  +---------+',
+    '                           | PSYCHOLOGIST | CAFE | WATER / STORAGE',
+    '                           +--------------+------+-------------------+',
+    '                         +====== MAIN HALL / ADMIN CORRIDOR ========+',
+    '+------------------------+-------+-------+---------+---------+-------+',
+    '| CONFERENCE / MEETING   | WC    | SEKRETARIAT / ADMIN / WV       |',
+    '+------------------------+-------+--------------------------------+',
+    '| ARCHIVE / LB / COPY    | GG / KU / LR / HU offices          |',
+    '+------------------------+------------------------------------+',
+    '                                  | DIAGONAL WING (rooms not listed)',
+    '                                  +----------------------------------+',
+    '         +================ BOTTOM-LEFT WING (rooms not listed) ====+',
+    '',
+    'UPPER FLOOR (OG)',
+    '+---------+---------+---------+---------+---------+---------+---------+',
+    '| OG36/35 | CABS    | OG32/29 | EDV 3-5 | OG28/22 | OG20/16 | OG14/12 |',
+    '+---------+---------+---------+---------+---------+---------+---------+',
+    '             | SERVER | BIBRARY | PHYSICS / CHEMISTRY / NSCS LABS',
+    '             +--------+---------+-----------------------------------+',
+    '             +==================== CORRIDOR =======================+',
+    '             | L rooms / offices / WCs (including L(GU/SC), L(CL), L(WL))',
+    '             +------------------------------------------------------+',
+    '',
+    'Legend: [rooms] are grouped by the room list; connections are schematic.',
+    'Room positions and unlabeled sections need confirmation against the plan.',
+].join('\n');
+
+export function isMapCommand(command: string): boolean {
+    return command.trim().toLowerCase() === 'map';
+}
