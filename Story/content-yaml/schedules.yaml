@@ -1,123 +1,8 @@
 schemaVersion: 1
+# Keys and npcKeys mirror npcs.yaml (scheduleKey / key). Order follows npcs.yaml.
 schedules:
-- key: wl-week
-  npcKey: wl
-  entries:
-  - dayOfWeek:
-    - MONDAY
-    startTime: 08:50
-    endTime: 09:40
-    roomKey: og14
-    tileKey: og14-30-1
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - MONDAY
-    startTime: 09:40
-    endTime: '10:30'
-    roomKey: og29
-    tileKey: og29-10-3
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - TUESDAY
-    startTime: 08:00
-    endTime: 09:40
-    roomKey: og14
-    tileKey: og14-30-1
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - WEDNESDAY
-    startTime: 09:40
-    endTime: '10:30'
-    roomKey: og14
-    tileKey: og14-30-1
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - WEDNESDAY
-    startTime: '10:30'
-    endTime: '10:45'
-    roomKey: null
-    tileKey: null
-    activity: OneNote crashed again, restarting
-  - dayOfWeek:
-    - WEDNESDAY
-    startTime: '10:45'
-    endTime: '13:15'
-    roomKey: og14
-    tileKey: og14-30-1
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - WEDNESDAY
-    startTime: '14:00'
-    endTime: '14:45'
-    roomKey: ep24
-    tileKey: ep24-16-14
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - WEDNESDAY
-    - FRIDAY
-    startTime: '14:45'
-    endTime: '14:50'
-    roomKey: null
-    tileKey: null
-    activity: correcting test papers
-  - dayOfWeek:
-    - WEDNESDAY
-    startTime: '14:50'
-    endTime: '15:35'
-    roomKey: og14
-    tileKey: og14-30-1
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - THURSDAY
-    startTime: 09:40
-    endTime: '10:30'
-    roomKey: og12
-    tileKey: og12-33-1
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - THURSDAY
-    startTime: '10:30'
-    endTime: '10:45'
-    roomKey: null
-    tileKey: null
-    activity: correcting test papers
-  - dayOfWeek:
-    - THURSDAY
-    startTime: '10:45'
-    endTime: '12:25'
-    roomKey: edv3
-    tileKey: edv3-20-3
-    activity: 'Lesson: POS'
-  - dayOfWeek:
-    - THURSDAY
-    startTime: '13:15'
-    endTime: '14:00'
-    roomKey: og30
-    tileKey: og30-10-1
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - FRIDAY
-    startTime: '12:25'
-    endTime: '13:15'
-    roomKey: og14
-    tileKey: og14-30-1
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - FRIDAY
-    startTime: '14:00'
-    endTime: '14:45'
-    roomKey: ep35
-    tileKey: ep35-3-12
-    activity: 'Lesson: AM'
-  - dayOfWeek:
-    - FRIDAY
-    startTime: '14:50'
-    endTime: '16:20'
-    roomKey: edv2
-    tileKey: edv2-18-21
-    activity: 'Lesson: POS'
-- key: sc-week
-  npcKey: sc
+- key: sc-weekday
+  npcKey: teacher-sc
   entries:
   - dayOfWeek:
     - MONDAY
@@ -240,8 +125,8 @@ schedules:
     roomKey: edv4
     tileKey: edv4-17-3
     activity: 'Lesson: POS'
-- key: ku-week
-  npcKey: ku
+- key: ku-weekday
+  npcKey: teacher-ku
   entries:
   - dayOfWeek:
     - MONDAY
@@ -391,8 +276,124 @@ schedules:
     roomKey: cafe
     tileKey: cafe-31-19
     activity: insists you try it
-- key: gu-week
-  npcKey: gu
+- key: wl-weekday
+  npcKey: teacher-wl
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    startTime: 08:50
+    endTime: 09:40
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - MONDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: og29
+    tileKey: og29-10-3
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 08:00
+    endTime: 09:40
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: null
+    tileKey: null
+    activity: OneNote crashed again, restarting
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '10:45'
+    endTime: '13:15'
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: ep24
+    tileKey: ep24-16-14
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - WEDNESDAY
+    - FRIDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: null
+    tileKey: null
+    activity: correcting test papers
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: og12
+    tileKey: og12-33-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: null
+    tileKey: null
+    activity: correcting test papers
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '10:45'
+    endTime: '12:25'
+    roomKey: edv3
+    tileKey: edv3-20-3
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '13:15'
+    endTime: '14:00'
+    roomKey: og30
+    tileKey: og30-10-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '12:25'
+    endTime: '13:15'
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: ep35
+    tileKey: ep35-3-12
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '14:50'
+    endTime: '16:20'
+    roomKey: edv2
+    tileKey: edv2-18-21
+    activity: 'Lesson: POS'
+- key: gu-weekday
+  npcKey: teacher-gu
   entries:
   - dayOfWeek:
     - MONDAY
@@ -460,8 +461,8 @@ schedules:
     roomKey: nscs-lab
     tileKey: nscs-lab-44-1
     activity: 'Lesson: NSCS'
-- key: hu-week
-  npcKey: hu
+- key: hu-weekday
+  npcKey: teacher-hu
   entries:
   - dayOfWeek:
     - MONDAY
@@ -614,8 +615,8 @@ schedules:
     endTime: '13:15'
     roomKey: bib
     tileKey: bib-34-3
-- key: lr-week
-  npcKey: lr
+- key: lr-weekday
+  npcKey: teacher-lr
   entries:
   - dayOfWeek:
     - MONDAY
@@ -737,97 +738,8 @@ schedules:
     roomKey: edv2
     tileKey: edv2-18-21
     activity: 'Lesson: POS'
-- key: cl-week
-  npcKey: cl
-  entries:
-  - dayOfWeek:
-    - MONDAY
-    startTime: '14:00'
-    endTime: '14:45'
-    roomKey: chem-saal
-    tileKey: chem-saal-38-1
-    activity: 'Lesson: NW2C'
-  - dayOfWeek:
-    - MONDAY
-    - WEDNESDAY
-    startTime: '14:45'
-    endTime: '14:50'
-    roomKey: l-cl
-    tileKey: l-cl-41-0
-    activity: cleaning scorch marks
-  - dayOfWeek:
-    - MONDAY
-    startTime: '14:50'
-    endTime: '15:35'
-    roomKey: chem-saal
-    tileKey: chem-saal-38-1
-    activity: 'Lesson: NW2C'
-  - dayOfWeek:
-    - TUESDAY
-    startTime: 08:00
-    endTime: '10:30'
-    roomKey: chem-saal
-    tileKey: chem-saal-38-1
-    activity: 'Lesson: NW2C'
-  - dayOfWeek:
-    - TUESDAY
-    startTime: '10:30'
-    endTime: '10:45'
-    roomKey: l-cl
-    tileKey: l-cl-41-0
-    activity: sorting chemicals
-  - dayOfWeek:
-    - TUESDAY
-    startTime: '10:45'
-    endTime: '11:35'
-    roomKey: chem-saal
-    tileKey: chem-saal-38-1
-    activity: 'Lesson: NW2C'
-  - dayOfWeek:
-    - WEDNESDAY
-    - FRIDAY
-    startTime: '13:15'
-    endTime: '14:45'
-    roomKey: chem-saal
-    tileKey: chem-saal-38-1
-    activity: 'Lesson: NW2C'
-  - dayOfWeek:
-    - WEDNESDAY
-    startTime: '14:50'
-    endTime: '16:20'
-    roomKey: chem-lab
-    tileKey: chem-lab-40-1
-    activity: 'Lesson: NW2C'
-  - dayOfWeek:
-    - THURSDAY
-    startTime: '14:00'
-    endTime: '14:45'
-    roomKey: chem-lab
-    tileKey: chem-lab-40-1
-    activity: 'Lesson: NW2C'
-  - dayOfWeek:
-    - THURSDAY
-    startTime: '14:45'
-    endTime: '14:50'
-    roomKey: chem-lab
-    tileKey: chem-lab-40-1
-    activity: '"small" experiment (BOOM)'
-  - dayOfWeek:
-    - THURSDAY
-    startTime: '14:50'
-    endTime: '15:35'
-    roomKey: chem-lab
-    tileKey: chem-lab-40-1
-    activity: 'Lesson: NW2C'
-  - dayOfWeek:
-    - FRIDAY
-    startTime: '10:45'
-    endTime: '12:25'
-    roomKey: chem-saal
-    tileKey: chem-saal-38-1
-    activity: 'Lesson: NW2C'
-- key: gg-week
-  npcKey: gg
+- key: gg-weekday
+  npcKey: teacher-gg
   entries:
   - dayOfWeek:
     - MONDAY
@@ -1046,3 +958,107 @@ schedules:
     roomKey: og32
     tileKey: og32-7-1
     activity: Unterrichtsbesuch (sits in on SC)
+- key: cl-weekday
+  npcKey: teacher-cl
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - MONDAY
+    - WEDNESDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: l-cl
+    tileKey: l-cl-41-0
+    activity: cleaning scorch marks
+  - dayOfWeek:
+    - MONDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 08:00
+    endTime: '10:30'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: l-cl
+    tileKey: l-cl-41-0
+    activity: sorting chemicals
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - WEDNESDAY
+    - FRIDAY
+    startTime: '13:15'
+    endTime: '14:45'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '14:50'
+    endTime: '16:20'
+    roomKey: chem-lab
+    tileKey: chem-lab-40-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: chem-lab
+    tileKey: chem-lab-40-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: chem-lab
+    tileKey: chem-lab-40-1
+    activity: '"small" experiment (BOOM)'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: chem-lab
+    tileKey: chem-lab-40-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '10:45'
+    endTime: '12:25'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+# Placeholder so npcs.yaml's rosie-weekday resolves — refine when her day is designed.
+- key: rosie-weekday
+  npcKey: staff-rosie
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    - TUESDAY
+    - WEDNESDAY
+    - THURSDAY
+    - FRIDAY
+    startTime: 08:00
+    endTime: '16:20'
+    roomKey: cafe
+    tileKey: cafe-31-19
+    activity: running the cafeteria, stressed
