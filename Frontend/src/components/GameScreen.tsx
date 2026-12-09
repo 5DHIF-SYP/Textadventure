@@ -4,6 +4,7 @@ import { maxCommandLength, type GameView } from '../api/types';
 import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
 import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
+import { asciiMap } from '../content/map.en';
 import { uiText } from './uiText';
 import HistoryReply from '../game/HistoryReply';
 import { buildTerminalPages } from '../game/terminalPages';
@@ -57,6 +58,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const [selectedPage, setSelectedPage] = useState<{ id: number; entryCount: number } | null>(null);
     const [composing, setComposing] = useState(false);
     const [debugOpen, setDebugOpen] = useState(false);
+    const [mapOpen, setMapOpen] = useState(false);
     useEffect(() => {
         function toggleDebug(event: globalThis.KeyboardEvent) {
             if (event.repeat || event.isComposing || !event.altKey || !event.shiftKey ||
@@ -158,7 +160,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     }
 
     return (
-        <div className={debugOpen ? 'ta-workspace ta-workspace-debug' : 'ta-workspace'}>
+        <div className={mapOpen || debugOpen ? 'ta-workspace ta-workspace-side-panel' : 'ta-workspace'}>
         <main className="ta-screen" onKeyDown={navigatePages}>
             <header className="ta-header">
                 <h1>{uiText.title}</h1>
@@ -260,7 +262,9 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                         autoCapitalize="none"
                         enterKeyHint="send"
                     />
-                    <button disabled={!ready} type="button" onClick={() => onCommand('map')}>{uiText.showMap}</button>
+                    <button type="button" aria-expanded={mapOpen} aria-controls="ta-map-panel" onClick={() => setMapOpen((open) => !open)}>
+                        {mapOpen ? uiText.hideMap : uiText.showMap}
+                    </button>
                     <button disabled={!canSubmit} type="submit">{uiText.send}</button>
                 </div>
                 <p className="ta-command-error" id="ta-command-error" aria-live="polite">
@@ -269,6 +273,14 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
             </form>
             )}
         </main>
+        {(mapOpen || debugOpen) && (
+        <div className="ta-side-panel">
+        {mapOpen && (
+            <section id="ta-map-panel" className="ta-map-panel" aria-label={uiText.mapPanelTitle}>
+                <h2>{uiText.mapPanelTitle}</h2>
+                <pre>{asciiMap}</pre>
+            </section>
+        )}
         {debugOpen && (
             <DebugWindow
                 phase={phase}
@@ -279,6 +291,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 location={view?.location.name}
                 issue={diagnosticIssue}
             />
+        )}
+        </div>
         )}
         </div>
     );

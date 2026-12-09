@@ -32,17 +32,35 @@ it.each(['map', ' Map ', 'MAP'])('shows the schematic ASCII map for "%s" without
     expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view']);
 });
 
-it('shows the ASCII map when the visible Show map button is pressed', async () => {
-    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(views.start));
+it('opens the persistent ASCII map panel from the visible button', async () => {
+    const request = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json(views.start))
+        .mockImplementation(() => Promise.resolve(Response.json({ status: 'ok', message: 'You look around.', view: views.start })));
     vi.stubGlobal('fetch', request);
     const api = createHttpGameApi(request);
     render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
     await screen.findByText(views.start.location.name);
 
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'look' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await within(screen.getByRole('log')).findByText('You look around.');
+
     fireEvent.click(screen.getByRole('button', { name: 'Show map' }));
 
-    expect(await within(screen.getByRole('log')).findByText((_, element) => element?.tagName === 'P' && element.textContent === asciiMap)).toBeTruthy();
-    expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view']);
+    const map = await screen.findByRole('region', { name: 'School map' });
+    expect(map.querySelector('pre')?.textContent).toBe(asciiMap);
+    expect(screen.getByRole('button', { name: 'Hide map' }).getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'look again' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    await within(screen.getByRole('log')).findByText('You look around.');
+    expect(screen.getByRole('region', { name: 'School map' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide map' }));
+    expect(screen.queryByRole('region', { name: 'School map' })).toBeNull();
+    expect(request.mock.calls.map(([url]) => url)).toEqual([
+        '/api/game/view', '/api/game/commands', '/api/game/commands',
+    ]);
 });
 
 it.each(['help', ' Help ', 'HELP'])('shows player instructions for "%s" without requesting API help or submitting an action (E13-11)', async (command) => {

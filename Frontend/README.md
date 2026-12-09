@@ -110,11 +110,12 @@ for the supported sample commands. The frontend does not fetch `/api/help` or
 append developer API documentation to the player's conversation (`E13-02`,
 `E13-11`). Verify with `npm test`, `npm run lint` and `npm run build`.
 
-Press **Show map** or type `map` to append an on-demand ASCII floor map to the
-console history. It is a schematic transcription of `Story/map/roomlist.md` and
-the referenced plan, not a live tile map; room placement and unlabeled sections
-still need confirmation. The map is not shown permanently and does not send a
-gameplay command (`E13-03`, `E13-04`).
+Press **Show map** at any point in a session to open the ASCII floor map beside
+the console output; it stays open while you continue playing and can be hidden
+again with **Hide map**. Typing `map` still appends it to the history. It is a
+schematic transcription of `Story/map/roomlist.md` and the referenced plan, not a
+live tile map; room placement and unlabeled sections still need confirmation. It
+does not send a gameplay command (`E13-03`, `E13-04`).
 
 ## Befehlsverarbeitung
 
