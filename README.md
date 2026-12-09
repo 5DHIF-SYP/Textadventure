@@ -149,6 +149,8 @@ Clock startup reports the number of initialized worlds without dumping anchors o
 
 After-commit invalidation logs correlate notification UUID and audience count. Transport failure explicitly records committed=true and resyncRequired=true without reporting a rollback; publisher tests check safe failure diagnostics.
 
+Realtime diagnostics identify subscriptions, streams, notification metadata, expiry and queue/dispatch/delivery failures. Worker context is explicitly restored and cleaned up; realtime tests verify correlation without thread leakage.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
