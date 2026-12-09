@@ -1,16 +1,19 @@
-# Kubernetes deployment (tested with k3s) for the three images that
-# .github/workflows/release.yml publishes on every push to main:
+# Kubernetes deployment (tested with k3s) for the game and its documentation. The game
+# images come from .github/workflows/release.yml, the docs image from
+# .github/workflows/docs.yml, which runs after every successful release on main:
 #
 #   database  postgres:17-alpine                                 StatefulSet + volume
 #   backend   ghcr.io/5dhif-syp/textadventure/backend:latest     Deployment, Service "backend":8080
 #   frontend  ghcr.io/5dhif-syp/textadventure/frontend:latest    Deployment, LoadBalancer :8367
+#   docs      ghcr.io/5dhif-syp/textadventure/docs:latest        Deployment, LoadBalancer :8368
 #
-# Same layout as compose.yaml. The frontend's nginx forwards /api/ to http://backend:8080,
-# so the backend Service must be called "backend".
+# The game uses the same layout as compose.yaml. The frontend's nginx forwards /api/ to
+# http://backend:8080, so the backend Service must be called "backend". The docs are a
+# static website and do not talk to the other containers.
 #
-# Keel (https://keel.sh) checks every minute whether the :latest digest of backend or
-# frontend changed and then starts a rolling update: the new pod starts, and the old one
-# is stopped only once the new one is ready (maxUnavailable: 0).
+# Keel (https://keel.sh) checks every minute whether the :latest digest of backend,
+# frontend or docs changed and then starts a rolling update: the new pod starts, and the
+# old one is stopped only once the new one is ready (maxUnavailable: 0).
 #
 # Required before applying (see k8s/README.md, never commit credentials):
 #   - Secret "textadventure-db" with keys "username" and "password"
@@ -291,3 +294,79 @@ spec:
               cpu: 20m
             limits:
               memory: 128Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: docs
+  labels:
+    app: docs
+spec:
+  # k3s ServiceLB opens port 8368 on the host, next to the game on 8367
+  type: LoadBalancer
+  selector:
+    app: docs
+  ports:
+    - name: http
+      port: 8368
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: docs
+  labels:
+    app: docs
+  annotations:
+    keel.sh/policy: force
+    keel.sh/match-tag: "true"
+    keel.sh/trigger: poll
+    keel.sh/pollSchedule: "@every 1m"
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: docs
+  template:
+    metadata:
+      labels:
+        app: docs
+    spec:
+      imagePullSecrets:
+        - name: ghcr
+      terminationGracePeriodSeconds: 20
+      containers:
+        - name: docs
+          image: ghcr.io/5dhif-syp/textadventure/docs:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 80
+          # Same as the frontend: wait until the pod is removed from the Service
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "10"]
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 16Mi
+              cpu: 10m
+            limits:
+              memory: 64Mi

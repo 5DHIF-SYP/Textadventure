@@ -1,18 +1,19 @@
 # Kubernetes deployment with automatic updates
 
-`textadventure.yaml` runs the same three containers as the root `compose.yaml` on a single-node [k3s](https://k3s.io) cluster:
+`textadventure.yaml` runs the same three game containers as the root `compose.yaml` on a single-node [k3s](https://k3s.io) cluster, plus a fourth container with the documentation website:
 
 | Component | Image | Kubernetes objects |
 |---|---|---|
 | database | `postgres:17-alpine` (pinned) | StatefulSet `database` with a 2 GiB persistent volume, Service `database:5432` |
 | backend | `ghcr.io/5dhif-syp/textadventure/backend:latest` | Deployment `backend`, Service `backend:8080` (cluster-internal only) |
 | frontend | `ghcr.io/5dhif-syp/textadventure/frontend:latest` | Deployment `frontend`, LoadBalancer Service `frontend` on port **8367** |
+| docs | `ghcr.io/5dhif-syp/textadventure/docs:latest` | Deployment `docs`, LoadBalancer Service `docs` on port **8368** |
 
 `compose.yaml` uses the image `ghcr.io/5dhif-syp/textadventure/database`, which is `postgres:17-alpine` with `POSTGRES_DB=textadventure`. The manifest uses `postgres:17-alpine` directly and sets `POSTGRES_DB` itself. That way, a push to `main` never restarts the database: CI rebuilds the database image on every push, and Keel would roll it out each time.
 
-The frontend's nginx serves the React app and forwards `/api/` to `http://backend:8080`. Only port 8367 is reachable from outside. The backend's actuator endpoints and the database stay inside the cluster.
+The frontend's nginx serves the React app and forwards `/api/` to `http://backend:8080`. The docs container is a static nginx site and talks to no other container. Only ports 8367 (game) and 8368 (documentation) are reachable from outside. The backend's actuator endpoints and the database stay inside the cluster.
 
-`.github/workflows/release.yml` publishes new `backend` and `frontend` images on every push to `main`. [Keel](https://keel.sh) polls the registry every minute. When the `:latest` digest of either image changes, it triggers a rolling update of that deployment: the new pod starts first, and the old pod is stopped only once the new one passes its readiness probe (`maxSurge: 1`, `maxUnavailable: 0`). The backend's readiness includes the database connection. The cluster pulls from GitHub, so the server does not need to be reachable from the internet.
+`.github/workflows/release.yml` publishes new `backend` and `frontend` images on every push to `main`; `.github/workflows/docs.yml` then publishes the `docs` image with the same version. [Keel](https://keel.sh) polls the registry every minute. When the `:latest` digest of one of these images changes, it triggers a rolling update of that deployment: the new pod starts first, and the old pod is stopped only once the new one passes its readiness probe (`maxSurge: 1`, `maxUnavailable: 0`). The backend's readiness includes the database connection. The cluster pulls from GitHub, so the server does not need to be reachable from the internet.
 
 Player data lives in the database volume. It survives pod restarts, image updates, reboots and `kubectl delete -f k8s/textadventure.yaml`. Flyway applies new migrations when a new backend starts and never resets data. The world files (`world.yaml`, `rooms.yaml`) are baked into the backend image (`APP_WORLD_CONTENT_PATH=/app/content`), so story changes arrive with the next backend build.
 
@@ -52,7 +53,9 @@ kubectl apply -f k8s/textadventure.yaml
 kubectl rollout status statefulset/database
 kubectl rollout status deploy/backend      # first start runs the Flyway migrations
 kubectl rollout status deploy/frontend
+kubectl rollout status deploy/docs
 curl http://localhost:8367/api/hello
+curl -I http://localhost:8368/
 ```
 
 If the packages are made public, skip step 3 and remove `imagePullSecrets` from the manifest.
@@ -84,19 +87,20 @@ Configuration that `compose.yaml` takes from the environment is set directly in 
 ```bash
 bash k8s/smoke-test.sh              # cluster, Keel and HTTP checks
 bash k8s/smoke-test.sh --rollout    # also restarts backend and frontend and checks for zero downtime
-BASE_URL=http://<host>:8367 bash k8s/smoke-test.sh
+BASE_URL=http://<host>:8367 DOCS_URL=http://<host>:8368 bash k8s/smoke-test.sh
 ```
 
 It verifies the following:
 - the secret `textadventure-db` exists, the database is ready and its volume is bound
-- backend and frontend are rolled out, all pods are ready, and there are no image pull errors or crash loops
-- Keel polls both images without authentication errors
+- backend, frontend and docs are rolled out, all pods are ready, and there are no image pull errors or crash loops
+- Keel polls all three images without authentication errors
 - backend health, readiness (including the database) and liveness are `UP`, checked from the frontend pod through the Service name `backend`
 - the frontend page and its JS/CSS assets load, and unknown paths fall back to `index.html`
 - `/api/hello` answers through nginx, `/api/sessions/current` without a token returns 401, and unknown API paths return 404
 - actuator endpoints are not reachable through port 8367
+- the documentation on port 8368 serves its start page, scripts, search index and a subpage, and unknown paths return 404
 
-With `--rollout`, it restarts the backend and then the frontend. During each restart it sends a request every 200 ms and fails if any request does not return 200. That check is why both deployments have a 10-second `preStop` sleep. Without it, a few requests failed while the old pod was being removed from the service. The script exits non-zero if any check fails.
+With `--rollout`, it restarts the backend, the frontend and then the docs. During each restart it sends a request every 200 ms and fails if any request does not return 200. That check is why both deployments have a 10-second `preStop` sleep. Without it, a few requests failed while the old pod was being removed from the service. The script exits non-zero if any check fails.
 
 ## Verify and operate
 
@@ -105,9 +109,9 @@ With `--rollout`, it restarts the backend and then the frontend. During each res
 | Overview | `kubectl get pods,svc,pvc` |
 | Watch an automatic update after a push to `main` | `kubectl get pods -w` |
 | See what Keel is doing | `kubectl logs -n keel deploy/keel` |
-| App logs | `kubectl logs deploy/backend`, `kubectl logs deploy/frontend`, `kubectl logs statefulset/database` |
+| App logs | `kubectl logs deploy/backend`, `kubectl logs deploy/frontend`, `kubectl logs deploy/docs`, `kubectl logs statefulset/database` |
 | Roll back to the previous version | `kubectl rollout undo deploy/backend` |
-| Force a fresh pull of `:latest` | `kubectl rollout restart deploy/backend deploy/frontend` |
+| Force a fresh pull of `:latest` | `kubectl rollout restart deploy/backend deploy/frontend deploy/docs` |
 | Back up the database | `kubectl exec statefulset/database -- sh -c 'pg_dump -U "$POSTGRES_USER" textadventure' > backup.sql` |
 | Open a database shell | `kubectl exec -it statefulset/database -- sh -c 'psql -U "$POSTGRES_USER" textadventure'` |
 

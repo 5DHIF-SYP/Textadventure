@@ -18,8 +18,9 @@ export const workloads = k8s.workloads.map((w) => ({
 }));
 export const backend = k8s.workloads.find((w) => w.name === 'backend');
 export const frontend = k8s.workloads.find((w) => w.name === 'frontend');
+export const docs = k8s.workloads.find((w) => w.name === 'docs');
 
-Im Produktivbetrieb läuft <Name /> auf einem k3s-Cluster mit einem Knoten. Das Manifest <code>{k8s.file}</code> startet {k8s.workloads.length} getrennte Container für Datenbank, Backend und Frontend (<Req id="E15-01" />). Es baut nichts selbst, sondern lädt fertige Images aus der GitHub Container Registry. Neue Versionen spielt Keel automatisch und ohne Ausfallzeit ein.
+Im Produktivbetrieb läuft <Name /> auf einem k3s-Cluster mit einem Knoten. Das Manifest <code>{k8s.file}</code> startet {k8s.workloads.length} getrennte Container: Datenbank, Backend und Frontend für das Spiel (<Req id="E15-01" />) sowie einen Webserver für diese Dokumentation. Es baut nichts selbst, sondern lädt fertige Images aus der GitHub Container Registry. Neue Versionen spielt Keel automatisch und ohne Ausfallzeit ein.
 
 Die folgende Tabelle wird bei jedem Build aus dem Manifest erzeugt:
 
@@ -31,15 +32,15 @@ Die folgende Tabelle wird bei jedem Build aus dem Manifest erzeugt:
   { key: 'storage', label: 'Volume', mono: true },
 ]} caption={`Komponenten aus ${k8s.file}`} />
 
-Von außen ist nur das Frontend auf Port <code>{frontend.port}</code> erreichbar. Sein nginx liefert die Oberfläche aus und leitet alle Anfragen unter `/api/` an den Service `backend` weiter. Backend und Datenbank sind nur innerhalb des Clusters erreichbar, ebenso die Actuator-Endpunkte des Backends. Die Spielstände liegen in einem persistenten Volume, das Neustarts, Updates und sogar das Löschen des Manifests übersteht (<Req id="E15-04" />).
+Von außen sind nur das Frontend auf Port <code>{frontend.port}</code> und die Dokumentation auf Port <code>{docs.port}</code> erreichbar. Der nginx des Frontends liefert die Oberfläche aus und leitet alle Anfragen unter `/api/` an den Service `backend` weiter. Backend und Datenbank sind nur innerhalb des Clusters erreichbar, ebenso die Actuator-Endpunkte des Backends. Die Spielstände liegen in einem persistenten Volume, das Neustarts, Updates und sogar das Löschen des Manifests übersteht (<Req id="E15-04" />).
 
-<Diagram name="deployment" alt="Deployment-Diagramm: Browser greift per HTTP auf das Frontend zu, das /api an das Backend weiterleitet. Das Backend nutzt die Datenbank mit Volume und die Schul-KI. Keel holt neue Images aus ghcr.io." caption="Die Komponenten im k3s-Cluster und ihre Verbindungen nach außen" />
+<Diagram name="deployment" alt="Deployment-Diagramm: Browser greift per HTTP auf das Frontend zu, das /api an das Backend weiterleitet. Das Backend nutzt die Datenbank mit Volume und die Schul-KI. Die Dokumentation ist ebenfalls per HTTP erreichbar. Keel holt neue Images aus ghcr.io." caption="Die Komponenten im k3s-Cluster und ihre Verbindungen nach außen" />
 
 ## Voraussetzungen
 
 Für den Betrieb genügt ein Linux-Server mit systemd, auf dem k3s, `kubectl` und Helm laufen. Ein Ubuntu unter WSL2 eignet sich ebenfalls; die Besonderheiten dafür beschreibt `k8s/README.md`. Der Server muss nicht aus dem Internet erreichbar sein, weil der Cluster die Images selbst aus der Registry abholt.
 
-Kubernetes ist laut Anforderungsliste keine Pflicht. Ohne Cluster startet [Docker Compose](/betrieb/docker-compose/) dieselben drei Container auf jedem Docker-Host (<Req id="NFR-09" />).
+Kubernetes ist laut Anforderungsliste keine Pflicht. Ohne Cluster startet [Docker Compose](/betrieb/docker-compose/) die drei Container des Spiels auf jedem Docker-Host (<Req id="NFR-09" />).
 
 ## Inbetriebnahme
 
@@ -85,11 +86,12 @@ Die folgenden Schritte richten den Cluster einmalig ein. Sie gehen von einem Che
    kubectl rollout status statefulset/database
    kubectl rollout status deploy/backend
    kubectl rollout status deploy/frontend
+   kubectl rollout status deploy/docs
    ```
 
 </Steps>
 
-Das Spiel ist danach unter <code>http://&lt;host&gt;:{frontend.port}</code> erreichbar. Die Spielinhalte aus `Story/content-yaml` sind in das Backend-Image eingebaut und kommen deshalb mit jedem neuen Build. Die Einstellungen der Spieluhr (`GAME_CLOCK_*`) stehen direkt im Manifest; alle Parameter beschreibt die Seite [Konfiguration](/referenz/konfiguration/).
+Das Spiel ist danach unter <code>http://&lt;host&gt;:{frontend.port}</code> erreichbar, die Dokumentation unter <code>http://&lt;host&gt;:{docs.port}</code>. Die Spielinhalte aus `Story/content-yaml` sind in das Backend-Image eingebaut und kommen deshalb mit jedem neuen Build. Die Einstellungen der Spieluhr (`GAME_CLOCK_*`) stehen direkt im Manifest; alle Parameter beschreibt die Seite [Konfiguration](/referenz/konfiguration/).
 
 <Aside type="tip" title="Entscheidung: Datenbank-Image fest eingetragen">
 Das Manifest verwendet ein fest eingetragenes PostgreSQL-Image, das Keel nicht beobachtet. Ein Push auf `main` startet die Datenbank deshalb nie neu. Ein Init-Container wartet beim Start des Backends, bis die Datenbank Verbindungen annimmt.
@@ -123,9 +125,9 @@ Das Skript `k8s/smoke-test.sh` prüft eine laufende Installation. Es benötigt n
 bash k8s/smoke-test.sh
 ```
 
-Der Test kontrolliert, ob das Datenbank-Secret existiert, das Volume eingebunden ist und alle Pods ohne Fehler laufen. Er prüft außerdem, ob Keel beide Images beobachtet und ob Health, Readiness und Liveness des Backends den Zustand `UP` melden. Über Port <code>{frontend.port}</code> müssen die Oberfläche und `/api/hello` antworten, während die Actuator-Endpunkte von außen nicht erreichbar sein dürfen. Schlägt eine Prüfung fehl, endet das Skript mit einem Fehlercode.
+Der Test kontrolliert, ob das Datenbank-Secret existiert, das Volume eingebunden ist und alle Pods ohne Fehler laufen. Er prüft außerdem, ob Keel alle drei Images beobachtet und ob Health, Readiness und Liveness des Backends den Zustand `UP` melden. Über Port <code>{frontend.port}</code> müssen die Oberfläche und `/api/hello` antworten, während die Actuator-Endpunkte von außen nicht erreichbar sein dürfen. Auf Port <code>{docs.port}</code> müssen die Startseite, ihre Skripte, die Suche und eine Unterseite der Dokumentation laden. Schlägt eine Prüfung fehl, endet das Skript mit einem Fehlercode.
 
-Mit der Option `--rollout` startet das Skript zusätzlich Backend und Frontend nacheinander neu. Während jedes Neustarts sendet es alle 200 Millisekunden eine Anfrage und schlägt fehl, sobald eine davon nicht erfolgreich beantwortet wird. So lässt sich belegen, dass Updates ohne Ausfallzeit ablaufen.
+Mit der Option `--rollout` startet das Skript zusätzlich Backend, Frontend und Dokumentation nacheinander neu. Während jedes Neustarts sendet es alle 200 Millisekunden eine Anfrage und schlägt fehl, sobald eine davon nicht erfolgreich beantwortet wird. So lässt sich belegen, dass Updates ohne Ausfallzeit ablaufen.
 
 ```bash
 bash k8s/smoke-test.sh --rollout
@@ -133,7 +135,7 @@ bash k8s/smoke-test.sh --rollout
 
 ## Automatische Updates
 
-Jeder Push auf `main` veröffentlicht neue Images (siehe [Build-Pipeline](/betrieb/build-pipeline/)). Keel prüft jede Minute, ob sich das Image `latest` von Backend oder Frontend geändert hat. Ist das der Fall, startet es ein Rolling Update: Zuerst startet ein neuer Pod, und der alte wird erst beendet, wenn der neue seine Readiness-Prüfung besteht (<code>maxSurge: {backend.max_surge}</code>, <code>maxUnavailable: {backend.max_unavailable}</code>). Die Readiness des Backends schließt die Datenbankverbindung ein.
+Jeder Push auf `main` veröffentlicht neue Images (siehe [Build-Pipeline](/betrieb/build-pipeline/)). Keel prüft jede Minute, ob sich das Image `latest` von Backend, Frontend oder Dokumentation geändert hat. Ist das der Fall, startet es ein Rolling Update: Zuerst startet ein neuer Pod, und der alte wird erst beendet, wenn der neue seine Readiness-Prüfung besteht (<code>maxSurge: {backend.max_surge}</code>, <code>maxUnavailable: {backend.max_unavailable}</code>). Die Readiness des Backends schließt die Datenbankverbindung ein.
 
 Beim Beenden wartet jeder alte Pod noch zehn Sekunden (<code>preStop: {backend.pre_stop}</code>). In dieser Zeit entfernt Kubernetes ihn aus dem Service, sodass laufende Anfragen ihn noch erreichen und keine Anfrage verloren geht. Neue Flyway-Migrationen laufen beim Start des neuen Backends; bestehende Spielstände bleiben dabei erhalten. Stürzt ein Container ab, startet Kubernetes ihn automatisch neu (<Req id="E15-05" />).
 
@@ -148,7 +150,7 @@ Die folgende Tabelle fasst die wichtigsten Befehle für den laufenden Betrieb zu
 | Überblick | `kubectl get pods,svc,pvc` zeigt alle Pods, Services und Volumes. |
 | Logs | `kubectl logs deploy/backend` zeigt die Ausgabe des Backends; für Frontend und Datenbank gilt dasselbe mit `deploy/frontend` und `statefulset/database`. |
 | Rollback | `kubectl rollout undo deploy/backend` kehrt zur vorherigen Version des Backends zurück. |
-| Sofort aktualisieren | `kubectl rollout restart deploy/backend deploy/frontend` lädt das aktuelle Image `latest`, ohne auf Keel zu warten. |
+| Sofort aktualisieren | `kubectl rollout restart deploy/backend deploy/frontend deploy/docs` lädt das aktuelle Image `latest`, ohne auf Keel zu warten. |
 | Backup | `kubectl exec statefulset/database -- sh -c 'pg_dump -U "$POSTGRES_USER" textadventure' > backup.sql` sichert die gesamte Datenbank in eine Datei. |
 | Datenbank-Shell | `kubectl exec -it statefulset/database -- sh -c 'psql -U "$POSTGRES_USER" textadventure'` öffnet eine SQL-Konsole. |
 
@@ -159,7 +161,7 @@ Der Befehl `kubectl delete pvc data-database-0` löscht das Volume der Datenbank
 </Aside>
 
 <Summary>
-- Datenbank, Backend und Frontend laufen in drei getrennten Containern; nur das Frontend ist von außen erreichbar.
+- Datenbank, Backend und Frontend laufen in drei getrennten Containern, die Dokumentation in einem vierten; von außen erreichbar sind nur Frontend und Dokumentation.
 - Zugangsdaten und der KI-Schlüssel liegen ausschließlich in Kubernetes-Secrets.
 - Keel spielt neue Images innerhalb einer Minute und ohne Ausfallzeit ein, was der Smoke-Test mit `--rollout` belegt.
 - Die Spielstände liegen in einem persistenten Volume und lassen sich mit `pg_dump` sichern.

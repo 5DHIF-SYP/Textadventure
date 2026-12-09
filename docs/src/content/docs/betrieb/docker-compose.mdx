@@ -12,7 +12,7 @@ import containers from '../../../../generated/containers.json';
 
 export const ops = containers.filter((c) => c.compose === 'compose.yaml');
 
-Ohne Kubernetes startet die Datei `compose.yaml` im Wurzelverzeichnis des Repositorys dieselben drei Container auf einem beliebigen Docker-Host (<Req id="NFR-09" />). Ein einziger Befehl genügt, um Datenbank, Backend und Frontend in der richtigen Reihenfolge hochzufahren (<Req id="E15-02" />). Voraussetzung sind Docker und Docker Compose v2 sowie ein Checkout des Repositorys, weil das Backend die Spielinhalte direkt aus `Story/content-yaml` liest.
+Ohne Kubernetes startet die Datei `compose.yaml` im Wurzelverzeichnis des Repositorys dieselben drei Container des Spiels auf einem beliebigen Docker-Host (<Req id="NFR-09" />). Ein einziger Befehl genügt, um Datenbank, Backend und Frontend in der richtigen Reihenfolge hochzufahren (<Req id="E15-02" />). Voraussetzung sind Docker und Docker Compose v2 sowie ein Checkout des Repositorys, weil das Backend die Spielinhalte direkt aus `Story/content-yaml` liest.
 
 ## Start
 
