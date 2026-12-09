@@ -83,10 +83,12 @@ allow streaming and timeouts above the backend heartbeat interval.
 
 ## Konsolenverlauf
 
-The history follows new output while scrolled to the bottom. While reading older
-entries it holds position; `Jump to latest` resumes following. Up/Down recalls
-commands, and Escape restores the draft. The input keeps over-limit drafts for
-correction and waits for text composition before sending.
+The terminal shows one context page at a time. A command and its response stay
+together, including the updated room view when available. Use Previous page and
+Next page to review earlier contexts; new output always returns the terminal to
+the newest page. Up/Down recalls commands, and Escape restores the draft. The
+input keeps over-limit drafts for correction and waits for text composition
+before sending.
 
 ## Hilfe im Spiel
 
