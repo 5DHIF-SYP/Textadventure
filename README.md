@@ -114,6 +114,10 @@ The suite includes production PostgreSQL migrations, live gameplay, restart,
 rollback, concurrency, clock, session and content tests. No database tests are
 silently skipped.
 
+Fixed regression YAML is provided under `Backend/src/test/resources/content/gameplay/`
+through the test-only `TestContent` helper. It uses stable keys and a deliberately
+independent world name, and is excluded from the runtime JAR (`E17-01`, `E17-03`).
+
 From `Frontend/`: `npm test`, `npm run test:person3`, `npm run lint`, and
 `npm run build`. With nginx available, set `NGINX_BINARY` and run
 `npm run test:proxy` to check streaming/authentication/cancellation for both Docker
