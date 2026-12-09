@@ -123,6 +123,8 @@ proxy paths. CI runs backend verification and frontend tests/lint/build.
 
 SafeLog bounds and escapes diagnostic text, redacts common credential patterns, and retains exception types/source frames without arbitrary exception messages. SafeLogTest covers redaction, injection, size limits and cause cycles.
 
+LogContext provides scoped diagnostic IDs, explicit context snapshots and cleanup on reused worker threads. LogContextTest checks nested failures and thread reuse.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
