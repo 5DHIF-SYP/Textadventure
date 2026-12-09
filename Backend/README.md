@@ -28,6 +28,9 @@ state through PersistentGameRuntime and GameplayStore.
   have no row and are omitted. HAND_OVER_ITEM, item rewards, command/time events
   and simple daily schedules are now supported as described below. Currency
   rewards remain rejected (E18-02).
+- The sample `find-chalk` quest obtains chalk through the teacher's help dialogue.
+  The once-per-player dialogue grant lets every player complete this quest while
+  shared world pickups remain unique and non-respawning (E09-01, E09-02, E10-04).
 - Changed engine state or quest progress publishes through the existing
   AfterCommitNotificationPublisher for all enrolled players in the same world.
   Rejected/unchanged commands do not publish; rollback cancels notices. The

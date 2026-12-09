@@ -12,7 +12,8 @@ quests:
     requiredAmount: 1
   - key: return-chalk-objective
     description: Bring it to the teacher
-    objectiveType: INTERACT_WITH_NPC
-    targetKey: teacher-01
+    objectiveType: HAND_OVER_ITEM
+    targetKey: chalk
+    recipientNpcKey: teacher-01
     requiredAmount: 1
   rewards: []

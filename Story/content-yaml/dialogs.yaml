@@ -11,5 +11,8 @@ dialogs:
     - text: Leave
       nextNodeKey: null
   - key: help
-    text: 'TODO: story team'
+    text: The teacher hands you a piece of chalk for the search.
     choices: []
+    giveItems:
+    - itemKey: chalk
+      amount: 1
