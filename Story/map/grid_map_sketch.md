@@ -157,7 +157,7 @@ Heavy and light versions of the same symbols stand in for bold, since plain text
 | L_HU          | HU  | **S** → (21,20)                                |
 | L_KU          | KU  | **O** → (6,21)                                 |
 | L_LR          | LR  | **W** → (18,19)                                |
-| L_MA          | MA? | **N** → (40,20)                                |
+| L_E3          |     | **N** → (40,20)                                |
 | L_S1          |     | **N** → (4,20)                                 |
 | L_S2          |     | **N** → (36,20); **O** → (37,21)               |
 | L_W3a         |     | **S** → (9,20); **W** → (8,19)                 |
@@ -296,5 +296,5 @@ Heavy and light versions of the same symbols stand in for bold, since plain text
 - Rooms named `U##` have no label on the plan. `L_xx` = office with its character tag.
 - Doors come from gaps in the drawn walls. If a plan room had several doors on the same wall, I kept one per side. Some rooms have doors on two sides, which means two ways out.
 - *Assumed* doors and hallway fields are my guesses where the drawing gives none, or where the coarser grid needed a step to connect (the diagonal wing, the passage to the gym, L_CL and EG_U04). The full list is in the JSON (`assumed_fields`).
-- At this scale one tiny unlabeled closet in the gym wing (`EG_U02`) disappears, and Arzt shrinks to one field. Rooms smaller than one field (Admin, WV, L_MA, Archiv…) are one-field boxes.
+- At this scale one tiny unlabeled closet in the gym wing (`EG_U02`) disappears, and Arzt shrinks to one field. Rooms smaller than one field (Admin, WV, L_E3, Archiv…) are one-field boxes.
 - The stairs on EG and OG are not linked to each other yet. Which stairs field leads to which needs a decision from you.
