@@ -90,14 +90,15 @@ public class WorldYamlLoader {
                 fields(edge, path + ".connection", Set.of("fromTileKey", "direction", "toTileKey", "doorKey"));
                 String from = text(edge, "fromTileKey", path + ".connection", true);
                 require(localTiles.contains(from), path + ": connection fromTileKey '" + from + "' is not in this room");
-                require(edge.get("doorKey") == null, path + ": non-null doorKey is unsupported until door/key references are agreed");
+                var door = edge.get("doorKey") == null ? Optional.<String>empty()
+                        : Optional.of(text(edge, "doorKey", path + ".connection", true));
                 Direction direction;
                 try {
                     direction = Direction.valueOf(text(edge, "direction", path + ".connection", true));
                 } catch (IllegalArgumentException invalid) {
                     throw new ContentValidationException(path + ": direction must be NORTH, EAST, SOUTH or WEST", invalid);
                 }
-                edges.add(new ConnectionDefinition(from, direction, text(edge, "toTileKey", path + ".connection", true)));
+                edges.add(new ConnectionDefinition(from, direction, text(edge, "toTileKey", path + ".connection", true), door));
             }
             for (String reserved : List.of("objectKeys", "npcKeys", "eventKeys")) {
                 if (room.containsKey(reserved)) {

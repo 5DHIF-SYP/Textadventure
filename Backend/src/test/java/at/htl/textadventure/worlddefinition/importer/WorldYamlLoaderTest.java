@@ -140,7 +140,7 @@ class WorldYamlLoaderTest {
             case "duplicate-exit" -> rooms = rooms.replace("  objectKeys:", "  objectKeys:"); // Appended below at the connection list.
             case "invalid-direction" -> rooms = rooms.replace("direction: EAST", "direction: UP");
             case "self-loop" -> rooms = rooms.replace("toTileKey: east", "toTileKey: start");
-            case "door" -> rooms = rooms.replace("doorKey: null", "doorKey: locked-door");
+            case "door" -> rooms = rooms.replace("doorKey: null", "doorKey: 123");
             case "npc-reference" -> rooms = rooms.replace("npcKeys: []", "npcKeys: [teacher]");
             case "empty-rooms" -> rooms = "schemaVersion: 1\nrooms: []\n";
             case "bad-date" -> { world = world.replace("2000-09-01T08:00:00", "not-a-date"); expected = "gameTime"; }

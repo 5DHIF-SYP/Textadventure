@@ -1,0 +1,8 @@
+schemaVersion: 1
+items:
+- {key: chalk, name: Chalk, description: Test chalk., weight: 0.1, stackable: false, maxStack: 1, initialTileKey: store}
+- {key: key, name: Office Key, description: Test key., weight: 0.1, stackable: false, maxStack: 1}
+- {key: badge, name: Badge, description: Test reward., weight: 0.1, stackable: false, maxStack: 1}
+- {key: battery, name: Battery, description: Test battery., weight: 0.1, stackable: true, maxStack: 5, initialTileKey: hall}
+- {key: token, name: Token, description: A noncurrency test item., weight: 0.1, stackable: true, maxStack: 10}
+- {key: heavy, name: Heavy Item, description: Too heavy., weight: 21, stackable: false, maxStack: 1, initialTileKey: yard}

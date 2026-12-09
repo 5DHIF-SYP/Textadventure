@@ -1,0 +1,14 @@
+schemaVersion: 1
+dialogs:
+- key: intro
+  npcKey: teacher
+  nodes:
+  - key: start
+    text: Please find my chalk. Here is a key.
+    giveItems: [{itemKey: key, amount: 1}]
+    choices:
+    - {text: Ask where, nextNodeKey: help}
+    - {text: Leave, nextNodeKey: null}
+  - key: help
+    text: Look in storage.
+    choices: []

@@ -1,0 +1,31 @@
+schemaVersion: 1
+objects:
+- key: office-door
+  name: Office Door
+  description: A closed office door.
+  movable: false
+  interactable: true
+  allowedInteractions: [EXAMINE, OPEN, USE]
+  tileKey: hall
+  properties:
+    requiredItemKey: key
+    lookText: The door is shut.
+    openedLookText: The door is open.
+- key: locker
+  name: Locker
+  description: An electronic locker.
+  movable: false
+  interactable: true
+  allowedInteractions: [EXAMINE, USE, OPEN]
+  tileKey: yard
+  properties:
+    requiredItemKey: battery
+    lookText: The locker is closed.
+    openedLookText: The locker is open.
+- key: plaque
+  name: Plaque
+  description: A fixed plaque.
+  movable: false
+  interactable: false
+  tileKey: yard
+  properties: {}
