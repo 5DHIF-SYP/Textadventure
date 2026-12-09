@@ -3,7 +3,8 @@
 Java 21/Spring Boot backend, PostgreSQL, a React/TypeScript text console, and
 external YAML story content. The live slice supports authenticated player
 initialization, persistent tile movement, look/object/item/inventory commands,
-recipes, NPC dialogue, a small quest lifecycle, authoritative time and SSE view
+recipes, NPC dialogue/gifts, item-delivery quests, persisted doors and events, daily
+NPC routines, authoritative time and SSE view
 refreshes. This is a working integration slice, not completion of every product
 requirement.
 
@@ -18,7 +19,23 @@ The console header displays the release version built into the frontend image.
 For current-source development, use a reachable PostgreSQL 17 instance and run
 the backend with the datasource/content environment settings below.
 
-The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). A documentation update does not implement or reprioritize those features.
+The YAML example and backend default both use 20 real minutes per game day (`E08-02`). Currency-dependent story proposals and extensive weekday/date schedules remain outside the approved release (`E18-02`–`E18-04`, `E18-07`).
+
+## Where things live
+
+| Area | Responsibility |
+|---|---|
+| `functional-requirements.md`, `AGENTS.md` | Authoritative requirements and implementation policy |
+| `Story/` | Evolving plot/character notes; `content-yaml/` is the runtime content source |
+| `Backend/.../command`, `ai` | Deterministic parsing and bounded AI proposals for the same typed commands |
+| `Backend/.../engine`, `domain`, `worlddefinition` | Pure gameplay rules, immutable state, validated content models |
+| `Backend/.../application` | Sessions, world-locked commands, quest/event effects and the independent world timeline |
+| `Backend/.../persistence`, `src/main/resources/db/migration` | PostgreSQL state, additive Flyway migrations; published V1–V5 remain unchanged |
+| `Frontend/src/api`, `game`, `components`, `content` | Authenticated API/SSE, console history, rendering and English UI text; no authoritative rules |
+| `Docker/`, `compose.yaml`, `.github/workflows/` | Separate release images, persistent database stack and verification/release CI |
+| `docs/` | Technical documentation and diagrams; historical proposals can differ from the current contracts below |
+
+The `...` backend paths above start at `Backend/src/main/java/at/htl/textadventure/`.
 
 ## Documentation (PDF)
 
@@ -75,8 +92,23 @@ The authored sample quest starts by talking to the teacher, then finding chalk
 and speaking to the teacher again. Ordered HAVE_ITEM, INTERACT_WITH_NPC and
 ENTER_ROOM objectives support persisted ACTIVE/COMPLETED progress per player;
 absence means NOT_STARTED. There are no currency rewards. This covers the query
-and basic lifecycle; handing over items, quest-triggered events and rewards
-remain separate work (E09-02/E09-04 partial; E18-02 excluded).
+and basic lifecycle. Additional authored quests can use `HAND_OVER_ITEM` with
+`give <item> to <npc>`, item rewards and completion events. The existing example
+story is preserved; see [content authoring](Story/content-yaml/README.md).
+
+Numbered dialogue answers can be selected with `answer <number> to <npc>`;
+conversation choices and once-only gifts persist separately per player.
+Views list authored interactions for visible objects/items/NPCs.
+Objects can explicitly allow examine/use/open. `open <object>` and using the
+required key persist shared unlocks; connections can reference the same door from
+both sides. NPC dialogue nodes can grant items once per player. Events support
+pickup, conversation, room entry, opening, quest completion and absolute game-time
+triggers, with validated message/item/open actions and injectable randomness.
+Daily routines use schedule schema 2; legacy schema-1 weekday examples stay inactive.
+Timed events and NPC movement run on the server independently of commands, catch
+up after downtime and publish view invalidations after commit. Scheduled messages
+are persisted for enrolled players and delivered with their next accepted gameplay
+action; view/time/quest queries remain read-only.
 
 Views expose only current-tile visible objects/items/NPCs/other players, permitted
 directions and backend-derived day/date/time. The default is exactly 20 real
@@ -121,9 +153,9 @@ proxy paths. CI runs backend verification and frontend tests/lint/build.
 
 ## Remaining product scope
 
-Extensive NPC schedules, timed events, handing over quest
-items/rewards, quest-triggered events, backups and complete crash/deployment
-acceptance remain outside this integration. Excluded currencies/maps/survival
+Extensive weekday/date schedules, recurring/random-event chains, time-gated
+rooms/quests, backups and complete crash/deployment acceptance remain outside
+this integration. Excluded currencies/maps/survival
 features remain excluded. Story text still contains intentional placeholders.
 Carla interpretation is wired into unknown-command execution when AI_API_KEY is configured. Its validated typed proposals use the same authoritative engine; see [Backend/API.md](Backend/API.md).
 See [functional requirements](functional-requirements.md) for priorities and
@@ -133,6 +165,20 @@ This integration addresses E02-01–E02-06, E05-02/E05-04/E05-09, E06-08,
 E08-01–E08-03/E08-05/E08-06, E09-03/E09-05/E09-06, E10-02–E10-07,
 E11-01–E11-05, E12-04/E12-05 and E13-05–E13-09 as applicable to the implemented
 slice, without claiming every row or full product acceptance is complete.
+The game-logic extension additionally implements E03-03–E03-05/E03-07,
+E04-01/E04-05/E04-06, E05-08, E06-02–E06-06/E06-08, E07-01–E07-04,
+E08-04, E09-02/E09-04, and NFR-08/NFR-11 within the supported content formats.
+Story placeholders and proposals are not treated as implementation TODOs or
+approval for excluded mechanics. New definitions/text are imported by stable key;
+existing inventories, collected items, grants, event decisions and quests survive.
+
+Game-logic verification (2026-12-09): Java 21 backend `verify` reported 593 tests,
+592 passed and one opt-in live-provider test skipped. After the final recipe/key
+precedence fix, 87 affected engine/boundary/content/PostgreSQL regression tests
+passed and the JAR was rebuilt. All 130 frontend tests, lint and production build
+passed. V1–V5 migrations and authored story text remain unchanged. No live AI
+request, deployment, or database reset was performed.
+
 Integration verification (2026-12-02): the merged main passed 436 backend tests
 with real PostgreSQL containers and no skips, 123 frontend tests, frontend lint
 and production build, both real nginx proxy tests, and root Compose configuration
