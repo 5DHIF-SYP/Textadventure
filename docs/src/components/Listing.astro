@@ -4,7 +4,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Code } from '@astrojs/starlight/components';
-import { Code as PlainCode } from 'astro:components';
 
 interface Props {
   file: string;       // path relative to the repository root
@@ -29,6 +28,4 @@ const code = lines.slice(first, last + 1).join('\n');
 const language = lang ?? file.split('.').pop();
 const title = `${file}:${first + 1}–${last + 1}`;
 ---
-{process.env.DOCS_THEME === 'nova'
-  ? <figure><figcaption><code>{title}</code></figcaption><PlainCode code={code} lang={language} /></figure>
-  : <Code code={code} lang={language} title={title} />}
+<Code code={code} lang={language} title={title} />

@@ -1,28 +1,37 @@
-/* Brand: green accent, Inter and JetBrains Mono (as in the former PDF). */
+/* Brand on top of starlight-theme-black: green accent, Inter and JetBrains Mono. */
 :root {
   --sl-font: 'Inter Variable', system-ui, sans-serif;
   --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #eaf6ef;
+  --sl-color-accent: #1a7f4b;
+  --sl-color-accent-high: #0f4d2d;
   --ak-ok: #1a7f4b;
   --ak-partial: #b58100;
   --ak-planned: #6e7781;
 }
 
-/* Light */
-:root[data-theme='light'] {
-  --sl-color-accent-low: #eaf6ef;
-  --sl-color-accent: #1a7f4b;
-  --sl-color-accent-high: #0f4d2d;
-}
+/* Dark: lighter than the theme default, so text, borders and diagrams stay readable. */
+:root[data-theme='dark'] {
+  --background: oklch(22% 0.006 255);
+  --foreground: oklch(96% 0 0);
+  --gray-1: oklch(96% 0 0);
+  --gray-2: oklch(90% 0 0);
+  --gray-3: oklch(80% 0 0);
+  --gray-4: oklch(66% 0 0);
+  --gray-5: oklch(46% 0.004 255);
+  --gray-6: oklch(33% 0.005 255);
+  --gray-7: oklch(27% 0.006 255);
+  --code-background: oklch(26% 0.006 255);
 
-/* Dark */
-:root[data-theme='dark'],
-:root:not([data-theme]) {
-  --sl-color-accent-low: #12261c;
-  --sl-color-accent: #2da160;
-  --sl-color-accent-high: #7ee2a8;
+  --sl-color-accent-low: #173a28;
+  --sl-color-accent: #4cc283;
+  --sl-color-accent-high: #a6ecc3;
   --ak-ok: #7ee2a8;
   --ak-partial: #e3b341;
-  --ak-planned: #8b949e;
+  --ak-planned: #a0a8b2;
 }
 
 /* Diagrams: one SVG per colour scheme */

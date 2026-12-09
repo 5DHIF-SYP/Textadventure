@@ -1,0 +1,9 @@
+---
+// Light by default; dark only when the reader chose it (stored by the theme button).
+---
+<script is:inline>
+	(() => {
+		const stored = typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		document.documentElement.dataset.theme = stored === 'dark' ? 'dark' : 'light';
+	})();
+</script>

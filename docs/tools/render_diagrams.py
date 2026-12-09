@@ -18,20 +18,20 @@ FONTS = DOCS / "assets" / "fonts"
 
 # light colour -> dark colour (palette of d2theme.py)
 DARK = {
-    "#1F2328": "#E6EDF3",  # ink
-    "#57606A": "#9DA7B3",  # slate
-    "#6E7781": "#8B949E",  # muted
-    "#8C959F": "#7D8590",
-    "#D0D7DE": "#30363D",  # hairline
-    "#E6EAEF": "#262C34",
-    "#F6F8FA": "#161B22",  # surface
-    "#FBFCFD": "#11161D",
-    "#FFFFFF": "#0D1117",  # paper
+    "#1F2328": "#EEF1F4",  # ink
+    "#57606A": "#B4BCC6",  # slate
+    "#6E7781": "#A3ACB6",  # muted
+    "#8C959F": "#98A1AB",
+    "#D0D7DE": "#4A4F58",  # hairline
+    "#E6EAEF": "#3A3E46",
+    "#F6F8FA": "#2B2F36",  # surface
+    "#FBFCFD": "#23262C",
+    "#FFFFFF": "#262A30",  # paper (node fill)
     "#1A7F4B": "#7EE2A8",  # accent
-    "#2DA160": "#3FB971",
-    "#EAF6EF": "#12261C",  # accent tint
+    "#2DA160": "#4CC283",
+    "#EAF6EF": "#1D3A2A",  # accent tint
     "#B58100": "#E3B341",  # warning
-    "#FBF5E4": "#2B2313",
+    "#FBF5E4": "#3A3020",
 }
 
 

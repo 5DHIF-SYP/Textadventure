@@ -2,18 +2,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
-import starlightThemeNova from 'starlight-theme-nova';
-import starlightThemeRapide from 'starlight-theme-rapide';
 import starlightThemeBlack from 'starlight-theme-black';
-
-// Design prototype: DOCS_THEME selects one of the candidate themes.
-const themes = {
-  nova: () => starlightThemeNova(),
-  rapide: () => starlightThemeRapide(),
-  black: () => starlightThemeBlack({}),
-  default: () => null,
-};
-const theme = (themes[process.env.DOCS_THEME ?? 'nova'] ?? themes.default)();
 
 export default defineConfig({
   telemetry: false,
@@ -30,7 +19,12 @@ export default defineConfig({
       ],
       lastUpdated: false,
       pagination: true,
-      plugins: [...(theme ? [theme] : []), starlightLinksValidator()],
+      components: {
+        // light by default, dark only on request
+        ThemeProvider: './src/overrides/ThemeProvider.astro',
+        ThemeSelect: './src/overrides/ThemeSelect.astro',
+      },
+      plugins: [starlightThemeBlack({}), starlightLinksValidator()],
       sidebar: [
         { label: 'Start', link: '/' },
         {

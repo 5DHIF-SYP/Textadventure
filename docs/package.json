@@ -14,8 +14,6 @@
     "@fontsource-variable/jetbrains-mono": "5.3.0",
     "astro": "7.4.13",
     "starlight-links-validator": "0.27.0",
-    "starlight-theme-black": "0.7.2",
-    "starlight-theme-nova": "0.12.3",
-    "starlight-theme-rapide": "0.7.0"
+    "starlight-theme-black": "0.7.2"
   }
 }
