@@ -6,6 +6,7 @@ sidebar:
 ---
 import { Aside } from '@astrojs/starlight/components';
 import Req from '../../../components/Req.astro';
+import Diagram from '../../../components/Diagram.astro';
 import Summary from '../../../components/Summary.astro';
 import DataTable from '../../../components/DataTable.astro';
 import Listing from '../../../components/Listing.astro';
@@ -19,7 +20,11 @@ Der Workflow `.github/workflows/release.yml` („{ci.name}“) baut und testet j
 
 ## Ablauf
 
-Der Workflow startet bei jedem Pull Request auf `main` und bei jedem Push auf `main`. Er besteht aus vier Jobs, die die folgende Tabelle zeigt. Sie wird bei jedem Build aus der Workflow-Datei erzeugt.
+Der Workflow startet bei jedem Pull Request auf `main` und bei jedem Push auf `main`. Er besteht aus vier Jobs:
+
+<Diagram name="build-pipeline" alt="Ablaufdiagramm: Pull Request oder Push startet test und version, beide führen zu images. images veröffentlicht nur bei Push nach ghcr.io und startet release; Keel übernimmt neue Images innerhalb einer Minute." caption="Vom Pull Request bis zum laufenden Cluster" />
+
+Die folgende Tabelle wird bei jedem Build aus der Workflow-Datei erzeugt.
 
 <DataTable rows={ci.jobs} columns={[
   { key: 'name', label: 'Job', mono: true },

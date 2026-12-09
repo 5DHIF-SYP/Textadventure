@@ -1,0 +1,26 @@
+# Sequence of one input, including the AI fallback
+...@_theme
+shape: sequence_diagram
+
+spieler: Spieler {shape: person}
+frontend: Frontend
+api: "Backend\nGameCommandService"
+parser: Parser
+ki: Schul-KI {class: external; style.font-size: 16; style.font-color: "#1F2328"}
+logik: Game Logic {class: core; style.font-size: 16}
+db: PostgreSQL {shape: cylinder}
+
+spieler -> frontend: "„I walk to the right“"
+frontend -> api: "POST /api/game/commands"
+api -> parser: "Eingabe erkennen"
+parser -> api: "nicht erkannt"
+api -> db: "sichtbaren Ausschnitt lesen"
+api -> ki: "Text und Ausschnitt, ohne Sperre"
+ki -> api: "Vorschlag MOVE EAST"
+api -> api: "Schema und Schlüssel prüfen"
+api -> db: "Welt sperren, Version prüfen"
+api -> logik: "MOVE EAST ausführen"
+logik -> api: "Ergebnis und neuer Zustand"
+api -> db: "speichern, Commit"
+api -> frontend: "200: Meldung und Ansicht"
+frontend -> spieler: "„You walk east.“"

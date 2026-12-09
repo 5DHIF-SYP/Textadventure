@@ -6,6 +6,7 @@ sidebar:
 ---
 import { Aside } from '@astrojs/starlight/components';
 import Req from '../../../components/Req.astro';
+import Diagram from '../../../components/Diagram.astro';
 import DataTable from '../../../components/DataTable.astro';
 import Listing from '../../../components/Listing.astro';
 import Summary from '../../../components/Summary.astro';
@@ -79,7 +80,11 @@ Nur das Backend greift auf PostgreSQL zu (<Req id="E12-04" />). Der Zugriff läu
 
 Im Backend trennen Java-Schnittstellen die Pakete. Die Game Logic kennt zum Beispiel weder HTTP noch die Datenbank, sondern nur die Schnittstelle `GameRuntime`, über die sie Spielstände lädt und speichert. Versiegelte Schnittstellen (`sealed`) legen fest, welche Varianten es geben darf, etwa die zwölf Befehlsarten von `GameCommand`.
 
-Die folgende Übersicht wird bei jedem Build aus dem Quellcode erzeugt und nennt jede Schnittstelle mit ihren Methoden, Varianten und Implementierungen.
+Das Klassendiagramm zeigt die Schnittstellen mit Methoden, gruppiert nach Paketen. Gestrichelte Pfeile mit offener Spitze führen von einer Implementierung zu ihrer Schnittstelle, Pfeile mit der Beschriftung „nutzt“ zu einer Schnittstelle, die in einer Methode vorkommt.
+
+<Diagram name="uml-interfaces" alt="UML-Klassendiagramm der internen Java-Schnittstellen nach Paketen: AiClient, CommandInterpreter, GameRuntime, GameEngine, PlayerSessionStore, GameClockStore, RealtimeClient und CommittedNotificationSink mit ihren Implementierungen." caption="Interne Schnittstellen des Backends, bei jedem Build aus dem Quellcode erzeugt" />
+
+Die folgende Übersicht wird ebenfalls aus dem Quellcode erzeugt und nennt zusätzlich die Varianten der versiegelten Typen.
 
 <dl class="ak-ports">
   {interfaces.map((i) => (

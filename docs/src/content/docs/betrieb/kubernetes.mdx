@@ -6,6 +6,7 @@ sidebar:
 ---
 import { Aside, Steps } from '@astrojs/starlight/components';
 import Req from '../../../components/Req.astro';
+import Diagram from '../../../components/Diagram.astro';
 import Summary from '../../../components/Summary.astro';
 import DataTable from '../../../components/DataTable.astro';
 import k8s from '../../../../generated/k8s.json';
@@ -31,6 +32,8 @@ Die folgende Tabelle wird bei jedem Build aus dem Manifest erzeugt:
 ]} caption={`Komponenten aus ${k8s.file}`} />
 
 Von außen ist nur das Frontend auf Port <code>{frontend.port}</code> erreichbar. Sein nginx liefert die Oberfläche aus und leitet alle Anfragen unter `/api/` an den Service `backend` weiter. Backend und Datenbank sind nur innerhalb des Clusters erreichbar, ebenso die Actuator-Endpunkte des Backends. Die Spielstände liegen in einem persistenten Volume, das Neustarts, Updates und sogar das Löschen des Manifests übersteht (<Req id="E15-04" />).
+
+<Diagram name="deployment" alt="Deployment-Diagramm: Browser greift per HTTP auf das Frontend zu, das /api an das Backend weiterleitet. Das Backend nutzt die Datenbank mit Volume und die Schul-KI. Keel holt neue Images aus ghcr.io." caption="Die Komponenten im k3s-Cluster und ihre Verbindungen nach außen" />
 
 ## Voraussetzungen
 

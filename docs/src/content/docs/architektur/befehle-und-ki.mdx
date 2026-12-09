@@ -47,6 +47,10 @@ Erkennt der Parser eine Eingabe nicht, wendet sich das Backend an die Schul-KI (
 Die KI ändert nie direkt den Spielstand (<Req id="E14-01" />). Ihre Antwort ist ein Vorschlag, den dieselbe Regelprüfung durchläuft wie jeder Befehl aus dem Parser.
 </Aside>
 
+Das Sequenzdiagramm zeigt diesen Weg für die Eingabe „I walk to the right“. Die Anfrage an die KI läuft ohne Datenbanksperre; erst danach sperrt das Backend die Welt, prüft die Version des Spielstands und lässt die Game Logic den Vorschlag ausführen.
+
+<Diagram name="sequence-input" alt="Sequenzdiagramm: Spieler, Frontend, Backend, Parser, Schul-KI, Game Logic und PostgreSQL. Der Parser erkennt die Eingabe nicht, die KI schlägt MOVE EAST vor, das Backend prüft und führt aus." caption="Eine Eingabe auf dem Weg über die KI" />
+
 Mehrere Schutzmaßnahmen sichern den Weg über die KI ab:
 
 | Schutz | Umsetzung |

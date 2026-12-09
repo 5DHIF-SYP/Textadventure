@@ -33,7 +33,7 @@ PostgreSQL speichert den gesamten Spielstand. Das Schema trennt drei Arten von D
 
 Das Diagramm und die Tabellen auf dieser Seite werden bei jedem Build aus den Migrationen unter `Backend/src/main/resources/db/migration/` erzeugt. Pfeile zeigen auf die Tabelle, auf die ein Fremdschlüssel verweist.
 
-<Diagram name="db-schema" alt="ER-Diagramm der PostgreSQL-Tabellen: Welt-, Raum-, Kachel- und Verbindungsdefinitionen, gemeinsame Welt mit Spieluhr und Weltzustand, Spielerzustand, Identität, Sitzung, Inventar und Quest-Fortschritt." caption="Das Datenbank-Schema nach allen Migrationen" />
+<Diagram name="db-schema" alt="ER-Diagramm der PostgreSQL-Tabellen: Welt-, Raum-, Kachel- und Verbindungsdefinitionen, gemeinsame Welt mit Spieluhr und Weltzustand, Spielerzustand, Identität, Sitzung, Inventar und Quest-Fortschritt." caption="Das Schema nach allen Migrationen in drei Bereichen. Die Krähenfüße zeigen, wie viele Zeilen einander zugeordnet sind; PK und FK markieren Primär- und Fremdschlüssel." />
 
 Das Datenmodell ist aus dem UML-Modell des Spiels abgeleitet und hier als Entity-Relationship-Diagramm dokumentiert (<Req id="E12-03" />). Neue Räume, Gegenstände, Figuren oder Quests brauchen keine Änderung des Schemas, weil sie als Datensätze oder als geprüftes JSON gespeichert werden (<Req id="E12-02" />).
 

@@ -1,0 +1,19 @@
+# Build pipeline .github/workflows/release.yml
+...@_theme
+direction: right
+
+trigger: "Pull Request\noder Push auf main" {class: trigger}
+test: "test\nBackend verify · Frontend Tests, Lint, Build" {class: job}
+version: "version\nnächste Versionsnummer" {class: job}
+images: "images\nbackend · frontend" {class: job}
+release: "release\nTag und GitHub-Release" {class: job}
+registry: "ghcr.io\n:version · :sha · :latest" {class: artifact}
+cluster: "k3s-Cluster\nKeel aktualisiert" {class: external}
+
+trigger -> test
+trigger -> version
+test -> images
+version -> images
+images -> registry: "nur bei Push"
+images -> release
+registry -> cluster: "innerhalb einer Minute" {class: optional}

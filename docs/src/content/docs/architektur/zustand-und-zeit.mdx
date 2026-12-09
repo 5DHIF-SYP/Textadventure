@@ -67,6 +67,8 @@ Damit alle Spielenden Änderungen sofort sehen, hält jeder Client eine Verbindu
 
 Nach jeder erfolgreich gespeicherten Änderung sendet der Server eine kurze Benachrichtigung an alle Clients derselben Welt. Die Benachrichtigung enthält bewusst keine Spieldaten, sondern nur den Hinweis, dass sich etwas geändert hat. Der Client lädt daraufhin seine eigene, berechtigte Ansicht neu. So erhält niemand Informationen, die die eigene Spielfigur nicht sehen darf.
 
+<Diagram name="sequence-session" alt="Sequenzdiagramm: Browser legt eine Sitzung an, startet das Spiel, öffnet den Echtzeit-Kanal und lädt die Ansicht. Nach dem Befehl einer anderen Spielfigur sendet das Backend state-changed, und der Browser lädt seine Ansicht neu." caption="Von der Anmeldung bis zur Live-Aktualisierung" />
+
 Gesendet wird erst, nachdem die Transaktion erfolgreich abgeschlossen ist. Wird eine Aktion zurückgerollt, entsteht keine Benachrichtigung. Bricht die Verbindung ab, verbindet sich der Client mit wachsendem Abstand neu und lädt seine Ansicht vollständig. Die genauen Nachrichtenformate beschreibt die Seite [HTTP-API](/referenz/http-api/).
 
 ## Spielzeit
