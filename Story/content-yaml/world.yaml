@@ -1,11 +1,11 @@
 schemaVersion: 1
 worldKey: main-world
-name: Schulalltag
+name: Everyday School Life
 description: >-
-  Ein Schultag beginnt mit der Ankündigung einer normierten Mathematik-
-  Schularbeit, auf die die Klasse nicht vorbereitet ist. Bei dem Versuch,
-  den Lösungsschlüssel aus dem Lehrerzimmer zu holen, stößt der Spieler
-  auf Hinweise, dass an der Schule etwas nicht stimmt.
+  A school day begins with the announcement of a standardized mathematics
+  exam that the class is unprepared for. While trying to get the answer key
+  from the teachers' lounge, the player comes across clues that something is
+  wrong at the school.
 startTileKey: main-hall-0-0
 gameTime:
   startDateTime: '2000-09-01T08:00:00'
