@@ -70,10 +70,12 @@ It cancels readers on unmount, reconnects with backoff and fresh credentials, an
 stops retrying denied credentials. There is no replay cursor or Last-Event-ID.
 
 The backend sends metadata-only `resync-required` and `state-changed` notices.
-Both trigger an authorized view refresh. Changes appear in history with the
-refreshed location. Notifications during command processing are coalesced and
-refreshed afterward; older refreshes are cancelled so they cannot overwrite a
-newer command response. No gameplay payload is trusted from the event stream.
+Both trigger an authorized view refresh. A refresh updates the latest room
+entry instead of adding another room block. If visible players, objects or NPCs
+changed in the current room, the history adds one concise line; unchanged views
+stay silent. Notifications during command processing are coalesced and
+refreshed afterward, so the player's own command response is not duplicated.
+Older refreshes are cancelled so they cannot overwrite a newer command response.
 Quest details arrive through command replies, not a second event protocol.
 
 Both `nginx/default.conf.template` (component image) and `Docker/nginx.conf`
