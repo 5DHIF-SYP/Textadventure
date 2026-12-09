@@ -44,7 +44,7 @@ class GameplayUpgradeIntegrationTest {
         try(var app=new SpringApplicationBuilder(TextadventureApplication.class).web(WebApplicationType.NONE)
                 .run("--spring.datasource.url="+POSTGRES.getJdbcUrl(),"--spring.datasource.username="+POSTGRES.getUsername(),
                         "--spring.datasource.password="+POSTGRES.getPassword(),"--logging.level.root=WARN")) {
-            assertThat(app.getBean(Flyway.class).info().applied()).hasSize(6);
+            assertThat(app.getBean(Flyway.class).info().applied()).hasSize(7);
             var store=app.getBean(GameplayStore.class); var players=app.getBean(PlayerStateRepository.class);
             app.getBean(TransactionTemplate.class).executeWithoutResult(status -> {
                 var previous=players.findById(player).orElseThrow();

@@ -17,6 +17,8 @@ public final class QuestProgressRules {
         return advance(quests, previous, inventory, roomKey, talkedNpc, Optional.empty());
     }
     public record Delivery(String questKey, String objectiveKey, String itemKey, String npcKey, int amount) { }
+    public record Evidence(Map<String,Integer> inventory,String roomKey,Optional<String> talkedNpc,Optional<Delivery> handedOver,
+                           Set<String> facts,Set<String> interactions,Set<String> started) { }
 
     /** One delivery satisfies one current objective of one already assigned quest. */
     public static Optional<Delivery> delivery(List<QuestDefinition> quests, Map<String,Progress> previous,
@@ -36,10 +38,14 @@ public final class QuestProgressRules {
     }
     public static Map<String,Progress> advance(List<QuestDefinition> quests, Map<String,Progress> previous,
             Map<String,Integer> inventory, String roomKey, Optional<String> talkedNpc, Optional<Delivery> handedOver) {
+        return advance(quests,previous,new Evidence(inventory,roomKey,talkedNpc,handedOver,Set.of(),Set.of(),Set.of()));
+    }
+    public static Map<String,Progress> advance(List<QuestDefinition> quests,Map<String,Progress> previous,Evidence evidence) {
+        var inventory=evidence.inventory(); var roomKey=evidence.roomKey(); var talkedNpc=evidence.talkedNpc(); var handedOver=evidence.handedOver();
         var result=new TreeMap<>(previous);
         for(var q:quests) {
             var old=previous.get(q.key());
-            if(old==null && !talkedNpc.filter(q.assignedByNpcKey()::equals).isPresent()) continue;
+            if(old==null && !evidence.started().contains(q.key()) && (q.eventAssigned() || !talkedNpc.filter(q.assignedByNpcKey()::equals).isPresent())) continue;
             if(old!=null && old.status().equals("COMPLETED")) continue;
             var completed=new TreeSet<String>(old==null ? Set.of() : old.completedObjectives());
             for(var objective:q.objectives()) {
@@ -49,6 +55,8 @@ public final class QuestProgressRules {
                     case "ENTER_ROOM" -> objective.targetKey().equals(roomKey);
                     case "INTERACT_WITH_NPC" -> talkedNpc.filter(objective.targetKey()::equals).isPresent();
                     case "HAND_OVER_ITEM" -> handedOver.filter(d -> d.questKey().equals(q.key()) && d.objectiveKey().equals(objective.key())).isPresent();
+                    case "FIND_INFORMATION" -> evidence.facts().contains(objective.targetKey());
+                    case "INTERACT_OBJECT" -> evidence.interactions().contains(objective.targetKey());
                     default -> false;
                 };
                 if(!met) break;

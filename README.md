@@ -220,3 +220,5 @@ Legacy gameplay regression tests use the frozen YAML under Backend/src/test/reso
 Final story import supports information/object objectives, conditional dialogues, container/tool definitions, quantity recipes and approved weekday routines. Compatibility aliases and the configurable floor link are resolved in memory; authored YAML is never rewritten (E06-07, E12-05).
 
 The engine executes pet/interact commands, conditional dialogue choices, quantity pickups/recipes, tool-gated shared containers and sticker purchases/exchanges. Trades use whole stickers and atomic capacity checks: coin = 1 LS, DS = 10 LS, tickets = 10 LS plus 20% tax (E04-06, E05-06, approved E18-02/E18-03).
+
+Additive V7 persists recurring coin periods and archives the recognized two-tile demo before a one-time campus relocation. Player knowledge, pet counters, shared container claims and dialogue quest events survive restarts; inventories, completed objectives and clock anchors are preserved. SchoolStoryIntegrationTest exercises the full production quest and upgrade on PostgreSQL (E07, E08-04, E09, E11-05).

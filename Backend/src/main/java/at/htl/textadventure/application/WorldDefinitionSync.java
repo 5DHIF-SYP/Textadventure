@@ -17,21 +17,27 @@ public class WorldDefinitionSync {
     private final PlayerStateRepository players;
     private final WorldImportRepository imports;
     private final GameplayStore gameplay;
+    private final StoryCompatibilityUpgrade compatibility;
 
     public WorldDefinitionSync(WorldDefinitionRepository definitions, SharedWorldRepository worlds,
-                               PlayerStateRepository players, WorldImportRepository imports, GameplayStore gameplay) {
+                               PlayerStateRepository players, WorldImportRepository imports, GameplayStore gameplay,StoryCompatibilityUpgrade compatibility) {
         this.definitions = definitions;
         this.worlds = worlds;
         this.players = players;
         this.imports = imports;
         this.gameplay = gameplay;
+        this.compatibility=compatibility;
     }
 
     @Transactional
     public void synchronizeGameplay(ImportedWorld content, at.htl.textadventure.worlddefinition.GameplayDefinitions definitions) {
         GameplayYamlLoader.validate(definitions, content);
-        synchronize(content);
-        gameplay.synchronize(content, definitions);
+        imports.lockImport();worlds.lockByKey(content.world().worldKey());
+        var prepared=compatibility.prepare(content,definitions);
+        GameplayYamlLoader.validate(prepared.definitions(),prepared.world());
+        synchronize(prepared.world());
+        gameplay.synchronize(prepared.world(), prepared.definitions());
+        compatibility.finish(prepared);
     }
 
     @Transactional

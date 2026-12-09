@@ -22,7 +22,8 @@ public class PersistentGameRuntime implements GameRuntime {
         var state=store.load(player);
         var definitions=store.content(player.worldKey());
         if (definitions.schedules().isEmpty()) return state;
-        var tiles=at.htl.textadventure.domain.DailyScheduleRules.locations(definitions,state.world().npcTileKeys(),clock.current(player.worldKey()).time());
+        var now=clock.current(player.worldKey());
+        var tiles=at.htl.textadventure.domain.DailyScheduleRules.locations(definitions,state.world().npcTileKeys(),java.time.LocalDateTime.of(now.date(),now.time()));
         return state.withWorld(state.world().withNpcTiles(tiles));
     }
     @Override public java.util.Map<String,at.htl.textadventure.domain.QuestProgressRules.Progress> quests(PlayerState player) { return store.quests(player.playerId()); }
@@ -43,7 +44,7 @@ public class PersistentGameRuntime implements GameRuntime {
         objects.sort(java.util.Comparator.comparing(GameView.VisibleEntity::name));
         var npcs=definitions.npcs().stream().filter(n -> state.world().npcsOn(tile).contains(n.key()))
                 .sorted(java.util.Comparator.comparing(at.htl.textadventure.worlddefinition.NpcDefinition::key))
-                .map(n -> new GameView.VisibleEntity(n.name(),n.description())).toList();
+                .map(n -> new GameView.VisibleEntity(n.name(),n.publicDescription())).toList();
         var players=store.visiblePlayerNames(player.worldKey(),tile,player.playerId()).stream().map(GameView.VisiblePlayer::new).toList();
         var interactions=new java.util.ArrayList<String>();
         for(var object:content.visibleObjectsOn(tile)) {
@@ -54,6 +55,9 @@ public class PersistentGameRuntime implements GameRuntime {
         }
         definitions.items().stream().filter(i -> state.world().itemsOn(tile).containsKey(i.key()))
                 .forEach(i -> interactions.add(messages.getMessage("game.interaction.take",new Object[]{i.name()},java.util.Locale.ENGLISH)));
+        for(var shop:definitions.economy().shops()) if(state.world().npcsOn(tile).contains(shop.npcKey())) {
+            for(var offer:shop.unitPrices().entrySet()) interactions.add(messages.getMessage("game.interaction.buy",new Object[]{content.item(offer.getKey()).orElseThrow().name(),content.npc(shop.npcKey()).orElseThrow().name(),shop.price(offer.getKey(),1)},java.util.Locale.ENGLISH));
+        }
         for(var npc:npcs) interactions.add(messages.getMessage("game.interaction.talk",new Object[]{npc.name()},java.util.Locale.ENGLISH));
         interactions.sort(String::compareTo);
         return new GameView(view.location(),view.directions(),view.gameTime(),objects,npcs,players,interactions);

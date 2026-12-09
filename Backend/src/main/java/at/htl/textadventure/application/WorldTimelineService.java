@@ -47,7 +47,20 @@ public class WorldTimelineService {
             var definitions=store.content(world);
             var time=clock.current(world); var now=LocalDateTime.of(time.date(),time.time());
             var before=store.worldState(world);
-            var after=before.withNpcTiles(DailyScheduleRules.locations(definitions,before.npcTileKeys(),time.time()));
+            var after=before.withNpcTiles(DailyScheduleRules.locations(definitions,before.npcTileKeys(),now));
+            var economy=definitions.economy();
+            if(economy.coinIntervalSeconds()>0) {
+                long period=time.elapsed().getSeconds()/economy.coinIntervalSeconds();
+                long previous=store.coinPeriod(world);
+                if(period<previous) throw new IllegalStateException("Recurring story time cannot move backwards");
+                if(period>previous) {
+                    int cap=definitions.items().stream().filter(i -> i.key().equals(economy.coinItemKey())).findFirst().orElseThrow().maxStack();
+                    var items=new TreeMap<>(after.itemsOn(economy.coinTileKey()));int count=items.getOrDefault(economy.coinItemKey(),0);
+                    int added=(int)Math.min(period-previous,Math.max(0,cap-count));
+                    if(added>0) { items.put(economy.coinItemKey(),count+added);after=after.withItemsOn(economy.coinTileKey(),items); }
+                    store.saveCoinPeriod(world,period);
+                }
+            }
             var evaluated=store.evaluatedWorldEvents(world);
             boolean announcement=false;
             var due=definitions.events().stream().filter(e -> e.triggerType().equals("GAME_TIME") && !evaluated.contains(e.key())
