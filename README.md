@@ -107,12 +107,39 @@ seeded once by stable key; collected items never respawn on replay. Unsafe remov
 of keys or quest objective changes requires an explicit migration. No database or
 progress reset is performed. [Authoring format](Story/content-yaml/README.md).
 
+The authored content retains the published `chalk`, `flashlight`, `battery`,
+`working-flashlight` and `charged-flashlight` recipe keys alongside newer story
+definitions. This repairs the chalk quest reference and preserves compatibility
+with existing saves. `AuthoredContentTest` validates the real source and checks
+published item/recipe key retention (`E11-01`, `E12-05`).
+
 ## Verify
 
 From `Backend/`: `.\mvnw.cmd -B verify` or `./mvnw -B verify`, with Docker running.
 The suite includes production PostgreSQL migrations, live gameplay, restart,
 rollback, concurrency, clock, session and content tests. No database tests are
 silently skipped.
+
+After switching branches, use `.\mvnw.cmd -B clean verify` (Linux/macOS:
+`./mvnw -B clean verify`) to remove stale compiled tests from other branches.
+Maven cleans build artifacts only; it does not reset PostgreSQL data or volumes.
+
+Gameplay, AI-orchestration, view, configuration and startup regression tests use
+fixed YAML under `Backend/src/test/resources/content/gameplay/` through the
+test-only `TestContent` helper. It uses stable keys and a deliberately independent
+world name, and is excluded from the runtime JAR (`E17-01`, `E17-03`). Startup tests
+edit parsed YAML fields, so a story title change cannot silently disable an update
+scenario. Separate authored-content tests still validate the production source.
+
+`AuthoredContentUpgradeIntegrationTest` boots the published fixture, saves gameplay,
+then restarts against the current authored story. It checks session, position,
+inventory, completed quest and clock preservation, and rejects item respawning
+(`E11-01`, `E11-05`, `E12-05`).
+
+Content/test repair verification (2026-12-09): `-B clean verify` passed with 584
+reported tests: 583 passed, zero failures/errors, one opt-in live AI skip. Real
+PostgreSQL tests ran, including authored-content upgrades and restart preservation.
+The built JAR was checked to exclude gameplay fixtures and test-only migrations.
 
 From `Frontend/`: `npm test`, `npm run test:person3`, `npm run lint`, and
 `npm run build`. With nginx available, set `NGINX_BINARY` and run

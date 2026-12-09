@@ -47,6 +47,13 @@ Stable keys cannot disappear and quest assignment/objective changes require an
 explicit progress migration. New definition keys seed once; replay preserves
 collected items, inventories, NPC state and clock references.
 
+The current story retains the published item keys `chalk`, `flashlight`, `battery`
+and `working-flashlight`, plus recipe `charged-flashlight`. New story definitions
+are additive. `AuthoredContentTest` validates supported files from the actual
+`Story/content-yaml` source and checks published item/recipe keys; it has no fixed
+item-count expectation. Do not remove those compatibility definitions to update
+story content without an explicit saved-state migration (`E11-01`, `E12-05`).
+
 ```mermaid
 erDiagram
     SHARED_WORLD ||--o| GAMEPLAY_CONTENT : defines
@@ -64,6 +71,44 @@ rollback and full-context restart. `RuntimeVisibilityTest`, `GameplayActionsTest
 `GameViewClockTest`, `QuestProgressRulesTest`, `GameStartControllerTest` and
 `GameplayYamlLoaderTest` cover projection, publication decisions, rules, input and
 contracts. Run `.\mvnw.cmd -B verify` from Backend/ with Docker (Linux: `./mvnw`).
+
+## Content regression fixtures
+
+Gameplay scenarios, view/quest presentation, AI orchestration, loader contracts,
+configuration and restart tests load fixed test-only YAML through
+`support/TestContent`. The fixture lives under `src/test/resources/content/gameplay/`
+and uses `Regression School` as its display name. Tests may assert that fixture's
+counts and example names without constraining authored story additions. The
+production content path and importer are unchanged; test resources are excluded
+from `target/app.jar`.
+
+`WorldContentStartupIntegrationTest` copies the fixed world/rooms slice and edits
+parsed YAML mappings for the name and authored clock metadata. Its update check
+does not search for an old display name. `AuthoredContentTest` separately loads
+the real `Story/content-yaml` supported slice and checks references and published
+item/recipe keys. Run full `-B verify` with Docker, or target the loader/presentation
+unit checks with `-Dtest=GameplayYamlLoaderTest,RuntimeVisibilityTest,GameplayActionsTest,WorldContentConfigurationTest,WorldYamlLoaderTest`.
+
+`AuthoredContentUpgradeIntegrationTest` uses real PostgreSQL and the production
+importer/runtime to save progress with the published fixture, then restart with
+current authored content. The new import must preserve the player row/version,
+session, inventory, completed quest and clock anchor, update allowed definition
+text, and never respawn a collected item. Run
+`.\mvnw.cmd -B '-Dtest=AuthoredContentTest,AuthoredContentUpgradeIntegrationTest,WorldContentStartupIntegrationTest' test`
+for the authored-source and startup/upgrade regression subset (`E11-01`, `E11-05`,
+`E12-05`, `E17-03`). These tests require Docker; simulated AI tests use only a local
+HTTP fixture, and the opt-in live-provider test remains disabled without a key.
+
+After switching branches, run `.\mvnw.cmd -B clean verify` (`./mvnw -B clean verify`
+on Linux/macOS). Plain incremental `verify` can execute a stale compiled test whose
+source existed on the previous branch. Cleaning removes `target/` build artifacts,
+including those class files; it does not reset databases or container volumes.
+
+Verification on 2026-12-09: `.\mvnw.cmd -B clean verify` succeeded with 584 reported
+tests, 583 passed, zero failures/errors and one opt-in live-provider skip. All
+PostgreSQL tests ran; provider integration used simulated HTTP responses. The
+packaged `target/app.jar` contains production V5, with no gameplay regression YAML,
+`TestContent` helper or test-only SQL migrations.
 
 Authenticated SSE at `GET /api/realtime` and an after-commit publication boundary now provide delivery infrastructure. See [real-time delivery](#real-time-delivery) for the protocol and integration status. Clients refresh the existing authorized `/api/game/view`; production gameplay notification producers remain deferred.
 
