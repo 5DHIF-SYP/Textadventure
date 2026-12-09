@@ -1,4 +1,4 @@
-# Build pipeline .github/workflows/release.yml
+# Build pipeline: .github/workflows/release.yml, then .github/workflows/docs.yml
 ...@_theme
 direction: right
 
@@ -7,6 +7,7 @@ test: "test\nBackend verify · Frontend Tests, Lint, Build" {class: job}
 version: "version\nnächste Versionsnummer" {class: job}
 images: "images\nbackend · frontend" {class: job}
 release: "release\nTag und GitHub-Release" {class: job}
+docs: "docs.yml\nDokumentation als Image" {class: job}
 registry: "ghcr.io\n:version · :sha · :latest" {class: artifact}
 cluster: "k3s-Cluster\nKeel aktualisiert" {class: external}
 
@@ -17,4 +18,6 @@ version -> images
 images -> registry: "nur bei Push"
 images -> release
 version -> release
+release -> docs: "danach"
+docs -> registry
 registry -> cluster: "innerhalb einer Minute" {class: optional}

@@ -16,13 +16,13 @@ import versions from '../../../../generated/versions.json';
 export const images = ci.jobs.find((j) => j.name === 'images').matrix;
 export const latest = ci.latest_tag.replace(/^v/, '');
 
-Der Workflow `.github/workflows/release.yml` („{ci.name}“) baut und testet jede Änderung, bevor sie in den Branch `main` gelangt (<Req id="E15-06" />). Nach jedem Merge veröffentlicht er neue Images und legt ein GitHub Release an. Der Betrieb übernimmt diese Images anschließend automatisch, auf Kubernetes über Keel und mit Docker Compose über `docker compose pull`.
+Der Workflow `.github/workflows/release.yml` („{ci.name}“) baut und testet jede Änderung, bevor sie in den Branch `main` gelangt (<Req id="E15-06" />). Nach jedem Merge veröffentlicht er neue Images und legt ein GitHub Release an. Im Anschluss baut der Workflow `.github/workflows/docs.yml` („{ci.docs.name}“) diese Dokumentation als eigenes Image. Der Betrieb übernimmt alle Images anschließend automatisch, auf Kubernetes über Keel und mit Docker Compose über `docker compose pull`.
 
 ## Ablauf
 
 Der Workflow startet bei jedem Pull Request auf `main` und bei jedem Push auf `main`. Er besteht aus vier Jobs:
 
-<Diagram name="build-pipeline" alt="Ablaufdiagramm: Pull Request oder Push startet test und version, beide führen zu images. images veröffentlicht nur bei Push nach ghcr.io und startet release; Keel übernimmt neue Images innerhalb einer Minute." caption="Vom Pull Request bis zum laufenden Cluster" />
+<Diagram name="build-pipeline" alt="Ablaufdiagramm: Pull Request oder Push startet test und version, beide führen zu images. images veröffentlicht nur bei Push nach ghcr.io und startet release. Danach baut docs.yml die Dokumentation und veröffentlicht sie ebenfalls; Keel übernimmt neue Images innerhalb einer Minute." caption="Vom Pull Request bis zum laufenden Cluster" />
 
 Die folgende Tabelle wird bei jedem Build aus der Workflow-Datei erzeugt.
 
@@ -37,18 +37,21 @@ Die Jobs `test` und `version` laufen parallel. Im Job `test` führt das Backend 
 
 Ein Pull Request durchläuft dieselben Tests und baut die Images ebenfalls, veröffentlicht aber nichts. Fehler fallen dadurch auf, bevor eine Änderung `main` erreicht. Erst ein Push auf `main` lädt die Images in die Registry hoch und startet den Job `release`.
 
+Die Dokumentation hat einen eigenen Workflow. Bei einem Pull Request prüft er nur, ob sich die Webseite fehlerfrei bauen lässt, einschließlich aller internen Links. Nach jedem erfolgreichen Lauf von „{ci.docs.after[0]}“ auf `main` baut er das Image mit `Docker/docs.Dockerfile` und veröffentlicht es. Weil er erst nach dem Release startet, trägt die Dokumentation dieselbe Versionsnummer wie Backend und Frontend.
+
 <Aside type="tip" title="Entscheidung: Branches und Pull Requests">
 Alle Teams arbeiten auf eigenen Feature-Branches und integrieren ihre Änderungen ausschließlich per Pull Request. Der Branch `main` enthält dadurch nur geprüfte Stände, und jeder Merge ergibt eine neue, lauffähige Version.
 </Aside>
 
 ## Images und Versionen
 
-Jeder Push auf `main` veröffentlicht {images.length} Images in der GitHub Container Registry. Jedes Image erhält drei Tags: die Versionsnummer ohne vorangestelltes „v“, den Commit als `sha-<kurz>` und `latest`. Der Betrieb verwendet `latest`, während die Versionsnummer und der Commit ein gezieltes Zurückgehen auf einen älteren Stand ermöglichen.
+Jeder Push auf `main` veröffentlicht {images.length + 1} Images in der GitHub Container Registry. Jedes Image erhält drei Tags: die Versionsnummer ohne vorangestelltes „v“, den Commit als `sha-<kurz>` und `latest`. Der Betrieb verwendet `latest`, während die Versionsnummer und der Commit ein gezieltes Zurückgehen auf einen älteren Stand ermöglichen.
 
 | Image | Inhalt |
 |---|---|
 | `ghcr.io/5dhif-syp/textadventure/backend` | Das Image enthält das Spring-Boot-Backend auf Java 21 sowie die Spielinhalte aus `Story/content-yaml`. |
 | `ghcr.io/5dhif-syp/textadventure/frontend` | Das Image enthält die gebaute React-Oberfläche und den nginx, der `/api/` an das Backend weiterleitet. Die Versionsnummer wird beim Build eingesetzt und in der Oberfläche angezeigt. |
+| `ghcr.io/5dhif-syp/textadventure/docs` | Das Image enthält diese Dokumentation als fertige Webseite mit nginx. Tabellen und Diagramme werden beim Build aus dem Repository erzeugt. |
 
 Die Versionen folgen Semantic Versioning mit Git-Tags der Form `vMAJOR.MINOR.PATCH`. Jeder Push auf `main` erhöht die Patch-Version um eins{latest ? <>; zuletzt wurde die Version <code>{latest}</code> veröffentlicht</> : ''}. Der Job `version` bestimmt die nächste Nummer aus dem letzten Tag:
 
@@ -67,6 +70,7 @@ Die Versionen von Laufzeit, Werkzeugen und Basis-Images liest ein Generator bei 
 <Summary>
 - Jeder Pull Request und jeder Push auf `main` wird vollständig gebaut und getestet.
 - Nur ein Push auf `main` veröffentlicht die Images für Backend und Frontend und legt ein GitHub Release an.
+- Danach baut ein eigener Workflow die Dokumentation als drittes Image mit derselben Versionsnummer.
 - Jedes Image trägt die Versionsnummer, den Commit und `latest` als Tag.
 - Jeder Merge erhöht die Patch-Version automatisch; Keel spielt das neue Image anschließend ein.
 </Summary>

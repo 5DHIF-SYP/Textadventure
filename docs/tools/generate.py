@@ -17,7 +17,7 @@ Outputs (all into docs/generated/, which is not versioned):
   parser.json        phrases the deterministic command parser accepts
   db-schema.json/.d2 database tables from the Flyway migrations
   tests.json         test counts of backend and frontend
-  ci.json            jobs of the release workflow and the latest version tag
+  ci.json            jobs of the release workflow, the docs workflow and the latest version tag
   status.json        implementation status from docs/status.yaml (evidence checked)
   world-tiles.d2     tile map of every room in rooms.yaml
   entity-world.d2    entity model of rooms, tiles, items and objects
@@ -521,6 +521,14 @@ def versions() -> list[dict]:
     wf = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     node = re.search(r'node-version:\s*"?(\d+)', wf).group(1)
     rows.append({"tool": "Node.js", "version": node, "source": ".github/workflows/release.yml"})
+    docs_pkg = json.loads((ROOT / "docs/package.json").read_text(encoding="utf-8"))
+    docs_deps = {**docs_pkg.get("dependencies", {}), **docs_pkg.get("devDependencies", {})}
+    for name, label in (("astro", "Astro"), ("@astrojs/starlight", "Starlight")):
+        if name in docs_deps:
+            rows.append({"tool": label, "version": docs_deps[name], "source": "docs/package.json"})
+    d2 = re.search(r"ARG D2_VERSION=([\d.]+)", (ROOT / "Docker/docs.Dockerfile").read_text(encoding="utf-8"))
+    if d2:
+        rows.append({"tool": "D2", "version": d2.group(1), "source": "Docker/docs.Dockerfile"})
     files = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "Docker").glob("*.Dockerfile"))
     files += [f for f, _ in COMPOSE_FILES if (ROOT / f).exists()]
     if (ROOT / "Backend/Dockerfile").exists():
@@ -968,8 +976,12 @@ def ci() -> dict:
         tags = []
     # container builds have no Git history; the workflow passes the version instead
     latest = tags[0] if tags else os.environ.get("DOCS_VERSION", "")
+    dwf = yaml.safe_load((ROOT / ".github/workflows/docs.yml").read_text(encoding="utf-8"))
+    don = dwf.get(True, dwf.get("on", {}))
+    docs = {"name": dwf.get("name", ""), "triggers": sorted(don.keys()),
+            "after": (don.get("workflow_run") or {}).get("workflows", [])}
     return {"name": wf.get("name", ""), "triggers": sorted(on.keys()) if isinstance(on, dict) else [],
-            "jobs": jobs, "latest_tag": latest}
+            "jobs": jobs, "latest_tag": latest, "docs": docs}
 
 
 # ------------------------------------------------------------------ cited requirements
