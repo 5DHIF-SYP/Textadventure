@@ -285,6 +285,7 @@ describe('GameScreen terminal paging', () => {
         expect(within(terminal).queryByText('go north')).toBeNull();
         expect(within(terminal).queryByText('You walk north.')).toBeNull();
         expect(screen.getByText('Page 3 of 3')).toBeTruthy();
+        expect(screen.getByText('To switch pages with the keyboard, press Tab to leave the text field, then use Left/Right or A/D.')).toBeTruthy();
     });
 
     it('lets the player browse older pages and return to the newest one', () => {

@@ -167,15 +167,18 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
             </div>
 
             {currentPage && (
-                <nav className="ta-pagination" aria-label={uiText.historyPages}>
-                    <button type="button" disabled={currentPageIndex <= 0} onClick={() => selectPage(currentPageIndex - 1)}>
-                        {uiText.previousPage}
-                    </button>
-                    <span>{uiText.pageCounter(currentPageIndex + 1, pages.length)}</span>
-                    <button type="button" disabled={currentPageIndex >= pages.length - 1} onClick={() => selectPage(currentPageIndex + 1)}>
-                        {uiText.nextPage}
-                    </button>
-                </nav>
+                <>
+                    <nav className="ta-pagination" aria-label={uiText.historyPages}>
+                        <button type="button" disabled={currentPageIndex <= 0} onClick={() => selectPage(currentPageIndex - 1)}>
+                            {uiText.previousPage}
+                        </button>
+                        <span>{uiText.pageCounter(currentPageIndex + 1, pages.length)}</span>
+                        <button type="button" disabled={currentPageIndex >= pages.length - 1} onClick={() => selectPage(currentPageIndex + 1)}>
+                            {uiText.nextPage}
+                        </button>
+                    </nav>
+                    <p className="ta-page-keyboard-hint">{uiText.pageKeyboardHint}</p>
+                </>
             )}
 
             <div className="ta-console-status">
