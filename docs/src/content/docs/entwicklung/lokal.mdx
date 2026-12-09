@@ -87,22 +87,27 @@ Das Spiel ist danach unter `http://localhost:5173` erreichbar. Wer nur an der Ob
 
 ## Dokumentation
 
-Diese Webseite liegt im Ordner `docs/` und wird mit Astro und Starlight gebaut. Vor dem ersten Start legt man einmalig eine Python-Umgebung für den Generator an:
+Diese Webseite liegt im Ordner `docs/` und wird mit Astro und Starlight gebaut. Vor dem ersten Start richtet `make docs-setup` einmalig die Python-Umgebung für den Generator und die Node-Pakete ein. Beide Befehle werden im Wurzelverzeichnis des Repositorys ausgeführt:
 
 ```bash
 make docs-setup
-cd docs
-npm ci
-PYTHON=tools/.venv/bin/python npm run dev
+make docs-dev
 ```
 
-Der Befehl erzeugt zuerst alle Daten und Diagramme aus dem Code und startet dann einen Entwicklungsserver unter `http://localhost:4321`. Änderungen an Seiten erscheinen sofort im Browser. Wie die Dokumentation aufgebaut ist, beschreibt die Seite [Dokumentation pflegen](/entwicklung/doku-pflegen/).
+Der zweite Befehl erzeugt zuerst alle Daten und Diagramme aus dem Code und startet dann einen Entwicklungsserver unter `http://localhost:4321`. Änderungen an Seiten erscheinen sofort im Browser. Wie die Dokumentation aufgebaut ist, beschreibt die Seite [Dokumentation pflegen](/entwicklung/doku-pflegen/).
 
 Ohne lokale Python- und D2-Installation lässt sich die Dokumentation auch als Container bauen. `Docker/docs.Dockerfile` erzeugt Daten und Diagramme im Build und liefert die fertige Seite mit nginx aus. Der Befehl wird im Wurzelverzeichnis des Repositorys ausgeführt; die Seite ist danach unter `http://localhost:8368` erreichbar:
 
 ```bash
-docker build -f Docker/docs.Dockerfile -t textadventure-docs . && docker run --rm -p 8368:80 textadventure-docs
+make docs-image
 ```
+
+| Befehl | Wirkung |
+|---|---|
+| `make docs` | Baut die Webseite nach `docs/dist` und prüft dabei alle internen Links. |
+| `make docs-preview` | Baut die Webseite und liefert das Ergebnis lokal aus. |
+| `make docs-image` | Baut dasselbe Image wie die Pipeline und startet es auf Port 8368. |
+| `make docs-clean` | Entfernt alle erzeugten Dateien der Dokumentation. |
 
 ## Repository-Struktur
 
@@ -125,5 +130,5 @@ Im Wurzelverzeichnis liegen außerdem `functional-requirements.md` mit allen Anf
 - Backend und Datenbank starten gemeinsam mit `docker compose up --build`.
 - Das Frontend startet mit `npm run dev`; der Demo-Modus `?mock=1` kommt ohne Backend aus.
 - Ohne KI-Variablen läuft das Spiel mit dem Parser allein weiter.
-- Die Dokumentation baut sich mit `npm run dev` im Ordner `docs/` aus dem Code, als Container mit `Docker/docs.Dockerfile`.
+- Die Dokumentation startet mit `make docs-dev` und baut sich dabei aus dem Code; `make docs-image` erzeugt dasselbe Image wie die Pipeline.
 </Summary>

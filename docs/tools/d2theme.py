@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Print the shared D2 theme (classes and colours) used by all diagrams.
 
-Colours mirror docs/template/brand.typ so diagrams and text match.
+Colours match the website's brand colours (src/styles/brand.css).
 Usage: d2theme.py > _theme.d2
 """
 
