@@ -11,7 +11,8 @@ Outputs (all into docs/generated/, which is not versioned):
   containers.json    services of compose.yaml
   k8s.json           workloads of k8s/textadventure.yaml
   packages.json      backend packages with class counts and import dependencies
-  endpoints.json     REST endpoints from the controllers in api/
+  endpoints.json     REST endpoints from the controllers in api/ (auth, bodies, status codes)
+  interfaces.json    Java interfaces with methods and implementations (UML class diagram)
   parser.json        phrases the deterministic command parser accepts
   db-schema.json/.d2 database tables from the Flyway migrations
   tests.json         test counts of backend and frontend
@@ -542,38 +543,166 @@ def package_deps() -> dict[str, list[str]]:
 
 
 ENDPOINT_PURPOSE = {
-    "/api/hello": "Verbindungstest",
-    "/api/help": "Hilfetext für Spielende",
-    "/api/sessions": "Neue Sitzung mit Spielername",
-    "/api/sessions/current": "Sitzung fortsetzen oder beenden",
-    "/api/game/commands": "Befehl als Text senden",
-    "/api/game/start": "Spielfigur beim ersten Start anlegen",
-    "/api/game/view": "Sichtbarer Ausschnitt der Welt",
-    "/api/realtime": "Live-Benachrichtigungen (SSE)",
+    "GET /api/hello": "Verbindungstest",
+    "GET /api/help": "Hilfetext für Spielende",
+    "POST /api/sessions": "Neue Sitzung mit Spielername anlegen",
+    "GET /api/sessions/current": "Bestehende Sitzung prüfen und fortsetzen",
+    "DELETE /api/sessions/current": "Sitzung beenden",
+    "POST /api/game/commands": "Befehl als Text senden",
+    "POST /api/game/start": "Spielfigur beim ersten Start anlegen",
+    "GET /api/game/view": "Sichtbarer Ausschnitt der Welt",
+    "GET /api/realtime": "Live-Benachrichtigungen (Server-Sent Events)",
 }
+
+# HTTP status of the global exception handlers, by the kind of endpoint
+STATUS_TEXT = {
+    200: "OK", 201: "Created", 204: "No Content", 400: "Bad Request", 401: "Unauthorized",
+    405: "Method Not Allowed", 409: "Conflict", 429: "Too Many Requests",
+    500: "Internal Server Error", 501: "Not Implemented", 503: "Service Unavailable",
+}
+HTTP_STATUS = {"OK": 200, "CREATED": 201, "NO_CONTENT": 204, "BAD_REQUEST": 400, "UNAUTHORIZED": 401,
+               "CONFLICT": 409, "NOT_IMPLEMENTED": 501, "SERVICE_UNAVAILABLE": 503,
+               "INTERNAL_SERVER_ERROR": 500, "TOO_MANY_REQUESTS": 429}
+
+
+def split_params(body: str) -> list[str]:
+    """Split a Java parameter list on top-level commas (aware of <>, () and [])."""
+    parts, depth, cur = [], 0, ""
+    for ch in body:
+        if ch in "<([":
+            depth += 1
+        elif ch in ">)]":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    return parts + [cur]
+
+
+def java_records() -> dict[str, list[dict]]:
+    """Record name -> components (type, name), for every record in the backend."""
+    out: dict[str, list[dict]] = {}
+    for f in JAVA.rglob("*.java"):
+        src = f.read_text(encoding="utf-8")
+        for m in re.finditer(r"\brecord\s+(\w+)\s*\(", src):
+            depth, k = 1, m.end()
+            while depth and k < len(src):
+                depth += {"(": 1, ")": -1}.get(src[k], 0)
+                k += 1
+            body = re.sub(r"@\w+(\([^)]*\))?\s*", "", src[m.end():k - 1])
+            fields = []
+            for part in split_params(body):
+                part = " ".join(part.split())
+                if not part:
+                    continue
+                typ, _, name = part.rpartition(" ")
+                fields.append({"name": name, "type": re.sub(r"\bjava\.util\.", "", typ)})
+            out.setdefault(m.group(1), fields)
+    return out
+
+
+BODY_EXCEPTIONS = {"HttpMessageNotReadableException", "MethodArgumentNotValidException", "InvalidPlayerNameException"}
+
+
+def handler_statuses(src: str, has_body: bool) -> list[int]:
+    """Error statuses produced by @ExceptionHandler methods in one source file.
+
+    Handlers that only catch request-body errors count only for endpoints with a body.
+    """
+    codes = set()
+    for m in re.finditer(r"@ExceptionHandler\(([^)]*)\)[^{]*\{(.*?)\n    \}", src, re.S):
+        caught = set(re.findall(r"(\w+)\.class", m.group(1)))
+        if caught and caught <= BODY_EXCEPTIONS and not has_body:
+            continue
+        body = m.group(2)
+        if "badRequest()" in body:
+            codes.add(400)
+        codes.update(int(c) for c in re.findall(r"status\((\d{3})\)", body))
+        codes.update(HTTP_STATUS[c] for c in re.findall(r"HttpStatus\.(\w+)", body) if c in HTTP_STATUS)
+        for c in re.findall(r"\berror\((\d{3})", body):
+            codes.add(int(c))
+    return sorted(codes)
 
 
 def endpoints() -> list[dict]:
     rows = []
+    records = java_records()
+    boundary = (JAVA / "api" / "GameBoundaryExceptionHandler.java").read_text(encoding="utf-8")
+    game_errors = sorted({HTTP_STATUS[c] for c in re.findall(r"HttpStatus\.(\w+)", boundary) if c in HTTP_STATUS})
     for f in sorted((JAVA / "api").glob("*.java")):
         src = f.read_text(encoding="utf-8")
         base = [""]
         m = re.search(r"@RequestMapping\(\s*(\{[^}]*\}|\"[^\"]*\")", src)
         if m:
             base = re.findall(r'"([^"]*)"', m.group(1))
-        for mm in re.finditer(r"@(Get|Post|Put|Delete|Patch)Mapping(\((.*?)\))?\s", src, re.S):
+        for mm in re.finditer(r"@(Get|Post|Put|Delete|Patch)Mapping(\((.*?)\))?\s+public\s+(.+?)\s+(\w+)\((.*?)\)\s*\{(.*?)\n    \}", src, re.S):
             args = mm.group(3) or ""
             sub = re.findall(r'(?:value\s*=\s*)?"(/[^"]*)"', args)
             sub = sub[0] if sub else ""
             path = base[0] + sub
+            method = mm.group(1).upper()
+            ret, params, body = mm.group(4), mm.group(6), mm.group(7)
+            inner = re.fullmatch(r"ResponseEntity<(.+)>", ret)
+            response = inner.group(1) if inner else ret
+            req = re.search(r"@RequestBody\s+(\w+)", params)
+            auth = bool(re.search(r"\.(resolve|resolveHandle|revoke)\(", body))
+            success = 201 if "HttpStatus.CREATED" in body else 204 if "noContent()" in body else 200
+            errors = set(handler_statuses(src, bool(req)))
+            if auth:
+                errors.add(401)
+            if "/api/game/" in path and path != "/api/game/start":
+                errors.update(game_errors)
+            if path == "/api/game/start":
+                errors.update(game_errors)
+            if "status(405)" in body:
+                errors.add(405)
             rows.append({
-                "method": mm.group(1).upper(),
+                "method": method,
                 "path": path,
                 "aliases": [b + sub for b in base[1:]],
                 "controller": f.stem,
-                "purpose": ENDPOINT_PURPOSE.get(path, ""),
+                "purpose": ENDPOINT_PURPOSE.get(f"{method} {path}", ""),
+                "auth": auth,
+                "produces": "text/event-stream" if "TEXT_EVENT_STREAM" in args else
+                            ("text/plain" if response == "String" else "application/json"),
+                "request": {"type": req.group(1), "fields": records.get(req.group(1), [])} if req else None,
+                "response": None if response == "Void" else {"type": response, "fields": records.get(response, [])},
+                "success": {"code": success, "text": STATUS_TEXT[success]},
+                "errors": [{"code": c, "text": STATUS_TEXT.get(c, "")} for c in sorted(errors)],
             })
     return rows
+
+
+def interfaces() -> list[dict]:
+    """Java interfaces of the backend with their abstract methods (for the UML class diagram)."""
+    out = []
+    for f in sorted(JAVA.rglob("*.java")):
+        src = f.read_text(encoding="utf-8")
+        m = re.search(r"^public\s+(sealed\s+)?interface\s+(\w+)(<[^>{]*>)?\s*(extends\s+[^{]*?)?(permits\s+([^{]*))?\{", src, re.M)
+        if not m:
+            continue
+        body = src[m.end():]
+        methods = []
+        for mm in re.finditer(r"^    (?=[A-Za-z])(?!default|static|private|public static|record|enum|class|interface|sealed|throw|return|@)([\w<>\[\], .?]+?)\s+(\w+)\(([^)]*)\)\s*(throws [\w, ]+)?;", body, re.M):
+            params = ", ".join(" ".join(p.split()).rpartition(" ")[0] for p in split_params(mm.group(3)) if p.strip())
+            methods.append(f"{mm.group(2)}({params}): {' '.join(mm.group(1).split())}")
+        permits = [p.strip().split(".")[-1] for p in (m.group(6) or "").split(",") if p.strip()]
+        if m.group(1) and not permits:  # sealed without permits: nested subtypes in the same file
+            permits = re.findall(rf"(?:record|class|final class)\s+(\w+)[^{{]*\bimplements\b[^{{]*\b{m.group(2)}\b", body)
+        out.append({
+            "name": m.group(2),
+            "package": f.parent.relative_to(JAVA).as_posix().replace("/", "."),
+            "sealed": bool(m.group(1)),
+            "methods": methods,
+            "permits": permits,
+            "implementations": sorted({g.parent.relative_to(JAVA).as_posix().replace("/", ".") + "." + g.stem
+                                       for g in JAVA.rglob("*.java")
+                                       if re.search(rf"\bimplements\b[^{{]*\b{m.group(2)}\b", g.read_text(encoding="utf-8"))
+                                       and g.stem != m.group(2)}),
+        })
+    return out
 
 
 def parser_commands() -> list[dict]:
@@ -763,6 +892,7 @@ def main() -> None:
         row["depends_on"] = deps.get(row["name"], [])
     (OUT / "packages.json").write_text(json.dumps(pk, ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "endpoints.json").write_text(json.dumps(endpoints(), ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "interfaces.json").write_text(json.dumps(interfaces(), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "parser.json").write_text(json.dumps(parser_commands(), ensure_ascii=False, indent=2), encoding="utf-8")
     schema = db_schema()
     (OUT / "db-schema.json").write_text(json.dumps(schema, ensure_ascii=False, indent=2), encoding="utf-8")

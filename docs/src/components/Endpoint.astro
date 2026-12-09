@@ -1,0 +1,91 @@
+---
+// One HTTP endpoint from generated/endpoints.json. The slot holds hand-written explanation and examples.
+// <Endpoint method="POST" path="/api/game/commands">…</Endpoint>
+import endpoints from '../../generated/endpoints.json';
+
+interface Props { method: string; path: string }
+const { method, path } = Astro.props;
+const ep = endpoints.find((e) => e.method === method && e.path === path);
+if (!ep) throw new Error(`Unknown endpoint ${method} ${path}`);
+const id = `${method}-${path}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-+$/, '');
+const kind = (code: number) => (code < 300 ? 'ok' : code < 500 ? 'client' : 'server');
+---
+<section class="ak-endpoint" id={id}>
+  <header>
+    <span class={`method m-${method.toLowerCase()}`}>{method}</span>
+    <code class="path">{ep.path}</code>
+    <a class="anchor" href={`#${id}`} aria-label="Link zu diesem Endpunkt">#</a>
+  </header>
+  <p class="purpose">{ep.purpose}</p>
+  <ul class="facts">
+    <li>{ep.auth ? 'Anmeldung: Sitzungs-Token' : 'Ohne Anmeldung'}</li>
+    <li>Antwort: <code>{ep.produces}</code></li>
+    {ep.aliases.length > 0 && <li>Auch erreichbar unter {ep.aliases.map((a) => <code>{a}</code>)}</li>}
+  </ul>
+
+  {ep.request && (
+    <>
+      <h4>Anfrage <code>{ep.request.type}</code></h4>
+      <table class="fields">
+        <thead><tr><th>Feld</th><th>Typ</th></tr></thead>
+        <tbody>{ep.request.fields.map((f) => <tr><td><code>{f.name}</code></td><td><code>{f.type}</code></td></tr>)}</tbody>
+      </table>
+    </>
+  )}
+
+  {ep.response && ep.response.fields.length > 0 && (
+    <>
+      <h4>Antwort <code>{ep.response.type}</code></h4>
+      <table class="fields">
+        <thead><tr><th>Feld</th><th>Typ</th></tr></thead>
+        <tbody>{ep.response.fields.map((f) => <tr><td><code>{f.name}</code></td><td><code>{f.type}</code></td></tr>)}</tbody>
+      </table>
+    </>
+  )}
+
+  <h4>Statuscodes</h4>
+  <ul class="codes">
+    {[ep.success, ...ep.errors].map((s) => (
+      <li class={`c-${kind(s.code)}`}><b>{s.code}</b> {s.text}</li>
+    ))}
+  </ul>
+
+  <div class="more"><slot /></div>
+</section>
+
+<style>
+  .ak-endpoint {
+    margin-block: 1.5rem; padding: 1rem 1.1rem;
+    border: 1px solid var(--sl-color-hairline); border-radius: 0.75rem;
+  }
+  .ak-endpoint > * + * { margin-top: 0.6rem; }
+  header { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+  .method {
+    font: 700 var(--sl-text-xs) / 1 var(--sl-font-mono); letter-spacing: 0.04em;
+    padding: 0.35em 0.55em; border-radius: 0.35rem;
+    color: var(--sl-color-accent-high); background: var(--sl-color-accent-low);
+  }
+  .m-post { color: #0b5cad; background: #e6f0fb; }
+  .m-delete { color: #a4262c; background: #fbeaea; }
+  :global([data-theme='dark']) .m-post { color: #9ccbff; background: #1c2f45; }
+  :global([data-theme='dark']) .m-delete { color: #ffaaa5; background: #43201f; }
+  .path { font-size: var(--sl-text-base); background: none; padding: 0; }
+  .anchor { margin-left: auto; color: var(--sl-color-gray-4); text-decoration: none; }
+  .purpose { margin: 0.4rem 0 0; color: var(--sl-color-gray-2); }
+  .facts { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; padding: 0; list-style: none; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+  .facts li { margin: 0; }
+  h4 { font-size: var(--sl-text-sm); font-weight: 600; margin-top: 1rem; }
+  .fields { display: table; width: 100%; table-layout: fixed; font-size: var(--sl-text-sm); margin-top: 0.3rem; }
+  .fields th:first-child { width: 40%; }
+  .fields th, .fields td { padding-block: 0.3rem; }
+  .fields code { overflow-wrap: anywhere; }
+  .codes { display: flex; flex-wrap: wrap; gap: 0.4rem; padding: 0; list-style: none; }
+  .codes li {
+    margin: 0; font-size: var(--sl-text-xs); padding: 0.2em 0.55em; border-radius: 99px;
+    border: 1px solid var(--sl-color-hairline); color: var(--sl-color-gray-2);
+  }
+  .codes b { font-family: var(--sl-font-mono); }
+  .c-ok { border-color: var(--ak-ok) !important; color: var(--ak-ok) !important; }
+  .c-server { color: var(--sl-color-gray-3) !important; }
+  .more:empty { display: none; }
+</style>

@@ -50,3 +50,24 @@
   site-search > button[data-open-modal] svg { display: block; }
   site-search > button[data-open-modal] > span { display: none; }
 }
+
+/* Asides: "tip" is our decision box in the brand green; caution calmer in dark mode */
+.sl-markdown-content .starlight-aside--tip {
+  --aside-background: var(--sl-color-accent-low);
+  --aside-border: color-mix(in oklab, var(--sl-color-accent) 45%, transparent);
+  --aside-title: var(--sl-color-accent-high);
+  --aside-content: var(--sl-color-gray-2);
+}
+:root[data-theme='dark'] .sl-markdown-content .starlight-aside--caution {
+  --aside-background: color-mix(in oklab, #e3b341 10%, var(--background));
+  --aside-border: color-mix(in oklab, #e3b341 45%, transparent);
+  --aside-title: #f2cc60;
+  --aside-content: var(--sl-color-gray-2);
+}
+
+/* Sidebar: group names as strong as the single links (Start, Roadmap) */
+.sidebar-content summary.entry-title,
+.sidebar-content summary.entry-title span {
+  color: var(--foreground);
+  font-size: 0.8rem;
+}
