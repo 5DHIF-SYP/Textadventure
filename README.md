@@ -129,6 +129,8 @@ Console output includes timestamp, severity, thread and request/command/player f
 
 HTTP requests receive a server-generated X-Request-ID and log mapped route, status and duration without raw URLs, queries or headers. SSE opening and terminal completion/timeout/error are separate; RequestLoggingFilterTest covers ID trust, errors and async cleanup.
 
+Session creation/revocation logs player UUID and expiry, with authentication at DEBUG. Player names, session tokens and token hashes are omitted and covered by session lifecycle tests.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
