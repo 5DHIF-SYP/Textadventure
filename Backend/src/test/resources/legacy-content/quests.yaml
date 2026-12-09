@@ -1,0 +1,19 @@
+schemaVersion: 1
+quests:
+- key: find-chalk
+  name: Find the Lost Chalk
+  description: 'TODO: story team'
+  assignedByNpcKey: teacher-01
+  objectives:
+  - key: find-chalk-objective
+    description: Find the chalk
+    objectiveType: HAVE_ITEM
+    targetKey: chalk
+    requiredAmount: 1
+  - key: return-chalk-objective
+    description: Bring it to the teacher
+    objectiveType: HAND_OVER_ITEM
+    targetKey: chalk
+    recipientNpcKey: teacher-01
+    requiredAmount: 1
+  rewards: []

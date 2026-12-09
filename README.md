@@ -214,3 +214,5 @@ For this Compose file, build locally with `docker build -f Docker/backend.Docker
 run `docker compose up -d --pull never backend frontend`. Existing database volumes
 are preserved. Compose has image references rather than build sections, so
 `docker compose up --build` alone does not compile this checkout.
+
+Legacy gameplay regression tests use the frozen YAML under Backend/src/test/resources/legacy-content so story edits do not change their scenarios. Production content tests load Story/content-yaml directly (E12-05).

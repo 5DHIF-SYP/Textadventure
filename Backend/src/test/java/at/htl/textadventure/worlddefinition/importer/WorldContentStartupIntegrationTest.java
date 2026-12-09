@@ -43,8 +43,8 @@ class WorldContentStartupIntegrationTest {
              var statement = connection.createStatement()) {
             statement.execute("TRUNCATE TABLE world_definition CASCADE");
         }
-        Files.copy(Path.of("..", "Story", "content-yaml", "world.yaml"), source.resolve("world.yaml"));
-        Files.copy(Path.of("..", "Story", "content-yaml", "rooms.yaml"), source.resolve("rooms.yaml"));
+        Files.copy(Path.of("src/test/resources/legacy-content/world.yaml"), source.resolve("world.yaml"));
+        Files.copy(Path.of("src/test/resources/legacy-content/rooms.yaml"), source.resolve("rooms.yaml"));
     }
 
     @Test

@@ -61,7 +61,7 @@ class AiGameplayIntegrationTest {
     @DynamicPropertySource static void properties(DynamicPropertyRegistry p) {
         p.add("spring.datasource.url",POSTGRES::getJdbcUrl); p.add("spring.datasource.username",POSTGRES::getUsername);
         p.add("spring.datasource.password",POSTGRES::getPassword);
-        p.add("app.world-content.path",() -> Path.of("../Story/content-yaml").toAbsolutePath().normalize().toString());
+        p.add("app.world-content.path",() -> Path.of("src/test/resources/legacy-content").toAbsolutePath().normalize().toString());
         p.add("ai.api-key",() -> "fake-school-key"); p.add("ai.model",() -> "test-model");
         p.add("ai.base-url",() -> "http://127.0.0.1:"+PROVIDER.getAddress().getPort()+"/api");
     }
@@ -89,6 +89,9 @@ class AiGameplayIntegrationTest {
                 .andExpect(jsonPath("$.status").value("ok")).andExpect(jsonPath("$.inventory.items").isEmpty());
         assertThat(calls.get()).isEqualTo(1);
         assertThat(lastRequest.get()).doesNotContain(session.token(),session.player().id().toString(),"Private test player","fake-school-key");
+        // The published demo now grants chalk per player instead of seeding a shared chalk pickup.
+        submit.apply("talk to teacher").andExpect(jsonPath("$.status").value("ok"));
+        submit.apply("answer 1 to teacher").andExpect(jsonPath("$.status").value("ok"));
         action.set("{\"type\":\"MOVE\",\"direction\":\"EAST\"}");
         submit.apply("Please head to the right for me").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ok"));
         long version=players.findById(session.player().id()).orElseThrow().version();
@@ -96,6 +99,7 @@ class AiGameplayIntegrationTest {
         assertThat(players.findById(session.player().id()).orElseThrow().version()).isEqualTo(version);
         var user=json.readTree(lastRequest.get()).path("messages").get(1).path("content").textValue();
         assertThat(user).doesNotContain("flashlight","teacher-01","blackboard");
+        submit.apply("drop chalk").andExpect(jsonPath("$.status").value("ok"));
         action.set("{\"type\":\"PICK_UP\",\"itemKey\":\"chalk\"}");
         submit.apply("Can you collect that chalk for me?").andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ok"));
         version=players.findById(session.player().id()).orElseThrow().version();

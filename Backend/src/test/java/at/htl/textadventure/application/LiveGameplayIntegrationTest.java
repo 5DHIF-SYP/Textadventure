@@ -23,7 +23,7 @@ class LiveGameplayIntegrationTest {
         return new SpringApplicationBuilder(TextadventureApplication.class).web(WebApplicationType.NONE)
                 .run("--spring.datasource.url="+POSTGRES.getJdbcUrl(),"--spring.datasource.username="+POSTGRES.getUsername(),
                         "--spring.datasource.password="+POSTGRES.getPassword(),
-                        "--app.world-content.path="+Path.of("../Story/content-yaml").toAbsolutePath().normalize());
+                        "--app.world-content.path="+Path.of("src/test/resources/legacy-content").toAbsolutePath().normalize());
     }
     @Test void e0205E0504E0905E1004E1105ExecutesAndRestoresRealGameplay() throws Exception {
         String token;

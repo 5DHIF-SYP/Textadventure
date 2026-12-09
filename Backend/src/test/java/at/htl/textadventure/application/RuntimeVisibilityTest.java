@@ -12,7 +12,7 @@ import static org.mockito.Mockito.*;
 
 class RuntimeVisibilityTest {
     @Test void nfr05E1305OnlyProjectsVisibleEntitiesAndUpdatesAfterPickup() {
-        var source=Path.of("../Story/content-yaml");
+        var source=Path.of("src/test/resources/legacy-content");
         var world=new WorldYamlLoader().load(source);
         var defs=new GameplayYamlLoader().load(source,world);
         var store=mock(GameplayStore.class);
@@ -20,7 +20,8 @@ class RuntimeVisibilityTest {
         when(store.map("main-world")).thenReturn(world);
         var player=new at.htl.textadventure.persistence.PlayerState(UUID.randomUUID(),"main-world","Alice","main-hall-1-0",0);
         when(store.visiblePlayerNames("main-world","main-hall-1-0",player.playerId())).thenReturn(List.of("Bob"));
-        var state=new GameState(PlayerState.startingAt(player.currentTileKey()),WorldState.initial(GameplayYamlLoader.content(defs,world)));
+        var state=new GameState(PlayerState.startingAt(player.currentTileKey()),WorldState.initial(GameplayYamlLoader.content(defs,world))
+                .withItemsOn(player.currentTileKey(),Map.of("chalk",1))); // Explicit visible ground-item fixture.
         var basic=new GameView(new GameView.Location("Hall","Current tile"),Map.of());
         var messages=new org.springframework.context.support.ResourceBundleMessageSource(); messages.setBasename("messages");
         var runtime=new PersistentGameRuntime(store,mock(at.htl.textadventure.time.GameClockService.class),messages);

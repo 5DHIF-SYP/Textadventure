@@ -1,0 +1,11 @@
+schemaVersion: 2
+worldKey: main-world
+name: Main World
+description: 'TODO: story team provides the world description.'
+startTileKey: main-hall-0-0
+gameTime:
+  startDateTime: '2000-09-01T08:00:00'
+  realSecondsPerGameDay: 1200
+  scaleVersion: 1
+notes:
+- Use stable keys; the importer should upsert by key.

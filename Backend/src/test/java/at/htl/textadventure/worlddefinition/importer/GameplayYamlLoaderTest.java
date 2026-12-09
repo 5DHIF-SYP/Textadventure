@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.*;
 
 class GameplayYamlLoaderTest {
     @TempDir Path directory;
-    private final Path source = Path.of("../Story/content-yaml");
+    private final Path source = Path.of("src/test/resources/legacy-content");
     @Test void e1205LoadsAuthoredItemsNpcsDialogsRecipesAndQuests() {
         var world = new WorldYamlLoader().load(source);
         var defs = new GameplayYamlLoader().load(source,world);

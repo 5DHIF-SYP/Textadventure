@@ -14,7 +14,7 @@ import static org.mockito.Mockito.*;
 
 class GameplayActionsTest {
     @Test void e0906E0806ReadCommandsDoNotSaveOrPublishAndTalkAssignsOnlyOwnQuest() {
-        var source=Path.of("../Story/content-yaml");
+        var source=Path.of("src/test/resources/legacy-content");
         var world=new WorldYamlLoader().load(source);
         var defs=new GameplayYamlLoader().load(source,world);
         var store=mock(GameplayStore.class); var publisher=mock(AfterCommitNotificationPublisher.class);
