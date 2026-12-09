@@ -1,8 +1,7 @@
 export const uiText = {
     title: 'Text Adventure',
     debug: {
-        open: 'Debug',
-        close: 'Close debug',
+        hint: 'Debug: Alt+Shift+D or type debug',
         title: 'Runtime diagnostics',
         mode: 'Mode',
         demo: 'Local demo',
@@ -18,7 +17,11 @@ export const uiText = {
         unavailable: 'Unavailable',
         location: 'Current location',
         entries: 'History entries',
-        lastIssue: 'Last issue',
+        issue: 'Issue',
+        activeIssue: 'Active',
+        resolvedIssue: 'Resolved',
+        errorCode: 'Error code',
+        errorMessage: 'Error message',
         noIssue: 'No issues recorded.',
         operations: {
             loadView: 'Load game view',

@@ -24,7 +24,9 @@ export interface DiagnosticIssue {
     operation: DiagnosticOperation;
     reason: 'failed' | 'timeout' | 'rejected';
     httpStatus?: number;
-    time: string;
+    code?: string;
+    message?: string;
+    resolved?: boolean;
 }
 
 function requestIssue(operation: DiagnosticOperation, error: unknown): DiagnosticIssue {
@@ -32,7 +34,8 @@ function requestIssue(operation: DiagnosticOperation, error: unknown): Diagnosti
         operation,
         reason: error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'failed',
         httpStatus: error instanceof GameRequestError || error instanceof SessionRequestError ? error.status : undefined,
-        time: new Date().toISOString(),
+        code: error instanceof Error ? error.name : undefined,
+        message: error instanceof Error ? error.message : undefined,
     };
 }
 
@@ -240,10 +243,16 @@ export function useGame(
                     ? { ...result, message: requestRejectionMessages.get(result.code) ?? result.message }
                     : result;
                 if (result.status === 'rejected') {
-                    setDiagnosticIssue({ operation: 'sendCommand', reason: 'rejected', time: new Date().toISOString() });
+                    setDiagnosticIssue({
+                        operation: 'sendCommand', reason: 'rejected', code: result.code,
+                        message: result.message || reply.message,
+                    });
                 }
                 append({ kind: 'reply', reply: commandHistoryEntry(reply) });
                 if (result.status === 'ok') {
+                    setDiagnosticIssue((issue) => issue?.operation === 'sendCommand' && !issue.resolved
+                        ? { ...issue, resolved: true }
+                        : issue);
                     if (result.inventory || result.result) setView(result.view);
                     else showView(result.view);
                 }

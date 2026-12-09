@@ -11,8 +11,8 @@ const commandRejectionsWithoutBody = new Map([
 export class GameRequestError extends Error {
   readonly status: number;
 
-  constructor(status: number) {
-    super('Game request failed.');
+  constructor(status: number, statusText = '') {
+    super(statusText || 'Game request failed.');
     this.status = status;
   }
 }
@@ -103,7 +103,7 @@ async function decode<T>(
     response: Response,
     isExpected: (value: unknown) => value is T,
 ): Promise<T> {
-  if (!response.ok) throw new GameRequestError(response.status);
+  if (!response.ok) throw new GameRequestError(response.status, response.statusText);
 
   const payload: unknown = await response.json();
   if (!isExpected(payload)) throw new Error('Unexpected game response.');
@@ -125,7 +125,7 @@ async function decodeCommand(response: Response): Promise<CommandResult> {
       return { status: 'rejected', code: payload.code, message: payload.message };
     }
 
-    if (response.status !== 400 && response.status !== 501) throw new GameRequestError(response.status);
+    if (response.status !== 400 && response.status !== 501) throw new GameRequestError(response.status, response.statusText);
 
     return {
       status: 'rejected',

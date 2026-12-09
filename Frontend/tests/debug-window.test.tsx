@@ -8,12 +8,16 @@ import views from '../src/mocks/views.json';
 
 afterEach(cleanup);
 
+function toggleDebug() {
+    fireEvent.keyDown(window, { code: 'KeyD', altKey: true, shiftKey: true });
+}
+
 it('shows a session startup failure before the command input is available (#28)', async () => {
     const request = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 502 }));
     const sessionApi = createPlayerSessionApi(request, window.sessionStorage);
     render(<App sessionApi={sessionApi} />);
     const input = await screen.findByLabelText('Player name');
-    fireEvent.click(screen.getByRole('button', { name: 'Debug' }));
+    toggleDebug();
     const panel = within(screen.getByRole('region', { name: 'Runtime diagnostics' }));
 
     fireEvent.change(input, { target: { value: 'Ari' } });
@@ -28,6 +32,9 @@ it('toggles diagnostics at runtime without interrupting commands (#28)', async (
     const pending = new Promise<Response>((resolve) => { finishCommand = resolve; });
     const request = vi.fn<typeof fetch>()
         .mockResolvedValueOnce(Response.json(views.start))
+        .mockResolvedValueOnce(Response.json({
+            status: 'rejected', code: 'MOVE_BLOCKED', message: 'A locked door blocks your way.',
+        }))
         .mockReturnValueOnce(pending);
     const api = createHttpGameApi(request);
     render(<App resolveApi={async () => api} />);
@@ -35,17 +42,24 @@ it('toggles diagnostics at runtime without interrupting commands (#28)', async (
     await log.findByText(views.start.location.name);
     expect(screen.queryByRole('region', { name: 'Runtime diagnostics' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Debug' }));
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'debug' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     const panel = within(screen.getByRole('region', { name: 'Runtime diagnostics' }));
     expect(panel.getByText('Ready')).toBeTruthy();
     expect(panel.getByText(views.start.location.name)).toBeTruthy();
 
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'go east' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await panel.findByText('MOVE_BLOCKED')).toBeTruthy();
+    expect(panel.getByText('A locked door blocks your way.')).toBeTruthy();
+    expect(panel.getByText('Active · Send command · Rejected')).toBeTruthy();
+
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'go north' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     expect(panel.getByText('Processing command')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Close debug' }));
+    toggleDebug();
     expect(screen.queryByRole('region', { name: 'Runtime diagnostics' })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Debug' }));
+    toggleDebug();
 
     await act(async () => finishCommand(Response.json({
         status: 'ok', message: 'You walk north.', view: views.corridor,
@@ -54,7 +68,8 @@ it('toggles diagnostics at runtime without interrupting commands (#28)', async (
     expect(reopened.getByText('Ready')).toBeTruthy();
     expect(reopened.getByText(views.corridor.location.name)).toBeTruthy();
     expect(log.getByText('You walk north.')).toBeTruthy();
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(reopened.getByText('Resolved · Send command · Rejected')).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(3);
 });
 
 it('shows HTTP diagnostics from a failed game view and leaves retry available (#28, NFR-10)', async () => {
@@ -66,7 +81,7 @@ it('shows HTTP diagnostics from a failed game view and leaves retry available (#
     const retry = await screen.findByRole('button', { name: 'Reload game view' });
     expect(screen.queryByText(/HTTP 502/)).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Debug' }));
+    toggleDebug();
     const panel = within(screen.getByRole('region', { name: 'Runtime diagnostics' }));
     expect(panel.getByText(/Load game view · Failed · HTTP 502/)).toBeTruthy();
     expect(panel.queryByText('private response body')).toBeNull();

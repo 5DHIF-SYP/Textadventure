@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { maxCommandLength, type GameView } from '../api/types';
 import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
@@ -56,6 +56,17 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const [recall, setRecall] = useState<CommandRecall>();
     const [selectedPage, setSelectedPage] = useState<{ id: number; entryCount: number } | null>(null);
     const [composing, setComposing] = useState(false);
+    const [debugOpen, setDebugOpen] = useState(false);
+    useEffect(() => {
+        function toggleDebug(event: globalThis.KeyboardEvent) {
+            if (event.repeat || event.isComposing || !event.altKey || !event.shiftKey ||
+                event.ctrlKey || event.metaKey || event.code !== 'KeyD') return;
+            event.preventDefault();
+            setDebugOpen((open) => !open);
+        }
+        window.addEventListener('keydown', toggleDebug);
+        return () => window.removeEventListener('keydown', toggleDebug);
+    }, []);
     const input = useRef<HTMLInputElement | null>(null);
     const pages = buildTerminalPages(entries);
     const selectedIndex = selectedPage?.entryCount === entries.length
@@ -118,6 +129,11 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (canEdit && !composing && command.trim().toLowerCase() === 'debug') {
+            setDebugOpen((open) => !open);
+            updateCommand('');
+            return;
+        }
         if (canSubmit && onCommand(command)) {
             updateCommand('');
             input.current?.focus();
@@ -125,6 +141,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     }
 
     return (
+        <div className={debugOpen ? 'ta-workspace ta-workspace-debug' : 'ta-workspace'}>
         <main className="ta-screen">
             <header className="ta-header">
                 <h1>{uiText.title}</h1>
@@ -135,15 +152,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     {view?.gameTime && <span>{uiText.gameTime(view.gameTime.day, view.gameTime.time)}</span>}
                     <span>{buildVersion ? uiText.appVersion(buildVersion) : uiText.developmentBuild}</span>
                 </div>
-                <DebugWindow
-                    phase={phase}
-                    fixtureMode={fixtureMode}
-                    sessionActive={Boolean(session)}
-                    connected={Boolean(connected)}
-                    entryCount={entries.length}
-                    location={view?.location.name}
-                    issue={diagnosticIssue}
-                />
+                <span className="ta-debug-hint">{uiText.debug.hint}</span>
             </header>
 
             <div
@@ -239,5 +248,17 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
             </form>
             )}
         </main>
+        {debugOpen && (
+            <DebugWindow
+                phase={phase}
+                fixtureMode={fixtureMode}
+                sessionActive={Boolean(session)}
+                connected={Boolean(connected)}
+                entryCount={entries.length}
+                location={view?.location.name}
+                issue={diagnosticIssue}
+            />
+        )}
+        </div>
     );
 }

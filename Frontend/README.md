@@ -114,13 +114,12 @@ the backend. The UI is text/ASCII without a permanent map.
 
 ## Laufzeitdiagnose
 
-Über **Debug** im Kopfbereich lässt sich die standardmäßig geschlossene
-Diagnose öffnen und wieder schließen. Sie zeigt Modus, Konsolenphase,
-Session- und Live-Verbindungsstatus, aktuellen Ort und Anzahl der Verlaufseinträge.
-Der zuletzt beobachtete Fehler bleibt mit Zeitpunkt, betroffenem Vorgang und
-verfügbarem HTTP-Status sichtbar. Die Ansicht nutzt vorhandenen Frontend-Zustand
-und löst keine eigenen Requests aus. Zugangsdaten, rohe Antwortinhalte und
-Stacktraces werden dort nicht angezeigt.
+Mit **Alt+Shift+D** oder dem lokalen Textbefehl `debug` lässt sich die Diagnose
+ein- und ausblenden. Sie steht neben der Konsole und auf schmalen Bildschirmen
+darunter. Sie zeigt den aktuellen Konsolenzustand sowie Fehler mit Vorgang,
+Meldung, Fehlercode und verfügbarem HTTP-Status. Ein erfolgreicher Serverbefehl
+markiert den letzten Befehlsfehler als behoben. Zugangsdaten, rohe HTTP-Antworten
+und Stacktraces werden dort nicht angezeigt.
 
 ## Tests, lint and build
 
