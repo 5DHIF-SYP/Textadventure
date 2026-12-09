@@ -1,42 +1,58 @@
 schemaVersion: 1
 items:
-- key: flashlight
-  name: Flashlight
-  description: 'TODO: story team'
-  weight: 0.5
-  itemType: TOOL
+- key: musical-tickets
+  name: Musicalkarten „Maria Theresia“
+  description: Eintrittskarten für das Musical, das Loibner liebt. Bei Rosie gegen DS/LS erhältlich.
+  weight: 0.02
+  itemType: QUEST
+  stackable: true
+  maxStack: 2
+  tags: [quest, musical]
+- key: bunker-key
+  name: Bunkerschlüssel
+  description: Der Schlüssel zum Bunker. Loibner besitzt ihn und leiht ihn dir, wenn du ihm die Musicalkarten schenkst und versprichst, den Schlüssel zurückzubringen.
+  weight: 0.1
+  itemType: QUEST
   stackable: false
   maxStack: 1
-  tags:
-  - light
-  initialRoomKey: main-hall
-  initialTileKey: main-hall-0-0
-- key: battery
-  name: Battery
-  description: 'TODO: story team'
-  weight: 0.1
+  tags: [quest, key]
+- key: ladder-parts
+  name: Leitermaterial
+  description: Im Bunker liegen Teile, mit denen sich die beschädigte Leiter reparieren lässt. Die genauen Einzelteile sind in der Plot-Notiz nicht festgelegt.
+  weight: 0.5
   itemType: COMPONENT
   stackable: true
   maxStack: 10
-  tags:
-  - power
-- key: chalk
-  name: Chalk
-  description: 'TODO: story team'
+  tags: [quest, ladder, component]
+- key: repaired-ladder
+  name: Reparierte Leiter
+  description: Die im Bunker reparierte Leiter. Mit ihr erreichst du das oberste Regal im Lehrerzimmer.
+  weight: 4.0
+  itemType: QUEST
+  stackable: false
+  maxStack: 1
+  tags: [quest, tool]
+- key: answer-key
+  name: Lösungsschlüssel
+  description: Der Lösungsschlüssel zur Mathe-Schularbeit. Er liegt oben auf einem Regal im Lehrerzimmer.
   weight: 0.05
-  itemType: TOOL
+  itemType: QUEST
   stackable: false
   maxStack: 1
-  tags:
-  - writing
-  initialRoomKey: main-hall
-  initialTileKey: main-hall-1-0
-- key: working-flashlight
-  name: Working Flashlight
-  description: 'TODO: story team'
-  weight: 0.6
-  itemType: TOOL
-  stackable: false
-  maxStack: 1
-  tags:
-  - light
+  tags: [quest, math]
+- key: dixi-sticker
+  name: Dixi-Sticker
+  description: Eine der beiden bei Rosie verwendeten Währungen (DS).
+  weight: 0.0
+  itemType: CURRENCY
+  stackable: true
+  maxStack: 999
+  tags: [currency, rosie]
+- key: lumbus-sticker
+  name: Lumbus-Sticker
+  description: Eine der beiden bei Rosie verwendeten Währungen (LS).
+  weight: 0.0
+  itemType: CURRENCY
+  stackable: true
+  maxStack: 999
+  tags: [currency, rosie]
