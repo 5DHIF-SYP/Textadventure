@@ -40,15 +40,27 @@
   display: none;
 }
 
-/* Mobile: search as an icon in the header (the theme hides it below 48rem) */
+/* Search: icon and shortcut visible; on mobile only the icon, next to the theme button */
+site-search > button[data-open-modal] {
+  gap: 0.5rem;
+  color: var(--sl-color-gray-3);
+}
+site-search > button[data-open-modal] svg { display: block; flex-shrink: 0; }
+site-search > button[data-open-modal] > kbd { margin-inline-start: auto; font-size: 0.7rem; }
+@media (min-width: 48rem) {
+  site-search > button[data-open-modal] > kbd:not([style*='none']) { display: flex; }
+}
+/* no social links: drop the empty divider next to them */
+.social-icons:empty, .social-icons::after { display: none; }
 @media (max-width: 47.99rem) {
+  .header > .sl-flex:has(> site-search) { margin-inline-start: auto; }
   site-search { display: flex; }
   site-search::after { display: none; }
   site-search > button[data-open-modal] {
     width: 2rem; padding: 0; justify-content: center; background: transparent;
   }
-  site-search > button[data-open-modal] svg { display: block; }
-  site-search > button[data-open-modal] > span { display: none; }
+  site-search > button[data-open-modal] > span,
+  site-search > button[data-open-modal] > kbd { display: none; }
 }
 
 /* Asides: "tip" is our decision box in the brand green; caution calmer in dark mode */
