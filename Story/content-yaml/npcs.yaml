@@ -1,11 +1,184 @@
 schemaVersion: 1
+# Teacher NPCs — same schema as content-yaml/npcs.yaml (drop-in replacement for the placeholder teacher-01).
+# initialRoomKey/initialTileKey = home office. Schedules move them around during the day.
+# dialogKey / scheduleKey are new keys: matching entries still need to exist in dialogs.yaml / schedules.yaml.
 npcs:
-- key: teacher-01
-  name: The Teacher
-  description: 'TODO: story team'
-  initialRoomKey: main-hall
-  initialTileKey: main-hall-0-0
-  dialogKey: teacher-intro
-  scheduleKey: teacher-weekday
+- key: teacher-sc
+  name: Florian Schreiber
+  description: >-
+    Teaches POS, SYP, DSAI and VERT. Form teacher of OG32. Hands out random
+    tasks that may or may not be useful, sometimes offers tea, and stops you
+    with a little speech if you walk out of his lesson (then lets you go anyway).
+    Calls himself "god" as a joke and laughs a bit too much every time.
+    Secretly the cult leader: he needs every teacher praying to him to reach godhood.
+  initialRoomKey: l-gusc
+  initialTileKey: l-gusc-23-4
+  dialogKey: sc-intro
+  scheduleKey: sc-weekday
   tags:
   - teacher
+  - form-teacher
+  - cult-leader
+  - subject-pos
+  - subject-syp
+  - subject-dsai
+  - subject-vert
+
+- key: teacher-ku
+  name: Andreas Kucher
+  description: >-
+    Teaches SYP, POS and CABS. Form teacher of EP14. Gives you random things:
+    sweets, computer components, ESP32 parts. Full of random ideas and says
+    things completely out of context. Schreiber's right-hand man in the cult,
+    tries to recruit everyone and keeps offering you (definitely not laced)
+    coffee. Cult members end up carrying his coffee.
+  initialRoomKey: l-ku
+  initialTileKey: l-ku-5-21
+  dialogKey: ku-intro
+  scheduleKey: ku-weekday
+  tags:
+  - teacher
+  - form-teacher
+  - cult-follower
+  - cult-recruiter
+  - gives-items
+  - subject-syp
+  - subject-pos
+  - subject-cabs
+
+- key: teacher-wl
+  name: Birgit Walzl
+  description: >-
+    Teaches AM (Applied Mathematics). Form teacher of OG14. Takes money / DS from you
+    if you skip her lesson. Her "just a little task" always has far too many
+    steps. Complains that OneNote is broken again and keeps asking where the
+    bar table is so she can work standing. Once in the cult she stops teaching:
+    "I don't have time for math now."
+  initialRoomKey: og14
+  initialTileKey: og14-30-1
+  dialogKey: wl-intro
+  scheduleKey: wl-weekday
+  tags:
+  - teacher
+  - form-teacher
+  - cult-joinable
+  - takes-money
+  - subject-am
+
+- key: teacher-gu
+  name: Gerhard Gugerbauer
+  description: >-
+    Teaches NSCS (networking). Talks a lot, about everything, for a very long
+    time, and changes subject every two seconds. Important info and references
+    are hidden at random in his ramblings, and he sometimes spoils parts of the
+    story that don't make sense yet. Once in the cult he goes quiet: "I can't
+    spoiler..."
+  initialRoomKey: l-gusc
+  initialTileKey: l-gusc-23-4
+  dialogKey: gu-intro
+  scheduleKey: gu-weekday
+  tags:
+  - teacher
+  - cult-joinable
+  - hint-giver
+  - subject-nscs
+
+- key: teacher-hu
+  name: Iris Hugeri
+  description: >-
+    Teaches German and English. Form teacher of OG22. Calls her assignments
+    "challenges" ("Here's a new proj- uh, challenge"), always seems clueless,
+    and either talks nonstop or barely at all. Dumps same-day tasks on you
+    because she forgot to mention them earlier. Randomly brings up K-pop (BTS
+    tickets) or anime and switches between English and German mid-sentence.
+    Once in the cult: nervous laughter, "I wasn't informed of anything", and
+    traumatising reading lists.
+  initialRoomKey: l-hu
+  initialTileKey: l-hu-21-19
+  dialogKey: hu-intro
+  scheduleKey: hu-weekday
+  tags:
+  - teacher
+  - form-teacher
+  - cult-joinable
+  - quest-giver
+  - subject-d
+  - subject-e
+
+- key: teacher-lr
+  name: Johannes Loibner
+  description: >-
+    Teaches SYP, DBI, WMC and POS. Form teacher of EP25. Fully locked in during
+    lessons, but very nice and calm outside class. Loves singing, making music
+    and the musical "Maria Theresia". Buries you in homework with almost no time
+    to finish it. Once in the cult he stops giving homework entirely.
+  initialRoomKey: l-lr
+  initialTileKey: l-lr-19-19
+  dialogKey: lr-intro
+  scheduleKey: lr-weekday
+  tags:
+  - teacher
+  - form-teacher
+  - cult-joinable
+  - subject-syp
+  - subject-dbi
+  - subject-wmc
+  - subject-pos
+
+- key: teacher-gg
+  name: Dipl.-Ing.in Dr.in Maria Graßmugg
+  description: >-
+    Headmaster (Direktorin) of the school; still teaches a few POS lessons.
+    Most of her day goes to admin: signing documents in the Sekretariat,
+    calls with the Bildungsdirektion, meetings, and sitting in on other
+    teachers' lessons (Unterrichtsbesuch). Wanders the corridors at random and spawns in unexpected
+    places, but ignores you in the hallway. When she isn't roaming she camps in
+    her office. Insists on being addressed by her last name with all her titles.
+    Never joins the cult and doesn't even notice it's happening.
+  initialRoomKey: gg
+  initialTileKey: gg-45-19
+  dialogKey: gg-intro
+  scheduleKey: gg-weekday
+  tags:
+  - teacher
+  - headmaster
+  - staff
+  - cult-immune
+  - roamer
+  - random-spawn
+  - subject-pos
+
+- key: teacher-cl
+  name: Christine Chemloul
+  description: >-
+    Teaches NW2C (chemistry). Regularly gives tiny, very easy tasks with
+    generous rewards and hands out chemicals when another quest needs them.
+    Randomly runs explosive experiments. Once in the cult her tasks get
+    exponentially harder, she turns cold and stops handing things out.
+  initialRoomKey: l-cl
+  initialTileKey: l-cl-41-0
+  dialogKey: cl-intro
+  scheduleKey: cl-weekday
+  tags:
+  - teacher
+  - cult-joinable
+  - quest-giver
+  - gives-items
+  - subject-nw2c
+
+# Not a teacher, but she's in Characters/ and needs an NPC entry too.
+- key: staff-rosie
+  name: Rosie
+  description: >-
+    The cafeteria lady and the school's trader. Writes down every student's
+    debt. Permanently stressed and rushes you to buy something; gets aggressive
+    if you try to buy what you can't pay for. Passive character, never joins
+    the cult.
+  initialRoomKey: cafe
+  initialTileKey: cafe-31-19
+  dialogKey: rosie-intro
+  scheduleKey: rosie-weekday
+  tags:
+  - staff
+  - trader
+  - cult-immune
