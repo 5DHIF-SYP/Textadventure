@@ -224,3 +224,5 @@ The engine executes pet/interact commands, conditional dialogue choices, quantit
 Additive V7 persists recurring coin periods and archives the recognized two-tile demo before a one-time campus relocation. Player knowledge, pet counters, shared container claims and dialogue quest events survive restarts; inventories, completed objectives and clock anchors are preserved. SchoolStoryIntegrationTest exercises the full production quest and upgrade on PostgreSQL (E07, E08-04, E09, E11-05).
 
 AI fallback can propose typed BUY, EXCHANGE and INTERACT actions and pickup quantities. Only visible shop offers/currencies join its context; the output schema is extended in memory, with no actions.yaml edits or live-provider calls. SchoolStoryRulesTest covers economy limits, container claims, conditional answers, parser forms and AI validation (E14-01).
+
+The local English guide explains stack pickups, petting, object interactions and shop commands. It remains available offline; the frontend only forwards commands and renders backend-provided offers/replies. Verified with all 130 frontend tests, lint and production build (E13-02, E13-11).
