@@ -26,6 +26,19 @@ unique-item races and overlapping positions after application restart. Its YAML 
 test-only and does not replace `Story/content-yaml` in production. Run
 `.\mvnw.cmd -B '-Dtest=SharedTileMovementIntegrationTest' test` with Docker.
 
+Verification on 2026-12-09: `MovementRulesTest`, `DefaultGameEngineTest`,
+`EngineMessagesTest` and `GameBoundaryIntegrationTest` passed all 37 focused checks;
+`SharedTileMovementIntegrationTest` also passed against PostgreSQL. Full `-B verify`
+reported 582 tests: 574 passed, one failure, six errors and one opt-in live-provider
+skip. All database tests were attempted; no live AI requests were made. Full-suite
+failures come from inherited story/test inconsistencies: `quests.yaml` references
+the removed `chalk` item (six content/startup errors), and
+`WorldContentStartupIntegrationTest` still searches for `name: Main World` although
+the source now uses `name: Schulalltag` (one failed update assertion). The story
+source and that startup test are unchanged by the shared-tile work. These issues
+need separate content/test alignment before full verification or authored-content
+startup can succeed.
+
 - Create/resume a bearer session, then POST `/api/game/start` (204). This explicit,
   trusted-identity operation initializes absent player/backpack records only.
   Repeating it preserves saved position, inventory, dialogue, quests and version.

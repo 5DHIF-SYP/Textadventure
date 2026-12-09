@@ -18,6 +18,14 @@ logout, rollback, unique-item ownership and restart preservation.
 See [the backend API contract](Backend/API.md) for the distinction between player
 presence and explicit non-player collision obstacles.
 
+Shared-tile verification (2026-12-09): 37 focused movement/engine/API tests and the
+isolated PostgreSQL shared-tile regression passed. Full `-B verify` ran 582 tests:
+574 passed, one failed, six errored, and the opt-in live AI test was skipped.
+The current story merge removed `chalk` while the quest still references it;
+six tests fail loading that content. Another startup test still replaces the old
+`Main World` name, while the authored name is now `Schulalltag`. These inherited
+story/test inconsistencies remain unresolved; the full suite is not green.
+
 ## Run locally
 
 For the released container stack, start Docker, copy `example.env` to a private
