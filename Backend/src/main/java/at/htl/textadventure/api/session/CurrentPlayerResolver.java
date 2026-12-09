@@ -8,6 +8,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Component;
 
 import java.util.Collections;
+import org.slf4j.MDC;
 
 /** Reusable boundary for command/view HTTP requests and future server-push authentication. */
 @Component
@@ -19,7 +20,9 @@ public class CurrentPlayerResolver {
     }
 
     public StoredPlayerSession resolve(HttpServletRequest request) {
-        return sessions.authenticate(bearerToken(request));
+        var session = sessions.authenticate(bearerToken(request));
+        identify(session.player().id());
+        return session;
     }
 
     public void revoke(HttpServletRequest request) {
@@ -27,7 +30,13 @@ public class CurrentPlayerResolver {
     }
 
     public PlayerSessionHandle resolveHandle(HttpServletRequest request) {
-        return sessions.openHandle(bearerToken(request));
+        var handle = sessions.openHandle(bearerToken(request));
+        identify(handle.playerId());
+        return handle;
+    }
+
+    private void identify(java.util.UUID playerId) {
+        if (MDC.get("requestId") != null) MDC.put("playerId", playerId.toString());
     }
 
     private String bearerToken(HttpServletRequest request) {

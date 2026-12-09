@@ -30,8 +30,8 @@ public class AiConfiguration {
             log.info("No AI configured (AI_API_KEY, AI_BASE_URL or AI_MODEL missing); running without AI");
             return new DisabledAiClient();
         }
-        // Only URL and model, never the key.
-        log.info("AI client: {} with model {}", properties.baseUrl(), properties.model());
+        // Configured URLs may themselves contain credentials or query tokens.
+        log.info("ai.client_enabled provider=school");
         return HttpAiClient.create(properties);
     }
 

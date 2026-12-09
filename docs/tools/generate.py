@@ -186,6 +186,11 @@ def parse_properties(path: Path) -> list[dict]:
 CONFIG_PURPOSE = {
     "spring.application.name": ("String", "Anwendungsname in Logs und Actuator"),
     "server.port": ("Integer", "HTTP-Port des Backends"),
+    "logging.level.root": ("Enum", "Grundstufe aller Logs"),
+    "logging.level.at.htl.textadventure": ("Enum", "Logstufe des eigenen Codes; DEBUG zeigt Sperren, Commits und Echtzeit-Details"),
+    "logging.level.org.springframework.web": ("Enum", "Bleibt auf INFO, damit keine Anfrageinhalte im Log landen"),
+    "logging.level.org.springframework.jdbc": ("Enum", "Bleibt auf INFO, damit keine SQL-Parameter im Log landen"),
+    "logging.pattern.console": ("Text", "Zeilenformat mit Zeitstempel, Stufe, Thread sowie Anfrage-, Befehls- und Spieler-ID"),
     "server.shutdown": ("Enum", "Laufende Anfragen beim Herunterfahren fertig bearbeiten"),
     "spring.lifecycle.timeout-per-shutdown-phase": ("Dauer", "Höchstdauer des geordneten Herunterfahrens"),
     "spring.sql.init.mode": ("Enum", "Keine SQL-Initialisierung außerhalb von Flyway"),

@@ -1,0 +1,16 @@
+# Week Schedule
+
+| Period | Start Time | Monday  | Tuesday |                 Wednesday                  |            Thursday             |             Friday              |
+| :----: | :--------: | :-----: | :-----: | :----------------------------------------: | :-----------------------------: | :-----------------------------: |
+|   1    |   08:00    |         | AM OG14 |                                            |                                 |                                 |
+|   2    |   08:50    | AM OG14 | AM OG14 |                                            |                                 |                                 |
+|   3    |   09:40    | AM OG29 |         |                  AM OG14                   |             AM OG12             |                                 |
+| break  |   10:30    |    —    |    —    | L (WL) · OneNote crashed again, restarting | L (WL) · correcting test papers |                —                |
+|   4    |   10:45    |         |         |                  AM OG14                   |            POS EDV 3            |                                 |
+|   5    |   11:35    |         |         |                  AM OG14                   |            POS EDV 3            |                                 |
+|   6    |   12:25    |         |         |                  AM OG14                   |                                 |             AM OG14             |
+|   7    |   13:15    |         |         |                                            |             AM OG30             |                                 |
+|   8    |   14:00    |         |         |                  AM EP24                   |                                 |             AM EP35             |
+| break  |   14:45    |    —    |    —    |      L (WL) · correcting test papers       |                —                | L (WL) · correcting test papers |
+|   9    |   14:50    |         |         |                  AM OG14                   |                                 |            POS EDV 2            |
+|   10   |   15:35    |         |         |                                            |                                 |            POS EDV 2            |

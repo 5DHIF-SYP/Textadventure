@@ -160,7 +160,7 @@
     - Docker/backend.Dockerfile
     - Docker/frontend.Dockerfile
     - .github/workflows/release.yml
-  note: Drei getrennte Container auf Kubernetes mit Volume, Secrets und automatischen Updates; alternativ mit Docker Compose.
+  note: Drei getrennte Container auf Kubernetes mit Volume, Secrets, Health-Checks, Logs auf der Standardausgabe und automatischen Updates; alternativ mit Docker Compose.
 
 - id: E16
   title: Humor und Story
@@ -197,4 +197,5 @@
   evidence:
     - Backend/src/main/java/at/htl/textadventure/command/CommandText.java
     - Backend/src/main/java/at/htl/textadventure/ai/AiActionMapper.java
+    - Backend/src/main/java/at/htl/textadventure/logging/SafeLog.java
   note: Serverhoheit, Eingabegrenzen, Schutz vor Prompt-Injection, Protokolle ohne Geheimnisse und austauschbare Uhr sind umgesetzt; Messungen folgen.

@@ -43,7 +43,6 @@ docs/
   src/overrides/        angepasste Starlight-Komponenten, zum Beispiel die Startseite
   src/styles/           Farben und Schriften
   diagrams/             handgezeichnete D2-Diagramme
-  adr/                  Architekturentscheidungen als Markdown, 0000 ist die Vorlage
   assets/fonts/         Inter für die Diagramme (SIL OFL)
   tools/                Generator, Diagramm-Renderer und D2-Theme
   generated/            Ausgabe des Generators, nicht versioniert

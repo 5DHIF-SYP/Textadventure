@@ -45,6 +45,17 @@ Der Echtzeit-Kanal `/api/realtime` hat feste Obergrenzen, die den Server vor Üb
 | `app.realtime.max-connections-per-player` | `3` | 1 bis 16 | Gleichzeitige Verbindungen je Spielfigur |
 | `app.realtime.pending-messages` | `32` | 1 bis 256 | Wartende Nachrichten je Verbindung |
 
+### Protokollierung
+
+Das Backend schreibt alle Logs mit Zeitstempel auf die Standardausgabe, also dorthin, wo Docker und Kubernetes sie einsammeln (<Req id="E15-07" />). Jede Zeile trägt die Kennung der Anfrage, des Befehls und der Spielfigur. Für jeden Befehl hält das Log die gekürzte Eingabe, die erkannte Aktion, ihre Quelle (Parser oder KI), das Ergebnis und die Dauer fest (<Req id="NFR-12" />). Sitzungs-Tokens, Spielernamen, Prompts und Antworten der KI erscheinen dabei nie.
+
+Jede Antwort des Backends enthält den Header `X-Request-ID`. Mit dieser Kennung lassen sich alle Zeilen zu einer Anfrage im Log wiederfinden. Mehr Details, etwa Wartezeiten auf die Weltsperre und den Abschluss jeder Transaktion, liefert `APP_LOG_LEVEL=DEBUG`; die Änderung wird beim nächsten Start des Backends wirksam.
+
+```bash
+kubectl logs deploy/backend -f        # Kubernetes
+docker compose logs -f backend        # Docker Compose
+```
+
 ### Container
 
 Diese Variablen setzen die Compose-Dateien und die Kubernetes-Manifeste für die Container. Werte mit „(Pflicht)“ oder „(Secret)“ muss der Betrieb selbst festlegen, etwa in einer `.env`-Datei nach dem Vorbild von `example.env` oder in einem Kubernetes-Secret.
