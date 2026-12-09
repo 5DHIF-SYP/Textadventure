@@ -131,6 +131,8 @@ HTTP requests receive a server-generated X-Request-ID and log mapped route, stat
 
 Session creation/revocation logs player UUID and expiry, with authentication at DEBUG. Player names, session tokens and token hashes are omitted and covered by session lifecycle tests.
 
+Authenticated request diagnostics attach only the server-resolved player UUID. Authentication rejection logs UNAUTHORIZED without credentials; existing session/controller tests cover unchanged authentication behavior.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
