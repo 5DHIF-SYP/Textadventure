@@ -119,6 +119,27 @@ From `Frontend/`: `npm test`, `npm run test:person3`, `npm run lint`, and
 `npm run test:proxy` to check streaming/authentication/cancellation for both Docker
 proxy paths. CI runs backend verification and frontend tests/lint/build.
 
+## Backend console logs
+
+Backend logs go to the console/stdout with timestamps, severity, thread, request ID,
+command ID and trusted player UUID (`NFR-12`, `E15-07`). HTTP responses include a
+server-generated `X-Request-ID` for finding the matching logs. Commands record
+sanitized input, the parser/AI action, outcome/error code and elapsed milliseconds.
+Session lifecycle, content imports, clock initialization and realtime delivery are
+also logged. Unexpected failures include source stack traces with exception
+messages omitted to protect credentials and payloads.
+
+Normal logging is `INFO`. Set `APP_LOG_LEVEL=DEBUG` in the backend process for
+transaction lock/commit and detailed realtime diagnostics. For Compose, follow
+`docker compose logs -f backend`; local Maven/JAR logs appear in its terminal.
+Log level changes require restarting/recreating the backend. No log file or
+database logging table is created. See [console logging](Backend/README.md#console-logging)
+for configuration, redaction limits and troubleshooting examples.
+
+Console logging verification (2026-12-09): `.\mvnw.cmd -B verify` from `Backend/` passed
+with 581 reported tests: 580 passed, no failures/errors, and only the opt-in live AI
+test skipped. PostgreSQL persistence, rollback and concurrency tests ran with Docker.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest

@@ -14,6 +14,7 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class SessionExceptionHandler {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(SessionExceptionHandler.class);
     private final MessageSource messages;
 
     public SessionExceptionHandler(MessageSource messages) {
@@ -22,6 +23,7 @@ public class SessionExceptionHandler {
 
     @ExceptionHandler(InvalidPlayerSessionException.class)
     public ResponseEntity<Map<String, String>> invalidSession() {
+        LOG.warn("session.rejected code=UNAUTHORIZED");
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
