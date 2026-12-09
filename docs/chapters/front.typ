@@ -4,7 +4,7 @@
 
 = Dokumentinformation <docinfo>
 
-Dieses Dokument ist das Referenzwerk zu #emph(project.name). Es beschreibt das Spielkonzept, die Zielarchitektur und den Betrieb des Systems. Die README im Repository bleibt der schnelle Einstieg und verweist hierher.
+Dieses Dokument ist das Referenzwerk zu #emph(project.name). Es beschreibt das Spielkonzept, die Zielarchitektur und den Betrieb des Systems. Die README im Repository bleibt der schnelle Einstieg und verweist hierher. Die Kapitel beschreiben die Zielarchitektur. Wie weit sie umgesetzt ist, zeigen die Zeile „Umsetzungsstand“ am Anfang der Kapitel und die Übersicht in @app-status.
 
 #table(
   columns: (34mm, 1fr),
@@ -21,28 +21,9 @@ Dieses Dokument ist das Referenzwerk zu #emph(project.name). Es beschreibt das S
   [Repository], [#link(project.repo)[#project.repo.replace("https://", "")]],
 )
 
-== Versionshistorie
+== Versionen
 
-Die Dokumentation trägt eine eigene Versionsnummer nach SemVer. Sie ist unabhängig von den Versionen der Anwendung.
-
-#table(
-  columns: (18mm, 24mm, 1fr),
-  table.header[Version][Datum][Änderung],
-  [v1.0.0], [#meta.date], [Erste vollständige Fassung: Spielkonzept, Zielarchitektur, Betrieb und Qualität.],
-)
-
-== Lesewege
-
-Jedes Kapitel ist einzeln lesbar. Die Tabelle zeigt, welche Kapitel für welche Leserschaft zuerst wichtig sind.
-
-#table(
-  columns: (42mm, 1fr),
-  table.header[Leserschaft][Empfohlene Kapitel],
-  [Entscheider und Bewerter], [@kap-summary, @kap-intro, @kap-game],
-  [Entwickler], [@kap-arch, @kap-engine, @kap-data, @kap-adr],
-  [Content-Autoren], [@kap-game, @kap-data, Anhang @app-commands],
-  [Betrieb und DevOps], [@kap-infra, @kap-quality],
-)
+Die Dokumentation trägt die Version der Anwendung. Zu jedem Release auf GitHub gehört das passende PDF; ältere Fassungen hängen an den früheren Releases. Ein Build zwischen zwei Releases trägt den Zusatz „-dev“.
 
 == Konventionen
 
@@ -53,5 +34,5 @@ Code-Bezeichner, Befehle und Dateinamen stehen in `Monospace`. Spieltexte ersche
   note[Ergänzender Sachverhalt.],
   tip[Praktische Abkürzung im Alltag.],
   warning[Stelle mit Fehlerrisiko.],
-  decision(adr: "Kap. 8")[Verweis auf eine Architekturentscheidung.],
+  decision[Tragende Architekturentscheidung.],
 )

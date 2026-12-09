@@ -15,21 +15,19 @@
 - Es gibt keine dauerhaft sichtbare Karte; die Welt entsteht nur über Text (#req("E13-03")).
 - Die erste Version ist nur auf Englisch; Texte sind aber nicht fest im Code (#req("E13-02")).
 - Freie Eingaben brauchen die Schul-KI. Ohne sie versteht das Spiel nur die Formen, die der Parser kennt.
-- Die Leistungs- und Kapazitätswerte sind Vorschläge und werden mit dem Auftraggeber abgestimmt (#req("NFR-01")–#req("NFR-04")).
+- Leistungs- und Kapazitätswerte stimmt das Team mit dem Auftraggeber ab (#req("NFR-01")–#req("NFR-04")).
 
 == Technische Schulden
 
 #table(
   columns: (36mm, 1fr),
   table.header[Stelle][Beschreibung],
-  [Release-Image], [Der Release-Workflow baut ein kombiniertes Image aus Frontend und Backend. Der Betrieb sieht getrennte Container vor (#req("E15-01")).],
-  [Entwicklungs-Compose], [Die lokale Compose-Datei enthält Zugangsdaten als Klartext für die Entwicklung. Für den Betrieb kommen sie aus Secrets (#req("E15-03")).],
-  [CI-Auslöser], [Die Anwendungs-CI läuft für Pushes und Pull Requests auf `main`, nicht für jeden Branch (#req("E15-06")).],
+  [CI-Auslöser], [Die Anwendungs-CI läuft für Änderungen an `main`, nicht für jeden Branch (#req("E15-06")).],
 )
 
 == Risiken
 
-@tab-risks bewertet die Wahrscheinlichkeit als Einschätzung auf drei Stufen. Jede Gegenmaßnahme ist bereits in der Architektur verankert.
+@tab-risks schätzt die Wahrscheinlichkeit in drei Stufen ein und nennt je eine Gegenmaßnahme.
 
 #let lvl(s) = {
   let c = if s == "hoch" { status.danger.bar } else if s == "mittel" { status.warning.bar } else { status.note.bar }
@@ -40,8 +38,8 @@
   table(
     columns: (9mm, 1fr, 18mm, 1.2fr),
     table.header[Nr.][Risiko][Wahrsch.][Gegenmaßnahme],
-    [R1], [Die Schul-KI ist langsam, begrenzt oder nicht erreichbar.], lvl("mittel"), [Parser zuerst, Timeouts, begrenzte Wiederholungen, verständliche Meldung (#req("NFR-13")).],
-    [R2], [Eine Eingabe versucht, Regeln per Prompt-Injection zu umgehen.], lvl("hoch"), [Schema-Prüfung, Key-Auflösung gegen den Serverzustand, KI ohne Schreibrechte (@adr-0002).],
+    [R1], [Die Schul-KI ist langsam, begrenzt oder nicht erreichbar.], lvl("mittel"), [Parser zuerst, Timeouts, begrenzte Wiederholungen (#req("NFR-13")).],
+    [R2], [Eine Eingabe versucht, Regeln per Prompt-Injection zu umgehen.], lvl("hoch"), [Schema-Prüfung, Key-Auflösung, KI ohne Schreibrechte (@kap-arch).],
     [R3], [Zwei Spielende greifen gleichzeitig nach einem einmaligen Item.], lvl("mittel"), [Transaktionen, Eindeutigkeitsregeln und Sperren in PostgreSQL (#req("E10-04")).],
     [R4], [Eine Content-Änderung verwaist Laufzeitdaten.], lvl("niedrig"), [Import lehnt unsichere Änderungen ab; Umbenennungen nur per Migration.],
     [R5], [Ein Questschritt braucht Sticker, obwohl Währung erst später kommt.], lvl("hoch"), [Story-Team legt für die erste Version einen alternativen Weg zu den Musical-Tickets fest.],
@@ -50,8 +48,6 @@
 ) <tab-risks>
 
 == Roadmap nach Meilensteinen
-
-Die Roadmap folgt Meilensteinen, nicht Wünschen. Jeder Meilenstein endet mit Tests und aktualisierter Dokumentation.
 
 #let milestone(n, title, items) = block(
   width: 100%, breakable: false, inset: (left: g(2), y: g(1)),
@@ -84,7 +80,7 @@ Die Roadmap folgt Meilensteinen, nicht Wünschen. Jeder Meilenstein endet mit Te
 
 #summary(
   [Grenzen sind gewollt: Text statt Karte, Englisch zuerst, Server als einzige Wahrheit.],
-  [Drei technische Schulden betreffen Release-Image, lokale Zugangsdaten und CI-Auslöser.],
+  [Die Anwendungs-CI prüft nur Änderungen an `main`, nicht jeden Branch.],
   [Größte Risiken: Prompt-Injection und die Währungsabhängigkeit der ersten Questline.],
-  [Drei Meilensteine: spielbarer Kern, vollständiges Produkt, spätere Releases.],
+  [Drei Meilensteine mit Tests und Doku: Kern, vollständiges Produkt, spätere Releases.],
 )

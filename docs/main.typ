@@ -6,6 +6,7 @@
 #import "template/cover.typ": cover
 
 #show: doc
+#status-rows.update(true)
 
 #cover()
 
@@ -24,8 +25,7 @@
 #include "chapters/05-data-model.typ"
 #include "chapters/06-infrastructure.typ"
 #include "chapters/07-quality.typ"
-#include "chapters/08-decisions.typ"
-#include "chapters/09-roadmap.typ"
+#include "chapters/08-roadmap.typ"
 
 // ------------------------------------------------------------ appendix
 #set heading(numbering: appendix-numbering)

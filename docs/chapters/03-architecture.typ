@@ -18,31 +18,53 @@
   caption: [Die KI ist ein externer Dienst, der nur Vorschläge liefert],
   alt: "Kontextdiagramm mit Spieler, Story-Team, Content-Dateien, dem System Answer Key und der Schul-KI.") <fig-context>
 
-#decision(adr: [ADR-0002 (@adr-0002)], title: [KI deutet, Game Logic entscheidet])[Die KI ändert nie direkt den Spielstand. Sie liefert eine strukturierte Aktion, die das Backend prüft.]
+#decision(title: [KI deutet, Game Logic entscheidet])[Die KI ändert nie direkt den Spielstand. Sie liefert eine strukturierte Aktion, die das Backend prüft.]
 
 == Komponenten und Zuständigkeiten
 
-Das Backend gliedert sich in fachliche Pakete unter `at.htl.textadventure`. @fig-components zeigt die Pakete und ihre Abhängigkeiten. Die Pfeile zeigen in Richtung der Abhängigkeit; @tab-components beschreibt jede Komponente in einem Satz.
+Das Backend gliedert sich in fachliche Pakete unter `at.htl.textadventure`. @fig-components ordnet sie in Schichten von der Eingabe bis zu den Daten. Paketnamen und Klassenzahlen stammen aus dem aktuellen Code. @tab-components nennt die Zuständigkeit und die tatsächlichen Abhängigkeiten jedes Pakets, gelesen aus den Imports.
 
-#diagram("components", width: 88%,
-  caption: [Alle Abhängigkeiten zeigen zur Domäne; sie kennt weder HTTP noch KI noch Datenbank],
-  alt: "Komponentendiagramm: Frontend ruft api auf. api nutzt application. application nutzt command, time und persistence. command und time nutzen domain. command nutzt ai nur bei unbekannten Eingaben. persistence greift auf PostgreSQL zu, ai auf die Schul-KI.") <fig-components>
+#let pkg(name) = packages.find(p => p.name == name)
+#let cell(name, key: false, planned: false) = {
+  let p = pkg(name)
+  block(
+    width: 100%, inset: (x: 6pt, y: 7pt), radius: 4pt,
+    fill: if key { accent-tint } else { white },
+    stroke: if key { 1.1pt + accent } else if planned { (paint: muted, thickness: 0.8pt, dash: "dashed") } else { 0.7pt + slate },
+    align(center)[
+      #set text(hyphenate: false)
+      #text(size: 9pt, weight: 700, font: font-mono, name) \
+      #text(size: 7.5pt, fill: slate)[#if planned [geplant] else [#p.classes Klassen]]
+    ],
+  )
+}
+#let layer(title, cells) = grid(columns: (24mm, 1fr), column-gutter: 8pt, align: horizon,
+  text(size: 7.5pt, weight: 600, fill: slate, tracking: 0.08em, upper(title)),
+  grid(columns: (1fr,) * cells.len(), column-gutter: 6pt, ..cells))
+#let down = grid(columns: (24mm, 1fr), column-gutter: 8pt, [], align(center, text(size: 10pt, fill: slate)[↓]))
+#figure(kind: image, supplement: [Abb.],
+  caption: [Die Pakete des Backends in Schichten; grün die Domäne ohne Abhängigkeiten zu anderen Paketen],
+  stack(spacing: 5pt,
+    layer([Eingang], (cell("api"), cell("realtime"))),
+    down,
+    layer([Ablauf], (cell("application"), cell("config"))),
+    down,
+    layer([Deutung], (cell("command"), cell("ai"))),
+    down,
+    layer([Spielregeln], (cell("engine"), cell("domain", key: true), cell("time"))),
+    down,
+    layer([Daten], (cell("worlddefinition"), cell("persistence"))),
+  ),
+) <fig-components>
 
 #figure(
-  caption: [Jede Komponente hat genau eine Zuständigkeit],
+  caption: [Zuständigkeit und Abhängigkeiten der Pakete, Abhängigkeiten generiert aus den Imports],
   table(
-    columns: (30mm, 1fr),
-    table.header[Komponente][Zuständigkeit],
-    [Frontend], [Nimmt Eingaben an und zeigt den Textverlauf; es enthält keine Spiellogik (#req("E13-09")).],
-    [`api`], [Übersetzt HTTP in Anwendungsaufrufe und kapselt DTOs und Sitzung.],
-    [`application`], [Orchestriert einen Befehl, öffnet Transaktionen und prüft Berechtigungen.],
-    [`command`], [Parst Text deterministisch in typisierte Aktionen und führt sie über Handler aus.],
-    [`ai`], [Kapselt die Schul-KI hinter einem Adapter und prüft deren Antworten gegen das Schema.],
-    [`domain`], [Enthält Kacheln, Räume, Spieler, Objekte, Regeln und Events.],
-    [`worlddefinition`], [Lädt und validiert die YAML-Inhalte und synchronisiert sie in die Datenbank.],
-    [`time`], [Führt die autoritative Spieluhr und künftige Zeitpläne.],
-    [`persistence`], [Bildet Entities und Repositories auf PostgreSQL ab.],
-    [`config`], [Verdrahtet die Spring-Infrastruktur.],
+    columns: (30mm, 1fr, 1fr),
+    table.header[Paket][Zuständigkeit][Nutzt],
+    [Frontend], [Nimmt Eingaben an und zeigt den Textverlauf; es enthält keine Spiellogik (#req("E13-09")).], [HTTP-Schnittstelle],
+    ..packages.map(p => (raw(p.name), p.purpose,
+      text(size: 8pt, if p.depends_on.len() == 0 [–] else { p.depends_on.map(raw).join(", ") }))).flatten(),
   ),
 ) <tab-components>
 
@@ -67,7 +89,7 @@ Drei Regeln halten die Architektur stabil:
   [Zustandsautomat], [Eingaben, Quests und Events durchlaufen definierte Zustände (@kap-engine).],
 )
 
-#decision(adr: [ADR-0001 (@adr-0001)], title: [Modularer Monolith])[Das Backend ist ein einzelner Spring-Boot-Dienst mit fachlichen Paketen.]
+#decision(title: [Modularer Monolith])[Das Backend ist ein einzelner Spring-Boot-Dienst mit fachlichen Paketen.]
 
 == Repository-Struktur
 
@@ -78,17 +100,22 @@ Code, Inhalte und Dokumentation liegen in einem Repository. Jeder Bereich hat ei
 .
 ├── AGENTS.md                   Regeln für Umsetzung, Tests und Doku
 ├── functional-requirements.md  Anforderungsliste mit IDs
-├── Backend/                    Spring Boot, Maven-Wrapper, Dockerfile
+├── Makefile                    Befehle für die Dokumentation
+├── compose.yaml                drei Container mit Docker Compose
+├── example.env                 Vorlage für die Zugangsdaten
+├── k8s/                        Betrieb auf Kubernetes (k3s, Keel)
+├── Backend/                    Spring Boot, Maven-Wrapper
 │   └── src/main/java/at/htl/textadventure/
-│       ├── api/  application/  command/  ai/
+│       ├── api/  application/  command/  engine/
 │       ├── domain/  worlddefinition/  time/
-│       └── persistence/  config/
-├── Frontend/                   React, Vite, nginx-Konfiguration
+│       └── persistence/  realtime/  config/
+├── Frontend/                   React, Vite, Tests
 ├── Story/
-│   ├── Main_Plot/              Handlung und Mechaniken
-│   ├── Characters/             Figurenprofile (8 Ordner)
+│   ├── Main_Plot/              Handlung
+│   ├── Prerequisites/          Mechaniken und Währung
+│   ├── Characters/             Figurenprofile (9 Ordner)
 │   └── content-yaml/           Spielinhalte als YAML
-├── Docker/Dockerfile           Kombiniertes Release-Image
+├── Docker/                     Images für backend und frontend
 ├── docs/                       Diese Dokumentation (Typst, D2)
 └── .github/workflows/          CI für Anwendung und Doku
 ```
@@ -96,7 +123,7 @@ Code, Inhalte und Dokumentation liegen in einem Repository. Jeder Bereich hat ei
 
 #summary(
   [Drei Laufzeitbausteine: Frontend, Backend, PostgreSQL; die Schul-KI ist extern.],
-  [Fachliche Pakete im Backend; alle Abhängigkeiten zeigen zur Domäne.],
+  [Fachliche Pakete im Backend; die Domäne hängt von keinem anderen Paket ab.],
   [Nur die Game Logic ändert den Spielstand; nur das Backend spricht mit der Datenbank.],
   [Muster: modularer Monolith, Command, Adapter, autoritativer Server, Daten statt Code.],
 )

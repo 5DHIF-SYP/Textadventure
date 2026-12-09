@@ -24,6 +24,23 @@ Ein Generator liest die YAML-Dateien und erzeugt daraus @fig-entity-world und @f
 
 Das relationale Schema leitet sich aus dem UML-Modell ab und wird als ER-Diagramm dokumentiert (#req("E12-03")). Neue Inhalte brauchen keine Schemaänderung (#req("E12-02")).
 
+== Datenbank-Schema
+
+Die Datenbank trennt Definitionen aus YAML von Laufzeitdaten wie Position, Sitzung und Spieluhr. Flyway legt das Schema in versionierten Migrationen an; bestehende Migrationen werden nie geändert, Erweiterungen kommen als neue Version dazu. @fig-db-schema und @tab-db-schema werden aus den Migrationen unter `Backend/src/main/resources/db/migration/` erzeugt.
+
+#diagram("db-schema", max-height: 140mm,
+  caption: [Das Datenbank-Schema nach allen Migrationen; Pfeile zeigen auf die referenzierte Tabelle],
+  alt: "ER-Diagramm der PostgreSQL-Tabellen, generiert aus den Flyway-Migrationen: Welt-, Raum-, Kachel- und Verbindungsdefinitionen, gemeinsame Welt, Spielerzustand, Identität, Sitzung und Spieluhr.") <fig-db-schema>
+
+#figure(
+  caption: [Tabellen der Datenbank mit Migration und Verweisen],
+  table(
+    columns: (46mm, 22mm, 1fr),
+    table.header[Tabelle][Migration][Verweist auf],
+    ..db-schema.map(t => (raw(t.name), t.migration, if t.references.len() == 0 [–] else { t.references.map(raw).join(", ") })).flatten(),
+  ),
+) <tab-db-schema>
+
 == Content-Dateien
 
 @tab-content-files listet alle Dateien. Jede beginnt mit `schemaVersion`. Der Import prüft diese Version, bevor er Inhalte übernimmt.
@@ -41,7 +58,7 @@ Das relationale Schema leitet sich aus dem UML-Modell ab und wird als ER-Diagram
     [`dialogs.yaml`], [Dialogknoten und Antwortmöglichkeiten],
     [`schedules.yaml`], [Wochentage, Uhrzeiten und Aufenthaltsorte],
     [`events.yaml`], [Auslöser, Bedingungen, Wahrscheinlichkeit und Aktionen],
-    [`quests.yaml`], [Ziele und Belohnungen],
+    [`quests.yaml`], [Ziele und vergebende Figur],
     [`recipes.yaml`], [Kombinationen aus Eingaben und Ergebnis],
     [`actions.yaml`], [Erlaubte KI-Aktionen und Antwortformat],
   ),
@@ -53,19 +70,19 @@ Das relationale Schema leitet sich aus dem UML-Modell ab und wird als ER-Diagram
 
 Ein Raum besteht aus Kacheln mit Koordinaten (@lst-rooms). Verbindungen nennen Start, Richtung und Ziel; eine Tür setzt man über `doorKey`.
 
-#listing("Story/content-yaml/rooms.yaml", caption: [Ein Raum mit zwei Kacheln und einer Verbindung nach Osten]) <lst-rooms>
+#listing("Story/content-yaml/rooms.yaml", caption: [Ein Raum mit zwei Kacheln, verbunden in beide Richtungen]) <lst-rooms>
 
 Items tragen Gewicht und Typ. Das Gewicht begrenzt das Inventar (#req("E05-04")). Ein Rezept verbindet zwei Items zu einem neuen (@lst-item, @lst-recipe).
 
 #grid(
   columns: (1fr, 1fr), column-gutter: g(2),
-  [#listing("Story/content-yaml/items.yaml", from: 2, to: 13, caption: [Ein Item mit Gewicht und Startort]) <lst-item>],
-  [#listing("Story/content-yaml/recipes.yaml", from: 2, to: 10, caption: [Taschenlampe und Batterie ergeben eine funktionierende Taschenlampe]) <lst-recipe>],
+  [#listing("Story/content-yaml/items.yaml", from: "items:", to: "initialTileKey", caption: [Ein Item mit Gewicht und Startort]) <lst-item>],
+  [#listing("Story/content-yaml/recipes.yaml", from: "recipes:", to: "consumeInputs", caption: [Taschenlampe und Batterie ergeben eine funktionierende Taschenlampe]) <lst-recipe>],
 )
 
 Quests bestehen aus Zielen mit Typ und Ziel-Key. @lst-quest verlangt erst ein Item und dann ein Gespräch.
 
-#listing("Story/content-yaml/quests.yaml", from: 2, to: 16, caption: [Eine Quest mit zwei Zielen]) <lst-quest>
+#listing("Story/content-yaml/quests.yaml", from: "quests:", to: "INTERACT_WITH_NPC", after: 2, caption: [Eine Quest mit zwei Zielen]) <lst-quest>
 
 == Validierungsregeln
 
@@ -93,11 +110,11 @@ Der Import prüft alle Dateien, bevor er etwas übernimmt. Bei einem Fehler meld
 
 Das Story-Team legt neue Inhalte ohne Programmieren an (#req("E12-05")). Der Ablauf am Beispiel eines verschlossenen Raums:
 
-+ *Raum und Kacheln anlegen.* Ergänze in `rooms.yaml` einen Raum mit eindeutigem `key`, Namen, Beschreibung und mindestens einer Kachel mit Koordinaten.
-+ *Verbinden und sperren.* Verbinde eine Kachel mit einer bestehenden Kachel. Setze `doorKey`, wenn der Zugang eine Tür mit Schlüssel braucht (#req("E03-03")).
-+ *Objekte und Items platzieren.* Lege in `objects.yaml` und `items.yaml` Einträge mit `roomKey` beziehungsweise `initialRoomKey` und passender Kachel an. Der Schlüssel liegt an einem anderen Ort.
-+ *Rätsel verknüpfen.* Beschreibe in `recipes.yaml` Kombinationen und in `quests.yaml` die Ziele. Events in `events.yaml` reagieren etwa auf das Aufheben eines Items.
-+ *Prüfen und einreichen.* Starte das Backend lokal; der Import meldet Fehler mit Datei und Key. Reiche die Änderung per Pull Request ein.
++ *Raum anlegen.* In `rooms.yaml` einen Raum mit eindeutigem `key`, Namen, Beschreibung und Kacheln mit Koordinaten ergänzen.
++ *Verbinden und sperren.* Eine Kachel mit einer bestehenden verbinden; `doorKey` setzen, wenn eine Tür einen Schlüssel braucht (#req("E03-03")).
++ *Objekte und Items platzieren.* Einträge in `objects.yaml` und `items.yaml` mit `roomKey` bzw. `initialRoomKey` anlegen; der Schlüssel liegt woanders.
++ *Rätsel verknüpfen.* Kombinationen in `recipes.yaml`, Ziele in `quests.yaml`; Events in `events.yaml` reagieren etwa auf ein aufgehobenes Item.
++ *Prüfen und einreichen.* Backend lokal starten; der Import meldet Fehler mit Datei und Key. Dann per Pull Request einreichen.
 
 #warning[Ein Key ist eine dauerhafte ID. Benenne ihn nach dem ersten Release nicht mehr um; der Import würde die Änderung ablehnen.]
 

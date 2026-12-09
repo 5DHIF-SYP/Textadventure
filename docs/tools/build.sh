@@ -6,6 +6,7 @@
 #
 # Usage:  docs/tools/build.sh            (or: make docs)
 #         PDF_STANDARD=ua-1              passed to typst --pdf-standard ("" to disable)
+#         DOCS_VERSION=0.1.22            version shown in the PDF (default: from Git tags)
 set -euo pipefail
 
 DOCS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -14,12 +15,22 @@ BUILD="$DOCS/build"
 FONTS="$DOCS/assets/fonts"
 PDF_STANDARD="${PDF_STANDARD-ua-1}"
 
-VERSION="$(tr -d ' \n' < "$DOCS/VERSION")"
+# The documentation carries the app version: the release tag on HEAD, otherwise the
+# last release tag with "-dev" (a build between two releases).
+TAG_PATTERN='v[0-9]*.[0-9]*.[0-9]*'
+if [ -n "${DOCS_VERSION:-}" ]; then
+  VERSION="${DOCS_VERSION#v}"
+elif TAG="$(git -C "$ROOT" describe --tags --exact-match --match "$TAG_PATTERN" HEAD 2>/dev/null)"; then
+  VERSION="${TAG#v}"
+else
+  LAST="$(git -C "$ROOT" describe --tags --abbrev=0 --match "$TAG_PATTERN" 2>/dev/null || echo v0.0.0)"
+  VERSION="${LAST#v}-dev"
+fi
 COMMIT="$(git -C "$ROOT" rev-parse --short HEAD 2>/dev/null || echo unbekannt)"
 if ! git -C "$ROOT" diff --quiet HEAD -- 2>/dev/null; then COMMIT="${COMMIT}+dirty"; fi
 DATE="$(date +%F)"
 SLUG="$(sed -n 's/^ *slug: *"\(.*\)",$/\1/p' "$DOCS/template/brand.typ")"
-OUT="$BUILD/${SLUG}-dokumentation-v${VERSION}.pdf"
+OUT="$BUILD/${SLUG}-dokumentation.pdf"
 
 PY="$DOCS/tools/.venv/bin/python"
 [ -x "$PY" ] || PY="python3"

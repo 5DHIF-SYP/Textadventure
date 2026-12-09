@@ -10,6 +10,33 @@
   lead: [Der Anhang dient zum Nachschlagen. Befehlsreferenz, Konfiguration und Anforderungsliste erzeugt der Build direkt aus Code und Content.],
 )
 
+== Umsetzungsstand <app-status>
+
+Die Kapitel beschreiben die Zielarchitektur. @tab-status zeigt, wie weit sie umgesetzt ist. Grundlage ist `docs/status.yaml`; jeder Beleg verweist auf eine Datei im Repository. Stand: #meta.date, Commit #raw(meta.commit).
+
+#let active = status-areas.filter(a => a.status != "planned").len()
+#block(above: g(2), below: g(2), grid(
+  columns: (auto, 1fr), column-gutter: g(2), align: horizon,
+  text(font: font-display, size: 22pt, weight: 700, fill: accent)[#active von #status-areas.len()],
+  [Bereichen sind umgesetzt oder in Umsetzung. \
+   #text(size: 8.5pt, fill: slate)[#status-glyph("done") #h(2pt) umgesetzt #h(10pt) #status-glyph("partial") #h(2pt) teilweise #h(10pt) #status-glyph("planned") #h(2pt) geplant]],
+))
+
+#figure(
+  caption: [Umsetzungsstand je Anforderungsbereich mit Belegen im Repository],
+  table(
+    columns: (30mm, 22mm, 1fr, 40mm),
+    table.header[Bereich][Status][Stand][Belege],
+    ..status-areas.map(a => (
+      [#text(font: font-mono, size: 8pt, fill: slate, a.id) \ #text(weight: 600, a.title)],
+      status-label(a.status),
+      text(size: 8.8pt, a.note),
+      text(font: font-mono, size: 7.2pt, fill: slate,
+        a.at("evidence", default: ()).map(e => e.split("/").last()).join(linebreak())),
+    )).flatten(),
+  ),
+) <tab-status>
+
 == Befehlsreferenz <app-commands>
 
 @tab-commands entsteht aus dem `outputSchema` in `actions.yaml`. Beispiele und Quellen stammen aus der Anforderungsliste. Pflichtfelder sind fett gesetzt.
@@ -49,7 +76,6 @@ Ergänzend verlangt die Anforderungsliste diese Befehle der Benutzeroberfläche:
 )
 #set par(spacing: 0.9em)
 #term[Aktion][Strukturiertes Ergebnis einer Eingabe, etwa `MOVE EAST`. Nur Aktionen erreichen die Game Logic.]
-#term[ADR][Architecture Decision Record; kurze, versionierte Beschreibung einer Architekturentscheidung.]
 #term[Content][Inhalte des Spiels in YAML: Räume, Items, NPCs, Quests, Events, Rezepte.]
 #term[DS / LS][Dixi-Sticker und Lumbus-Sticker, die Währung der Story. 10 LS ergeben 1 DS.]
 #term[Event][Auslöser und Aktion; fest oder zufällig mit einstellbarer Wahrscheinlichkeit.]
@@ -102,14 +128,22 @@ Ein Generator liest die Werte aus `application.properties`, den Compose-Dateien,
 
 == Anforderungsübersicht <app-requirements>
 
-Die Liste stammt aus `functional-requirements.md`. Sie ist nach Bereichen gruppiert und dient als Verweisziel für die IDs im Text.
+Die Liste enthält die #cited-requirements.len() Anforderungen, die diese Dokumentation zitiert; jede ID im Text führt per Klick hierher. Alle #requirements.len() Anforderungen stehen in #link("https://github.com/5DHIF-SYP/Textadventure/blob/main/functional-requirements.md")[`functional-requirements.md`].
 
 #{
   set text(size: 8.5pt)
+  let sections = cited-requirements.map(r => r.section).dedup()
   table(
-    columns: (15mm, 1fr, 13mm, 20mm),
-    table.header[ID][Anforderung][Prio.][Teams],
-    ..requirements.map(r => (raw(r.id), text(lang: "en", r.text), r.priority, r.teams.join(", "))).flatten()
+    columns: (15mm, 1fr, 13mm),
+    table.header[ID][Anforderung][Prio.],
+    ..sections.map(sec => (
+      table.cell(colspan: 3, fill: surface, text(weight: 600, fill: slate, sec.replace(" — ", " · "))),
+      ..cited-requirements.filter(r => r.section == sec).map(r => (
+        [#raw(r.id)#metadata(none)#label("req-" + r.id)],
+        text(lang: "en", r.text),
+        r.priority,
+      )).flatten(),
+    )).flatten()
   )
 }
 
@@ -137,7 +171,8 @@ Die Liste stammt aus `functional-requirements.md`. Sie ist nach Bereichen gruppi
   [`functional-requirements.md`], [Anforderungen mit IDs und Prioritäten],
   [`AGENTS.md`], [Architekturrichtung, Regeln, Meilenstein],
   [`Project_Overview.md`], [Projektüberblick und Qualitätsziele],
-  [`Story/Main_Plot/Notes.md`], [Handlung, Mechaniken, Währung, Kapitel 1],
+  [`Story/Main_Plot/Notes.md`], [Handlung und Kapitel 1],
+  [`Story/Prerequisites/Features.md`], [Mechaniken, Währung, Rosies Cafeteria],
   [`Story/Characters/*/Character_traits.md`], [Figurenprofile],
   [`Story/content-yaml/`], [Content-Format und Beispieldaten],
   [`.github/workflows/release.yml`], [Build- und Release-Pipeline],

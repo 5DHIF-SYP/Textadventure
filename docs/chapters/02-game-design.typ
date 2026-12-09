@@ -117,11 +117,16 @@ Die erste Questline spielt an sechs Schauplätzen. @fig-places zeigt sie mit ihr
   caption: [Zwei Schauplätze sind gesperrt; der Zugang ist Teil der Rätselkette],
   alt: "Sechs Schauplätze: Eingangshalle, Mathe-Klasse, Lehrerzimmer (gesperrt, Schloss manipulieren), Bunker (gesperrt, Schlüssel von LR), Rosie's Cafeteria und Kaffeemaschine.") <fig-places>
 
-Die Kachelwelt beschreibt `rooms.yaml`. Ein Generator erzeugt @fig-tiles direkt aus dieser Datei. Die Startkachel aus `world.yaml` ist hervorgehoben; Symbole kennzeichnen Objekte (■), Items (◆) und NPCs (●).
+#grid(columns: (1fr, 1.15fr), column-gutter: g(3), align: horizon,
+  [
+    Die Kachelwelt beschreibt `rooms.yaml`. Ein Generator erzeugt @fig-tiles bei jedem Build direkt aus dieser Datei; neue Räume erscheinen damit automatisch in der Karte.
 
-#diagram("world-tiles", width: 78%,
-  caption: [Der Startbereich „Main Hall“, generiert aus den Content-Dateien],
-  alt: "Raum Main Hall mit zwei Kacheln. Startkachel main-hall-0-0 mit Blackboard, Flashlight und The Teacher. Ausgang EAST zur Kachel main-hall-1-0 mit Chalk.") <fig-tiles>
+    Die Startkachel aus `world.yaml` ist hervorgehoben. Symbole kennzeichnen Objekte (■), Items (◆) und NPCs (●).
+  ],
+  [#diagram("world-tiles", width: 100%, placement: none,
+    caption: [Die Kachelwelt wird direkt aus `rooms.yaml` erzeugt; hier der Startbereich],
+    alt: "Raum Main Hall mit zwei Kacheln. Startkachel main-hall-0-0 mit Blackboard, Flashlight und The Teacher. Ausgang EAST zur Kachel main-hall-1-0 mit Chalk.") <fig-tiles>],
+)
 
 == Rätsel-Abhängigkeiten
 

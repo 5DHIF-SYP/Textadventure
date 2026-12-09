@@ -7,6 +7,16 @@ Outputs (all into docs/generated/, which is not versioned):
   config.json        configuration parameters (Spring, Compose, Dockerfiles, world.yaml)
   versions.json      tool and image versions (pom.xml, package.json, workflow, Dockerfiles)
   requirements.json  all requirement rows from functional-requirements.md
+  cited-requirements.json  requirements cited in the chapters (appendix list)
+  containers.json    services of compose.yaml
+  k8s.json           workloads of k8s/textadventure.yaml
+  packages.json      backend packages with class counts and import dependencies
+  endpoints.json     REST endpoints from the controllers in api/
+  parser.json        phrases the deterministic command parser accepts
+  db-schema.json/.d2 database tables from the Flyway migrations
+  tests.json         test counts of backend and frontend
+  ci.json            jobs of the release workflow and the latest version tag
+  status.json        implementation status from docs/status.yaml (evidence checked)
   world-tiles.d2     tile map of every room in rooms.yaml
   entity-world.d2    entity model of rooms, tiles, items and objects
   entity-story.d2    entity model of NPCs, dialogs, quests, events and recipes
@@ -16,6 +26,7 @@ Usage: python docs/tools/generate.py   (run from anywhere)
 from __future__ import annotations
 
 import json
+import subprocess
 import re
 from pathlib import Path
 
@@ -103,6 +114,8 @@ EXAMPLES = {
     "COMBINE_ITEMS": ("COMBINE flashlight battery", "E01-02"),
     "TALK": ("talk to teacher", "E06-02"),
     "START_QUEST": ("start quest find-chalk", "E09-03"),
+    "INVENTORY": ("inventory", "E05-09"),
+    "HELP": ("help", "E13-11"),
     "UNKNOWN": ("„I fly to the moon“", "E01-05"),
 }
 EFFECT = {
@@ -115,6 +128,8 @@ EFFECT = {
     "COMBINE_ITEMS": "Kombiniert zwei Items oder ein Item mit einem Objekt.",
     "TALK": "Startet ein Gespräch mit einem sichtbaren NPC.",
     "START_QUEST": "Nimmt eine verfügbare Quest an.",
+    "INVENTORY": "Zeigt Inhalt und Gewicht des Inventars.",
+    "HELP": "Zeigt die Spielhilfe.",
     "UNKNOWN": "Ändert nichts; liefert Erklärung oder Rückfrage.",
 }
 
@@ -167,59 +182,195 @@ CONFIG_PURPOSE = {
     "server.port": ("Integer", "HTTP-Port des Backends"),
     "server.shutdown": ("Enum", "Laufende Anfragen beim Herunterfahren fertig bearbeiten"),
     "spring.lifecycle.timeout-per-shutdown-phase": ("Dauer", "Höchstdauer des geordneten Herunterfahrens"),
+    "spring.sql.init.mode": ("Enum", "Keine SQL-Initialisierung außerhalb von Flyway"),
+    "spring.flyway.locations": ("Pfad", "Ort der versionierten Datenbank-Migrationen"),
+    "spring.flyway.clean-disabled": ("Boolean", "Verhindert das Löschen der Datenbank durch Flyway"),
+    "spring.flyway.baseline-on-migrate": ("Boolean", "Keine automatische Baseline bestehender Datenbanken"),
+    "spring.flyway.validate-on-migrate": ("Boolean", "Prüft beim Start, ob Migrationen unverändert sind"),
+    "app.sessions.ttl": ("Dauer", "Gültigkeit einer Sitzung"),
+    "game.clock.real-day-duration": ("Dauer", "Echtzeit für einen Spieltag"),
+    "game.clock.start-date-time": ("ISO-Datum", "Startzeitpunkt der Spielzeit"),
+    "game.clock.scale-version": ("Zahl", "Version der Zeitskala; höher nötig, um die Skala zu ändern"),
+    "game.clock.initialize-on-startup": ("Boolean", "Spieluhr beim Start anlegen, falls sie fehlt"),
     "management.endpoints.web.exposure.include": ("Liste", "Nach außen freigegebene Actuator-Endpunkte"),
     "management.endpoint.health.probes.enabled": ("Boolean", "Liveness- und Readiness-Probes aktivieren"),
+    "management.endpoint.health.group.readiness.include": ("Liste", "Bestandteile der Readiness-Prüfung"),
+    "ai.base-url": ("URL", "Adresse der Schul-KI"),
+    "ai.model": ("String", "Sprachmodell der Schul-KI"),
+    "ai.api-key": ("Secret", "Schlüssel für die Schul-KI; leer = Spiel ohne KI"),
     "SPRING_DATASOURCE_URL": ("JDBC-URL", "Verbindung zur PostgreSQL-Datenbank"),
     "SPRING_DATASOURCE_USERNAME": ("String", "Datenbank-Benutzer"),
-    "SPRING_DATASOURCE_PASSWORD": ("Secret", "Datenbank-Passwort (über Umgebung/Secret setzen)"),
+    "SPRING_DATASOURCE_PASSWORD": ("Secret", "Datenbank-Passwort"),
     "SPRING_PROFILES_ACTIVE": ("String", "Aktives Spring-Profil"),
+    "APP_WORLD_CONTENT_PATH": ("Pfad", "Ordner mit den YAML-Inhalten für den Import"),
     "POSTGRES_DB": ("String", "Name der Datenbank"),
     "POSTGRES_USER": ("String", "Datenbank-Benutzer des Containers"),
     "POSTGRES_PASSWORD": ("Secret", "Datenbank-Passwort des Containers"),
-    "BACKEND_URL": ("URL", "Ziel, an das nginx /api weiterleitet"),
-    "NGINX_LOCAL_RESOLVERS": ("Liste", "DNS-Resolver für die Backend-Adresse"),
-    "NGINX_ENTRYPOINT_LOCAL_RESOLVERS": ("Flag", "DNS-Resolver des Containers an nginx übergeben"),
-    "JAVA_OPTS": ("String", "JVM-Optionen im Backend-Container"),
-    "gameTime.startDateTime": ("ISO-Datum", "Startzeitpunkt der Spielzeit"),
-    "gameTime.realSecondsPerGameMinute": ("Zahl", "Echtzeit-Sekunden pro Spielminute (Zeitraffer)"),
+    "POSTGRES_PORT": ("Integer", "Lokaler Port der Entwicklungsdatenbank"),
     "startTileKey": ("Key", "Startkachel neuer Spieler"),
+    "gameTime.startDateTime": ("ISO-Datum", "Startzeitpunkt der Spielzeit (Inhaltsangabe)"),
+    "gameTime.realSecondsPerGameDay": ("Zahl", "Echtzeit-Sekunden pro Spieltag (Inhaltsangabe)"),
+    "gameTime.scaleVersion": ("Zahl", "Version der Zeitskala (Inhaltsangabe)"),
 }
+
+
+# Defaults shown as a label instead of the value (no server addresses in the PDF)
+HIDDEN_DEFAULTS = {"ai.base-url": "Schul-KI", "AI_BASE_URL": "Schul-KI",
+                   "ai.model": "Qwen3.5-9B", "AI_MODEL": "Qwen3.5-9B"}
+
+
+COMPOSE_FILES = (
+    ("compose.yaml", "Betrieb"),
+)
+
+
+def prop_env(value: str) -> tuple[str | None, str]:
+    """Split a Spring placeholder ${ENV:default} into (ENV, default)."""
+    m = re.fullmatch(r"\$\{([A-Z0-9_]+):([^}]*)\}", value)
+    return (m.group(1), m.group(2)) if m else (None, value)
 
 
 def config() -> list[dict]:
     rows = []
-    for r in parse_properties(ROOT / "Backend/src/main/resources/application.properties"):
+    props = ROOT / "Backend/src/main/resources/application.properties"
+    for r in parse_properties(props):
+        env, default = prop_env(r["default"])
         t, p = CONFIG_PURPOSE.get(r["key"], ("", r["comment"]))
-        rows.append({"group": "Backend", "key": r["key"], "default": r["default"], "type": t, "purpose": p, "source": r["source"]})
+        default = HIDDEN_DEFAULTS.get(r["key"], default)
+        if t == "Secret":
+            default = "(Secret)"
+        rows.append({"group": "Backend", "key": r["key"], "default": default, "env": env or "",
+                     "type": t, "purpose": p, "source": r["source"]})
 
-    for compose in ("Backend/docker-compose.yml", "compose.yaml"):
-        doc = yaml.safe_load((ROOT / compose).read_text(encoding="utf-8"))
+    seen = {r["key"] for r in rows} | {r["env"] for r in rows if r["env"]}
+    for compose, label in COMPOSE_FILES:
+        path = ROOT / compose
+        if not path.exists():
+            continue
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
         for svc_name, svc in doc.get("services", {}).items():
             for k, v in (svc.get("environment") or {}).items():
-                if k in {r["key"] for r in rows}:
+                if k in seen:
                     continue
+                seen.add(k)
                 t, p = CONFIG_PURPOSE.get(k, ("", ""))
-                secret = t == "Secret"
-                rows.append({"group": "Container", "key": k, "default": "(Secret)" if secret else str(v),
+                default = str(v)
+                m = re.fullmatch(r"\$\{([A-Z0-9_]+):?([-?])([^}]*)\}", default)
+                if m:
+                    default = "(Pflicht)" if m.group(2) == "?" else m.group(3)
+                if t == "Secret":
+                    default = "(Secret)"
+                rows.append({"group": "Container", "key": k, "default": default, "env": "",
                              "type": t, "purpose": p, "source": f"{compose} · {svc_name}"})
 
-    fe_docker = (ROOT / "Frontend/Dockerfile").read_text(encoding="utf-8")
-    for k, v in re.findall(r"^ENV\s+(\w+)=?\s*\"?([^\"\n]*)\"?", fe_docker, re.M):
-        t, p = CONFIG_PURPOSE.get(k, ("", ""))
-        rows.append({"group": "Frontend", "key": k, "default": v.strip(), "type": t, "purpose": p, "source": "Frontend/Dockerfile"})
-    be_docker = (ROOT / "Backend/Dockerfile").read_text(encoding="utf-8")
-    for k, v in re.findall(r"^ENV\s+(\w+)=\"([^\"]*)\"", be_docker, re.M):
-        t, p = CONFIG_PURPOSE.get(k, ("", ""))
-        rows.append({"group": "Backend", "key": k, "default": v, "type": t, "purpose": p, "source": "Backend/Dockerfile"})
+    env_example = ROOT / "Backend/.env.example"
+    if env_example.exists():
+        for line in env_example.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"^([A-Z0-9_]+)=", line)
+            if m and m.group(1) not in seen:
+                seen.add(m.group(1))
+                t, p = CONFIG_PURPOSE.get(m.group(1), ("", ""))
+                rows.append({"group": "Container", "key": m.group(1), "default": "(siehe Datei)", "env": "",
+                             "type": t, "purpose": p, "source": "Backend/.env.example"})
 
     world = load("world")
-    for k in ("startTileKey",):
-        t, p = CONFIG_PURPOSE[k]
-        rows.append({"group": "Spielwelt", "key": k, "default": world[k], "type": t, "purpose": p, "source": "Story/content-yaml/world.yaml"})
+    t, p = CONFIG_PURPOSE["startTileKey"]
+    rows.append({"group": "Spielwelt", "key": "startTileKey", "default": world["startTileKey"], "env": "",
+                 "type": t, "purpose": p, "source": "Story/content-yaml/world.yaml"})
     for k, v in world["gameTime"].items():
         t, p = CONFIG_PURPOSE.get("gameTime." + k, ("", ""))
-        rows.append({"group": "Spielwelt", "key": "gameTime." + k, "default": str(v), "type": t, "purpose": p, "source": "Story/content-yaml/world.yaml"})
+        rows.append({"group": "Spielwelt", "key": "gameTime." + k, "default": str(v), "env": "",
+                     "type": t, "purpose": p, "source": "Story/content-yaml/world.yaml"})
     return rows
+
+
+# ------------------------------------------------------------------ kubernetes
+K8S_FILE = "k8s/textadventure.yaml"
+
+
+def k8s() -> dict:
+    """Workloads of the Kubernetes manifest: kind, image, service, storage, probes, updates."""
+    path = ROOT / K8S_FILE
+    if not path.exists():
+        return {"file": K8S_FILE, "workloads": []}
+    docs = [d for d in yaml.safe_load_all(path.read_text(encoding="utf-8")) if d]
+    services = {d["metadata"]["name"]: d for d in docs if d.get("kind") == "Service"}
+    workloads = []
+    for d in docs:
+        if d.get("kind") not in ("Deployment", "StatefulSet"):
+            continue
+        name = d["metadata"]["name"]
+        spec = d["spec"]
+        pod = spec["template"]["spec"]
+        c = pod["containers"][0]
+        svc = services.get(name, {}).get("spec", {})
+        probes = []
+        for key, label in (("startupProbe", "Start"), ("readinessProbe", "Readiness"), ("livenessProbe", "Liveness")):
+            pr = c.get(key)
+            if not pr:
+                continue
+            if "httpGet" in pr:
+                probes.append(f"{label} {pr['httpGet']['path']}")
+            else:
+                probes.append(f"{label} pg_isready")
+        refs = [e["valueFrom"]["secretKeyRef"] for e in c.get("env", [])
+                if isinstance(e.get("valueFrom"), dict) and "secretKeyRef" in e["valueFrom"]]
+        secrets = sorted({r["name"] + (" (optional)" if r.get("optional") else "") for r in refs})
+        secrets += [s["name"] for s in pod.get("imagePullSecrets", [])]
+        storage = ""
+        for t in spec.get("volumeClaimTemplates", []):
+            storage = t["spec"]["resources"]["requests"]["storage"]
+        ann = d["metadata"].get("annotations", {})
+        ru = spec.get("strategy", {}).get("rollingUpdate", {})
+        workloads.append({
+            "name": name,
+            "kind": d["kind"],
+            "image": c["image"],
+            "service_type": svc.get("type", "ClusterIP"),
+            "port": str(svc["ports"][0]["port"]) if svc.get("ports") else "",
+            "storage": storage,
+            "probes": probes,
+            "secrets": secrets,
+            "keel_poll": ann.get("keel.sh/pollSchedule", "").replace("@every ", ""),
+            "max_surge": str(ru.get("maxSurge", "")),
+            "max_unavailable": str(ru.get("maxUnavailable", "")),
+            "pre_stop": " ".join(c.get("lifecycle", {}).get("preStop", {}).get("exec", {}).get("command", [])),
+        })
+    return {"file": K8S_FILE, "workloads": workloads}
+
+
+# ------------------------------------------------------------------ containers
+def containers() -> list[dict]:
+    out = []
+    for compose, label in COMPOSE_FILES:
+        path = ROOT / compose
+        if not path.exists():
+            continue
+        doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+        for name, svc in doc.get("services", {}).items():
+            vols = []
+            for v in svc.get("volumes") or []:
+                if isinstance(v, str):
+                    vols.append(v)
+                else:
+                    ro = " (nur lesen)" if v.get("read_only") else ""
+                    vols.append(f"{v.get('source')} → {v.get('target')}{ro}")
+            deps = svc.get("depends_on") or []
+            if isinstance(deps, dict):
+                deps = [f"{k} ({(c or {}).get('condition', '').replace('service_', '')})".replace(" ()", "")
+                        for k, c in deps.items()]
+            hc = svc.get("healthcheck")
+            out.append({
+                "compose": compose, "purpose": label, "service": name,
+                "image": svc.get("image") or ("Build: " + str(svc.get("build"))),
+                "ports": [str(p) for p in svc.get("ports") or []],
+                "volumes": vols,
+                "depends_on": deps,
+                "healthcheck": " ".join(hc["test"][1:]).replace("$$", "$") if hc and isinstance(hc.get("test"), list) else "",
+                "restart": svc.get("restart", ""),
+                "env": list((svc.get("environment") or {}).keys()),
+            })
+    return out
 
 
 # ------------------------------------------------------------------ diagrams
@@ -325,30 +476,300 @@ def versions() -> list[dict]:
     java = re.search(r"<java.version>([^<]+)</java.version>", pom).group(1)
     rows.append({"tool": "Java (JDK)", "version": java, "source": "Backend/pom.xml"})
     rows.append({"tool": "Spring Boot", "version": boot, "source": "Backend/pom.xml"})
+    tc = re.search(r"<testcontainers.version>([^<]+)</testcontainers.version>", pom)
+    if tc:
+        rows.append({"tool": "Testcontainers", "version": tc.group(1), "source": "Backend/pom.xml"})
     wrapper = (ROOT / "Backend/.mvn/wrapper/maven-wrapper.properties").read_text(encoding="utf-8")
     mvn = re.search(r"apache-maven-([\d.]+)-bin", wrapper).group(1)
     rows.append({"tool": "Maven (über Wrapper)", "version": mvn, "source": "Backend/.mvn/wrapper/maven-wrapper.properties"})
     pkg = json.loads((ROOT / "Frontend/package.json").read_text(encoding="utf-8"))
     deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
-    for name, label in (("react", "React"), ("typescript", "TypeScript"), ("vite", "Vite"), ("oxlint", "oxlint")):
-        rows.append({"tool": label, "version": deps[name], "source": "Frontend/package.json"})
+    for name, label in (("react", "React"), ("typescript", "TypeScript"), ("vite", "Vite"), ("vitest", "Vitest"), ("oxlint", "oxlint")):
+        if name in deps:
+            rows.append({"tool": label, "version": deps[name], "source": "Frontend/package.json"})
     wf = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     node = re.search(r'node-version:\s*"?(\d+)', wf).group(1)
     rows.append({"tool": "Node.js", "version": node, "source": ".github/workflows/release.yml"})
-    for f in ("Backend/Dockerfile", "Frontend/Dockerfile", "Backend/docker-compose.yml"):
+    files = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "Docker").glob("*.Dockerfile"))
+    files += [f for f, _ in COMPOSE_FILES if (ROOT / f).exists()]
+    if (ROOT / "Backend/Dockerfile").exists():
+        files.append("Backend/Dockerfile")
+    seen = set()
+    for f in files:
         for img in re.findall(r"(?:FROM|image:)\s+([\w./-]+:[\w.-]+)", (ROOT / f).read_text(encoding="utf-8")):
+            if img.startswith("ghcr.io/") or img in seen:
+                continue
+            seen.add(img)
             rows.append({"tool": "Image " + img.split(":")[0], "version": img.split(":")[1], "source": f})
     return rows
+
+
+# ------------------------------------------------------------------ backend code
+JAVA = ROOT / "Backend/src/main/java/at/htl/textadventure"
+
+PACKAGE_PURPOSE = {
+    "api": "HTTP-Endpunkte, DTOs, Sitzung und Fehlerantworten",
+    "application": "Ablauf eines Befehls, Transaktionen, Sitzungen, Import-Synchronisation",
+    "command": "Deterministischer Parser und typisierte Befehle",
+    "config": "Spring-Konfiguration und Einstellungen",
+    "domain": "Kacheln, Verbindungen, Bewegungs- und Ansichtsregeln",
+    "engine": "Reine Spiellogik: Zustand rein, Ergebnis raus",
+    "persistence": "JDBC-Zugriff auf PostgreSQL",
+    "realtime": "Server-Sent Events nach erfolgreichem Commit",
+    "time": "Autoritative Spieluhr",
+    "worlddefinition": "YAML-Modelle, Laden und Prüfen der Inhalte",
+    "ai": "Schul-KI hinter austauschbarem Adapter; Parser zuerst, jede Antwort gegen den Vertrag geprüft",
+}
+
+
+def packages() -> list[dict]:
+    rows = []
+    for d in sorted(p for p in JAVA.iterdir() if p.is_dir()):
+        n = len(list(d.rglob("*.java")))
+        rows.append({"name": d.name, "classes": n, "purpose": PACKAGE_PURPOSE.get(d.name, "")})
+    return rows
+
+
+def package_deps() -> dict[str, list[str]]:
+    """Package-level dependencies from the import statements (config is wiring only)."""
+    deps = {}
+    for d in sorted(p for p in JAVA.iterdir() if p.is_dir()):
+        found = set()
+        for f in d.rglob("*.java"):
+            found |= set(re.findall(r"^import at\.htl\.textadventure\.([a-z]+)", f.read_text(encoding="utf-8"), re.M))
+        deps[d.name] = sorted(found - {d.name})
+    return deps
+
+
+ENDPOINT_PURPOSE = {
+    "/api/hello": "Verbindungstest",
+    "/api/help": "Hilfetext für Spielende",
+    "/api/sessions": "Neue Sitzung mit Spielername",
+    "/api/sessions/current": "Sitzung fortsetzen oder beenden",
+    "/api/game/commands": "Befehl als Text senden",
+    "/api/game/start": "Spielfigur beim ersten Start anlegen",
+    "/api/game/view": "Sichtbarer Ausschnitt der Welt",
+    "/api/realtime": "Live-Benachrichtigungen (SSE)",
+}
+
+
+def endpoints() -> list[dict]:
+    rows = []
+    for f in sorted((JAVA / "api").glob("*.java")):
+        src = f.read_text(encoding="utf-8")
+        base = [""]
+        m = re.search(r"@RequestMapping\(\s*(\{[^}]*\}|\"[^\"]*\")", src)
+        if m:
+            base = re.findall(r'"([^"]*)"', m.group(1))
+        for mm in re.finditer(r"@(Get|Post|Put|Delete|Patch)Mapping(\((.*?)\))?\s", src, re.S):
+            args = mm.group(3) or ""
+            sub = re.findall(r'(?:value\s*=\s*)?"(/[^"]*)"', args)
+            sub = sub[0] if sub else ""
+            path = base[0] + sub
+            rows.append({
+                "method": mm.group(1).upper(),
+                "path": path,
+                "aliases": [b + sub for b in base[1:]],
+                "controller": f.stem,
+                "purpose": ENDPOINT_PURPOSE.get(path, ""),
+            })
+    return rows
+
+
+def parser_commands() -> list[dict]:
+    """Phrases the deterministic parser accepts, grouped by command type."""
+    src = (JAVA / "command/CommandParser.java").read_text(encoding="utf-8")
+    groups: dict[str, list[str]] = {}
+
+    def add(cmd: str, phrases):
+        groups.setdefault(cmd, [])
+        for p in phrases:
+            if p not in groups[cmd]:
+                groups[cmd].append(p)
+
+    if 'equals("look")' in src:
+        add("Look", ["look"])
+    for case, target in re.findall(r'case ([^;]*?) -> Optional\.of\((?:new GameCommand\.(\w+)|Direction\.\w+)', src):
+        phrases = re.findall(r'"([^"]+)"', case)
+        add(target or "Move", phrases)
+    for m in re.finditer(r'new Rule\(List\.of\(([^)]*)\),\s*(.*?)\)\)?[,;]', src, re.S):
+        prefixes = [p.strip() + " …" for p in re.findall(r'"([^"]+)"', m.group(1))]
+        body = m.group(2)
+        t = re.search(r"GameCommand\.(\w+)", body)
+        if not t:
+            continue  # use/combine have dedicated patterns below
+        add(t.group(1), prefixes)
+    if "PICK_SOMETHING_UP" in src:
+        add("PickUp", ["pick … up"])
+    if "useCommand" in src:
+        add("UseItem", ["use …", "use … on …", "use … with …"])
+    if "combineCommand" in src:
+        add("CombineItems", ["combine … with …", "combine … and …"])
+    order = ["Look", "Move", "LookAt", "PickUp", "Drop", "Inventory", "UseItem", "CombineItems", "Talk", "Help"]
+    return [{"command": c, "phrases": groups[c]} for c in order if c in groups] + \
+           [{"command": c, "phrases": p} for c, p in groups.items() if c not in order]
+
+
+# ------------------------------------------------------------------ database schema
+MIGRATIONS = ROOT / "Backend/src/main/resources/db/migration"
+
+
+def split_top(body: str) -> list[str]:
+    parts, depth, cur = [], 0, ""
+    for ch in body:
+        depth += ch == "("
+        depth -= ch == ")"
+        if ch == "," and depth == 0:
+            parts.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    if cur.strip():
+        parts.append(cur.strip())
+    return parts
+
+
+def db_schema() -> list[dict]:
+    tables: dict[str, dict] = {}
+    for f in sorted(MIGRATIONS.glob("V*.sql"), key=lambda p: int(re.match(r"V(\d+)", p.name).group(1))):
+        sql = re.sub(r"--[^\n]*", "", f.read_text(encoding="utf-8"))
+        version = re.match(r"(V\d+)", f.name).group(1)
+        for m in re.finditer(r"CREATE TABLE (\w+) \((.*?)\);", sql, re.S):
+            name, body = m.group(1), m.group(2)
+            cols, pk, fks = [], [], []
+            for part in split_top(body):
+                head = part.split()[0].upper()
+                if head == "PRIMARY":
+                    pk += [c.strip() for c in re.search(r"\((.*?)\)", part).group(1).split(",")]
+                elif head == "FOREIGN":
+                    fks.append(re.search(r"REFERENCES (\w+)", part).group(1))
+                elif head in ("UNIQUE", "CHECK", "CONSTRAINT"):
+                    continue
+                else:
+                    col = part.split()[0]
+                    typ = re.match(r"\w+\s+([A-Z]+(?:\([^)]*\))?(?: WITH(?:OUT)? TIME ZONE)?)", part)
+                    cols.append({"name": col, "type": typ.group(1).lower() if typ else ""})
+                    if "PRIMARY KEY" in part.upper():
+                        pk.append(col)
+                    r = re.search(r"REFERENCES (\w+)", part)
+                    if r:
+                        fks.append(r.group(1))
+            tables[name] = {"name": name, "migration": version, "columns": cols, "pk": pk, "references": sorted(set(fks))}
+        for m in re.finditer(r"ALTER TABLE (\w+) ADD CONSTRAINT \w+\s+FOREIGN KEY.*?REFERENCES (\w+)", sql, re.S):
+            t = tables.get(m.group(1))
+            if t and m.group(2) not in t["references"]:
+                t["references"].append(m.group(2))
+    return list(tables.values())
+
+
+def db_schema_d2(tables: list[dict]) -> str:
+    lines = ["# generated by docs/tools/generate.py from Backend/src/main/resources/db/migration/V*.sql",
+             "...@_theme", "direction: right", ""]
+    for t in tables:
+        lines.append(f"{t['name']}: {{")
+        lines.append("  shape: sql_table")
+        for c in t["columns"]:
+            cons = " {constraint: primary_key}" if c["name"] in t["pk"] else ""
+            lines.append(f'  "{c["name"]}": "{c["type"]}"{cons}')
+        lines.append("}")
+    lines.append("")
+    for t in tables:
+        for r in t["references"]:
+            if r != t["name"]:
+                lines.append(f"{t['name']} -> {r}")
+    return "\n".join(lines) + "\n"
+
+
+# ------------------------------------------------------------------ tests and CI
+def tests() -> dict:
+    be = list((ROOT / "Backend/src/test").rglob("*.java"))
+    methods = 0
+    containers_ = []
+    classes = 0
+    for f in be:
+        src = f.read_text(encoding="utf-8")
+        n = len(re.findall(r"@(?:Test|ParameterizedTest)\b", src))
+        if n:
+            classes += 1
+            methods += n
+            if "Testcontainers" in src or "PostgreSQLContainer" in src:
+                containers_.append(f.stem)
+    fe_dir = ROOT / "Frontend/tests"
+    fe = [p for p in fe_dir.rglob("*") if p.suffix in (".ts", ".tsx", ".js", ".mjs")] if fe_dir.exists() else []
+    pkg = json.loads((ROOT / "Frontend/package.json").read_text(encoding="utf-8"))
+    return {
+        "backend_classes": classes, "backend_methods": methods,
+        "backend_testcontainers": sorted(containers_),
+        "frontend_files": len(fe),
+        "frontend_scripts": sorted(k for k in pkg.get("scripts", {}) if k.startswith("test")),
+    }
+
+
+def ci() -> dict:
+    wf = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8"))
+    on = wf.get(True, wf.get("on", {}))
+    jobs = []
+    for name, job in wf["jobs"].items():
+        needs = job.get("needs", [])
+        needs = [needs] if isinstance(needs, str) else needs
+        matrix = [i.get("name") for i in (job.get("strategy", {}).get("matrix", {}).get("include") or [])]
+        steps = [st.get("name") for st in job.get("steps", []) if st.get("name")]
+        jobs.append({"name": name, "needs": needs, "matrix": matrix, "steps": steps, "if": job.get("if", "")})
+    tags = subprocess.run(["git", "-C", str(ROOT), "tag", "-l", "v[0-9]*", "--sort=-v:refname"],
+                          capture_output=True, text=True).stdout.split()
+    return {"name": wf.get("name", ""), "triggers": sorted(on.keys()) if isinstance(on, dict) else [],
+            "jobs": jobs, "latest_tag": tags[0] if tags else ""}
+
+
+# ------------------------------------------------------------------ cited requirements
+def cited_requirements(reqs: list[dict]) -> list[dict]:
+    """Requirements whose ID is cited with req("…") in the documentation chapters."""
+    text = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "docs/chapters").glob("*.typ"))
+    cited = set(re.findall(r'req\("([A-Z0-9-]+)"\)', text))
+    return [r for r in reqs if r["id"] in cited]
+
+
+# ------------------------------------------------------------------ implementation status
+STATUS_FILE = ROOT / "docs/status.yaml"
+
+
+def status() -> list[dict]:
+    data = yaml.safe_load(STATUS_FILE.read_text(encoding="utf-8"))
+    missing = []
+    for e in data:
+        assert e["status"] in ("done", "partial", "planned"), f"status.yaml: {e['id']} has invalid status"
+        for path in e.get("evidence") or []:
+            if not (ROOT / path).exists():
+                missing.append(f"{e['id']}: {path}")
+    if missing:
+        raise SystemExit("status.yaml verweist auf fehlende Dateien:\n  " + "\n  ".join(missing))
+    return data
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     reqs = parse_requirements()
     (OUT / "requirements.json").write_text(json.dumps(reqs, ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "cited-requirements.json").write_text(json.dumps(cited_requirements(reqs), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "stats.json").write_text(json.dumps(stats(reqs), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "commands.json").write_text(json.dumps(commands(), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "config.json").write_text(json.dumps(config(), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "versions.json").write_text(json.dumps(versions(), ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "containers.json").write_text(json.dumps(containers(), ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "k8s.json").write_text(json.dumps(k8s(), ensure_ascii=False, indent=2), encoding="utf-8")
+    deps = package_deps()
+    pk = packages()
+    for row in pk:
+        row["depends_on"] = deps.get(row["name"], [])
+    (OUT / "packages.json").write_text(json.dumps(pk, ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "endpoints.json").write_text(json.dumps(endpoints(), ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "parser.json").write_text(json.dumps(parser_commands(), ensure_ascii=False, indent=2), encoding="utf-8")
+    schema = db_schema()
+    (OUT / "db-schema.json").write_text(json.dumps(schema, ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "db-schema.d2").write_text(db_schema_d2(schema), encoding="utf-8")
+    (OUT / "tests.json").write_text(json.dumps(tests(), ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "ci.json").write_text(json.dumps(ci(), ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "status.json").write_text(json.dumps(status(), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "world-tiles.d2").write_text(world_tiles_d2(), encoding="utf-8")
     (OUT / "entity-world.d2").write_text(entity_model_d2(
         ["World", "Room", "Tile", "Connection", "Item", "Object"],

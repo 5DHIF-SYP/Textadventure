@@ -45,7 +45,7 @@
       text(size: 9pt, fill: ink, l))
     let items = (
       ([#stats.requirements.total], [Anforderungen in #stats.requirements.epics Bereichen, davon #stats.requirements.by_priority.at("Must") Pflicht]),
-      ([10], [Aktionstypen im Vertrag mit der KI]),
+      ([#stats.actions.count], [Aktionstypen im Vertrag mit der KI]),
       ([8], [Figuren mit Alltags- und Kultverhalten]),
       ([6], [Schauplätze in der ersten Questline]),
       ([4], [Teams vom Frontend bis zur Story]),
@@ -305,7 +305,7 @@ Das Backend ist ein einzelner Dienst mit klar getrennten Paketen. Jedes Paket ha
     down,
     layer([Eingang], (cell([api], [HTTP, Sitzung]), cell([application], [Transaktionen, Rechte]))),
     down,
-    layer([Deutung], (cell([command], [Parser, typisierte Aktionen]), cell([ai], [KI-Adapter, Antwortprüfung], dashed: true))),
+    layer([Deutung], (cell([command], [Parser, typisierte Aktionen]), cell([ai], [KI-Adapter, Antwortprüfung]))),
     down,
     layer([Regeln], (cell([domain], [Game Logic, Kacheln, Events], key: true), cell([time], [Spieluhr, Zeitpläne]))),
     down,
@@ -330,7 +330,7 @@ Das Backend ist ein einzelner Dienst mit klar getrennten Paketen. Jedes Paket ha
 
 Räume, Items, Figuren, Dialoge und Quests stehen in elf YAML-Dateien. Stabile Keys verbinden sie. Beim Start prüft das Backend alle Dateien und übernimmt sie in die Datenbank; Spielstände wie Position oder Inventar bleiben dabei unangetastet.
 
-#listing("Story/content-yaml/items.yaml", from: 2, to: 13, caption: [Ein Item mit Gewicht, Typ und Startort; das Gewicht begrenzt das Inventar])
+#listing("Story/content-yaml/items.yaml", from: "items:", to: "initialTileKey", caption: [Ein Item mit Gewicht, Typ und Startort; das Gewicht begrenzt das Inventar])
 
 == Spielstand und Zeit
 
@@ -350,10 +350,10 @@ PostgreSQL speichert alles, was zum Spielstand gehört: Position, Inventar, Ques
 
 == Betrieb
 
-#figure(deployment(), kind: image, supplement: [Abb.],
-  caption: [Drei Container auf einem Docker-Host; nur das Backend spricht mit Datenbank und KI])
+#figure(deployment(k8s), kind: image, supplement: [Abb.],
+  caption: [Drei Container auf Kubernetes; nur das Frontend ist von außen erreichbar])
 
-Ein Befehl, `docker compose up`, startet alle drei Container. Die Datenbank liegt in einem persistenten Volume, abgestürzte Container starten automatisch neu, und Zugangsdaten kommen aus Umgebungsvariablen statt aus dem Code. Health-Checks melden, ob das Backend bereit ist.
+Das Spiel läuft auf Kubernetes in drei getrennten Containern aus fertigen Images der GitHub Container Registry. Jede Änderung an `main` wird getestet und veröffentlicht; Keel spielt sie innerhalb einer Minute ohne Ausfallzeit ein. Die Spielstände liegen in einem persistenten Volume, abgestürzte Container starten automatisch neu, und Zugangsdaten liegen in Secrets statt im Code. Ohne Kubernetes startet `docker compose up -d` dieselben Container.
 
 == Sicherheit und Datenschutz
 
@@ -380,7 +380,7 @@ Ein Befehl, `docker compose up`, startet alle drei Container. Die Datenbank lieg
   [Backend], [Java 21, Spring Boot 3.5],
   [Daten], [PostgreSQL 17, Inhalte als YAML],
   [KI], [Schul-KI über einen austauschbaren Adapter],
-  [Betrieb], [Docker Compose, GitHub Actions],
+  [Betrieb], [Kubernetes mit automatischen Updates, GitHub Actions],
 )
 
 == Meilensteine
@@ -414,5 +414,5 @@ Ein Befehl, `docker compose up`, startet alle drei Container. Die Datenbank lieg
 #grid(columns: (1fr, 1fr, 1.3fr), column-gutter: g(2),
   [#label-text[Projektleitung] \ Julian Gruber, Marcel Braunstein],
   [#label-text[Teams] \ Frontend, Backend, Game Logic, Story],
-  [#label-text[Ausführlich] \ Technische Dokumentation v#meta.version],
+  [#label-text[Ausführlich] \ Technische Dokumentation, je Release als PDF],
 )

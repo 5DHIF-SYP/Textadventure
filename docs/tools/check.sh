@@ -6,7 +6,7 @@
 #   4. fonts embedded, tagged PDF, file size < 10 MB
 set -euo pipefail
 DOCS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PDF="$(ls -t "$DOCS"/build/*-dokumentation-v*.pdf | head -1)"
+PDF="$(ls -t "$DOCS"/build/*-dokumentation.pdf | head -1)"
 PY="$DOCS/tools/.venv/bin/python"; [ -x "$PY" ] || PY="python3"
 export LT_URL="${LT_URL:-http://localhost:8081}"
 fail=0
