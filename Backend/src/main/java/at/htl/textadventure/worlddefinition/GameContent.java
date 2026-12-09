@@ -33,6 +33,9 @@ public final class GameContent {
     private final Map<LockedExit, String> locks;
     private final Map<LockedExit, String> doors;
     private final List<GameplayDefinitions.QuestDefinition> quests;
+    private final Map<String,String> tileRooms;
+    private final Map<String,String> roomNames;
+    private final EconomyDefinition economy;
 
     private GameContent(Builder builder, Map<String, ItemDefinition> items, Map<String, ObjectDefinition> objects,
                         Map<String, NpcDefinition> npcs, Map<String, DialogDefinition> dialogs,
@@ -48,6 +51,7 @@ public final class GameContent {
         this.locks = Map.copyOf(locks);
         this.doors = Map.copyOf(builder.doors);
         this.quests = List.copyOf(builder.quests);
+        this.tileRooms=Map.copyOf(builder.tileRooms);this.roomNames=Map.copyOf(builder.roomNames); this.economy=builder.economy;
     }
 
     public static Builder builder(WorldMap world, String startTileKey) {
@@ -121,6 +125,9 @@ public final class GameContent {
         return object(doors.get(new LockedExit(tile, direction)));
     }
     public List<GameplayDefinitions.QuestDefinition> quests() { return quests; }
+    public String roomFor(String tile) { return tileRooms.getOrDefault(tile,tile); }
+    public String roomName(String key) { return roomNames.getOrDefault(key,key); }
+    public EconomyDefinition economy() { return economy; }
     public List<ObjectDefinition> visibleObjectsOn(String tile) {
         var result = new LinkedHashMap<String,ObjectDefinition>();
         objectsOn(tile).forEach(o -> result.put(o.key(), o));
@@ -141,6 +148,9 @@ public final class GameContent {
         private final List<ExitLock> locks = new ArrayList<>();
         private final Map<LockedExit,String> doors = new LinkedHashMap<>();
         private final List<GameplayDefinitions.QuestDefinition> quests = new ArrayList<>();
+        private final Map<String,String> tileRooms=new LinkedHashMap<>();
+        private final Map<String,String> roomNames=new LinkedHashMap<>();
+        private EconomyDefinition economy=EconomyDefinition.empty();
 
         private Builder(WorldMap world, String startTileKey) {
             this.world = Objects.requireNonNull(world, "world must not be null");
@@ -185,6 +195,9 @@ public final class GameContent {
             doors.put(new LockedExit(from, direction), objectKey); return this;
         }
         public Builder quest(GameplayDefinitions.QuestDefinition quest) { quests.add(quest); return this; }
+        public Builder room(String tile,String room) { tileRooms.put(tile,room);return this; }
+        public Builder roomName(String key,String name) { roomNames.put(key,name);return this; }
+        public Builder economy(EconomyDefinition value) { economy=value;return this; }
 
         /** Validates all references and builds the content, or throws with a list of every problem. */
         public GameContent build() {
@@ -210,6 +223,15 @@ public final class GameContent {
                 requireTile(object.tileKey(), "object " + object.key(), errors);
                 object.requiredItemKey().filter(key -> !itemsByKey.containsKey(key))
                         .ifPresent(key -> errors.add("object " + object.key() + " requires unknown item " + key));
+                object.behavior().requiredUseItemKey().filter(key -> !itemsByKey.containsKey(key)).ifPresent(key -> errors.add("Unknown required use item "+key));
+                object.behavior().containsItemKey().ifPresent(key -> {
+                    var item=itemsByKey.get(key);
+                    if(item==null || item.initialTileKey().isPresent()) errors.add("Contained item must exist without a ground spawn: "+key);
+                });
+                for(var hint:object.behavior().hints()) {
+                    if(quests.stream().flatMap(q -> q.objectives().stream()).noneMatch(o -> o.key().equals(hint.objectiveKey()))) errors.add("Missing hint objective "+hint.objectiveKey());
+                    if(hint.roomKey().isPresent() && !tileRooms.containsValue(hint.roomKey().get())) errors.add("Missing hint room");
+                }
             }
             for (NpcDefinition npc : npcs) {
                 npc.initialTileKey().ifPresent(tile -> requireTile(tile, "npc " + npc.key(), errors));
@@ -224,6 +246,7 @@ public final class GameContent {
                 for (DialogDefinition.Node node : dialog.nodes()) {
                     validateGrants(node.giveItems(), itemsByKey, "dialog " + dialog.key(), errors);
                     for (DialogDefinition.Choice choice : node.choices()) {
+                        if(choice.requiredItemKey().isPresent() && !itemsByKey.containsKey(choice.requiredItemKey().get())) errors.add("Missing dialogue condition item");
                         choice.nextNodeKey().filter(next -> !nodeKeys.contains(next))
                                 .ifPresent(next -> errors.add("dialog " + dialog.key() + " node " + node.key()
                                         + " points to unknown node " + next));
@@ -231,6 +254,8 @@ public final class GameContent {
                 }
             }
             for (RecipeDefinition recipe : recipes) {
+                for(var input:recipe.inputItemKeys()) if(itemsByKey.containsKey(input) && recipe.inputQuantities().getOrDefault(input,1)>itemsByKey.get(input).maxStack()) errors.add("Recipe input amount exceeds stack");
+                if(recipe.resultItemKey().isPresent() && itemsByKey.containsKey(recipe.resultItemKey().get()) && recipe.resultQuantity()>itemsByKey.get(recipe.resultItemKey().get()).maxStack()) errors.add("Recipe result exceeds stack");
                 recipe.inputItemKeys().stream().filter(input -> !itemsByKey.containsKey(input)).sorted()
                         .forEach(input -> errors.add("recipe " + recipe.key() + " uses unknown item " + input));
                 recipe.targetObjectKey().filter(target -> !objectsByKey.containsKey(target))
@@ -255,6 +280,11 @@ public final class GameContent {
                     errors.add("door object must be on one endpoint of its connection");
             }
             for (var quest : quests) validateGrants(quest.rewards(), itemsByKey, "quest " + quest.key(), errors);
+            if(!economy.values().isEmpty()) {
+                if(economy.values().getOrDefault(economy.baseItemKey(),0)!=1) errors.add("Economy base denomination must have value 1");
+                economy.values().forEach((key,value) -> { if(value<1 || !itemsByKey.containsKey(key)) errors.add("Invalid currency denomination"); });
+                for(var shop:economy.shops()) if(!npcsByKey.containsKey(shop.npcKey()) || !itemsByKey.keySet().containsAll(shop.unitPrices().keySet())) errors.add("Invalid shop references");
+            }
 
             Map<LockedExit, String> locksByExit = new LinkedHashMap<>();
             for (ExitLock lock : locks) {

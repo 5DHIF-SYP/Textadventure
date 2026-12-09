@@ -12,7 +12,10 @@ import java.util.Set;
  */
 public record RecipeDefinition(String key, String name, Set<String> inputItemKeys,
                                Optional<String> targetObjectKey, Optional<String> resultItemKey,
-                               boolean consumeInputs, boolean opensTarget) {
+                               boolean consumeInputs, boolean opensTarget, java.util.Map<String,Integer> inputQuantities,int resultQuantity) {
+    public RecipeDefinition(String key,String name,Set<String> inputs,Optional<String> target,Optional<String> result,boolean consume,boolean open) {
+        this(key,name,inputs,target,result,consume,open,java.util.Map.of(),1);
+    }
     public RecipeDefinition(String key, String name, Set<String> inputs, Optional<String> target,
                             Optional<String> result, boolean consume) {
         this(key, name, inputs, target, result, consume, false);
@@ -29,5 +32,9 @@ public record RecipeDefinition(String key, String name, Set<String> inputItemKey
         Keys.optional(targetObjectKey, "recipe targetObjectKey");
         Keys.optional(resultItemKey, "recipe resultItemKey");
         if (opensTarget && targetObjectKey.isEmpty()) throw new IllegalArgumentException("opensTarget requires an object target");
+        inputQuantities=inputQuantities==null?java.util.Map.of():java.util.Map.copyOf(inputQuantities);
+        if(!inputItemKeys.containsAll(inputQuantities.keySet()) || inputQuantities.values().stream().anyMatch(n -> n<1)) throw new IllegalArgumentException("Invalid recipe quantities");
+        if(resultQuantity==0) resultQuantity=1; // Older snapshots omitted the additive field.
+        if(resultQuantity<1) throw new IllegalArgumentException("Invalid result quantity");
     }
 }

@@ -66,6 +66,7 @@ public class WorldYamlLoader {
         List<RoomDefinition> rooms = new ArrayList<>();
         List<TileDefinition> tiles = new ArrayList<>();
         List<ConnectionDefinition> edges = new ArrayList<>();
+        var entityRefs=new java.util.TreeMap<String,List<String>>();
         for (Object entry : list(roomFile.get("rooms"), "rooms.yaml: rooms")) {
             var room = map(entry, "rooms.yaml: room");
             fields(room, "rooms.yaml: room", Set.of("key", "name", "description", "tiles", "connections", "objectKeys", "npcKeys", "eventKeys"));
@@ -102,12 +103,20 @@ public class WorldYamlLoader {
             }
             for (String reserved : List.of("objectKeys", "npcKeys", "eventKeys")) {
                 if (room.containsKey(reserved)) {
-                    require(list(room.get(reserved), path + "." + reserved).isEmpty(),
-                            path + ": non-empty " + reserved + " is unsupported by the world/rooms importer");
+                    var refs=list(room.get(reserved),path+"."+reserved).stream().map(v -> { require(v instanceof String && !((String)v).isBlank(),path+": "+reserved+" entries must be keys");return (String)v; }).toList();
+                    require(new java.util.HashSet<>(refs).size()==refs.size(),path+": duplicate entity references");
+                    entityRefs.put(roomKey+"\n"+reserved,refs);
                 }
             }
         }
-        var result = new ImportedWorld(definition, rooms, tiles, edges, time);
+        String authoredSpawn=definition.startTileKey();
+        if(tiles.stream().noneMatch(t -> t.tileKey().equals(authoredSpawn)) && rooms.stream().anyMatch(r -> authoredSpawn.equals(r.roomKey()+"-0-0"))) {
+            var matches=rooms.stream().filter(r -> authoredSpawn.equals(r.roomKey()+"-0-0"))
+                    .flatMap(r -> tiles.stream().filter(t -> t.roomKey().equals(r.roomKey()))).toList();
+            require(matches.size()==1,"world.yaml: startTileKey legacy alias must identify one authored room tile");
+            definition=new WorldDefinition(key,definition.name(),definition.description(),matches.getFirst().tileKey());
+        }
+        var result = new ImportedWorld(definition, rooms, tiles, edges, time,entityRefs);
         WorldContentValidator.validate(result);
         return result;
     }
@@ -117,6 +126,9 @@ public class WorldYamlLoader {
             byte[] bytes = input.readNBytes(MAX_FILE_BYTES + 1);
             require(bytes.length <= MAX_FILE_BYTES, file.getFileName() + ": file exceeds 1 MiB limit");
             String source = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+            // Story schema 1 uses a bare '-' as an intentional description placeholder.
+            // Treat only that exact scalar as text in memory; never rewrite the source file.
+            source=source.replaceAll("(?m)^([\\t ]*description:)[\\t ]+-[\\t ]*(?=\\r?$)","$1 '-'");
             var options = new LoaderOptions();
             options.setAllowDuplicateKeys(false);
             options.setMaxAliasesForCollections(0);

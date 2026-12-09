@@ -56,11 +56,11 @@ class ExtendedContentValidationTest {
         assertThatThrownBy(() -> new GameplayYamlLoader().load(directory,new WorldYamlLoader().load(directory)))
                 .isInstanceOf(IllegalArgumentException.class);
     }
-    @Test void e1205ExistingExamplesRemainValidAndOnlySchemaTwoDailyRoutinesExecute() throws Exception {
+    @Test void e1205BothApprovedWeekdayAndDailyRoutinesExecute() throws Exception {
         copy();
         var defs=new GameplayYamlLoader().load(directory,new WorldYamlLoader().load(directory));
         assertThat(defs.events()).hasSize(5); assertThat(defs.schedules()).hasSize(1);
-        var legacy=Path.of("../Story/content-yaml");
-        assertThat(new GameplayYamlLoader().load(legacy,new WorldYamlLoader().load(legacy)).schedules()).isEmpty();
+        var legacy=Path.of("src/test/resources/legacy-content");
+        assertThat(new GameplayYamlLoader().load(legacy,new WorldYamlLoader().load(legacy)).schedules()).hasSize(1);
     }
 }

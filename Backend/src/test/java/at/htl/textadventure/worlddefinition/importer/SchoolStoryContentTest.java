@@ -1,0 +1,43 @@
+package at.htl.textadventure.worlddefinition.importer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import java.nio.file.*;
+import java.util.*;
+import static org.assertj.core.api.Assertions.*;
+class SchoolStoryContentTest {
+    @TempDir Path temp;
+    @ParameterizedTest
+    @ValueSource(strings={"choice","container","quantity","hint","source","weekday","reference"})
+    void e1205RejectsInvalidFinalStoryMechanicsBeforeAnyImport(String scenario) throws Exception {
+        var path=Path.of("../Story/content-yaml");
+        try(var files=Files.list(path)){for(var file:files.filter(p -> p.toString().endsWith(".yaml")).toList())Files.copy(file,temp.resolve(file.getFileName()));}
+        String file,before,after;
+        switch(scenario) {
+            case "choice" -> {file="dialogs";before="hasItem: bunker-key";after="hasItem: missing";}
+            case "container" -> {file="objects";before="containsItemKey: answer-key";after="containsItemKey: missing";}
+            case "quantity" -> {file="recipes";before="resultQuantity: 1";after="resultQuantity: 0";}
+            case "hint" -> {file="objects";before="untilObjectiveKey: find-answer-key-room";after="untilObjectiveKey: missing";}
+            case "source" -> {file="objects";before="spawnsItemKey: coin";after="spawnsItemKey: missing";}
+            case "weekday" -> {file="schedules";before="MONDAY";after="FUNDAY";}
+            case "reference" -> {file="quests";before="targetKey: answer-key-room-lock";after="targetKey: missing-lock";}
+            default -> throw new AssertionError(scenario);
+        }
+        var target=temp.resolve(file+".yaml");var text=Files.readString(target);assertThat(text).contains(before);Files.writeString(target,text.replace(before,after));
+        assertThatThrownBy(() -> new GameplayYamlLoader().load(temp,new WorldYamlLoader().load(temp))).isInstanceOf(IllegalArgumentException.class);
+    }
+    @Test void e1205FinalAuthoredContentLoadsWithoutChangingAnySource() throws Exception {
+        var path=Path.of("../Story/content-yaml"); var source=new TreeMap<String,String>();
+        try(var files=Files.list(path)) { for(var file:files.filter(p -> p.toString().endsWith(".yaml")).toList()) source.put(file.getFileName().toString(),Files.readString(file)); }
+        var world=WorldStoryBindings.connectFloors(new WorldYamlLoader().load(path),at.htl.textadventure.config.StoryIntegrationProperties.defaults());
+        var definitions=new GameplayYamlLoader().load(path,world);
+        assertThat(world.tiles()).hasSize(433);assertThat(world.rooms()).hasSize(145);
+        assertThat(world.world().startTileKey()).isEqualTo("main-hall-29-24");
+        assertThat(definitions.npcs()).hasSize(9);assertThat(definitions.quests()).hasSize(1);assertThat(definitions.schedules()).hasSize(9);
+        for(var entry:source.entrySet()) assertThat(Files.readString(path.resolve(entry.getKey()))).isEqualTo(entry.getValue());
+        var seen=new HashSet<String>(); var queue=new ArrayDeque<String>(); queue.add(world.world().startTileKey());
+        while(!queue.isEmpty()) { var tile=queue.remove(); if(!seen.add(tile)) continue;world.connections().stream().filter(c -> c.fromTileKey().equals(tile)).forEach(c -> queue.add(c.toTileKey())); }
+        assertThat(seen).contains("og14-30-1","l-wl-38-3","bunker-44-2","cafe-31-19");
+    }
+}

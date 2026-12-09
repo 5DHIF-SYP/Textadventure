@@ -9,6 +9,14 @@ import java.util.*;
 import static org.assertj.core.api.Assertions.*;
 
 class DailyScheduleRulesTest {
+    @Test void e0607WeekdaysAndOvernightUseTheStartingDateWithExclusiveEnd() {
+        var entry=new ScheduleEntry(LocalTime.of(22,0),LocalTime.of(2,0),"night",Set.of(java.time.DayOfWeek.FRIDAY),"Patrol");
+        assertThat(entry.contains(java.time.LocalDateTime.parse("2026-12-11T22:00:00"))).isTrue();
+        assertThat(entry.contains(java.time.LocalDateTime.parse("2026-12-12T01:59:00"))).isTrue();
+        assertThat(entry.contains(java.time.LocalDateTime.parse("2026-12-12T02:00:00"))).isFalse();
+        assertThat(entry.contains(java.time.LocalDateTime.parse("2026-12-12T22:00:00"))).isFalse();
+        assertThat(entry.contains(java.time.LocalDateTime.parse("2026-12-11T01:00:00"))).isFalse();
+    }
     @Test void e0606E0804HalfOpenDailyIntervalsHandleOvernightAndRestoreFallbackAfterDowntime() {
         var schedule=new DailySchedule("daily","npc",List.of(new ScheduleEntry(LocalTime.of(22,0),LocalTime.of(2,0),"night"),
                 new ScheduleEntry(LocalTime.of(8,0),LocalTime.of(12,0),"office")));

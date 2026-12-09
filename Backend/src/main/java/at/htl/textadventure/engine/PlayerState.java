@@ -14,7 +14,8 @@ import java.util.TreeMap;
  * @param dialogNodes  NPC key to the dialog node the player is at
  */
 public record PlayerState(String tileKey, Map<String, Integer> inventory, Map<String, String> dialogNodes,
-                          java.util.Set<String> receivedDialogGrants, Map<String,String> shownDialogNodes) {
+                          java.util.Set<String> receivedDialogGrants, Map<String,String> shownDialogNodes, StoryProgress story) {
+    public PlayerState(String tile,Map<String,Integer> inventory,Map<String,String> nodes,java.util.Set<String> grants,Map<String,String> shown) { this(tile,inventory,nodes,grants,shown,StoryProgress.empty()); }
     public PlayerState(String tile,Map<String,Integer> inventory,Map<String,String> nodes,java.util.Set<String> grants) {
         this(tile,inventory,nodes,grants,Map.of());
     }
@@ -31,6 +32,7 @@ public record PlayerState(String tileKey, Map<String, Integer> inventory, Map<St
         dialogNodes = Collections.unmodifiableSortedMap(new TreeMap<>(dialogNodes));
         receivedDialogGrants = receivedDialogGrants == null ? java.util.Set.of() : java.util.Set.copyOf(receivedDialogGrants);
         shownDialogNodes = shownDialogNodes == null ? Map.of() : Map.copyOf(shownDialogNodes);
+        story=story==null?StoryProgress.empty():story;
     }
 
     /** A new player with an empty backpack on the given tile (E02-06). */
@@ -39,28 +41,30 @@ public record PlayerState(String tileKey, Map<String, Integer> inventory, Map<St
     }
 
     public PlayerState withTileKey(String newTileKey) {
-        return new PlayerState(newTileKey, inventory, dialogNodes, receivedDialogGrants,shownDialogNodes);
+        return new PlayerState(newTileKey, inventory, dialogNodes, receivedDialogGrants,shownDialogNodes,story);
     }
 
     public PlayerState withInventory(Map<String, Integer> newInventory) {
-        return new PlayerState(tileKey, newInventory, dialogNodes, receivedDialogGrants,shownDialogNodes);
+        return new PlayerState(tileKey, newInventory, dialogNodes, receivedDialogGrants,shownDialogNodes,story);
     }
 
     public PlayerState withDialogNode(String npcKey, String nodeKey) {
         var nodes = new TreeMap<>(dialogNodes);
         nodes.put(npcKey, nodeKey);
-        return new PlayerState(tileKey, inventory, nodes, receivedDialogGrants,shownDialogNodes);
+        return new PlayerState(tileKey, inventory, nodes, receivedDialogGrants,shownDialogNodes,story);
     }
 
     public PlayerState withReceivedGrant(String grantKey) {
         var grants = new java.util.TreeSet<>(receivedDialogGrants); grants.add(grantKey);
-        return new PlayerState(tileKey, inventory, dialogNodes, grants,shownDialogNodes);
+        return new PlayerState(tileKey, inventory, dialogNodes, grants,shownDialogNodes,story);
     }
     public PlayerState withShownDialog(String npc,String node) {
         var shown=new TreeMap<>(shownDialogNodes);
         if(node==null) shown.remove(npc); else shown.put(npc,node);
-        return new PlayerState(tileKey,inventory,dialogNodes,receivedDialogGrants,shown);
+        return new PlayerState(tileKey,inventory,dialogNodes,receivedDialogGrants,shown,story);
     }
+
+    public PlayerState withStory(StoryProgress value) { return new PlayerState(tileKey,inventory,dialogNodes,receivedDialogGrants,shownDialogNodes,value); }
 
     static SortedMap<String, Integer> amounts(Map<String, Integer> source, String name) {
         Objects.requireNonNull(source, name + " must not be null");

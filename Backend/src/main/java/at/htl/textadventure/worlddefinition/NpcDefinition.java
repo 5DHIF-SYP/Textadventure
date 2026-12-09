@@ -13,4 +13,8 @@ public record NpcDefinition(String key, String name, String description, Optiona
         Keys.optional(initialTileKey, "npc initialTileKey");
         Keys.optional(dialogKey, "npc dialogKey");
     }
+    /** Authored biographies contain private plot notes; only the introductory sentence is public. */
+    public String publicDescription() {
+        var sentences=description.split("(?<=\\.)\\s+",2);return sentences[0];
+    }
 }

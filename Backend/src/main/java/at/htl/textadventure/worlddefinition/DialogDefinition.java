@@ -37,11 +37,13 @@ public record DialogDefinition(String key, List<Node> nodes) {
     }
 
     /** @param nextNodeKey node that follows this answer; empty ends the conversation */
-    public record Choice(String text, Optional<String> nextNodeKey) {
+    public record Choice(String text, Optional<String> nextNodeKey, Optional<String> requiredItemKey) {
+        public Choice(String text,Optional<String> next) { this(text,next,Optional.empty()); }
 
         public Choice {
             Keys.require(text, "dialog choice text");
             Keys.optional(nextNodeKey, "dialog choice nextNodeKey");
+            requiredItemKey=requiredItemKey==null?Optional.empty():requiredItemKey;
         }
     }
 }

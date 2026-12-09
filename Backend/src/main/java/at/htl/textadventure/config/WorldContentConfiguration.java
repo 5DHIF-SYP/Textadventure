@@ -12,15 +12,15 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 
 @Configuration(proxyBeanMethods = false)
-@EnableConfigurationProperties(WorldContentProperties.class)
+@EnableConfigurationProperties({WorldContentProperties.class,StoryIntegrationProperties.class})
 public class WorldContentConfiguration {
     @Bean
-    public ApplicationRunner worldContentImport(WorldContentProperties properties, WorldDefinitionSync synchronization) {
-        return new ImportRunner(properties, synchronization);
+    public ApplicationRunner worldContentImport(WorldContentProperties properties, WorldDefinitionSync synchronization,StoryIntegrationProperties settings) {
+        return new ImportRunner(properties, synchronization,settings);
     }
 
     /** Definitions must be committed before the clock runner enumerates shared worlds. */
-    private record ImportRunner(WorldContentProperties properties, WorldDefinitionSync synchronization)
+    private record ImportRunner(WorldContentProperties properties, WorldDefinitionSync synchronization,StoryIntegrationProperties settings)
             implements ApplicationRunner, Ordered {
         @Override
         public int getOrder() {
@@ -33,8 +33,8 @@ public class WorldContentConfiguration {
                 return;
             }
             // Parse and validate the entire supported slice before beginning database writes.
-            var content = new WorldYamlLoader().load(properties.path());
-            var gameplay = new GameplayYamlLoader().load(properties.path(), content);
+            var content = at.htl.textadventure.worlddefinition.importer.WorldStoryBindings.connectFloors(new WorldYamlLoader().load(properties.path()),settings);
+            var gameplay = new GameplayYamlLoader(settings).load(properties.path(), content);
             synchronization.synchronizeGameplay(content, gameplay);
             LoggerFactory.getLogger(WorldContentConfiguration.class).info(
                     "World definitions synchronized: {} rooms, {} tiles, {} directed connections",
