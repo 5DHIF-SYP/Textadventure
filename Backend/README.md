@@ -901,4 +901,8 @@ is 2 seconds and read timeout 8 seconds, with at most two attempts.
 The frontend uses the same command endpoint/loading/history and never contacts
 Carla directly. Provider testing for this integration uses simulated responses;
 a real Carla request is deliberately not run without an explicitly configured key.
+Accuracy measurement: a versioned AI test set (movement, items, combinations, NPCs,
+invalid input, prompt injection) reports per-category accuracy against the real AI and
+fails on any injection-caused state change. It is opt-in (AI_API_KEY plus -Dai.eval=true)
+and never runs in CI; see [AI-EVAL.md](AI-EVAL.md).
 The visible context request is also capped at 16,384 UTF-16 code units before calling Carla. The simulated-provider integration test checks changes to both player versions and shared visible state while interpretation is in flight.

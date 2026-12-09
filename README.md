@@ -202,6 +202,10 @@ is 2 seconds and read timeout 8 seconds, with at most two attempts.
 The frontend uses the same command endpoint/loading/history and never contacts
 Carla directly. Provider testing for this integration uses simulated responses;
 a real Carla request is deliberately not run without an explicitly configured key.
+Accuracy measurement: a versioned AI test set (movement, items, combinations, NPCs,
+invalid input, prompt injection) reports per-category accuracy against the real AI and
+fails on any injection-caused state change. It is opt-in (AI_API_KEY plus -Dai.eval=true)
+and never runs in CI; see [Backend/AI-EVAL.md](Backend/AI-EVAL.md).
 Carla integration verification: full backend verify succeeded (553 reported,
 552 passed, one opt-in live-provider test skipped at the user's request), including
 real PostgreSQL and a simulated HTTP provider. All 130 frontend tests, lint and

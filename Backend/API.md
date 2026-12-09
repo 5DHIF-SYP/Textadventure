@@ -238,6 +238,8 @@ cd Backend
 AI_API_KEY=... ./mvnw test -Dtest=AiInterpreterLiveTest
 ```
 
+**Genauigkeitsmessung:** Ein versioniertes Testset mit Bewegungen, Items, Kombinationen, NPCs, ungültigen Eingaben und Prompt-Injection misst die Trefferquote pro Kategorie gegen die echte KI. Prompt-Injection darf den Spielzustand nie ändern. Opt-in mit `AI_API_KEY` und `-Dai.eval=true`; Anleitung, Regeln und Ergebnisse in [AI-EVAL.md](AI-EVAL.md).
+
 `AiCommandInterpreter` bekommt `llm.instructions` und `outputSchema` aus `Story/content-yaml/actions.yaml` als String im Konstruktor. AiPromptLoader lädt diese Daten beim Start aus dem konfigurierten externen Inhaltsverzeichnis, wenn die KI aktiviert ist.
 
 ### Fehler
