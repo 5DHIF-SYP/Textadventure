@@ -15,6 +15,8 @@ tile connections, walkability, environmental blocking and access checks still ap
 From `Backend/`, run `.\mvnw.cmd -B '-Dtest=SharedTileMovementIntegrationTest' test`
 with Docker for the isolated PostgreSQL shared-tile regression, including races,
 logout, rollback, unique-item ownership and restart preservation.
+See [the backend API contract](Backend/API.md) for the distinction between player
+presence and explicit non-player collision obstacles.
 
 ## Run locally
 

@@ -57,7 +57,8 @@ V5 adds `gameplay_content` (schema version 1 validated definition JSONB),
 `world_game_state` (shared items, NPC positions and per-key seed markers),
 `player_game_state` (inventory and dialogue JSONB), and `player_quest_progress`
 (ACTIVE/COMPLETED plus completed objective keys). Position/version remain in the
-existing player_state table. Occupancy is derived, never persisted in snapshots.
+existing player_state table. Player presence is projected separately for views;
+non-player collision input is runtime-only and currently empty.
 Definition import and runtime changes use the same world lock. Published V1-V4
 are unchanged; snapshots never replace missing state during reads/commands.
 Stable keys cannot disappear and quest assignment/objective changes require an
@@ -76,7 +77,7 @@ erDiagram
 This extends the documented persistence model; the original UML artifact is still
 unavailable, so this is not a claim of full E12-03 source verification.
 `LiveGameplayIntegrationTest` boots the real production importer/runtime, checks
-quest lifecycle, item-transfer concurrency, collisions, enrollment preservation,
+quest lifecycle, item-transfer concurrency, shared-tile movement, enrollment preservation,
 rollback and full-context restart. `RuntimeVisibilityTest`, `GameplayActionsTest`,
 `GameViewClockTest`, `QuestProgressRulesTest`, `GameStartControllerTest` and
 `GameplayYamlLoaderTest` cover projection, publication decisions, rules, input and
@@ -380,7 +381,7 @@ erDiagram
 
 The intended engine integration is: resolve a trusted player ID, enter `WorldTransactions.inWorld`, load the latest state, let game logic validate its typed action, and persist approved changes using the loaded player version. When called as the outer transaction boundary, the method returns after commit; when joining a caller's transaction, the caller owns the final commit. The callback runs once. A rejected action can return without writing. Let persistence failures propagate; do not catch a failure and commit partial work. Use one world per write transaction and acquire its lock before any player/resource locks. Read-only view queries need no write lock; use a read-only application transaction with suitable isolation (for example `REPEATABLE_READ`) when several queries need one consistent snapshot. Do not call AI or other network services while holding the world lock. Register invalidations with `AfterCommitNotificationPublisher` inside the successful write transaction; it queues only after the final commit.
 
-World-level serialization is a deliberately simple initial concurrency policy across backend processes. Optimistic player versions additionally reject stale snapshots. It does not itself implement collision rules or unique-item pickup (`E10-04` remains partial); future writes must follow this same transaction protocol. No unique constraint is imposed on player tile occupancy, because whether players collide is decided by game logic.
+World-level serialization is a deliberately simple initial concurrency policy across backend processes. Optimistic player versions additionally reject stale snapshots. Engine/runtime rules govern environmental collisions and unique-item pickup; writes must follow this same transaction protocol. No unique constraint is imposed on player tile occupancy: the approved multiplayer policy allows players to share a tile. Player positions must not be used as movement obstacles.
 
 Definitions must be created together in an explicit transaction, ordered world → rooms → tiles → runtime world → optional players. Use Spring `TransactionTemplate` or an application `@Transactional` method for that initial setup; `inWorld` requires an existing runtime world. Subsequent definition synchronization must acquire that world's lock before updating definitions used by concurrent actions. The spawn foreign key is checked at commit, so an incomplete world cannot be saved. Room and player tile references must belong to the same world. Database constraints protect nonblank keys/names, required values, coordinates, references, and non-negative versions. Walkability, blocked state, adjacency, spawn suitability, and permitted actions remain importer/game-logic validations.
 
