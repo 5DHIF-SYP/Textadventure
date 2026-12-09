@@ -67,7 +67,13 @@ public class WorldYamlLoader {
         List<TileDefinition> tiles = new ArrayList<>();
         List<ConnectionDefinition> edges = new ArrayList<>();
         var entityRefs=new java.util.TreeMap<String,List<String>>();
-        for (Object entry : list(roomFile.get("rooms"), "rooms.yaml: rooms")) {
+        var roomEntries=list(roomFile.get("rooms"),"rooms.yaml: rooms");
+        var authoredTiles=roomEntries.stream().map(raw -> map(raw,"room"))
+                .flatMap(r -> list(r.get("tiles"),"room.tiles").stream()).map(raw -> map(raw,"tile").get("key"))
+                .collect(java.util.stream.Collectors.toSet());
+        boolean retiredDemo=key.equals("main-world") && authoredTiles.contains("main-hall-29-24")
+                && !authoredTiles.contains("main-hall-0-0") && !authoredTiles.contains("main-hall-1-0");
+        for (Object entry : roomEntries) {
             var room = map(entry, "rooms.yaml: room");
             fields(room, "rooms.yaml: room", Set.of("key", "name", "description", "tiles", "connections", "objectKeys", "npcKeys", "eventKeys"));
             String roomKey = text(room, "key", "rooms.yaml: room", true);
@@ -90,7 +96,6 @@ public class WorldYamlLoader {
                 var edge = map(edgeEntry, path + ".connection");
                 fields(edge, path + ".connection", Set.of("fromTileKey", "direction", "toTileKey", "doorKey"));
                 String from = text(edge, "fromTileKey", path + ".connection", true);
-                require(localTiles.contains(from), path + ": connection fromTileKey '" + from + "' is not in this room");
                 var door = edge.get("doorKey") == null ? Optional.<String>empty()
                         : Optional.of(text(edge, "doorKey", path + ".connection", true));
                 Direction direction;
@@ -99,6 +104,11 @@ public class WorldYamlLoader {
                 } catch (IllegalArgumentException invalid) {
                     throw new ContentValidationException(path + ": direction must be NORTH, EAST, SOUTH or WEST", invalid);
                 }
+                // The merged campus source retains precisely this orphaned demo exit. Its two
+                // IDs survive in the archived upgrade, not as a playable campus connection.
+                if(retiredDemo && roomKey.equals("eg-hallway") && from.equals("main-hall-1-0")
+                        && direction==Direction.WEST && "main-hall-0-0".equals(edge.get("toTileKey")) && door.isEmpty()) continue;
+                require(localTiles.contains(from), path + ": connection fromTileKey '" + from + "' is not in this room");
                 edges.add(new ConnectionDefinition(from, direction, text(edge, "toTileKey", path + ".connection", true), door));
             }
             for (String reserved : List.of("objectKeys", "npcKeys", "eventKeys")) {

@@ -19,6 +19,9 @@ The root README describes the playable quest and remaining prose-only content.
   A bare `description: -` is read as the literal placeholder in memory; `none` is
   also a placeholder in the current story. Runtime
   tile views use the room name for this placeholder. Source bytes are untouched.
+  The campus's exact orphaned `main-hall-1-0 WEST main-hall-0-0` exit in
+  `eg-hallway` is ignored only when both retired demo tiles are absent. Other
+  invalid exits still fail; archived demo saves retain their old definitions.
 - Weekly entries use the authoritative calendar date, half-open times and the
   starting weekday for overnight entries. Null locations mean the NPC's home;
   room-only locations choose the nearest walkable tile to home, with stable-key

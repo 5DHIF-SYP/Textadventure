@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
+import java.nio.file.Path;
 import java.util.concurrent.*;
 import static org.assertj.core.api.Assertions.*;
 

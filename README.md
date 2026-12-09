@@ -270,6 +270,10 @@ Story placeholders and proposals are not treated as implementation TODOs or
 approval for excluded mechanics. New definitions/text are imported by stable key;
 existing inventories, collected items, grants, event decisions and quests survive.
 
+The latest merged story also contains one orphaned WEST exit between the retired
+demo tiles inside the EG hallway. The importer ignores only that exact known
+remnant when both old tiles are absent; other missing/misplaced exits still fail.
+
 Game-logic verification (2026-12-09): Java 21 backend `verify` reported 593 tests,
 592 passed and one opt-in live-provider test skipped. After the final recipe/key
 precedence fix, 87 affected engine/boundary/content/PostgreSQL regression tests

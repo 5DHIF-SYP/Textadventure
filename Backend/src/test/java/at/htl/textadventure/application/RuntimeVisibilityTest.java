@@ -5,6 +5,7 @@ import at.htl.textadventure.engine.*;
 import at.htl.textadventure.persistence.GameplayStore;
 import at.htl.textadventure.worlddefinition.importer.*;
 import org.junit.jupiter.api.Test;
+import java.nio.file.Path;
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;

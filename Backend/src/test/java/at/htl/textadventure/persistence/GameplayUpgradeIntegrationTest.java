@@ -53,7 +53,9 @@ class GameplayUpgradeIntegrationTest {
                 assertThat(state.player().inventory()).containsEntry("chalk",1);
                 assertThat(state.player().receivedDialogGrants()).isEmpty();
                 assertThat(state.player().shownDialogNodes()).isEmpty();
+                assertThat(state.player().story()).isEqualTo(at.htl.textadventure.engine.StoryProgress.empty());
                 assertThat(state.world().openedObjects()).isEmpty();
+                assertThat(state.world().claimedObjects()).isEmpty();
                 assertThat(store.content("old").events()).isEmpty();
                 assertThat(store.content("old").objects().getFirst().allowedInteractions()).containsExactlyInAnyOrder("EXAMINE","USE");
                 assertThat(store.quests(player).get("old-quest").completedObjectives()).containsExactly("find");

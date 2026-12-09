@@ -8,6 +8,15 @@ import java.util.*;
 import static org.assertj.core.api.Assertions.*;
 class SchoolStoryContentTest {
     @TempDir Path temp;
+    @Test void e1205OnlyTheKnownRetiredDemoExitIsIgnoredInTheCampus() throws Exception {
+        var source=Path.of("../Story/content-yaml");
+        Files.copy(source.resolve("world.yaml"),temp.resolve("world.yaml"));
+        var rooms=Files.readString(source.resolve("rooms.yaml")).replace("\r\n","\n");
+        String old="fromTileKey: main-hall-1-0\n    direction: WEST\n    toTileKey: main-hall-0-0";
+        assertThat(rooms).contains(old);
+        Files.writeString(temp.resolve("rooms.yaml"),rooms.replace(old,old.replace("direction: WEST","direction: EAST")));
+        assertThatThrownBy(() -> new WorldYamlLoader().load(temp)).isInstanceOf(ContentValidationException.class).hasMessageContaining("fromTileKey");
+    }
     @ParameterizedTest
     @ValueSource(strings={"choice","container","quantity","hint","source","weekday","reference"})
     void e1205RejectsInvalidFinalStoryMechanicsBeforeAnyImport(String scenario) throws Exception {
