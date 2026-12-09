@@ -141,6 +141,8 @@ World-lock wait and actual transaction completion are diagnosed at DEBUG; rollba
 
 AI diagnostics include attempt number, outcome/type, duration and sanitized input; configured URLs, prompts, context and provider bodies are omitted. Unexpected fallback failures retain safe source traces. Simulated retry/fallback tests verify redaction.
 
+Explicit player start logs requested UUID and created/resumed enrollment preparation with pendingCommit=true. Transaction completion establishes the final outcome; existing start and live-gameplay tests cover initialization/resume preservation.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
