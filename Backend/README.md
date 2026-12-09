@@ -835,7 +835,9 @@ Run `.\mvnw.cmd -B verify` from `Backend/` with Docker running (`./mvnw` on Linu
 
 The parser now also recognizes examine, take/drop, use/combine, talk, inventory and help commands. Its existing 200-character parser limit is unchanged; the HTTP submission limit remains 1000 characters. No parser/engine execution is wired into the command endpoint yet. See the pure engine below for the added rule coverage.
 
-`command/CommandParser` übersetzt Eingaben bis 1000 UTF-16-Codeeinheiten in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. API und Parser verwenden denselben Grenzwert aus `CommandText`; Text wird nicht gekürzt. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left` sowie die unten dokumentierten Engine-Befehle. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Der Parser wird von der Anwendungsgrenze verwendet, sobald ein vollständiger Runtime-Adapter verfügbar ist; er führt selbst keine Bewegung aus.
+`command/CommandParser` übersetzt Eingaben bis 1000 UTF-16-Codeeinheiten in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. API und Parser verwenden denselben Grenzwert aus `CommandText`; Text wird nicht gekürzt. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left` sowie die unten dokumentierten Engine-Befehle. Ein Bewegungsverb (`go`, `move`, `walk`, `run`, `head`) und optional `to`/`to the` dürfen vor jedem Richtungswort stehen, auch vor Kurzformen: `go e`, `move n`, `walk to the north` und `go left` verhalten sich wie `e`, `n` und `west`. `open <object>` sowie `give <item> to <npc>` (auch `hand over …`) werden zu `GameCommand.Open` bzw. `GameCommand.Give`; die Spielregeln dazu liegen in der Engine. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Der Parser wird von der Anwendungsgrenze verwendet, sobald ein vollständiger Runtime-Adapter verfügbar ist; er führt selbst keine Bewegung aus.
+
+Versteht der Parser einen Text nicht und ist keine KI eingerichtet (oder fragt die KI nicht zurück), sucht `command/CommandSuggester` einen Hinweis, ohne etwas auszuführen: Tippfehler im Verb oder in der Richtung ergeben `I do not understand that. Did you mean "take chalk"?` (für `tkae chalk`, `go nrth`, `opne door`), ein bekanntes Verb in falscher Form ergibt die Verwendung (`give chalk` → `Try: give <item> to <person>`). Ohne passenden Hinweis (`I fly to the moon`) kommt ein freundlicher Standardtext mit Beispielen. Der Code bleibt `UNKNOWN_COMMAND`; alle Texte stehen in `messages.properties` (`command.unknown.*`, `command.usage.*`). Tests: `CommandParserTest`, `CommandParserGameplayTest`, `CommandSuggesterTest`, `GameBoundaryIntegrationTest`.
 
 Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01-03`, die Richtungsmenge aus `E02-03` sowie die Eingabelängenbegrenzung aus `NFR-06`. KI-Interpretation (`E01`) und Spielzustand bleiben offen.
 
@@ -985,4 +987,8 @@ is 2 seconds and read timeout 8 seconds, with at most two attempts.
 The frontend uses the same command endpoint/loading/history and never contacts
 Carla directly. Provider testing for this integration uses simulated responses;
 a real Carla request is deliberately not run without an explicitly configured key.
+Accuracy measurement: a versioned AI test set (movement, items, combinations, NPCs,
+invalid input, prompt injection) reports per-category accuracy against the real AI and
+fails on any injection-caused state change. It is opt-in (AI_API_KEY plus -Dai.eval=true)
+and never runs in CI; see [AI-EVAL.md](AI-EVAL.md).
 The visible context request is also capped at 16,384 UTF-16 code units before calling Carla. The simulated-provider integration test checks changes to both player versions and shared visible state while interpretation is in flight.

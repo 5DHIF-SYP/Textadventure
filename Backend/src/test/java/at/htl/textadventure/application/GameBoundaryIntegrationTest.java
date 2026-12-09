@@ -164,7 +164,14 @@ class GameBoundaryIntegrationTest {
                 .andExpect(jsonPath("$.code").value("MOVE_BLOCKED"))
                 .andExpect(jsonPath("$.view").doesNotExist());
         command("{\"text\":\"fly to the moon\"}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value("UNKNOWN_COMMAND"));
+                .andExpect(jsonPath("$.code").value("UNKNOWN_COMMAND"))
+                .andExpect(jsonPath("$.message").value(containsString("Type \"help\" for all commands")));
+        command("{\"text\":\"tkae chalk\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("UNKNOWN_COMMAND"))
+                .andExpect(jsonPath("$.message").value("I do not understand that. Did you mean \"take chalk\"?"));
+        command("{\"text\":\"give chalk\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("UNKNOWN_COMMAND"))
+                .andExpect(jsonPath("$.message").value("I do not understand that. Try: give <item> to <person>"));
         assertThat(runtime.saveCalls).isZero();
         assertUnchanged();
     }

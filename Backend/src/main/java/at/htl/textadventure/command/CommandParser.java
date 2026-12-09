@@ -13,6 +13,9 @@ public class CommandParser {
 
     private static final Pattern PICK_SOMETHING_UP = Pattern.compile("pick (.+) up");
     private static final List<String> ARTICLES = List.of("the ", "a ", "an ", "my ");
+    private static final List<String> MOVE_VERBS = List.of("go ", "move ", "walk ", "run ", "head ");
+    /** Optional words between the verb and the direction; "to the" also covers "to the left". */
+    private static final List<String> MOVE_FILLERS = List.of("to the ", "to ");
 
     private final List<Rule> rules = List.of(
             new Rule(List.of("look at ", "examine ", "inspect ", "x "), rest -> target(rest).map(GameCommand.LookAt::new)),
@@ -46,12 +49,29 @@ public class CommandParser {
                 .or(() -> gameplayCommandFor(normalized));
     }
 
+    /**
+     * "n", "north", "go e", "move to the west", "walk left" (E01-03, E02-03). A movement verb may
+     * come before any direction word, so "go e" works the same as "e" and "go east".
+     */
     private Optional<Direction> directionFor(String input) {
-        return switch (input) {
-            case "north", "northward", "go north", "move north", "up" -> Optional.of(Direction.NORTH);
-            case "east", "eastward", "go east", "move east", "right", "to the right" -> Optional.of(Direction.EAST);
-            case "south", "southward", "go south", "move south", "down" -> Optional.of(Direction.SOUTH);
-            case "west", "westward", "go west", "move west", "left", "to the left" -> Optional.of(Direction.WEST);
+        return directionWord(withoutPrefix(withoutPrefix(input, MOVE_VERBS), MOVE_FILLERS));
+    }
+
+    private static String withoutPrefix(String text, List<String> prefixes) {
+        for (String prefix : prefixes) {
+            if (text.startsWith(prefix)) {
+                return text.substring(prefix.length());
+            }
+        }
+        return text;
+    }
+
+    private static Optional<Direction> directionWord(String word) {
+        return switch (word) {
+            case "n", "north", "northward", "northwards", "up" -> Optional.of(Direction.NORTH);
+            case "e", "east", "eastward", "eastwards", "right" -> Optional.of(Direction.EAST);
+            case "s", "south", "southward", "southwards", "down" -> Optional.of(Direction.SOUTH);
+            case "w", "west", "westward", "westwards", "left" -> Optional.of(Direction.WEST);
             default -> Optional.empty();
         };
     }
@@ -62,10 +82,6 @@ public class CommandParser {
             case "time", "show time", "what time is it" -> Optional.of(new GameCommand.Time());
             case "quests", "show quests", "active quests", "show active quests" -> Optional.of(new GameCommand.Quests());
             case "look around", "l" -> Optional.of(new GameCommand.Look());
-            case "n" -> Optional.of(new GameCommand.Move(Direction.NORTH));
-            case "e" -> Optional.of(new GameCommand.Move(Direction.EAST));
-            case "s" -> Optional.of(new GameCommand.Move(Direction.SOUTH));
-            case "w" -> Optional.of(new GameCommand.Move(Direction.WEST));
             case "inventory", "inv", "i", "backpack", "show inventory", "show backpack",
                  "show my inventory", "show me my inventory", "show my backpack", "show me my backpack",
                  "what am i carrying" ->
