@@ -6,7 +6,16 @@ both command routes execute against production V5 snapshots, GET includes permit
 directions, visible entities and authoritative date/time, and authenticated POST
 `/api/game/start` safely initializes/resumes the player. The frontend consumes
 `/api/realtime` invalidations. Quest/time results and inventory are now supplied by
-production code; unsupported rewards/events/schedules remain deferred.
+production code. The [game logic extension](README.md#game-logic-and-evolving-content)
+adds `open <object>` and `give <item> to <npc>`, shared doors, per-player gifts,
+numbered dialogue answers (`answer <number> to <npc>`), optional visible `interactions`,
+handover quests/item rewards, persisted command/time events and schema-2 daily
+schedules. Existing request/response shapes are unchanged. AI actions `OPEN`
+(`targetKey`) and `GIVE` (`itemKey`, `npcKey`) use the same validation pipeline.
+`CHOOSE` accepts `npcKey` and a positive integer `choice`; the engine checks the
+last shown node and currently visible NPC before following that authored option.
+Inventory is still included only for an inventory command. Scheduled announcements
+appear as message lines on the next accepted gameplay action, not as SSE payloads.
 
 Die Java-Engine ist als reine Bibliothek implementiert. Die Anwendungsgrenze nutzt diese Schnittstelle jetzt über `application/game/GameRuntime`; ein vollständiger Produktionsadapter für Content und gespeicherte Engine-Snapshots fehlt weiterhin. `POST /api/commands` und der Alias `POST /api/game/commands` verwenden dieselbe Orchestrierung und liefern deshalb aktuell `501`. `GET /api/game/view` ist mit Bearer-Authentifizierung implementiert und zeigt nur gespeicherte Raum-/Tile-Texte (ohne Runtime-Adapter keine Richtungen/Spielzeit); nicht zugeordnete Spieler erhalten `409 PLAYER_NOT_READY`, ohne Auto-Spawn. Die folgenden vollständigen `/api/game/**`-Formate sind weiterhin Entwürfe. Maßgeblich sind [die aktuellen HTTP-/Runtime-Verträge in README.md](README.md#application-boundary-and-read-only-view).
 

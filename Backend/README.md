@@ -25,8 +25,9 @@ state through PersistentGameRuntime and GameplayStore.
   authenticated player's active progress. NPC conversations assign authored
   quests. Ordered HAVE_ITEM, INTERACT_WITH_NPC and ENTER_ROOM objectives advance
   only from accepted state, and completed quests never restart. Unstarted quests
-  have no row and are omitted. HAND_OVER_ITEM, rewards/events and schedules remain
-  unsupported. Nonempty quest rewards fail, preserving E18-02's exclusion.
+  have no row and are omitted. HAND_OVER_ITEM, item rewards, command/time events
+  and simple daily schedules are now supported as described below. Currency
+  rewards remain rejected (E18-02).
 - Changed engine state or quest progress publishes through the existing
   AfterCommitNotificationPublisher for all enrolled players in the same world.
   Rejected/unchanged commands do not publish; rollback cancels notices. The
@@ -58,6 +59,108 @@ erDiagram
 
 This extends the documented persistence model; the original UML artifact is still
 unavailable, so this is not a claim of full E12-03 source verification.
+
+## Game logic and evolving content
+
+The current implementation extends E03–E09 and supersedes earlier deferred-feature
+notes in the architectural history below. `engine/` remains pure; application
+services orchestrate all writes under `WorldTransactions`. Content is read from
+PostgreSQL definitions, with no mutable world cache or hard-coded storyline.
+The command boundary validates the engine view before attempting any save, then
+validates rewards/events before committing the combined transition. A bad view
+cannot cause even an attempted persistence call; failures after a write still roll
+back through the enclosing transaction.
+See [the YAML contract and examples](../Story/content-yaml/README.md) before authoring.
+
+- `open <object>` and `use <key> on <door>` validate visible targets, allowed verbs
+  and carried keys. Movement through a closed keyed passage checks possession
+  before unlocking. A collision/invalid move never unlocks it. Open state is shared
+  and persisted by object key. Both directed connections may reference one door;
+  reverse movement is never synthesized. Locked destinations do not leak their
+  descriptions in views. Recipes may set `opensTarget: true` atomically with inputs
+  and result items. Disallowed actions leave state unchanged.
+  An exact authored recipe takes precedence over generic key use, so its input
+  consumption and results cannot be bypassed by the key-opening shortcut.
+- Dialogue nodes may define `giveItems`, granted once per NPC/node/player. Grant
+  markers and the last shown node persist independently. `answer <number> to <npc>`
+  (alias `choose <number> with <npc>`) selects only an offered numbered answer from
+  that visible NPC's last shown node. A null nextNodeKey ends/resets the conversation;
+  grants remain claimed. For compatibility another `talk` still follows the first
+  continuing choice. Invalid answers leave all progress unchanged. Visible object
+  interactions are included in the optional view `interactions` list using resource
+  strings already supported by the frontend.
+  Grant markers survive drops and restarts. Quest `HAND_OVER_ITEM` accepts only the
+  current ordered objective of an active quest, consuming exactly its requested
+  amount through `give <item> to <npc>`. `recipientNpcKey` optionally overrides
+  the assigning NPC. Matching multiple quests chooses the first authored eligible
+  quest; one delivery never counts for two. Completion item rewards are once-only.
+- NPC interactions, pickup, actual room changes, object opening and quest completion
+  can trigger events. Each matching event rolls once; `chancePercent` is finite
+  0–100. `oncePerSession` is retained from the authored format and means once per
+  persistent player identity, including a failed roll, across reconnect/restart.
+  Non-once events evaluate on each matching action. Event decisions/counts and
+  effects commit atomically. Actions cannot recursively invoke events/quests.
+- `SHOW_MESSAGE`, `GIVE_ITEM`, `OPEN_OBJECT`, `SPAWN_ITEM` are explicit allowlisted
+  event actions. Dialogue/event/quest inventory grants all enforce weight and stack
+  limits; failure rejects the entire triggering command before writes. This also
+  preserves handover items/progress on reward failure. Make backpack room and retry.
+- Absolute `GAME_TIME` events evaluate once per world, in timestamp/key order,
+  including missed triggers after downtime. They can announce, open or spawn;
+  personal `GIVE_ITEM` and recurring time triggers are rejected. Announcements go
+  to a durable inbox for currently enrolled players and appear in their next
+  accepted non-query command. They are not SSE message payloads. A rolled-back
+  command does not acknowledge announcements. GET, look, inventory, time, quests
+  and help remain read-only and never start/advance a quest or event.
+- Daily NPC schedules use schema 2, quoted ISO local times, nonoverlapping
+  half-open intervals `[start,end)`, with overnight intervals allowed. Outside an
+  interval the NPC returns to its authored initial tile. Runtime loading derives
+  current NPC positions without writes, so reads/AI validation do not depend on
+  ticker lag. The world timeline persists current positions and publishes after
+  commit independently of player input. It derives the current interval after
+  downtime rather than replaying obsolete intermediate moves. Legacy schema-1
+  weekday schedules remain inactive metadata (E18-07).
+
+`WorldTimelineService` starts ticking after application readiness, every 1000 ms
+by default. Configure `game.timeline.tick-ms` / `GAME_TIMELINE_TICK_MS` and
+`game.timeline.initial-delay-ms` / `GAME_TIMELINE_INITIAL_DELAY_MS` (default 5000).
+`game.timeline.enabled=false` / `GAME_TIMELINE_ENABLED=false` disables automatic
+ticks for deterministic tests; scheduled positions are still derived on reads.
+The production random generator is a replaceable Spring `RandomGenerator` bean;
+tests inject seeded or controlled generators. World locks and durable decisions
+prevent competing tickers from repeating committed world events. SSE delivery
+retains its documented single-process limitation.
+
+V6 adds nullable connection `door_key`, `player_event_progress`,
+`world_event_progress`, and `player_event_inbox`. Event progress references the
+existing player/world records, with stable definition keys validated by import.
+Player JSON adds `receivedDialogGrants` and `shownDialogNodes`; shared JSON adds `openedObjects`.
+These are additive optional fields: old V5 snapshots restore with empty markers
+without being rewritten by reads. No published migration or existing progress
+is reset. New content keys seed once, including definitions with no ground spawn.
+Names/descriptions, quest objective descriptions and event message text can change.
+Removing stable keys or changing quest mechanics/rewards, existing dialogue gifts/routes
+or event trigger/action mechanics requires an explicit progress migration.
+Append new node/event/quest keys for new story behavior. Appending choices to an
+existing node preserves earlier indexes/routes; removing/repointing earlier choices
+requires migration. A previously gift-free node can receive its first gift, but
+an existing claimed gift definition cannot be changed implicitly. Schedule times/locations
+are definition-owned and may change; runtime inventories and completed progress
+remain owned by persistence.
+
+```mermaid
+erDiagram
+    GAMEPLAY_CONTENT ||--o{ WORLD_EVENT_PROGRESS : records
+    PLAYER_GAME_STATE ||--o{ PLAYER_EVENT_PROGRESS : records
+    PLAYER_GAME_STATE ||--o{ PLAYER_EVENT_INBOX : receives
+```
+
+Run `.\mvnw.cmd -B verify` from `Backend/` with JDK 21 and Docker running.
+`ExtendedGameplayTest`, `ExtendedContentValidationTest`, `GameplayProbabilityTest`,
+`DailyScheduleRulesTest`, `ExtendedGameplayIntegrationTest` and
+`GameplayUpgradeIntegrationTest` cover commands, invalid input, RNG boundaries,
+shared unlocks, gifts/rewards, rollback, content additions/text updates, unsafe
+removals, downtime, full-context restart and upgrading genuine V5 snapshots.
+The original sample story remains unchanged apart from the expanded AI action schema.
 `LiveGameplayIntegrationTest` boots the real production importer/runtime, checks
 quest lifecycle, item-transfer concurrency, collisions, enrollment preservation,
 rollback and full-context restart. `RuntimeVisibilityTest`, `GameplayActionsTest`,

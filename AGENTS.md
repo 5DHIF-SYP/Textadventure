@@ -2,6 +2,16 @@
 
 ## Current approved live integration
 
+The current game-logic-team task extends the integration below with data-driven
+object opening/shared doors, numbered dialogue choices/per-player gifts, handover quest objectives
+and item rewards, command/absolute-time events and schema-2 simple daily NPC
+routines. V6 is additive; published V1-V5 remain unchanged. V5 snapshots restore
+with empty defaults for new grant/open-state fields. Story TODO text stays owned
+by the story team. Stable keys allow new content and text updates without resets;
+mechanics changes affecting saved progress still require explicit migrations.
+Legacy schema-1 weekday schedules, currencies/shops/maps and other E18 exclusions
+remain deferred. See the current root/backend/content READMEs for contracts and tests.
+
 The user's approved integration task expands the earlier scaffold milestone. This
 status supersedes older incomplete-runtime/view/frontend status paragraphs below;
 architectural rules and functional-requirements.md still apply. With
