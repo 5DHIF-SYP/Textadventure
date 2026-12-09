@@ -33,3 +33,12 @@ body {
 .error {
   color: var(--error);
 }
+
+.command-reply {
+  white-space: pre-wrap;
+}
+
+.inventory-frame {
+  font: inherit;
+  overflow-x: auto;
+}

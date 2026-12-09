@@ -1,0 +1,116 @@
+---
+title: Tests und Qualität
+description: Teststrategie, Werkzeuge, aktueller Teststand und Qualitätsziele.
+sidebar:
+  order: 4
+---
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Summary from '../../../components/Summary.astro';
+import DataTable from '../../../components/DataTable.astro';
+import tests from '../../../../generated/tests.json';
+
+export const testRows = [
+  { metric: 'Testklassen im Backend', value: tests.backend_classes },
+  { metric: 'Testmethoden im Backend (JUnit 5)', value: tests.backend_methods },
+  { metric: 'Davon Klassen mit echter PostgreSQL-Datenbank über Testcontainers', value: tests.backend_testcontainers.length },
+  { metric: 'Testdateien im Frontend (Vitest)', value: tests.frontend_files },
+];
+
+Die Korrektheit des Spiels wird auf mehreren Ebenen automatisch geprüft: Regeln in Unit-Tests, Datenbank und Import in Integrationstests, die KI-Anbindung mit einer simulierten KI und ganze Spielabläufe durch automatisches Durchspielen. Zeit und Zufall sind in Tests austauschbar, damit jeder Lauf dasselbe Ergebnis liefert.
+
+## Teststrategie
+
+Die Teststrategie legt Ebenen, Zuständigkeiten und Werkzeuge fest (<Req id="E17-01" />). Jede neue Funktion und jede Fehlerbehebung bringt eigene Tests mit. Sie decken den Erfolgsfall, ungültige Eingaben, Randfälle und, wo nötig, die Speicherung ab.
+
+| Ebene | Was geprüft wird | Anforderungen |
+|---|---|---|
+| Unit | Unit-Tests prüfen Parser, Bewegung, Gewicht, Kombinationen, Dialoge, Quest-Ziele und die Zeitskala ohne Datenbank. | <Req id="E17-03" /> |
+| Integration | Integrationstests prüfen mit einer echten PostgreSQL-Datenbank den Import, die Speicherung, Sitzungen und den Erhalt aller Daten über Neustarts. | <Req id="E11-04" />, <Req id="E12-05" /> |
+| KI | Eine simulierte KI liefert gültige, ungültige und veraltete Antworten. Die Tests prüfen, dass nur gültige Vorschläge ausgeführt werden und Ausfälle den Spielstand nicht ändern. | <Req id="E01-06" />, <Req id="NFR-06" /> |
+| Ende-zu-Ende | Walkthrough-Tests spielen Abläufe mit mehreren Spielfiguren über die Anwendungsgrenze durch, einschließlich gleichzeitiger Aktionen und Neustart. | <Req id="E17-04" /> |
+| Frontend | Vitest-Tests prüfen Eingabe, Verlauf, Sitzung, Spielhilfe und die Live-Aktualisierung des Clients. | <Req id="E13-01" /> |
+
+## Walkthrough-Tests
+
+Ein Walkthrough-Test spielt eine Quest vollständig und automatisch durch. `LiveGameplayIntegrationTest` startet dazu die Anwendung mit einer echten Datenbank und schickt die Befehle der Lösung nacheinander ab. Nach jedem Schritt prüft er den erwarteten Zustand:
+
+```txt frame="terminal" title="Ablauf des Walkthrough-Tests, gekürzt"
+> talk to teacher
+Quest updated: Find the Lost Chalk
+> take chalk
+Quest updated: Find the Lost Chalk
+> talk to teacher
+Quest completed: Find the Lost Chalk
+```
+
+Derselbe Test lässt zwei Spielfiguren gleichzeitig nach derselben Taschenlampe greifen und prüft, dass genau eine sie erhält (<Req id="E10-04" />). Anschließend startet er die Anwendung neu und kontrolliert, dass Position, Inventar und Quest-Fortschritt erhalten bleiben (<Req id="E11-05" />). Mit jeder neuen Questline der Story kommt ein weiterer Walkthrough-Test dazu.
+
+<Aside type="tip" title="Entscheidung: Zeit ist austauschbar">
+Alle Dienste beziehen die aktuelle Zeit über eine injizierte `java.time.Clock`. Tests setzen eine feste Uhr ein und können so Ablaufzeiten von Sitzungen, Tageswechsel und Skalenänderungen der Spieluhr exakt prüfen (<Req id="NFR-11" />, <Req id="E08-09" />).
+</Aside>
+
+## Werkzeuge
+
+| Werkzeug | Einsatz |
+|---|---|
+| JUnit 5 und Spring Boot Test | Damit laufen die Unit- und Slice-Tests im Backend; `MockMvc` prüft die REST-Endpunkte ohne laufenden Server. |
+| Testcontainers | Testcontainers startet für jeden Testlauf eine kurzlebige PostgreSQL-17-Datenbank in Docker. |
+| Simulierte KI | `FakeAiClient` und ein lokaler HTTP-Testserver ersetzen die Schul-KI, sodass Tests ohne Netzwerk und ohne Schlüssel laufen. |
+| Vitest und Testing Library | Diese Werkzeuge testen die React-Komponenten und die Netzwerklogik des Frontends. |
+| oxlint und `tsc` | Lint und Typprüfung laufen bei jedem Build des Frontends. |
+| GitHub Actions | Die Pipeline führt alle Tests sowie Lint und Build für jeden Pull Request und jeden Push auf `main` aus (<Req id="E15-06" />). |
+| Code-Review | Eine zweite Person prüft jeden Pull Request, bevor er in `main` einfließt (<Req id="E17-05" />). |
+
+Die Tests startet man so:
+
+<Tabs syncKey="os">
+  <TabItem label="macOS / Linux">
+```bash
+cd Backend && ./mvnw -B verify
+cd ../Frontend && npm test && npm run lint && npm run build
+```
+  </TabItem>
+  <TabItem label="Windows">
+```powershell
+cd Backend; .\mvnw.cmd -B verify
+cd ..\Frontend; npm test; npm run lint; npm run build
+```
+  </TabItem>
+</Tabs>
+
+Für `./mvnw -B verify` muss Docker laufen. Fehlt Docker, schlagen die Datenbanktests fehl, statt stillschweigend übersprungen zu werden.
+
+## Aktueller Teststand
+
+Die folgenden Kennzahlen werden bei jedem Build der Dokumentation aus dem Repository gezählt:
+
+<DataTable rows={testRows} columns={[
+  { key: 'metric', label: 'Kennzahl' },
+  { key: 'value', label: 'Wert', align: 'right' },
+]} caption="Automatisierte Tests im Repository, bei jedem Build gezählt" />
+
+Die Integrationstests mit PostgreSQL sind: {tests.backend_testcontainers.map((t, i) => <><code>{t}</code>{i < tests.backend_testcontainers.length - 1 ? ', ' : '.'}</>)}
+
+## Qualitätsziele
+
+Die Qualitätsziele stammen aus den nicht-funktionalen Anforderungen. Zu jedem Ziel legt die Tabelle fest, wie es gemessen wird. Die Zielwerte gelten als Vorschläge, bis das Team sie mit dem Auftraggeber bestätigt hat.
+
+| Ziel | Zielwert | Messmethode |
+|---|---|---|
+| Antwortzeit der Game Logic | unter 200 ms | Ein Integrationstest misst die Zeit je Befehl (<Req id="NFR-01" />). |
+| Antwortzeit mit KI | 95 % unter 5 s | Das Perzentil wird über eine Testmenge echter Eingabesätze ermittelt (<Req id="NFR-01" />). |
+| Sichtbarkeit für andere | unter 1 s | Zwei Clients im selben Raum messen die Zeit bis zur Aktualisierung (<Req id="NFR-02" />). |
+| Gleichzeitige Spielende | mindestens 20 | Ein Lasttest öffnet parallele Sitzungen (<Req id="NFR-03" />). |
+| Wiederanlauf | unter 60 s | Der Container wird gestoppt, und die Zeit bis zur Meldung „UP“ wird gemessen (<Req id="NFR-04" />). |
+| Prompt-Injection | 0 unerlaubte Aktionen | Angriffssätze in der Testmenge dürfen keine unerlaubte Aktion auslösen (<Req id="NFR-06" />). |
+
+Die nächste Ausbaustufe ist eine Testmenge mit echten Spielersätzen und erwarteten Aktionen. Sie misst die Trefferquote der Schul-KI und liefert die Werte für die Antwortzeit mit KI (<Req id="E17-02" />).
+
+<Summary>
+- Unit-, Integrations-, KI- und Walkthrough-Tests prüfen das Spiel auf allen Ebenen.
+- Integrationstests laufen gegen eine echte PostgreSQL-Datenbank in Docker.
+- Die Schul-KI wird in Tests durch eine simulierte KI ersetzt; die Uhr ist austauschbar.
+- Jeder Pull Request wird automatisch getestet und von einer zweiten Person geprüft.
+- Die Qualitätsziele haben einen Zielwert und eine Messmethode; eine Testmenge für die KI folgt.
+</Summary>

@@ -1,0 +1,24 @@
+---
+// Link to a requirement of functional-requirements.md, e.g. <Req id="E02-04" />
+import requirements from '../../generated/requirements.json';
+
+interface Props { id: string }
+const { id } = Astro.props;
+const req = requirements.find((r) => r.id === id);
+if (!req) throw new Error(`Unknown requirement ${id}`);
+const title = `${req.priority}: ${req.text}`;
+---
+<a class="ak-req" href={`/referenz/anforderungen/#${id.toLowerCase()}`} title={title}><code>{id}</code></a>
+
+<style>
+  .ak-req { text-decoration: none; }
+  .ak-req code {
+    font-size: 0.8em;
+    padding: 0.05em 0.35em;
+    border-radius: 0.3em;
+    color: var(--sl-color-accent-high);
+    background: var(--sl-color-accent-low);
+    border: 1px solid transparent;
+  }
+  .ak-req:hover code { border-color: var(--sl-color-accent); }
+</style>

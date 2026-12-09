@@ -1,0 +1,78 @@
+name: Documentation
+
+# Builds the documentation website as its own image (Docker/docs.Dockerfile).
+# Pull requests only check that the site builds. After every successful
+# "Build & Release" run on main the image is published, so it carries the
+# version that run has just tagged; Keel then updates the cluster.
+on:
+  pull_request:
+    branches: [main]
+  workflow_run:
+    workflows: ["Build & Release"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: docs-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    # After a release only runs triggered by a push to main count, never pull request runs
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    env:
+      PUBLISH: ${{ github.event_name == 'workflow_run' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Image-Namen und Version bestimmen
+        id: version
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}/docs" >> "$GITHUB_OUTPUT"
+          LAST=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || true)
+          echo "version=$LAST" >> "$GITHUB_OUTPUT"
+          echo "docker_version=${LAST#v}" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Bei ghcr.io anmelden
+        if: env.PUBLISH == 'true'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags und Labels erzeugen
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.version.outputs.image }}
+          tags: |
+            type=raw,value=${{ steps.version.outputs.docker_version }},enable=${{ steps.version.outputs.docker_version != '' }}
+            type=raw,value=sha-${{ steps.version.outputs.sha }}
+            type=raw,value=latest
+
+      - name: Image bauen und veröffentlichen
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Docker/docs.Dockerfile
+          build-args: DOCS_VERSION=${{ steps.version.outputs.version }}
+          push: ${{ env.PUBLISH == 'true' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=docs
+          cache-to: type=gha,mode=max,scope=docs

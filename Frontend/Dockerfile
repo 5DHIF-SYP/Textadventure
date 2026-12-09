@@ -8,6 +8,7 @@ RUN npm ci
 
 # Dann den Quellcode kopieren und den Produktions-Build erstellen (dist/)
 COPY . .
+ARG VITE_APP_VERSION
 RUN npm run build
 
 # ---------- Stufe 2: Ausliefern ----------

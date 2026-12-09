@@ -1,0 +1,134 @@
+---
+title: Lokal entwickeln
+description: Backend, Frontend und Dokumentation auf dem eigenen Rechner starten.
+sidebar:
+  order: 1
+---
+import { Aside, Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Summary from '../../../components/Summary.astro';
+import DataTable from '../../../components/DataTable.astro';
+import versions from '../../../../generated/versions.json';
+import Name from '../../../components/Name.astro';
+
+Diese Seite beschreibt, wie man <Name /> auf dem eigenen Rechner startet. Backend, Frontend und Dokumentation lassen sich unabhängig voneinander betreiben. Für ein vollständiges Spiel braucht man das Backend mit Datenbank und das Frontend; die Dokumentation ist ein eigenständiges Projekt.
+
+## Voraussetzungen
+
+Für die Entwicklung werden folgende Werkzeuge benötigt:
+
+- **JDK 21** für das Backend. Maven muss nicht installiert sein, weil der Maven Wrapper (`mvnw` bzw. `mvnw.cmd`) die passende Version selbst herunterlädt.
+- **Docker** mit laufender Engine. Es stellt PostgreSQL bereit und wird für die Integrationstests gebraucht. Unter Windows eignet sich Docker Desktop mit Linux-Containern.
+- **Node.js 22** oder neuer für das Frontend und die Dokumentation.
+- **Python 3** und **D2** werden nur für die Dokumentation benötigt.
+
+Die folgende Tabelle listet die Versionen, die das Projekt tatsächlich verwendet. Sie wird bei jedem Build aus `pom.xml`, `package.json`, dem Workflow und den Dockerfiles gelesen.
+
+<DataTable rows={versions} columns={[
+  { key: 'tool', label: 'Werkzeug' },
+  { key: 'version', label: 'Version', mono: true },
+  { key: 'source', label: 'Quelle', mono: true },
+]} caption="Werkzeug- und Image-Versionen, aus dem Repository gelesen" />
+
+## Backend
+
+Das Backend braucht eine erreichbare PostgreSQL-Datenbank. Am einfachsten startet man Backend und Datenbank gemeinsam mit Docker Compose:
+
+<Steps>
+
+1. In `Backend/` die Datei `.env.example` nach `.env` kopieren. Eine bereits vorhandene `.env` bleibt unverändert.
+2. In `.env` ein eigenes `POSTGRES_PASSWORD` setzen. Die Datei ist von Git ausgeschlossen und darf nicht committet werden.
+3. Mit `docker compose up --build` Backend und Datenbank starten. Compose bindet die Inhalte aus `Story/content-yaml/` schreibgeschützt ein.
+
+</Steps>
+
+Wer das Backend lieber direkt aus der IDE oder mit Maven startet, startet zuerst nur die Datenbank mit `docker compose up -d db`. Danach setzt man die Verbindungsdaten und den Pfad zu den Inhalten als Umgebungsvariablen und startet den Server:
+
+<Tabs syncKey="os">
+  <TabItem label="macOS / Linux">
+```bash
+cd Backend
+export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/textadventure
+export SPRING_DATASOURCE_USERNAME=textadventure
+export SPRING_DATASOURCE_PASSWORD=<Passwort aus .env>
+export APP_WORLD_CONTENT_PATH="$(cd ../Story/content-yaml && pwd)"
+./mvnw spring-boot:run
+```
+  </TabItem>
+  <TabItem label="Windows">
+```powershell
+cd Backend
+$env:SPRING_DATASOURCE_URL = "jdbc:postgresql://localhost:5432/textadventure"
+$env:SPRING_DATASOURCE_USERNAME = "textadventure"
+$env:SPRING_DATASOURCE_PASSWORD = "<Passwort aus .env>"
+$env:APP_WORLD_CONTENT_PATH = (Resolve-Path ../Story/content-yaml).Path
+.\mvnw.cmd spring-boot:run
+```
+  </TabItem>
+</Tabs>
+
+Das Backend läuft danach auf `http://localhost:8080`. Ob es bereit ist, zeigt `http://localhost:8080/actuator/health`. Maven und die IDE lesen die Datei `.env` nicht automatisch; die Variablen müssen deshalb im Terminal oder in der Startkonfiguration der IDE gesetzt werden. Alle weiteren Einstellungen beschreibt die Seite [Konfiguration](/referenz/konfiguration/).
+
+<Aside type="note" title="Schul-KI lokal">
+Ohne die Variablen `AI_BASE_URL`, `AI_MODEL` und `AI_API_KEY` startet das Backend ohne KI. Das Spiel versteht dann alle festen Formulierungen des Parsers, aber keine freien Sätze. Für die meisten Entwicklungsaufgaben reicht das aus.
+</Aside>
+
+## Frontend
+
+Das Frontend ist eine React-Anwendung, die mit Vite gebaut wird. Im Entwicklungsmodus leitet Vite alle Anfragen an `/api` an das Backend auf Port 8080 weiter.
+
+```bash
+cd Frontend
+npm ci
+npm run dev
+```
+
+Das Spiel ist danach unter `http://localhost:5173` erreichbar. Wer nur an der Oberfläche arbeitet, kann `http://localhost:5173/?mock=1` öffnen. Dieser Demo-Modus kommt ohne Backend aus und spielt eine kleine Beispielwelt mit festen Antworten.
+
+## Dokumentation
+
+Diese Webseite liegt im Ordner `docs/` und wird mit Astro und Starlight gebaut. Vor dem ersten Start richtet `make docs-setup` einmalig die Python-Umgebung für den Generator und die Node-Pakete ein. Beide Befehle werden im Wurzelverzeichnis des Repositorys ausgeführt:
+
+```bash
+make docs-setup
+make docs-dev
+```
+
+Der zweite Befehl erzeugt zuerst alle Daten und Diagramme aus dem Code und startet dann einen Entwicklungsserver unter `http://localhost:4321`. Änderungen an Seiten erscheinen sofort im Browser. Wie die Dokumentation aufgebaut ist, beschreibt die Seite [Dokumentation pflegen](/entwicklung/doku-pflegen/).
+
+Ohne lokale Python- und D2-Installation lässt sich die Dokumentation auch als Container bauen. `Docker/docs.Dockerfile` erzeugt Daten und Diagramme im Build und liefert die fertige Seite mit nginx aus. Der Befehl wird im Wurzelverzeichnis des Repositorys ausgeführt; die Seite ist danach unter `http://localhost:8368` erreichbar:
+
+```bash
+make docs-image
+```
+
+| Befehl | Wirkung |
+|---|---|
+| `make docs` | Baut die Webseite nach `docs/dist` und prüft dabei alle internen Links. |
+| `make docs-preview` | Baut die Webseite und liefert das Ergebnis lokal aus. |
+| `make docs-image` | Baut dasselbe Image wie die Pipeline und startet es auf Port 8368. |
+| `make docs-clean` | Entfernt alle erzeugten Dateien der Dokumentation. |
+
+## Repository-Struktur
+
+Alle Teams arbeiten in einem gemeinsamen Repository. Jeder Teil hat einen eigenen Ordner mit eigener README:
+
+| Ordner | Inhalt |
+|---|---|
+| `Backend/` | Der Spring-Boot-Server enthält die Game Logic, die Datenbankzugriffe und die Anbindung der Schul-KI. |
+| `Frontend/` | Der React-Client zeigt die Konsole, den Verlauf und die Spielhilfe an. |
+| `Story/` | Das Story-Team pflegt hier Handlung, Figuren und die Spielinhalte in `content-yaml/`. |
+| `Docker/` | Hier liegen die Dockerfiles für die Release-Images. |
+| `k8s/` | Die Manifeste beschreiben den Betrieb im Kubernetes-Cluster. |
+| `docs/` | Dieser Ordner enthält die Dokumentation, die Sie gerade lesen. |
+| `.github/workflows/` | Die Workflows bauen, testen und veröffentlichen das Projekt. |
+
+Im Wurzelverzeichnis liegen außerdem `functional-requirements.md` mit allen Anforderungen und `AGENTS.md` mit den Arbeitsregeln des Teams (<Req id="E17-05" />).
+
+<Summary>
+- Für das Backend braucht man JDK 21 und Docker; Maven bringt der Wrapper selbst mit.
+- Backend und Datenbank starten gemeinsam mit `docker compose up --build`.
+- Das Frontend startet mit `npm run dev`; der Demo-Modus `?mock=1` kommt ohne Backend aus.
+- Ohne KI-Variablen läuft das Spiel mit dem Parser allein weiter.
+- Die Dokumentation startet mit `make docs-dev` und baut sich dabei aus dem Code; `make docs-image` erzeugt dasselbe Image wie die Pipeline.
+</Summary>

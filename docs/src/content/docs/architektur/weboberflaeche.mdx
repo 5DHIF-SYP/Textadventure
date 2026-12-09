@@ -1,0 +1,71 @@
+---
+title: Weboberfläche
+description: Der React-Client – Eingabe, Verlauf, Spielhilfe und Live-Updates, ohne eigene Spiellogik.
+sidebar:
+  order: 2
+---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import StatusLine from '../../../components/StatusLine.astro';
+import Summary from '../../../components/Summary.astro';
+
+Das Frontend ist eine schlanke React-Anwendung in TypeScript. Es nimmt Eingaben entgegen, zeigt die Antworten des Servers als Textverlauf an und hält die Ansicht mit Live-Updates aktuell. Spielregeln enthält es bewusst nicht.
+
+<StatusLine areas={['E13']} />
+
+## Aufgabe des Clients
+
+Der Client ist eine reine Ein- und Ausgabeschicht (<Req id="E13-09" />). Er sendet den eingegebenen Text unverändert an das Backend und stellt dar, was der Server zurückgibt. Ob eine Bewegung möglich ist, was die Spielfigur sieht oder wie spät es in der Spielwelt ist, entscheidet ausschließlich der Server. Der Client berechnet weder die Spielzeit noch ergänzt er Inhalte, die der Server nicht geliefert hat.
+
+| Datei | Aufgabe |
+|---|---|
+| `src/api/session.ts` | Die Datei legt Sitzungen an, setzt sie nach einem Neuladen fort und verwaltet das Token. |
+| `src/api/gameApi.ts` | Die Datei sendet Befehle, lädt die Ansicht und startet das Spiel für eine neue Spielfigur. |
+| `src/api/events.ts` | Die Datei liest den Live-Datenstrom des Servers und verbindet sich bei Abbrüchen neu. |
+| `src/game/useGame.ts` | Der Hook bündelt den Spielablauf und den Zustand der Oberfläche. |
+| `src/components/GameScreen.tsx` | Die Komponente zeigt Ort, Richtungen, Spielzeit, Verlauf und Eingabezeile an. |
+| `src/content/en.ts` | Die Datei enthält alle Texte der Oberfläche. |
+
+Das Sitzungs-Token liegt nur im `sessionStorage` des Browser-Tabs und wird ausschließlich im Header `Authorization` mitgeschickt, nie in einer URL. Für die Entwicklung ohne Backend gibt es einen Demo-Modus, der über `?mock=1` startet und mit Beispieldaten arbeitet.
+
+<Aside type="tip" title="Entscheidung: Kein Spielwissen im Browser">
+Der Browser erhält nur die Ansicht, die die eigene Spielfigur sehen darf. Verborgene Inhalte, Lösungen und Schlüssel verlassen den Server nie.
+</Aside>
+
+## Konsole und Verlauf
+
+Die Oberfläche ist eine Textkonsole im ASCII-Stil ohne dauerhaft sichtbare Karte (<Req id="E13-01" />, <Req id="E13-03" />). Über dem Verlauf stehen der aktuelle Ort, die möglichen Richtungen sowie Datum und Uhrzeit der Spielwelt. Darunter liegt die Eingabezeile.
+
+- Jede Eingabe erscheint zusammen mit der Antwort im scrollbaren Verlauf (<Req id="E13-07" />).
+- Wer nach oben scrollt, kann ältere Ausgaben in Ruhe lesen; die Schaltfläche „Jump to latest“ springt zur neuesten Meldung zurück.
+- Mit den Pfeiltasten holt man frühere Eingaben zurück, und Escape stellt den angefangenen Text wieder her.
+- Während ein Befehl verarbeitet wird, zeigt die Konsole „Processing command…“ an und verhindert doppeltes Absenden.
+- Das Inventar und die aktiven Quests erscheinen als ASCII-Rahmen, sobald ein Befehl sie zurückgibt.
+
+Der Befehl `help` zeigt eine englische Spielanleitung direkt im Verlauf an. Sie ist im Client hinterlegt und funktioniert deshalb auch ohne Verbindung zum Server. Was die Befehle bewirken, beschreibt die [Spielanleitung](/ueberblick/spielanleitung/).
+
+## Live-Updates
+
+Nach dem Start öffnet der Client eine dauerhafte Verbindung zu `GET /api/realtime`. Weil der native `EventSource` keinen Authorization-Header senden kann, liest der Client den Datenstrom mit `fetch` und prüft jedes Ereignis auf Protokollversion, Stream-Kennung und fortlaufende Nummer.
+
+Meldet der Server eine Änderung, lädt der Client seine Ansicht neu, und die neue Ortsbeschreibung erscheint im Verlauf (<Req id="E10-02" />). Läuft gerade ein eigener Befehl, sammelt der Client die Meldungen und aktualisiert die Ansicht erst danach. Ältere, noch laufende Abfragen werden abgebrochen, damit sie nie das Ergebnis eines neueren Befehls überschreiben. Bricht die Verbindung ab, verbindet sich der Client mit wachsendem Abstand neu.
+
+<Aside type="note" title="Keine automatische Wiederholung">
+Der Client sendet einen Befehl nie automatisch erneut. Ist das Ergebnis eines Befehls unklar, lädt er nur die Ansicht neu, und die spielende Person entscheidet selbst über den nächsten Schritt.
+</Aside>
+
+Beide nginx-Konfigurationen, im Frontend-Image und im kombinierten Release-Image, leiten den Datenstrom ohne Pufferung, Zwischenspeicherung und Kompression weiter. So erreichen Änderungen den Browser ohne Verzögerung.
+
+## Texte und Sprache
+
+Die Spielsprache der ersten Version ist Englisch (<Req id="E13-02" />). Alle Texte der Oberfläche, also Beschriftungen, Platzhalter und Fehlermeldungen, liegen gesammelt in `src/content/en.ts`; die Spielhilfe steht in `src/content/help.en.ts`. Eine weitere Sprache braucht daher nur eine zusätzliche Textdatei. Die erzählenden Spieltexte kommen dagegen vom Server und damit aus den Inhalten des Story-Teams.
+
+Die Kopfzeile zeigt die Version des laufenden Builds an. Die Build-Pipeline übergibt dafür das Release-Tag als `VITE_APP_VERSION`; lokale Builds zeigen „Development build“.
+
+<Summary>
+- Das Frontend ist eine reine Ein- und Ausgabeschicht ohne eigene Spiellogik.
+- Die Konsole zeigt Ort, Richtungen, Spielzeit und einen scrollbaren Verlauf ohne dauerhafte Karte.
+- Live-Updates kommen über einen authentifizierten Datenstrom und lösen ein Neuladen der eigenen Ansicht aus.
+- Befehle werden nie automatisch wiederholt, und ältere Abfragen überschreiben nie neuere Ergebnisse.
+- Alle Oberflächentexte liegen zentral in einer englischen Textdatei.
+</Summary>

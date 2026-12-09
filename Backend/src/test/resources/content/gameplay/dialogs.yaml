@@ -1,0 +1,15 @@
+schemaVersion: 1
+dialogs:
+- key: teacher-intro
+  npcKey: teacher-01
+  nodes:
+  - key: start
+    text: 'TODO: story team'
+    choices:
+    - text: Ask for help
+      nextNodeKey: help
+    - text: Leave
+      nextNodeKey: null
+  - key: help
+    text: 'TODO: story team'
+    choices: []
