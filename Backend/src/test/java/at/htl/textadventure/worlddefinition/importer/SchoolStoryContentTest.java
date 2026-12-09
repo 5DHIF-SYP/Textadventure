@@ -41,9 +41,9 @@ class SchoolStoryContentTest {
         try(var files=Files.list(path)) { for(var file:files.filter(p -> p.toString().endsWith(".yaml")).toList()) source.put(file.getFileName().toString(),Files.readString(file)); }
         var world=WorldStoryBindings.connectFloors(new WorldYamlLoader().load(path),at.htl.textadventure.config.StoryIntegrationProperties.defaults());
         var definitions=new GameplayYamlLoader().load(path,world);
-        assertThat(world.tiles()).hasSize(433);assertThat(world.rooms()).hasSize(145);
+        assertThat(world.tiles()).hasSizeGreaterThanOrEqualTo(433);assertThat(world.rooms()).hasSizeGreaterThanOrEqualTo(145);
         assertThat(world.world().startTileKey()).isEqualTo("main-hall-29-24");
-        assertThat(definitions.npcs()).hasSize(9);assertThat(definitions.quests()).hasSize(1);assertThat(definitions.schedules()).hasSize(9);
+        assertThat(definitions.npcs()).hasSizeGreaterThanOrEqualTo(9);assertThat(definitions.quests()).hasSizeGreaterThanOrEqualTo(1);assertThat(definitions.schedules()).hasSizeGreaterThanOrEqualTo(9);
         for(var entry:source.entrySet()) assertThat(Files.readString(path.resolve(entry.getKey()))).isEqualTo(entry.getValue());
         var seen=new HashSet<String>(); var queue=new ArrayDeque<String>(); queue.add(world.world().startTileKey());
         while(!queue.isEmpty()) { var tile=queue.remove(); if(!seen.add(tile)) continue;world.connections().stream().filter(c -> c.fromTileKey().equals(tile)).forEach(c -> queue.add(c.toTileKey())); }

@@ -274,12 +274,14 @@ The latest merged story also contains one orphaned WEST exit between the retired
 demo tiles inside the EG hallway. The importer ignores only that exact known
 remnant when both old tiles are absent; other missing/misplaced exits still fail.
 
-Game-logic verification (2026-12-09): Java 21 backend `verify` reported 593 tests,
-592 passed and one opt-in live-provider test skipped. After the final recipe/key
-precedence fix, 87 affected engine/boundary/content/PostgreSQL regression tests
-passed and the JAR was rebuilt. All 130 frontend tests, lint and production build
-passed. V1–V5 migrations and authored story text remain unchanged. No live AI
-request, deployment, or database reset was performed.
+Final-story verification (2026-12-09): Java 21 backend `verify` reported 693 tests,
+691 passed and two opt-in live-provider tests skipped. This includes real
+PostgreSQL quest, trade, shared-tile, rollback, migration and restart tests.
+All 130 frontend tests, lint and production build passed. V1–V6 migrations remain
+unchanged. All Story files match story commit `fb403b3` exactly. No live AI
+request, deployment, or database reset was performed. Production-content tests
+allow additive rooms/items/NPCs; frozen legacy fixtures keep regression scenarios
+independent of ongoing story edits.
 
 Integration verification (2026-12-02): the merged main passed 436 backend tests
 with real PostgreSQL containers and no skips, 123 frontend tests, frontend lint
