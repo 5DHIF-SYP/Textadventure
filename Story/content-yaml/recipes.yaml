@@ -1,11 +1,10 @@
 schemaVersion: 1
 recipes:
-- key: charged-flashlight
-  name: Charge flashlight
+- key: repair-bunker-ladder
+  name: Leiter im Bunker reparieren
   inputItemKeys:
-  - flashlight
-  - battery
+  - ladder-parts
   targetObjectKey: null
-  resultItemKey: working-flashlight
+  resultItemKey: repaired-ladder
   consumeInputs: true
-  description: 'TODO: story team'
+  description: Kombiniere das im Bunker gefundene Reparaturmaterial mit der beschädigten Leiter. Die genaue Zusammensetzung der Teile ist in Main_Plot/Notes.md nicht näher festgelegt.
