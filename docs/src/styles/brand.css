@@ -39,3 +39,14 @@
 :root[data-theme='light'] .ak-only-dark {
   display: none;
 }
+
+/* Mobile: search as an icon in the header (the theme hides it below 48rem) */
+@media (max-width: 47.99rem) {
+  site-search { display: flex; }
+  site-search::after { display: none; }
+  site-search > button[data-open-modal] {
+    width: 2rem; padding: 0; justify-content: center; background: transparent;
+  }
+  site-search > button[data-open-modal] svg { display: block; }
+  site-search > button[data-open-modal] > span { display: none; }
+}
