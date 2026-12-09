@@ -28,6 +28,7 @@ Usage: python docs/tools/generate.py   (run from anywhere)
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import re
 from pathlib import Path
@@ -960,10 +961,15 @@ def ci() -> dict:
         matrix = [i.get("name") for i in (job.get("strategy", {}).get("matrix", {}).get("include") or [])]
         steps = [st.get("name") for st in job.get("steps", []) if st.get("name")]
         jobs.append({"name": name, "needs": needs, "matrix": matrix, "steps": steps, "if": job.get("if", "")})
-    tags = subprocess.run(["git", "-C", str(ROOT), "tag", "-l", "v[0-9]*", "--sort=-v:refname"],
-                          capture_output=True, text=True).stdout.split()
+    try:
+        tags = subprocess.run(["git", "-C", str(ROOT), "tag", "-l", "v[0-9]*", "--sort=-v:refname"],
+                              capture_output=True, text=True).stdout.split()
+    except FileNotFoundError:
+        tags = []
+    # container builds have no Git history; the workflow passes the version instead
+    latest = tags[0] if tags else os.environ.get("DOCS_VERSION", "")
     return {"name": wf.get("name", ""), "triggers": sorted(on.keys()) if isinstance(on, dict) else [],
-            "jobs": jobs, "latest_tag": tags[0] if tags else ""}
+            "jobs": jobs, "latest_tag": latest}
 
 
 # ------------------------------------------------------------------ cited requirements

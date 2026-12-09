@@ -50,7 +50,7 @@ Jeder Push auf `main` veröffentlicht {images.length} Images in der GitHub Conta
 | `ghcr.io/5dhif-syp/textadventure/backend` | Das Image enthält das Spring-Boot-Backend auf Java 21 sowie die Spielinhalte aus `Story/content-yaml`. |
 | `ghcr.io/5dhif-syp/textadventure/frontend` | Das Image enthält die gebaute React-Oberfläche und den nginx, der `/api/` an das Backend weiterleitet. Die Versionsnummer wird beim Build eingesetzt und in der Oberfläche angezeigt. |
 
-Die Versionen folgen Semantic Versioning mit Git-Tags der Form `vMAJOR.MINOR.PATCH`. Jeder Push auf `main` erhöht die Patch-Version um eins; zuletzt wurde die Version <code>{latest}</code> veröffentlicht. Der Job `version` bestimmt die nächste Nummer aus dem letzten Tag:
+Die Versionen folgen Semantic Versioning mit Git-Tags der Form `vMAJOR.MINOR.PATCH`. Jeder Push auf `main` erhöht die Patch-Version um eins{latest ? <>; zuletzt wurde die Version <code>{latest}</code> veröffentlicht</> : ''}. Der Job `version` bestimmt die nächste Nummer aus dem letzten Tag:
 
 <Listing file=".github/workflows/release.yml" from="Image-Namen und nächste Version" to={'RANGE="${LAST}..HEAD"'} lang="yaml" />
 

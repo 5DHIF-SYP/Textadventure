@@ -1,0 +1,19 @@
+# Build context for Docker/docs.Dockerfile: the whole repository, without build output and private files.
+.git/
+.claude/
+**/node_modules/
+**/target/
+**/dist/
+Frontend/*.local
+docs/build/
+docs/generated/
+docs/public/diagrams/
+docs/tools/.venv/
+docs/RICHTLINIEN.md
+.idea/
+.vscode/
+.env
+**/.env
+.env.*
+**/.env.*
+!**/.env.example

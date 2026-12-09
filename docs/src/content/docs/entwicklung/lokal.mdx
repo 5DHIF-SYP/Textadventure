@@ -98,6 +98,12 @@ PYTHON=tools/.venv/bin/python npm run dev
 
 Der Befehl erzeugt zuerst alle Daten und Diagramme aus dem Code und startet dann einen Entwicklungsserver unter `http://localhost:4321`. Änderungen an Seiten erscheinen sofort im Browser. Wie die Dokumentation aufgebaut ist, beschreibt die Seite [Dokumentation pflegen](/entwicklung/doku-pflegen/).
 
+Ohne lokale Python- und D2-Installation lässt sich die Dokumentation auch als Container bauen. `Docker/docs.Dockerfile` erzeugt Daten und Diagramme im Build und liefert die fertige Seite mit nginx aus. Der Befehl wird im Wurzelverzeichnis des Repositorys ausgeführt; die Seite ist danach unter `http://localhost:8368` erreichbar:
+
+```bash
+docker build -f Docker/docs.Dockerfile -t textadventure-docs . && docker run --rm -p 8368:80 textadventure-docs
+```
+
 ## Repository-Struktur
 
 Alle Teams arbeiten in einem gemeinsamen Repository. Jeder Teil hat einen eigenen Ordner mit eigener README:
@@ -119,5 +125,5 @@ Im Wurzelverzeichnis liegen außerdem `functional-requirements.md` mit allen Anf
 - Backend und Datenbank starten gemeinsam mit `docker compose up --build`.
 - Das Frontend startet mit `npm run dev`; der Demo-Modus `?mock=1` kommt ohne Backend aus.
 - Ohne KI-Variablen läuft das Spiel mit dem Parser allein weiter.
-- Die Dokumentation baut sich mit `npm run dev` im Ordner `docs/` aus dem Code.
+- Die Dokumentation baut sich mit `npm run dev` im Ordner `docs/` aus dem Code, als Container mit `Docker/docs.Dockerfile`.
 </Summary>
