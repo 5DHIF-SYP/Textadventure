@@ -1,0 +1,51 @@
+---
+// Start page hero: title, tagline and actions next to a short game scene.
+import { LinkButton } from 'starlight-theme-black/components';
+import project from '../../../project.json';
+import Terminal from './Terminal.astro';
+
+const { data } = Astro.locals.starlightRoute.entry;
+const tagline = data.hero?.tagline ?? data.description;
+const actions = data.hero?.actions ?? [];
+---
+<div class="ak-hh">
+  <div class="ak-hh-info">
+    <h1 id="_top" data-page-title>{project.name}</h1>
+    {tagline && <p class="ak-hh-tagline" set:html={tagline} />}
+    {actions.length > 0 && (
+      <div class="ak-hh-actions">
+        {actions.map((a) => (
+          <LinkButton href={a.link} variant={a.variant} icon={a.icon?.name}>{a.text}</LinkButton>
+        ))}
+      </div>
+    )}
+  </div>
+  <Terminal />
+</div>
+
+<style>
+  .ak-hh { display: grid; gap: 2.5rem; padding-block: 2rem 1rem; align-items: center; }
+  .ak-hh-info { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.25rem, 5vw, 3.5rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+    color: var(--sl-color-white);
+  }
+  .ak-hh-tagline {
+    margin: 0;
+    max-width: 34rem;
+    font-size: 1.125rem;
+    line-height: 1.6;
+    color: var(--sl-color-gray-2);
+    text-wrap: pretty;
+  }
+  .ak-hh-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; padding-top: 0.5rem; }
+
+  @media (min-width: 64rem) {
+    .ak-hh { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 4rem; padding-block: 3.5rem 2rem; }
+  }
+
+</style>

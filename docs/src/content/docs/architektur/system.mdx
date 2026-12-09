@@ -1,0 +1,99 @@
+---
+title: System und Bausteine
+description: Systemkontext, Pakete des Backends, Abhängigkeitsregeln und Architekturmuster.
+sidebar:
+  order: 1
+---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import StatusLine from '../../../components/StatusLine.astro';
+import Diagram from '../../../components/Diagram.astro';
+import PackageLayers from '../../../components/PackageLayers.astro';
+import Listing from '../../../components/Listing.astro';
+import Summary from '../../../components/Summary.astro';
+import packages from '../../../../generated/packages.json';
+import versions from '../../../../generated/versions.json';
+import DataTable from '../../../components/DataTable.astro';
+import Name from '../../../components/Name.astro';
+
+<Name /> ist als modularer Monolith aufgebaut und besteht zur Laufzeit aus drei Bausteinen: dem Frontend, dem Backend und der Datenbank. Die Game Logic im Backend ist die einzige Instanz, die den Spielstand ändern darf.
+
+<StatusLine areas={['E13', 'E14']} />
+
+## Systemkontext
+
+Spielende nutzen das System über den Browser. Das Story-Team pflegt die Inhalte als YAML-Dateien im Repository. Die Schul-KI ist das einzige externe System; sie deutet Eingaben, die der Parser nicht erkennt.
+
+<Diagram name="context" alt="Kontextdiagramm mit Spieler, Story-Team, Content-Dateien, dem Spiel und der Schul-KI." caption="Die KI ist ein externer Dienst, der ausschließlich Vorschläge liefert." width="34rem" />
+
+<Aside type="tip" title="Entscheidung: Die KI deutet, die Game Logic entscheidet">
+Die KI ändert den Spielstand nie direkt. Sie liefert eine strukturierte Aktion, die das Backend nach denselben Regeln prüft wie jeden anderen Befehl.
+</Aside>
+
+## Pakete des Backends
+
+Das Backend gliedert sich in fachliche Pakete unter `at.htl.textadventure`. Die Namen und Klassenzahlen werden bei jedem Build aus dem aktuellen Code ermittelt.
+
+<PackageLayers />
+
+Die folgende Tabelle nennt die Zuständigkeit jedes Pakets. Die Abhängigkeiten liest der Build direkt aus den Imports, sodass die Tabelle immer dem Code entspricht.
+
+<table>
+  <thead><tr><th>Paket</th><th>Zuständigkeit</th><th>Nutzt</th></tr></thead>
+  <tbody>
+    {packages.map((p) => (
+      <tr>
+        <td><code>{p.name}</code></td>
+        <td>{p.purpose}</td>
+        <td>{p.depends_on.length ? p.depends_on.map((d, i) => <>{i > 0 && ', '}<code>{d}</code></>) : '–'}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+## Abhängigkeitsregeln
+
+Drei Regeln halten die Pakete sauber getrennt:
+
+1. Die Domäne hängt weder von React noch von HTTP-Controllern, KI-Bibliotheken oder globalem, veränderlichem Zustand ab.
+2. Nur das Backend greift auf die Datenbank zu. Weder die KI noch das Frontend lesen oder schreiben dort (<Req id="E12-04" />).
+3. Clients senden Anfragen, aber nie einen Zustand. Der Server übernimmt Daten eines Clients nie direkt als Spielstand (<Req id="NFR-05" />).
+
+## Der Vertrag mit der KI
+
+Was die KI zurückgeben darf, legt die Datei `actions.yaml` fest. Eine Bewegung ist zum Beispiel nur mit einer der vier Himmelsrichtungen gültig. Den vollständigen Ablauf beschreibt die Seite [Befehle und KI](/architektur/befehle-und-ki/).
+
+<Listing file="Story/content-yaml/actions.yaml" from="const: MOVE" before={3} to="additionalProperties" />
+
+<Aside type="caution" title="Geheimnisse">
+Der Schlüssel für die Schul-KI liegt ausschließlich im Kubernetes-Secret oder in der lokalen `.env`-Datei und nie im Repository.
+</Aside>
+
+## Architekturmuster
+
+| Muster | Einsatz im Projekt |
+|---|---|
+| Modularer Monolith | Ein einzelner Spring-Boot-Dienst mit klaren Paketgrenzen ersetzt eine Aufteilung in Microservices. |
+| Command | Jede Eingabe wird zu genau einer typisierten Aktion wie `MOVE` oder `TALK`. |
+| Adapter | Der Zugang zur KI liegt hinter einer austauschbaren Schnittstelle (<Req id="E14-03" />). |
+| Autoritativer Server | Die Game Logic entscheidet jeden Konflikt, etwa wer einen einzigartigen Gegenstand erhält (<Req id="E10-04" />). |
+| Daten statt Code | Räume, Gegenstände, Figuren, Quests und Ereignisse sind Inhalte und keine Klassen (<Req id="NFR-08" />). |
+
+## Technologien
+
+Das Backend basiert auf Java 21 und Spring Boot und speichert alle Daten in PostgreSQL; das Datenbankschema verwaltet Flyway mit versionierten Migrationen. Das Frontend ist eine React-Anwendung in TypeScript, die mit Vite gebaut wird. Alle Bausteine laufen in Containern und werden im Schulcluster mit Kubernetes betrieben.
+
+Die folgende Tabelle wird bei jedem Build aus `pom.xml`, `package.json` und den Dockerfiles erzeugt und zeigt die tatsächlich verwendeten Versionen.
+
+<DataTable rows={versions} columns={[
+  { key: 'tool', label: 'Werkzeug' },
+  { key: 'version', label: 'Version', mono: true },
+  { key: 'source', label: 'Quelle', mono: true },
+]} caption="Versionen aus dem Repository" />
+
+<Summary>
+- Das System besteht aus Frontend, Backend und PostgreSQL; die Schul-KI ist ein externer Dienst.
+- Nur die Game Logic ändert den Spielstand, und nur das Backend greift auf die Datenbank zu.
+- Die tragenden Muster sind modularer Monolith, Command, Adapter, autoritativer Server und Daten statt Code.
+- Alle Versionsangaben stammen direkt aus dem Repository.
+</Summary>

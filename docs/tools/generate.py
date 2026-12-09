@@ -7,15 +7,16 @@ Outputs (all into docs/generated/, which is not versioned):
   config.json        configuration parameters (Spring, Compose, Dockerfiles, world.yaml)
   versions.json      tool and image versions (pom.xml, package.json, workflow, Dockerfiles)
   requirements.json  all requirement rows from functional-requirements.md
-  cited-requirements.json  requirements cited in the chapters (appendix list)
   containers.json    services of compose.yaml
   k8s.json           workloads of k8s/textadventure.yaml
   packages.json      backend packages with class counts and import dependencies
-  endpoints.json     REST endpoints from the controllers in api/
+  endpoints.json     REST endpoints from the controllers in api/ (auth, bodies, status codes)
+  interfaces.json    Java interfaces with methods and implementations
+  uml-interfaces.d2  UML class diagram of these interfaces
   parser.json        phrases the deterministic command parser accepts
   db-schema.json/.d2 database tables from the Flyway migrations
   tests.json         test counts of backend and frontend
-  ci.json            jobs of the release workflow and the latest version tag
+  ci.json            jobs of the release workflow, the docs workflow and the latest version tag
   status.json        implementation status from docs/status.yaml (evidence checked)
   world-tiles.d2     tile map of every room in rooms.yaml
   entity-world.d2    entity model of rooms, tiles, items and objects
@@ -26,6 +27,7 @@ Usage: python docs/tools/generate.py   (run from anywhere)
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import re
 from pathlib import Path
@@ -107,15 +109,17 @@ def stats(reqs: list[dict]) -> dict:
 EXAMPLES = {
     "LOOK": ("look", "E04-01"),
     "LOOK_AT": ("look at blackboard", "E04-02"),
-    "MOVE": ("„Ich gehe nach rechts“ → MOVE EAST", "E01-03"),
+    "MOVE": ("„I walk to the right“ → MOVE EAST", "E01-03"),
     "PICK_UP": ("take chalk", "E04-05"),
     "DROP": ("drop chalk", "E04-05"),
     "USE_ITEM": ("use key on door", "E05-06"),
-    "COMBINE_ITEMS": ("COMBINE flashlight battery", "E01-02"),
+    "COMBINE_ITEMS": ("combine flashlight with battery", "E05-06"),
     "TALK": ("talk to teacher", "E06-02"),
     "START_QUEST": ("start quest find-chalk", "E09-03"),
     "INVENTORY": ("inventory", "E05-09"),
     "HELP": ("help", "E13-11"),
+    "TIME": ("time", "E08-06"),
+    "QUESTS": ("show quests", "E09-06"),
     "UNKNOWN": ("„I fly to the moon“", "E01-05"),
 }
 EFFECT = {
@@ -130,6 +134,8 @@ EFFECT = {
     "START_QUEST": "Nimmt eine verfügbare Quest an.",
     "INVENTORY": "Zeigt Inhalt und Gewicht des Inventars.",
     "HELP": "Zeigt die Spielhilfe.",
+    "TIME": "Zeigt Datum und Uhrzeit der Spielwelt.",
+    "QUESTS": "Listet die aktiven Quests mit ihren offenen Zielen.",
     "UNKNOWN": "Ändert nichts; liefert Erklärung oder Rückfrage.",
 }
 
@@ -180,6 +186,11 @@ def parse_properties(path: Path) -> list[dict]:
 CONFIG_PURPOSE = {
     "spring.application.name": ("String", "Anwendungsname in Logs und Actuator"),
     "server.port": ("Integer", "HTTP-Port des Backends"),
+    "logging.level.root": ("Enum", "Grundstufe aller Logs"),
+    "logging.level.at.htl.textadventure": ("Enum", "Logstufe des eigenen Codes; DEBUG zeigt Sperren, Commits und Echtzeit-Details"),
+    "logging.level.org.springframework.web": ("Enum", "Bleibt auf INFO, damit keine Anfrageinhalte im Log landen"),
+    "logging.level.org.springframework.jdbc": ("Enum", "Bleibt auf INFO, damit keine SQL-Parameter im Log landen"),
+    "logging.pattern.console": ("Text", "Zeilenformat mit Zeitstempel, Stufe, Thread sowie Anfrage-, Befehls- und Spieler-ID"),
     "server.shutdown": ("Enum", "Laufende Anfragen beim Herunterfahren fertig bearbeiten"),
     "spring.lifecycle.timeout-per-shutdown-phase": ("Dauer", "Höchstdauer des geordneten Herunterfahrens"),
     "spring.sql.init.mode": ("Enum", "Keine SQL-Initialisierung außerhalb von Flyway"),
@@ -214,9 +225,11 @@ CONFIG_PURPOSE = {
 }
 
 
-# Defaults shown as a label instead of the value (no server addresses in the PDF)
+# Defaults shown as a label instead of the value (no server addresses, no overlong values)
 HIDDEN_DEFAULTS = {"ai.base-url": "Schul-KI", "AI_BASE_URL": "Schul-KI",
-                   "ai.model": "Qwen3.5-9B", "AI_MODEL": "Qwen3.5-9B"}
+                   "ai.model": "Qwen3.5-9B", "AI_MODEL": "Qwen3.5-9B",
+                   # too long for a table cell; the full pattern is in application.properties
+                   "logging.pattern.console": "siehe application.properties"}
 
 
 COMPOSE_FILES = (
@@ -388,21 +401,45 @@ def world_tiles_d2() -> str:
         rid = room["key"]
         lines.append(f'{q(rid)}: "{room["name"]}  ·  {rid}" {{')
         lines.append("  class: room")
-        for t in sorted(room["tiles"], key=lambda t: (t["y"], t["x"])):
-            here = []
-            here += [f'■ {o["name"]}' for o in objects if o.get("tileKey") == t["key"]]
-            here += [f'◆ {i["name"]}' for i in items if i.get("initialTileKey") == t["key"]]
-            here += [f'● {n["name"]}' for n in npcs if n.get("initialTileKey") == t["key"]]
-            label = f'{t["key"]}\\n({t["x"]}, {t["y"]}, {t["z"]})'
-            if here:
-                label += "\\n" + "\\n".join(here)
-            cls = "tile-start" if t["key"] == world["startTileKey"] else "tile"
-            lines.append(f'  {q(t["key"])}: "{label}" {{ class: {cls} }}')
-        for c in room.get("connections", []):
-            door = c.get("doorKey")
+        tiles = {(t["x"], t["y"]): t for t in room["tiles"]}
+        xs = range(min(x for x, _ in tiles), max(x for x, _ in tiles) + 1)
+        ys = range(min(y for _, y in tiles), max(y for _, y in tiles) + 1)
+        # a grid keeps the geography: x grows to the right, y downwards
+        lines.append(f"  grid-columns: {len(xs)}")
+        lines.append("  grid-gap: 90")
+        for y in ys:
+            for x in xs:
+                t = tiles.get((x, y))
+                if t is None:
+                    lines.append(f'  "empty-{x}-{y}": "" {{ style.opacity: 0 }}')
+                    continue
+                here = []
+                here += [f'■ {o["name"]}' for o in objects if o.get("tileKey") == t["key"]]
+                here += [f'◆ {i["name"]}' for i in items if i.get("initialTileKey") == t["key"]]
+                here += [f'● {n["name"]}' for n in npcs if n.get("initialTileKey") == t["key"]]
+                label = f'{t["key"]}\\n({t["x"]}, {t["y"]}, {t["z"]})'
+                if here:
+                    label += "\\n" + "\\n".join(here)
+                cls = "tile-start" if t["key"] == world["startTileKey"] else "tile"
+                lines.append(f'  {q(t["key"])}: "{label}" {{ class: {cls} }}')
+        # a passage usable both ways becomes one edge with two arrowheads
+        conns = room.get("connections", [])
+        pairs = {(c["fromTileKey"], c["toTileKey"]): c for c in conns}
+        done = set()
+        for c in conns:
+            a, b = c["fromTileKey"], c["toTileKey"]
+            if (a, b) in done:
+                continue
+            door = c.get("doorKey") or pairs.get((b, a), {}).get("doorKey")
             style = "door" if door else "passage"
-            lbl = c["direction"] + (f' · Tür {door}' if door else "")
-            lines.append(f'  {q(c["fromTileKey"])} -> {q(c["toTileKey"])}: "{lbl}" {{ class: {style} }}')
+            if (b, a) in pairs:
+                done |= {(a, b), (b, a)}
+                lbl = f'Tür {door}' if door else ""
+                lines.append(f'  {q(a)} <-> {q(b)}: "{lbl}" {{ class: {style} }}')
+            else:
+                done.add((a, b))
+                lbl = c["direction"] + (f' · Tür {door}' if door else "")
+                lines.append(f'  {q(a)} -> {q(b)}: "{lbl}" {{ class: {style} }}')
         lines.append("}")
     return "\n".join(lines) + "\n"
 
@@ -490,6 +527,14 @@ def versions() -> list[dict]:
     wf = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
     node = re.search(r'node-version:\s*"?(\d+)', wf).group(1)
     rows.append({"tool": "Node.js", "version": node, "source": ".github/workflows/release.yml"})
+    docs_pkg = json.loads((ROOT / "docs/package.json").read_text(encoding="utf-8"))
+    docs_deps = {**docs_pkg.get("dependencies", {}), **docs_pkg.get("devDependencies", {})}
+    for name, label in (("astro", "Astro"), ("@astrojs/starlight", "Starlight")):
+        if name in docs_deps:
+            rows.append({"tool": label, "version": docs_deps[name], "source": "docs/package.json"})
+    d2 = re.search(r"ARG D2_VERSION=([\d.]+)", (ROOT / "Docker/docs.Dockerfile").read_text(encoding="utf-8"))
+    if d2:
+        rows.append({"tool": "D2", "version": d2.group(1), "source": "Docker/docs.Dockerfile"})
     files = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "Docker").glob("*.Dockerfile"))
     files += [f for f, _ in COMPOSE_FILES if (ROOT / f).exists()]
     if (ROOT / "Backend/Dockerfile").exists():
@@ -542,38 +587,166 @@ def package_deps() -> dict[str, list[str]]:
 
 
 ENDPOINT_PURPOSE = {
-    "/api/hello": "Verbindungstest",
-    "/api/help": "Hilfetext für Spielende",
-    "/api/sessions": "Neue Sitzung mit Spielername",
-    "/api/sessions/current": "Sitzung fortsetzen oder beenden",
-    "/api/game/commands": "Befehl als Text senden",
-    "/api/game/start": "Spielfigur beim ersten Start anlegen",
-    "/api/game/view": "Sichtbarer Ausschnitt der Welt",
-    "/api/realtime": "Live-Benachrichtigungen (SSE)",
+    "GET /api/hello": "Verbindungstest",
+    "GET /api/help": "Hilfetext für Spielende",
+    "POST /api/sessions": "Neue Sitzung mit Spielername anlegen",
+    "GET /api/sessions/current": "Bestehende Sitzung prüfen und fortsetzen",
+    "DELETE /api/sessions/current": "Sitzung beenden",
+    "POST /api/game/commands": "Befehl als Text senden",
+    "POST /api/game/start": "Spielfigur beim ersten Start anlegen",
+    "GET /api/game/view": "Sichtbarer Ausschnitt der Welt",
+    "GET /api/realtime": "Live-Benachrichtigungen (Server-Sent Events)",
 }
+
+# HTTP status of the global exception handlers, by the kind of endpoint
+STATUS_TEXT = {
+    200: "OK", 201: "Created", 204: "No Content", 400: "Bad Request", 401: "Unauthorized",
+    405: "Method Not Allowed", 409: "Conflict", 429: "Too Many Requests",
+    500: "Internal Server Error", 501: "Not Implemented", 503: "Service Unavailable",
+}
+HTTP_STATUS = {"OK": 200, "CREATED": 201, "NO_CONTENT": 204, "BAD_REQUEST": 400, "UNAUTHORIZED": 401,
+               "CONFLICT": 409, "NOT_IMPLEMENTED": 501, "SERVICE_UNAVAILABLE": 503,
+               "INTERNAL_SERVER_ERROR": 500, "TOO_MANY_REQUESTS": 429}
+
+
+def split_params(body: str) -> list[str]:
+    """Split a Java parameter list on top-level commas (aware of <>, () and [])."""
+    parts, depth, cur = [], 0, ""
+    for ch in body:
+        if ch in "<([":
+            depth += 1
+        elif ch in ">)]":
+            depth -= 1
+        if ch == "," and depth == 0:
+            parts.append(cur)
+            cur = ""
+        else:
+            cur += ch
+    return parts + [cur]
+
+
+def java_records() -> dict[str, list[dict]]:
+    """Record name -> components (type, name), for every record in the backend."""
+    out: dict[str, list[dict]] = {}
+    for f in JAVA.rglob("*.java"):
+        src = f.read_text(encoding="utf-8")
+        for m in re.finditer(r"\brecord\s+(\w+)\s*\(", src):
+            depth, k = 1, m.end()
+            while depth and k < len(src):
+                depth += {"(": 1, ")": -1}.get(src[k], 0)
+                k += 1
+            body = re.sub(r"@\w+(\([^)]*\))?\s*", "", src[m.end():k - 1])
+            fields = []
+            for part in split_params(body):
+                part = " ".join(part.split())
+                if not part:
+                    continue
+                typ, _, name = part.rpartition(" ")
+                fields.append({"name": name, "type": re.sub(r"\bjava\.util\.", "", typ)})
+            out.setdefault(m.group(1), fields)
+    return out
+
+
+BODY_EXCEPTIONS = {"HttpMessageNotReadableException", "MethodArgumentNotValidException", "InvalidPlayerNameException"}
+
+
+def handler_statuses(src: str, has_body: bool) -> list[int]:
+    """Error statuses produced by @ExceptionHandler methods in one source file.
+
+    Handlers that only catch request-body errors count only for endpoints with a body.
+    """
+    codes = set()
+    for m in re.finditer(r"@ExceptionHandler\(([^)]*)\)[^{]*\{(.*?)\n    \}", src, re.S):
+        caught = set(re.findall(r"(\w+)\.class", m.group(1)))
+        if caught and caught <= BODY_EXCEPTIONS and not has_body:
+            continue
+        body = m.group(2)
+        if "badRequest()" in body:
+            codes.add(400)
+        codes.update(int(c) for c in re.findall(r"status\((\d{3})\)", body))
+        codes.update(HTTP_STATUS[c] for c in re.findall(r"HttpStatus\.(\w+)", body) if c in HTTP_STATUS)
+        for c in re.findall(r"\berror\((\d{3})", body):
+            codes.add(int(c))
+    return sorted(codes)
 
 
 def endpoints() -> list[dict]:
     rows = []
+    records = java_records()
+    boundary = (JAVA / "api" / "GameBoundaryExceptionHandler.java").read_text(encoding="utf-8")
+    game_errors = sorted({HTTP_STATUS[c] for c in re.findall(r"HttpStatus\.(\w+)", boundary) if c in HTTP_STATUS})
     for f in sorted((JAVA / "api").glob("*.java")):
         src = f.read_text(encoding="utf-8")
         base = [""]
         m = re.search(r"@RequestMapping\(\s*(\{[^}]*\}|\"[^\"]*\")", src)
         if m:
             base = re.findall(r'"([^"]*)"', m.group(1))
-        for mm in re.finditer(r"@(Get|Post|Put|Delete|Patch)Mapping(\((.*?)\))?\s", src, re.S):
+        for mm in re.finditer(r"@(Get|Post|Put|Delete|Patch)Mapping(\((.*?)\))?\s+public\s+(.+?)\s+(\w+)\((.*?)\)\s*\{(.*?)\n    \}", src, re.S):
             args = mm.group(3) or ""
             sub = re.findall(r'(?:value\s*=\s*)?"(/[^"]*)"', args)
             sub = sub[0] if sub else ""
             path = base[0] + sub
+            method = mm.group(1).upper()
+            ret, params, body = mm.group(4), mm.group(6), mm.group(7)
+            inner = re.fullmatch(r"ResponseEntity<(.+)>", ret)
+            response = inner.group(1) if inner else ret
+            req = re.search(r"@RequestBody\s+(\w+)", params)
+            auth = bool(re.search(r"\.(resolve|resolveHandle|revoke)\(", body))
+            success = 201 if "HttpStatus.CREATED" in body else 204 if "noContent()" in body else 200
+            errors = set(handler_statuses(src, bool(req)))
+            if auth:
+                errors.add(401)
+            if "/api/game/" in path and path != "/api/game/start":
+                errors.update(game_errors)
+            if path == "/api/game/start":
+                errors.update(game_errors)
+            if "status(405)" in body:
+                errors.add(405)
             rows.append({
-                "method": mm.group(1).upper(),
+                "method": method,
                 "path": path,
                 "aliases": [b + sub for b in base[1:]],
                 "controller": f.stem,
-                "purpose": ENDPOINT_PURPOSE.get(path, ""),
+                "purpose": ENDPOINT_PURPOSE.get(f"{method} {path}", ""),
+                "auth": auth,
+                "produces": "text/event-stream" if "TEXT_EVENT_STREAM" in args else
+                            ("text/plain" if response == "String" else "application/json"),
+                "request": {"type": req.group(1), "fields": records.get(req.group(1), [])} if req else None,
+                "response": None if response == "Void" else {"type": response, "fields": records.get(response, [])},
+                "success": {"code": success, "text": STATUS_TEXT[success]},
+                "errors": [{"code": c, "text": STATUS_TEXT.get(c, "")} for c in sorted(errors)],
             })
     return rows
+
+
+def interfaces() -> list[dict]:
+    """Java interfaces of the backend with their abstract methods (for the UML class diagram)."""
+    out = []
+    for f in sorted(JAVA.rglob("*.java")):
+        src = f.read_text(encoding="utf-8")
+        m = re.search(r"^public\s+(sealed\s+)?interface\s+(\w+)(<[^>{]*>)?\s*(extends\s+[^{]*?)?(permits\s+([^{]*))?\{", src, re.M)
+        if not m:
+            continue
+        body = src[m.end():]
+        methods = []
+        for mm in re.finditer(r"^    (?=[A-Za-z])(?!default|static|private|public static|record|enum|class|interface|sealed|throw|return|@)([\w<>\[\], .?]+?)\s+(\w+)\(([^)]*)\)\s*(throws [\w, ]+)?;", body, re.M):
+            params = ", ".join(" ".join(p.split()).rpartition(" ")[0] for p in split_params(mm.group(3)) if p.strip())
+            methods.append(f"{mm.group(2)}({params}): {' '.join(mm.group(1).split())}")
+        permits = [p.strip().split(".")[-1] for p in (m.group(6) or "").split(",") if p.strip()]
+        if m.group(1) and not permits:  # sealed without permits: nested subtypes in the same file
+            permits = re.findall(rf"(?:record|class|final class)\s+(\w+)[^{{]*\bimplements\b[^{{]*\b{m.group(2)}\b", body)
+        out.append({
+            "name": m.group(2),
+            "package": f.parent.relative_to(JAVA).as_posix().replace("/", "."),
+            "sealed": bool(m.group(1)),
+            "methods": methods,
+            "permits": permits,
+            "implementations": sorted({g.parent.relative_to(JAVA).as_posix().replace("/", ".") + "." + g.stem
+                                       for g in JAVA.rglob("*.java")
+                                       if re.search(rf"\bimplements\b[^{{]*\b{m.group(2)}\b", g.read_text(encoding="utf-8"))
+                                       and g.stem != m.group(2)}),
+        })
+    return out
 
 
 def parser_commands() -> list[dict]:
@@ -630,6 +803,7 @@ def split_top(body: str) -> list[str]:
 
 
 def db_schema() -> list[dict]:
+    """Tables, columns, primary keys and foreign keys from the Flyway migrations."""
     tables: dict[str, dict] = {}
     for f in sorted(MIGRATIONS.glob("V*.sql"), key=lambda p: int(re.match(r"V(\d+)", p.name).group(1))):
         sql = re.sub(r"--[^\n]*", "", f.read_text(encoding="utf-8"))
@@ -642,7 +816,8 @@ def db_schema() -> list[dict]:
                 if head == "PRIMARY":
                     pk += [c.strip() for c in re.search(r"\((.*?)\)", part).group(1).split(",")]
                 elif head == "FOREIGN":
-                    fks.append(re.search(r"REFERENCES (\w+)", part).group(1))
+                    fm = re.search(r"\((.*?)\)\s*REFERENCES (\w+)", part, re.S)
+                    fks.append({"columns": [c.strip() for c in fm.group(1).split(",")], "table": fm.group(2)})
                 elif head in ("UNIQUE", "CHECK", "CONSTRAINT"):
                     continue
                 else:
@@ -653,30 +828,115 @@ def db_schema() -> list[dict]:
                         pk.append(col)
                     r = re.search(r"REFERENCES (\w+)", part)
                     if r:
-                        fks.append(r.group(1))
-            tables[name] = {"name": name, "migration": version, "columns": cols, "pk": pk, "references": sorted(set(fks))}
-        for m in re.finditer(r"ALTER TABLE (\w+) ADD CONSTRAINT \w+\s+FOREIGN KEY.*?REFERENCES (\w+)", sql, re.S):
+                        fks.append({"columns": [col], "table": r.group(1)})
+            tables[name] = {"name": name, "migration": version, "columns": cols, "pk": pk, "fks": fks}
+        for m in re.finditer(r"ALTER TABLE (\w+) ADD CONSTRAINT \w+\s+FOREIGN KEY\s*\((.*?)\)\s*REFERENCES (\w+)", sql, re.S):
             t = tables.get(m.group(1))
-            if t and m.group(2) not in t["references"]:
-                t["references"].append(m.group(2))
+            if t:
+                t["fks"].append({"columns": [c.strip() for c in m.group(2).split(",")], "table": m.group(3)})
+    for t in tables.values():
+        t["references"] = sorted({fk["table"] for fk in t["fks"]})
     return list(tables.values())
 
 
+ERD_AREAS = [
+    ("defs", "Räumliche Definitionen aus YAML"),
+    ("world", "Gemeinsame Welt: Inhalte, Uhr und Zustand"),
+    ("players", "Spieler und Spielstand"),
+]
+
+
+def erd_area(name: str) -> str:
+    if name.endswith("_definition"):
+        return "defs"
+    if name.startswith("player"):
+        return "players"
+    return "world"
+
+
 def db_schema_d2(tables: list[dict]) -> str:
+    """ER diagram: three areas, PK/FK markers and crow's-foot cardinalities."""
     lines = ["# generated by docs/tools/generate.py from Backend/src/main/resources/db/migration/V*.sql",
-             "...@_theme", "direction: right", ""]
+             "...@_theme", "direction: down", ""]
+    # areas are shown by the header colour, not by containers: containers force detours
+    colour = {"defs": "#1F2328", "world": "#1A7F4B", "players": "#57606A"}
+    path = {t["name"]: t["name"] for t in tables}
+    for key, label in ERD_AREAS:
+        lines.append(f"# {label}")
+        for t in tables:
+            if erd_area(t["name"]) != key:
+                continue
+            fk_cols = {c for fk in t["fks"] for c in fk["columns"]}
+            lines.append(f'{t["name"]}: {{')
+            lines.append("  shape: sql_table")
+            lines.append(f'  style.fill: "{colour[key]}"')
+            for c in t["columns"]:
+                cons = [k for k, on in (("primary_key", c["name"] in t["pk"]), ("foreign_key", c["name"] in fk_cols)) if on]
+                cons_s = f' {{constraint: [{"; ".join(cons)}]}}' if cons else ""
+                typ = re.sub(r"timestamp(?:\(\d\))? with time zone", "timestamptz", c["type"])
+                typ = re.sub(r"timestamp(?:\(\d\))? without time zone", "timestamp", typ)
+                lines.append(f'  "{c["name"]}": "{typ}"{cons_s}')
+            lines.append("}")
+    lines.append("")
+    # edges grouped by referenced table; links inside one area first, which keeps the routes apart
+    order = {t["name"]: i for i, t in enumerate(tables)}
+    edges = {}
     for t in tables:
-        lines.append(f"{t['name']}: {{")
-        lines.append("  shape: sql_table")
-        for c in t["columns"]:
-            cons = " {constraint: primary_key}" if c["name"] in t["pk"] else ""
-            lines.append(f'  "{c["name"]}": "{c["type"]}"{cons}')
+        for fk in t["fks"]:
+            if fk["table"] != t["name"]:
+                edges.setdefault((fk["table"], t["name"]), set(fk["columns"]) == set(t["pk"]))
+    for (parent, child), one_to_one in sorted(
+            edges.items(), key=lambda e: (order[e[0][0]], erd_area(e[0][0]) != erd_area(e[0][1]), order[e[0][1]])):
+        lines.append(f"{parent} <-> {child}: {{")
+        lines.append("  source-arrowhead.shape: cf-one-required")
+        lines.append(f'  target-arrowhead.shape: {"cf-one" if one_to_one else "cf-many"}')
+        lines.append("}")
+    return "\n".join(lines) + "\n"
+
+
+def interfaces_d2(items: list[dict]) -> str:
+    """UML class diagram of the internal Java interfaces, grouped by package."""
+    lines = ["# generated by docs/tools/generate.py from the Java interfaces in Backend/src/main/java",
+             "...@_theme", "direction: down", "grid-columns: 3", "grid-gap: 40", ""]  # grid cells hold whole packages
+    names = {i["name"] for i in items}
+    pkgs: dict[str, list[str]] = {}
+
+    def node(pkg: str, name: str) -> str:
+        return f'{pkg.replace(".", "_")}.{name}'
+
+    items = [i for i in items if i["methods"]]  # ports only; sealed result types are listed in the text
+    names = {i["name"] for i in items}
+    for i in items:
+        body = [f'  {i["name"]}: {{', "    shape: class"]
+        for m in i["methods"]:
+            sig, _, ret = m.rpartition("): ")
+            body.append(f'    "+{sig})": "{ret}"')
+        body.append("  }")
+        pkgs.setdefault(i["package"], []).append("\n".join(body))
+        # implementations sit next to their interface; another package is named in the label
+        for impl in i["implementations"]:
+            ipkg, _, iname = impl.rpartition(".")
+            label = iname if ipkg == i["package"] else f"{iname}\\n({ipkg})"
+            pkgs[i["package"]].append(f'  {iname}: "{label}" {{class: node}}')
+    for pkg, body in pkgs.items():
+        lines.append(f'{pkg.replace(".", "_")}: "{pkg}" {{')
+        lines.append("  class: boundary")
+        lines.extend(dict.fromkeys(body))  # blocks, deduplicated
         lines.append("}")
     lines.append("")
-    for t in tables:
-        for r in t["references"]:
-            if r != t["name"]:
-                lines.append(f"{t['name']} -> {r}")
+    for i in items:
+        src = node(i["package"], i["name"])
+        for impl in i["implementations"]:
+            iname = impl.rpartition(".")[2]
+            lines.append(f'{node(i["package"], iname)} -> {src}: {{')
+            lines.append("  style.stroke-dash: 4")
+            lines.append("  target-arrowhead: {shape: triangle; style.filled: false}")
+            lines.append("}")
+        # "uses" only inside one package; across packages the signatures say it
+        used = {o["name"] for o in items if o["name"] != i["name"] and o["package"] == i["package"]
+                and any(re.search(rf"\b{o['name']}\b", m) for m in i["methods"])}
+        for n in sorted(used):
+            lines.append(f'{src} -> {node(i["package"], n)}: "nutzt" {{style.stroke-dash: 4}}')
     return "\n".join(lines) + "\n"
 
 
@@ -715,18 +975,19 @@ def ci() -> dict:
         matrix = [i.get("name") for i in (job.get("strategy", {}).get("matrix", {}).get("include") or [])]
         steps = [st.get("name") for st in job.get("steps", []) if st.get("name")]
         jobs.append({"name": name, "needs": needs, "matrix": matrix, "steps": steps, "if": job.get("if", "")})
-    tags = subprocess.run(["git", "-C", str(ROOT), "tag", "-l", "v[0-9]*", "--sort=-v:refname"],
-                          capture_output=True, text=True).stdout.split()
+    try:
+        tags = subprocess.run(["git", "-C", str(ROOT), "tag", "-l", "v[0-9]*", "--sort=-v:refname"],
+                              capture_output=True, text=True).stdout.split()
+    except FileNotFoundError:
+        tags = []
+    # container builds have no Git history; the workflow passes the version instead
+    latest = tags[0] if tags else os.environ.get("DOCS_VERSION", "")
+    dwf = yaml.safe_load((ROOT / ".github/workflows/docs.yml").read_text(encoding="utf-8"))
+    don = dwf.get(True, dwf.get("on", {}))
+    docs = {"name": dwf.get("name", ""), "triggers": sorted(don.keys()),
+            "after": (don.get("workflow_run") or {}).get("workflows", [])}
     return {"name": wf.get("name", ""), "triggers": sorted(on.keys()) if isinstance(on, dict) else [],
-            "jobs": jobs, "latest_tag": tags[0] if tags else ""}
-
-
-# ------------------------------------------------------------------ cited requirements
-def cited_requirements(reqs: list[dict]) -> list[dict]:
-    """Requirements whose ID is cited with req("…") in the documentation chapters."""
-    text = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "docs/chapters").glob("*.typ"))
-    cited = set(re.findall(r'req\("([A-Z0-9-]+)"\)', text))
-    return [r for r in reqs if r["id"] in cited]
+            "jobs": jobs, "latest_tag": latest, "docs": docs}
 
 
 # ------------------------------------------------------------------ implementation status
@@ -750,7 +1011,6 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     reqs = parse_requirements()
     (OUT / "requirements.json").write_text(json.dumps(reqs, ensure_ascii=False, indent=2), encoding="utf-8")
-    (OUT / "cited-requirements.json").write_text(json.dumps(cited_requirements(reqs), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "stats.json").write_text(json.dumps(stats(reqs), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "commands.json").write_text(json.dumps(commands(), ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "config.json").write_text(json.dumps(config(), ensure_ascii=False, indent=2), encoding="utf-8")
@@ -763,6 +1023,8 @@ def main() -> None:
         row["depends_on"] = deps.get(row["name"], [])
     (OUT / "packages.json").write_text(json.dumps(pk, ensure_ascii=False, indent=2), encoding="utf-8")
     (OUT / "endpoints.json").write_text(json.dumps(endpoints(), ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "interfaces.json").write_text(json.dumps(interfaces(), ensure_ascii=False, indent=2), encoding="utf-8")
+    (OUT / "uml-interfaces.d2").write_text(interfaces_d2(interfaces()), encoding="utf-8")
     (OUT / "parser.json").write_text(json.dumps(parser_commands(), ensure_ascii=False, indent=2), encoding="utf-8")
     schema = db_schema()
     (OUT / "db-schema.json").write_text(json.dumps(schema, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -775,6 +1037,7 @@ def main() -> None:
         ["World", "Room", "Tile", "Connection", "Item", "Object"],
         [("World", "Tile", "startTileKey"), ("Room", "Tile", "1..*"), ("Room", "Connection", "1..*"),
          ("Connection", "Tile", "from / to"), ("Item", "Tile", "initialTileKey"), ("Object", "Tile", "tileKey")],
+        direction="down",
     ), encoding="utf-8")
     (OUT / "entity-story.d2").write_text(entity_model_d2(
         ["NPC", "Dialog", "DialogNode", "Schedule", "Event", "Quest", "Objective", "Recipe"],

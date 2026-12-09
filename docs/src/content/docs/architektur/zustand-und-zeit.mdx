@@ -1,0 +1,98 @@
+---
+title: Spieler, Zustand und Zeit
+description: Wie der Server Spieler erkennt und den Spielstand hält, speichert, verteilt und die Spielzeit führt.
+sidebar:
+  order: 5
+---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import StatusLine from '../../../components/StatusLine.astro';
+import Diagram from '../../../components/Diagram.astro';
+import DataTable from '../../../components/DataTable.astro';
+import Summary from '../../../components/Summary.astro';
+import config from '../../../../generated/config.json';
+
+export const clock = config.filter((c) => c.key.startsWith('game.clock.'));
+
+Der Server ist die einzige Instanz, die den Spielstand kennt und verändert. Er erkennt jede Spielfigur über eine Sitzung, speichert jede Änderung sofort in PostgreSQL, benachrichtigt alle betroffenen Clients und führt eine Spieluhr, die auch ohne Eingaben weiterläuft.
+
+<StatusLine areas={['E08', 'E10', 'E11']} />
+
+## Spieler und Sitzungen
+
+Beim ersten Besuch gibt die spielende Person nur einen Spielernamen an. Das Backend legt daraufhin eine neue Spielerkennung und eine Sitzung an und gibt ein zufälliges Sitzungs-Token zurück (<Req id="E10-05" />). Der Name dient ausschließlich zur Anzeige; erkannt wird die Spielfigur allein über das Token. Ein gleicher Name verschafft deshalb nie Zugriff auf einen fremden Spielstand (<Req id="NFR-05" />).
+
+Das Frontend sendet das Token bei jeder Anfrage im Header `Authorization: Bearer …`. In der Datenbank liegt nur ein SHA-256-Hash des Tokens, niemals das Token selbst. Eine Sitzung ist standardmäßig 30 Tage gültig und kann jederzeit widerrufen werden. Nach einem Verbindungsabbruch oder einem Neustart des Servers setzt dasselbe Token das Spiel nahtlos fort (<Req id="E10-07" />).
+
+Sobald eine Sitzung besteht, ruft das Frontend `POST /api/game/start` auf. Dieser Aufruf setzt eine neue Spielfigur einmalig auf die Startkachel und legt ihren Rucksack an. Wiederholte Aufrufe ändern nichts, sodass ein bestehender Spielstand nie überschrieben wird.
+
+<Aside type="tip" title="Entscheidung: Datensparsamkeit">
+Das Spiel speichert nur einen frei wählbaren Spielernamen. E-Mail-Adressen, Passwörter oder IP-Adressen werden nicht erfasst (<Req id="NFR-07" />).
+</Aside>
+
+## Zustandsverwaltung
+
+Der Spielstand besteht aus Laufzeitdaten, die PostgreSQL transaktional speichert (<Req id="E11-01" />). Die Inhalte der Welt kommen dagegen aus den YAML-Dateien des Story-Teams. Diese Trennung legt fest, was ein Neustart abgleichen darf und was er nie verändert.
+
+| Laufzeitdaten, die nie zurückgesetzt werden | Definitionen, die beim Start aus YAML abgeglichen werden |
+|---|---|
+| Die Position jeder Spielfigur auf einer Kachel | Namen und Beschreibungen |
+| Das Inventar und der Besitz von Gegenständen | Koordinaten und Begehbarkeit der Kacheln |
+| Der Gesprächsfortschritt pro Spielfigur und Figur | Die Zuordnung von Kacheln zu Räumen |
+| Der Quest-Fortschritt pro Spielfigur | Verbindungen und statische Zugangsregeln |
+| Der Anker der Spieluhr | Gegenstände, Objekte, Figuren, Quests und Rezepte |
+
+Alle Änderungen an der gemeinsamen Welt laufen unter einer Sperre der Welt ab. Zusätzlich trägt jede Spielfigur eine Versionsnummer. Greifen zwei Spielende gleichzeitig nach demselben einzigartigen Gegenstand, erhält ihn genau eine Person; die andere bekommt eine verständliche Meldung (<Req id="E10-04" />).
+
+Jede Eingabe endet in genau einem von zwei Zuständen: Entweder wird sie ausgeführt und gespeichert, oder sie wird ohne Änderung abgelehnt. Den Weg dorthin beschreibt die Seite [Befehle und KI](/architektur/befehle-und-ki/#spielschleife).
+
+Quests speichern ihren Status für jede Spielfigur einzeln: nicht begonnen, aktiv oder abgeschlossen (<Req id="E09-05" />). Eine Quest wird aktiv, sobald eine Figur sie im Gespräch vergibt. Ihre Ziele, etwa einen Gegenstand besitzen, mit einer Figur sprechen oder einen Raum betreten, prüft der Server nach jeder Aktion in der festgelegten Reihenfolge.
+
+<Diagram name="state-quest" alt="Zustandsdiagramm einer Quest: Nicht begonnen, Aktiv, Abgeschlossen." caption="Eine Quest wird aktiv, sobald eine Figur sie vergibt, und ist abgeschlossen, wenn alle Ziele erfüllt sind." width="560px" />
+
+## Speichern und Laden
+
+| Aspekt | Lösung |
+|---|---|
+| Format | Der Spielstand liegt in relationalen Tabellen in PostgreSQL; auf dem Client wird nichts gespeichert. |
+| Zeitpunkt | Der Server speichert automatisch bei jeder relevanten Änderung (<Req id="E11-02" />). |
+| Konsistenz | Jede Aktion läuft in einer Transaktion, sodass es keinen halb gespeicherten Zustand gibt (<Req id="E11-04" />). |
+| Versionierung | Das Schema entsteht aus versionierten Flyway-Migrationen; veröffentlichte Migrationen werden nie verändert. |
+| Kompatibilität | Umbenannte oder gelöschte Schlüssel dürfen keine Laufzeitdaten verwaisen lassen; der Import lehnt solche Änderungen ab. |
+| Wiederanlauf | Nach einem Neustart lädt der Server den letzten gültigen Stand (<Req id="E11-03" />), und jede Spielfigur steht wieder an ihrer letzten Position (<Req id="E11-05" />). |
+
+## Echtzeit-Updates
+
+Damit alle Spielenden Änderungen sofort sehen, hält jeder Client eine Verbindung zu `GET /api/realtime` offen (<Req id="E10-02" />, <Req id="E13-08" />). Der Server verwendet dafür Server-Sent Events, die über normales HTTP laufen und keinen zusätzlichen Nachrichten-Broker benötigen.
+
+Nach jeder erfolgreich gespeicherten Änderung sendet der Server eine kurze Benachrichtigung an alle Clients derselben Welt. Die Benachrichtigung enthält bewusst keine Spieldaten, sondern nur den Hinweis, dass sich etwas geändert hat. Der Client lädt daraufhin seine eigene, berechtigte Ansicht neu. So erhält niemand Informationen, die die eigene Spielfigur nicht sehen darf.
+
+<Diagram name="sequence-session" alt="Sequenzdiagramm: Browser legt eine Sitzung an, startet das Spiel, öffnet den Echtzeit-Kanal und lädt die Ansicht. Nach dem Befehl einer anderen Spielfigur sendet das Backend state-changed, und der Browser lädt seine Ansicht neu." caption="Von der Anmeldung bis zur Live-Aktualisierung" />
+
+Gesendet wird erst, nachdem die Transaktion erfolgreich abgeschlossen ist. Wird eine Aktion zurückgerollt, entsteht keine Benachrichtigung. Bricht die Verbindung ab, verbindet sich der Client mit wachsendem Abstand neu und lädt seine Ansicht vollständig. Die genauen Nachrichtenformate beschreibt die Seite [HTTP-API](/referenz/http-api/).
+
+## Spielzeit
+
+Das Backend ist die einzige Quelle der Spielzeit (<Req id="E08-03" />). Die Uhr läuft kontinuierlich und nicht nur dann, wenn jemand eine Eingabe macht (<Req id="E08-01" />). Gespeichert wird nicht jede Sekunde, sondern ein Anker aus Echtzeit und Spielzeit. Daraus berechnet der Server die aktuelle Spielzeit:
+
+```txt title="Berechnung der Spielzeit"
+Spielzeit = Basiszeit + (jetzt − Anker) × 24 h ÷ Dauer eines Spieltags
+```
+
+Dadurch läuft die Zeit auch über Neustarts und Ausfallzeiten hinweg weiter (<Req id="E08-05" />). In der Standardeinstellung dauert ein Spieltag 20 echte Minuten. Die Werte sind über Umgebungsvariablen einstellbar (<Req id="E08-02" />); eine geänderte Zeitskala greift nur zusammen mit einer höheren Skalenversion, damit bereits vergangene Spielzeit erhalten bleibt. In Tests ersetzt eine injizierbare `java.time.Clock` die Systemzeit, sodass Zeitsprünge exakt prüfbar sind (<Req id="E08-09" />).
+
+<DataTable rows={clock} columns={[
+  { key: 'env', label: 'Umgebungsvariable', mono: true },
+  { key: 'default', label: 'Standard', mono: true },
+  { key: 'purpose', label: 'Zweck' },
+]} caption="Einstellungen der Spieluhr aus application.properties" />
+
+Die Spielenden sehen Datum und Uhrzeit in der Ansicht und können sie jederzeit mit dem Befehl `time` abfragen.
+
+<Summary>
+- Eine Spielfigur wird ausschließlich über ein privates Sitzungs-Token erkannt, nie über ihren Namen.
+- Laufzeitdaten wie Position, Inventar und Quest-Fortschritt überstehen jeden Neustart; nur Definitionen werden aus YAML abgeglichen.
+- Jede Aktion läuft in einer Transaktion unter der Sperre der Welt, sodass Konflikte eindeutig entschieden werden.
+- Nach jeder gespeicherten Änderung benachrichtigt der Server alle Clients derselben Welt, ohne Spieldaten mitzuschicken.
+- Die Spielzeit wird aus einem gespeicherten Anker berechnet und läuft auch über Ausfallzeiten weiter.
+</Summary>

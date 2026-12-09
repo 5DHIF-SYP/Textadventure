@@ -1,0 +1,91 @@
+---
+title: Lizenzen und Quellen
+description: Verwendete Bibliotheken, ihre Lizenzen und Quellen.
+sidebar:
+  order: 9
+---
+import DataTable from '../../../components/DataTable.astro';
+import versions from '../../../../generated/versions.json';
+import Name from '../../../components/Name.astro';
+
+<Name /> baut ausschließlich auf frei verfügbarer Software auf. Diese Seite nennt die wichtigsten Abhängigkeiten mit ihren Lizenzen sowie die Quellen, auf denen die Dokumentation beruht.
+
+## Lizenzen der Abhängigkeiten
+
+### Spiel
+
+| Komponente | Einsatz | Lizenz |
+|---|---|---|
+| [Spring Boot](https://spring.io/projects/spring-boot), Spring Framework | Backend, HTTP-Schnittstelle, Transaktionen | Apache-2.0 |
+| [Flyway](https://github.com/flyway/flyway) | Versionierte Datenbank-Migrationen | Apache-2.0 |
+| [SnakeYAML](https://bitbucket.org/snakeyaml/snakeyaml) | Einlesen der YAML-Inhalte | Apache-2.0 |
+| [PostgreSQL JDBC Driver](https://jdbc.postgresql.org) | Verbindung zur Datenbank | BSD-2-Clause |
+| [PostgreSQL](https://www.postgresql.org) | Datenbank | PostgreSQL License |
+| [Eclipse Temurin](https://adoptium.net) | Java-Laufzeit im Container | GPL-2.0 mit Classpath Exception |
+| [React](https://react.dev) | Weboberfläche | MIT |
+| [TypeScript](https://www.typescriptlang.org) | Sprache des Frontends | Apache-2.0 |
+| [Vite](https://vite.dev) | Build und Entwicklungsserver des Frontends | MIT |
+| [nginx](https://nginx.org) | Auslieferung des Frontends, Proxy für die API | BSD-2-Clause |
+
+### Tests und Betrieb
+
+| Komponente | Einsatz | Lizenz |
+|---|---|---|
+| [JUnit 5](https://junit.org) | Tests im Backend | EPL-2.0 |
+| [Testcontainers](https://testcontainers.com) | Tests mit echter PostgreSQL-Datenbank | MIT |
+| [Vitest](https://vitest.dev) | Tests im Frontend | MIT |
+| [oxlint](https://oxc.rs) | Statische Prüfung des Frontends | MIT |
+| [k3s](https://k3s.io) | Kubernetes-Cluster für den Betrieb | Apache-2.0 |
+| [Keel](https://keel.sh) | Automatische Updates der Container | MPL-2.0 |
+
+### Diese Dokumentation
+
+| Komponente | Einsatz | Lizenz |
+|---|---|---|
+| [Astro](https://astro.build) und [Starlight](https://starlight.astro.build) | Aufbau der Webseite | MIT |
+| [starlight-theme-black](https://github.com/adrian-ub/starlight-theme-black) | Gestaltung | MIT |
+| [starlight-links-validator](https://github.com/HiDeoo/starlight-links-validator) | Prüfung aller internen Links | MIT |
+| [Pagefind](https://pagefind.app) | Volltextsuche ohne externen Dienst | MIT |
+| [Expressive Code](https://expressive-code.com) | Code-Blöcke | MIT |
+| [D2](https://d2lang.com) | Diagramme | MPL-2.0 |
+| [PyYAML](https://pyyaml.org) | Generator für Tabellen und Diagramme | MIT |
+| [Inter](https://rsms.me/inter/), [JetBrains Mono](https://www.jetbrains.com/lp/mono/) | Schriften | SIL OFL 1.1 |
+
+### Versionen
+
+Die folgenden Versionen liest der Generator bei jedem Build direkt aus `pom.xml`, `package.json`, den Dockerfiles und dem Build-Workflow.
+
+<DataTable rows={versions} columns={[
+  { key: 'tool', label: 'Werkzeug' },
+  { key: 'version', label: 'Version', mono: true },
+  { key: 'source', label: 'Quelle', mono: true },
+]} caption="Versionen aus pom.xml, package.json, den Dockerfiles und dem Workflow" />
+
+## Quellen
+
+Die Dokumentation beruht auf den folgenden Dateien im [Repository](https://github.com/5DHIF-SYP/Textadventure). Tabellen, Diagramme und Zahlen erzeugt ein Generator bei jedem Build direkt daraus.
+
+| Quelle | Inhalt |
+|---|---|
+| `functional-requirements.md` | Anforderungen mit IDs, Prioritäten und Teams |
+| `AGENTS.md` | Architekturrichtung und Regeln für die Entwicklung |
+| `Project_Overview.md` | Projektüberblick und Qualitätsziele |
+| `Story/Main_Plot/Notes.md` | Handlung und Kapitel 1 |
+| `Story/Prerequisites/Features.md` | Mechaniken des Story-Konzepts |
+| `Story/Characters/` | Profile der Figuren |
+| `Story/content-yaml/` | Spielinhalte und Aktionsvertrag der KI |
+| `Backend/README.md`, `Frontend/README.md` | Verträge, Konfiguration und Arbeitsabläufe der Komponenten |
+| `Backend/src/main/resources/db/migration/` | Datenbank-Migrationen |
+| `.github/workflows/` | Build- und Release-Pipeline |
+| `k8s/` | Kubernetes-Manifeste |
+
+Für Aufbau und Notation der Architekturbeschreibung dienten diese Vorlagen und Standards:
+
+| Quelle | Inhalt |
+|---|---|
+| [arc42](https://arc42.org) | Gliederungsvorbild für Architekturdokumentation |
+| [C4-Modell](https://c4model.com) | Notation für Kontext- und Komponentendiagramme |
+| [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750) | Bearer-Token im Header `Authorization` |
+| [HTML Living Standard: Server-Sent Events](https://html.spec.whatwg.org/multipage/server-sent-events.html) | Format des Echtzeit-Kanals |
+| [JSON Schema 2020-12](https://json-schema.org/draft/2020-12) | Schema des KI-Aktionsvertrags |
+| [MoSCoW-Methode](https://de.wikipedia.org/wiki/MoSCoW-Priorisierung) | Priorisierung der Anforderungen |

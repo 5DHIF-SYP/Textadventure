@@ -39,19 +39,6 @@ the backend with the datasource/content environment settings below.
 
 The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). A documentation update does not implement or reprioritize those features.
 
-## Documentation (PDF)
-
-The technical documentation (game concept, target architecture, operations) is written in German under [`docs/`](docs/README.md) and built with Typst:
-
-```bash
-make docs-setup   # once: Python environment for the generators
-make docs         # builds docs/build/answer-key-dokumentation.pdf
-make docs-check   # spelling, links, references and PDF checks
-```
-
-Requirements: Typst 0.15.1, D2 0.9.0, Python 3.12+ and poppler. After every app release, `.github/workflows/docs.yml` builds the PDF and attaches it to that release; the latest version is always at [releases/latest](https://github.com/5DHIF-SYP/Textadventure/releases/latest/download/answer-key-dokumentation.pdf). An [example PDF](docs/examples/answer-key-dokumentation.pdf) is committed and updated by hand. Details are in [`docs/README.md`](docs/README.md).
-
-The [project overview](docs/projektvorstellung/answer-key-projektvorstellung-v1.0.0.pdf) is built by hand and committed.
 From `Frontend/` run `npm ci` and `npm run dev`, then open http://localhost:5173.
 Create a named session to start. An isolated UI demo remains available at
 http://localhost:5173/?mock=1; it does not use or change the shared backend world.
@@ -69,6 +56,19 @@ images on port 8367. Set `SPRING_DATASOURCE_USERNAME` and
 images rather than building current source. Existing volumes are preserved.
 See [backend setup](Backend/README.md), [frontend setup](Frontend/README.md),
 [optional Kubernetes deployment](k8s/README.md).
+
+## Documentation
+
+The technical documentation (game concept, architecture, operations, reference) is a German website under [`docs/`](docs/README.md), built with Astro/Starlight and D2. Tables, diagrams and code excerpts are generated from the repository on every build.
+
+```bash
+make docs-setup   # once: Python environment and Node packages
+make docs-dev     # development server on http://localhost:4321
+make docs         # builds docs/dist and checks all internal links
+make docs-image   # same image as CI, on http://localhost:8368
+```
+
+Requirements: Node.js 22+, Python 3.12+ and D2 0.9.0 (or only Docker for `make docs-image`). The workflow `.github/workflows/docs.yml` checks the build on pull requests and, after every successful release on `main`, publishes `ghcr.io/5dhif-syp/textadventure/docs` with the release version. The Kubernetes manifest serves it on port 8368. Details are in [`docs/README.md`](docs/README.md).
 
 ## Play and API
 

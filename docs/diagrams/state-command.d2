@@ -10,6 +10,7 @@ aktion: "Typisierte\nAktion" {class: state-accent}
 ausgefuehrt: "Ausgeführt\nund gespeichert" {class: state-accent}
 abgelehnt: "Abgelehnt\nZustand unverändert" {class: state-warn}
 ende: "" {class: final}
+ende2: "" {class: final}
 
 start -> empfangen
 empfangen -> geparst: "Länge und Typ gültig"
@@ -21,4 +22,4 @@ ki -> abgelehnt: "UNKNOWN, Timeout,\nungültiges Format"
 aktion -> ausgefuehrt: "Regeln erfüllt"
 aktion -> abgelehnt: "Regel verletzt"
 ausgefuehrt -> ende: "Antwort"
-abgelehnt -> ende: "verständliche Meldung"
+abgelehnt -> ende2: "verständliche Meldung"
