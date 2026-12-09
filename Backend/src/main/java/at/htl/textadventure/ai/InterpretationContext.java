@@ -22,7 +22,9 @@ public record InterpretationContext(
         List<Entity> visibleItems,
         List<Entity> visibleObjects,
         List<Entity> visibleNpcs,
-        List<Entity> carriedItems) {
+        List<Entity> carriedItems,List<Entity> shopItems) {
+
+    public InterpretationContext(String tile,String description,List<Entity> items,List<Entity> objects,List<Entity> npcs,List<Entity> carried) { this(tile,description,items,objects,npcs,carried,List.of()); }
 
     /** Something with a stable key and its display name. */
     public record Entity(String key, String name) {
@@ -39,7 +41,7 @@ public record InterpretationContext(
         visibleItems = List.copyOf(visibleItems);
         visibleObjects = List.copyOf(visibleObjects);
         visibleNpcs = List.copyOf(visibleNpcs);
-        carriedItems = List.copyOf(carriedItems);
+        carriedItems = List.copyOf(carriedItems);shopItems=List.copyOf(shopItems);
     }
 
     /** Reads the context from the state without changing it. Keys without a definition are left out. */
@@ -60,13 +62,16 @@ public record InterpretationContext(
         List<Entity> carried = sorted(state.player().inventory().keySet().stream()
                 .map(content::item).flatMap(Optional::stream)
                 .map(item -> new Entity(item.key(), item.name())).toList());
-        return new InterpretationContext(tile, description, items, objects, npcs, carried);
+        var offered=content.economy().shops().stream().filter(s -> state.world().npcsOn(tile).contains(s.npcKey()))
+                .flatMap(s -> java.util.stream.Stream.concat(s.unitPrices().keySet().stream(),content.economy().values().keySet().stream()))
+                .distinct().map(content::item).flatMap(Optional::stream).map(i -> new Entity(i.key(),i.name())).toList();
+        return new InterpretationContext(tile, description, items, objects, npcs, carried,sorted(offered));
     }
 
     /** True if the key is anything the player can see or carries. */
     public boolean isKnown(String key) {
         return contains(visibleItems, key) || contains(visibleObjects, key)
-                || contains(visibleNpcs, key) || contains(carriedItems, key);
+                || contains(visibleNpcs, key) || contains(carriedItems, key) || contains(shopItems,key);
     }
 
     private static boolean contains(List<Entity> entities, String key) {

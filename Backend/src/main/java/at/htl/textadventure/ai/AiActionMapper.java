@@ -58,7 +58,7 @@ public final class AiActionMapper {
         HELP(Set.of(), Set.of()),
         LOOK_AT(Set.of("targetKey"), Set.of()),
         MOVE(Set.of("direction"), Set.of()),
-        PICK_UP(Set.of("itemKey"), Set.of()),
+        PICK_UP(Set.of("itemKey"), Set.of("amount")),
         DROP(Set.of("itemKey"), Set.of()),
         USE_ITEM(Set.of("itemKey"), Set.of("targetKey")),
         COMBINE_ITEMS(Set.of("itemKeys"), Set.of("targetObjectKey")),
@@ -66,6 +66,9 @@ public final class AiActionMapper {
         OPEN(Set.of("targetKey"), Set.of()),
         GIVE(Set.of("itemKey", "npcKey"), Set.of()),
         CHOOSE(Set.of("npcKey", "choice"), Set.of()),
+        BUY(Set.of("itemKey","npcKey"),Set.of("amount")),
+        EXCHANGE(Set.of("itemKey","targetKey","npcKey","amount"),Set.of()),
+        INTERACT(Set.of("targetKey","interaction"),Set.of()),
         START_QUEST(Set.of("questKey"), Set.of()),
         UNKNOWN(Set.of("message"), Set.of());
 
@@ -145,7 +148,8 @@ public final class AiActionMapper {
             }
             case PICK_UP -> {
                 String item = text(node, "itemKey");
-                yield context.isKnown(item) ? recognized(new GameCommand.PickUp(item)) : unclear();
+                int amount=node.has("amount")?positiveInteger(node,"amount"):1;
+                yield context.isKnown(item) ? recognized(new GameCommand.PickUp(item,amount)) : unclear();
             }
             case DROP -> {
                 String item = text(node, "itemKey");
@@ -164,6 +168,19 @@ public final class AiActionMapper {
             case GIVE -> {
                 String item=text(node,"itemKey"), npc=text(node,"npcKey");
                 yield context.isKnown(item) && context.isKnown(npc) ? recognized(new GameCommand.Give(item,npc)) : unclear();
+            }
+            case BUY -> {
+                String item=text(node,"itemKey"),npc=text(node,"npcKey");int amount=node.has("amount")?positiveInteger(node,"amount"):1;
+                yield context.isKnown(item)&&context.isKnown(npc)?recognized(new GameCommand.Buy(item,npc,amount)):unclear();
+            }
+            case EXCHANGE -> {
+                String item=text(node,"itemKey"),target=text(node,"targetKey"),npc=text(node,"npcKey");int amount=positiveInteger(node,"amount");
+                yield context.isKnown(item)&&context.isKnown(target)&&context.isKnown(npc)?recognized(new GameCommand.Exchange(item,target,npc,amount)):unclear();
+            }
+            case INTERACT -> {
+                String target=text(node,"targetKey"),interaction=text(node,"interaction");
+                if(!Set.of("PET","INTERACT").contains(interaction)) throw new InvalidAnswer("Unsupported interaction");
+                yield context.isKnown(target)?recognized(new GameCommand.Interact(target,interaction)):unclear();
             }
             case CHOOSE -> {
                 String npc=text(node,"npcKey"); var choice=node.get("choice");
@@ -231,6 +248,9 @@ public final class AiActionMapper {
         return value.textValue();
     }
 
+    private static int positiveInteger(JsonNode node,String field) throws InvalidAnswer {
+        var value=node.get(field);if(value==null || !value.isIntegralNumber() || !value.canConvertToInt() || value.intValue()<1) throw new InvalidAnswer(field+" must be a positive integer");return value.intValue();
+    }
     private static Direction direction(JsonNode node) throws InvalidAnswer {
         String value = text(node, "direction");
         return switch (value) {

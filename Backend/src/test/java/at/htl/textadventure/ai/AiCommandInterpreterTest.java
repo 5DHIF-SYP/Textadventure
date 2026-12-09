@@ -150,7 +150,7 @@ class AiCommandInterpreterTest {
             "{\"type\":\"look\"}",
             "{\"type\":\"LOOK\",\"type\":\"HELP\"}",
             "{\"type\":\"LOOK\",\"itemKey\":\"chalk\"}",
-            "{\"type\":\"PICK_UP\",\"itemKey\":\"chalk\",\"amount\":99}",
+            "{\"type\":\"PICK_UP\",\"itemKey\":\"chalk\",\"amount\":\"99\"}",
             "{\"type\":\"PICK_UP\"}",
             "{\"type\":\"PICK_UP\",\"itemKey\":\"\"}",
             "{\"type\":\"PICK_UP\",\"itemKey\":\"  \"}",

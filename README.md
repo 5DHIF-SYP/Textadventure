@@ -222,3 +222,5 @@ Final story import supports information/object objectives, conditional dialogues
 The engine executes pet/interact commands, conditional dialogue choices, quantity pickups/recipes, tool-gated shared containers and sticker purchases/exchanges. Trades use whole stickers and atomic capacity checks: coin = 1 LS, DS = 10 LS, tickets = 10 LS plus 20% tax (E04-06, E05-06, approved E18-02/E18-03).
 
 Additive V7 persists recurring coin periods and archives the recognized two-tile demo before a one-time campus relocation. Player knowledge, pet counters, shared container claims and dialogue quest events survive restarts; inventories, completed objectives and clock anchors are preserved. SchoolStoryIntegrationTest exercises the full production quest and upgrade on PostgreSQL (E07, E08-04, E09, E11-05).
+
+AI fallback can propose typed BUY, EXCHANGE and INTERACT actions and pickup quantities. Only visible shop offers/currencies join its context; the output schema is extended in memory, with no actions.yaml edits or live-provider calls. SchoolStoryRulesTest covers economy limits, container claims, conditional answers, parser forms and AI validation (E14-01).
