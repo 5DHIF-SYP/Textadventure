@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameRequestError } from '../api/client';
 import { getGameApi, useLocalFixtures } from '../api/gameApi';
-import type { PlayerSession, PlayerSessionApi } from '../api/session';
+import { SessionRequestError, type PlayerSession, type PlayerSessionApi } from '../api/session';
 import { subscribeToGameEvents } from '../api/events';
 import type { GameEvent } from '../api/events';
 import { readHelp } from '../api/help';
@@ -58,6 +58,29 @@ function describeVisibleChange(previous: GameView, current: GameView): string | 
     return undefined;
 }
 
+type DiagnosticOperation = 'loadView' | 'restoreSession' | 'startSession' | 'refreshView' | 'sendCommand';
+
+export interface DiagnosticIssue {
+    operation: DiagnosticOperation;
+    reason: 'failed' | 'timeout' | 'rejected';
+    httpStatus?: number;
+    code?: string;
+    message?: string;
+    resolved?: boolean;
+}
+
+function requestIssue(operation: DiagnosticOperation, error: unknown): DiagnosticIssue {
+    return {
+        operation,
+        reason: error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'failed',
+        httpStatus: error instanceof GameRequestError || error instanceof SessionRequestError ? error.status : undefined,
+        code: error instanceof GameRequestError || error instanceof SessionRequestError
+            ? error.code ?? error.name
+            : error instanceof Error ? error.name : undefined,
+        message: error instanceof Error ? error.message : undefined,
+    };
+}
+
 const requestRejectionMessages = new Map<string, string>([
     ['INVALID_REQUEST', uiText.invalid],
     ['COMMANDS_UNAVAILABLE', uiText.commandsUnavailable],
@@ -80,10 +103,12 @@ export function useGame(
     const [session, setSession] = useState<PlayerSession | null>(null);
     const [sessionRequired, setSessionRequired] = useState(Boolean(sessionApi));
     const [connected, setConnected] = useState(false);
+    const [diagnosticIssue, setDiagnosticIssue] = useState<DiagnosticIssue>();
     const activeRequest = useRef<AbortController | null>(null);
     const nextId = useRef(1);
     const [pendingRealtime, setPendingRealtime] = useState<{ revision: number; events: GameEvent[]; session: PlayerSession }>();
     const handledRealtime = useRef(0);
+    const hasView = Boolean(view);
 
     const append = useCallback((entry: NewEntry) => {
         const item: HistoryEntry = { ...entry, id: nextId.current++ };
@@ -117,6 +142,7 @@ export function useGame(
             (error: unknown) => {
                 if (controller.signal.aborted) return;
 
+                setDiagnosticIssue(requestIssue('loadView', error));
                 setView(undefined);
                 if (error instanceof GameRequestError && (error.status === 404 || error.status === 501)) {
                     append({ kind: 'message', text: uiText.viewUnavailable });
@@ -146,8 +172,10 @@ export function useGame(
             }
             activeRequest.current = null;
             void requestView();
-        }).catch(() => {
-            if (!controller.signal.aborted) setPhase('offline');
+        }).catch((error: unknown) => {
+            if (controller.signal.aborted) return;
+            setDiagnosticIssue(requestIssue('restoreSession', error));
+            setPhase('offline');
         }).finally(() => {
             if (activeRequest.current === controller) activeRequest.current = null;
         });
@@ -174,8 +202,11 @@ export function useGame(
             activeRequest.current = null;
             await requestView();
             return true;
-        } catch {
-            if (!controller.signal.aborted) setPhase('offline');
+        } catch (error) {
+            if (!controller.signal.aborted) {
+                setDiagnosticIssue(requestIssue('startSession', error));
+                setPhase('offline');
+            }
             return false;
         } finally {
             if (activeRequest.current === controller) activeRequest.current = null;
@@ -242,11 +273,41 @@ export function useGame(
                 const message = describeVisibleChange(view, current);
                 if (message) append({ kind: 'event', eventType: 'message', text: message });
             }
-        }).catch(() => {
-            if (!controller.signal.aborted) setPhase('offline');
+        }).catch((error: unknown) => {
+            if (controller.signal.aborted) return;
+            setDiagnosticIssue(requestIssue('refreshView', error));
+            setPhase('offline');
         });
         return () => controller.abort();
     }, [append, pendingRealtime, phase, resolveApi, sessionRequired, session, view]);
+
+    useEffect(() => {
+        if (!hasView || phase !== 'ready' || sessionRequired) return;
+
+        const controller = new AbortController();
+        let refreshing = false;
+        const timer = window.setInterval(async () => {
+            if (refreshing || activeRequest.current) return;
+            refreshing = true;
+            try {
+                const api = await resolveApi();
+                controller.signal.throwIfAborted();
+                const { gameTime } = await api.getView(controller.signal);
+                if (!controller.signal.aborted && !activeRequest.current && gameTime) {
+                    setView((current) => current && { ...current, gameTime });
+                }
+            } catch {
+                // Preserve the console and last known time on a failed refresh.
+            } finally {
+                refreshing = false;
+            }
+        }, 5000);
+
+        return () => {
+            window.clearInterval(timer);
+            controller.abort();
+        };
+    }, [hasView, phase, resolveApi, sessionRequired]);
 
     const submit = useCallback((command: string) => {
         if (!command.trim() || phase !== 'ready' || activeRequest.current) return false;
@@ -278,15 +339,25 @@ export function useGame(
                 const reply = result.status === 'rejected'
                     ? { ...result, message: requestRejectionMessages.get(result.code) ?? result.message }
                     : result;
+                if (result.status === 'rejected') {
+                    setDiagnosticIssue({
+                        operation: 'sendCommand', reason: 'rejected', code: result.code,
+                        message: result.message || reply.message,
+                    });
+                }
                 append({ kind: 'reply', reply: commandHistoryEntry(reply) });
                 if (result.status === 'ok') {
+                    setDiagnosticIssue((issue) => issue?.operation === 'sendCommand' && !issue.resolved
+                        ? { ...issue, resolved: true }
+                        : issue);
                     if (result.inventory || result.result) setView(result.view);
                     else showView(result.view);
                 }
                 setPhase('ready');
-            } catch {
+            } catch (error) {
                 if (controller.signal.aborted) return;
 
+                setDiagnosticIssue(requestIssue('sendCommand', error));
                 append({ kind: 'message', text: uiText.uncertain });
                 activeRequest.current = null;
                 void loadView();
@@ -299,5 +370,5 @@ export function useGame(
         return true;
     }, [append, loadView, phase, resolveApi, showView]);
 
-    return { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected };
+    return { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected, diagnosticIssue };
 }

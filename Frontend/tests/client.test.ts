@@ -11,6 +11,21 @@ const view = {
 };
 
 describe('Game HTTP client', () => {
+    it('preserves backend status and code for view diagnostics', async () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+            status: 'error', code: 'PLAYER_NOT_READY', message: 'Player setup is incomplete.',
+        }, { status: 409 }));
+
+        await expect(createHttpGameApi(request).getView()).rejects.toMatchObject({
+            name: 'GameRequestError', status: 409, code: 'PLAYER_NOT_READY',
+            details: { endpoint: 'GET /api/game/view', status: 409, code: 'PLAYER_NOT_READY' },
+        });
+        expect(warn).toHaveBeenCalledWith('[Text Adventure API]', {
+            endpoint: 'GET /api/game/view', status: 409, code: 'PLAYER_NOT_READY',
+        });
+    });
+
     it('accepts a location-only backend view without inventing directions or time (E13-05)', async () => {
         const partial = { location: { name: 'Hall', description: 'Current tile' } };
         const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(partial));

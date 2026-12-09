@@ -39,6 +39,12 @@ Both session endpoints return the backend shape
 on creation); a response without `player.playerName` is rejected and no token is
 stored. `tests/session.test.ts` pins this contract.
 
+In Vite development, API calls also log their endpoint, HTTP status and an
+available backend error code to the browser console under `[Text Adventure API]`.
+Network failures log only the error type. Request bodies, player names, tokens
+and response text are never logged; production logging is disabled. The debug
+panel shows the latest request issue and its status/code when available.
+
 `POST /api/game/commands` sends `{ "text": "go east" }` unchanged, with the current
 bearer token. The backend interprets commands and owns all rules and persistence.
 `GET /api/game/view` returns the authorized location, optional directions, and
@@ -114,6 +120,23 @@ submissions are blocked; reduced-motion settings disable the loading animation.
 Client labels, placeholders, error fallbacks and formatting live in
 `src/content/en.ts`; help is in `src/content/help.en.ts`. Game narrative comes from
 the backend. The UI is text/ASCII without a permanent map.
+
+## Laufzeitdiagnose
+
+Mit **Alt+Shift+D** oder dem lokalen Textbefehl `debug` lässt sich die Diagnose
+ein- und ausblenden. Sie steht neben der Konsole und auf schmalen Bildschirmen
+darunter. Sie zeigt den aktuellen Konsolenzustand sowie Fehler mit Vorgang,
+Meldung, Fehlercode und verfügbarem HTTP-Status. Ein erfolgreicher Serverbefehl
+markiert den letzten Befehlsfehler als behoben. Zugangsdaten, rohe HTTP-Antworten
+und Stacktraces werden dort nicht angezeigt.
+
+## Laufende Spieluhr
+
+Bei bereiter Konsole aktualisiert das Frontend den Spieltag und die Uhrzeit
+alle fünf Sekunden aus der Spielansicht. Die Abfrage fügt keinen
+Verlaufseintrag hinzu. Während eines Befehls pausiert sie und bei einem Fehler
+bleibt die letzte bekannte Uhrzeit sichtbar. Die lokale Demo hat eine eigene
+Beispieluhr mit 20 realen Minuten pro Spieltag.
 
 ## Tests, lint and build
 

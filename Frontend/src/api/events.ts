@@ -1,4 +1,5 @@
 import { getPlayerSessionToken } from './session';
+import { logApiFailure, logApiResponse } from './diagnostics';
 
 export interface GameEvent {
     protocolVersion: 1;
@@ -53,6 +54,7 @@ export function subscribeToGameEvents(
     async function connect() {
         while (!controller.signal.aborted) {
             let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
+            let responseReceived = false;
             const cancel = () => { void reader?.cancel().catch(() => undefined); };
             try {
                 const headers = new Headers({ Accept: 'text/event-stream' });
@@ -60,6 +62,16 @@ export function subscribeToGameEvents(
                 if (!currentToken) return;
                 headers.set('Authorization', `Bearer ${currentToken}`);
                 const response = await request('/api/realtime', { headers, cache: 'no-store', signal: controller.signal });
+                responseReceived = true;
+                let errorCode: string | undefined;
+                if (!response.ok) {
+                    const payload: unknown = await response.clone().json().catch(() => undefined);
+                    if (typeof payload === 'object' && payload !== null && !Array.isArray(payload) &&
+                        typeof (payload as Record<string, unknown>).code === 'string') {
+                        errorCode = (payload as Record<string, string>).code;
+                    }
+                }
+                logApiResponse('GET /api/realtime', response.status, errorCode);
                 if (response.status === 401 || response.status === 403) return;
                 if (!response.ok || !response.body || !response.headers.get('Content-Type')?.startsWith('text/event-stream')) {
                     throw new Error('Event stream unavailable.');
@@ -103,7 +115,8 @@ export function subscribeToGameEvents(
                         }
                     }
                 }
-            } catch {
+            } catch (error) {
+                if (!responseReceived) logApiFailure('GET /api/realtime', error);
                 if (controller.signal.aborted) break;
             } finally {
                 controller.signal.removeEventListener('abort', cancel);
