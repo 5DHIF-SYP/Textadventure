@@ -4,27 +4,160 @@ description: Voraussetzungen, Inbetriebnahme, automatische Updates, Rollback und
 sidebar:
   order: 1
 ---
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Summary from '../../../components/Summary.astro';
+import DataTable from '../../../components/DataTable.astro';
+import k8s from '../../../../generated/k8s.json';
+
+export const workloads = k8s.workloads.map((w) => ({
+  ...w,
+  reach: w.service_type === 'LoadBalancer' ? `Von außen über Port ${w.port}` : `Nur im Cluster über Port ${w.port}`,
+}));
+export const backend = k8s.workloads.find((w) => w.name === 'backend');
+export const frontend = k8s.workloads.find((w) => w.name === 'frontend');
+
+Im Produktivbetrieb läuft Answer Key auf einem k3s-Cluster mit einem Knoten. Das Manifest <code>{k8s.file}</code> startet {k8s.workloads.length} getrennte Container für Datenbank, Backend und Frontend (<Req id="E15-01" />). Es baut nichts selbst, sondern lädt fertige Images aus der GitHub Container Registry. Neue Versionen spielt Keel automatisch und ohne Ausfallzeit ein.
+
+Die folgende Tabelle wird bei jedem Build aus dem Manifest erzeugt:
+
+<DataTable rows={workloads} columns={[
+  { key: 'name', label: 'Komponente' },
+  { key: 'kind', label: 'Art' },
+  { key: 'image', label: 'Image', mono: true },
+  { key: 'reach', label: 'Erreichbarkeit' },
+  { key: 'storage', label: 'Volume', mono: true },
+]} caption={`Komponenten aus ${k8s.file}`} />
+
+Von außen ist nur das Frontend auf Port <code>{frontend.port}</code> erreichbar. Sein nginx liefert die Oberfläche aus und leitet alle Anfragen unter `/api/` an den Service `backend` weiter. Backend und Datenbank sind nur innerhalb des Clusters erreichbar, ebenso die Actuator-Endpunkte des Backends. Die Spielstände liegen in einem persistenten Volume, das Neustarts, Updates und sogar das Löschen des Manifests übersteht (<Req id="E15-04" />).
 
 ## Voraussetzungen
 
-Inhalt folgt.
+Für den Betrieb genügt ein Linux-Server mit systemd, auf dem k3s, `kubectl` und Helm laufen. Ein Ubuntu unter WSL2 eignet sich ebenfalls; die Besonderheiten dafür beschreibt `k8s/README.md`. Der Server muss nicht aus dem Internet erreichbar sein, weil der Cluster die Images selbst aus der Registry abholt.
+
+Kubernetes ist laut Anforderungsliste keine Pflicht. Ohne Cluster startet [Docker Compose](/betrieb/docker-compose/) dieselben drei Container auf jedem Docker-Host (<Req id="NFR-09" />).
 
 ## Inbetriebnahme
 
-Inhalt folgt.
+Die folgenden Schritte richten den Cluster einmalig ein. Sie gehen von einem Checkout des Repositorys aus und werden im Wurzelverzeichnis ausgeführt.
 
+<Steps>
+
+1. k3s installieren. Der mitgelieferte Ingress Traefik wird abgeschaltet, damit die Ports 80 und 443 frei bleiben.
+
+   ```bash
+   curl -sfL https://get.k3s.io | sh -s - --disable traefik
+   ```
+
+2. Helm installieren und damit Keel einrichten. Keel übernimmt später die automatischen Updates.
+
+   ```bash
+   helm repo add keel https://charts.keel.sh
+   helm upgrade --install keel keel/keel -n keel --create-namespace
+   ```
+
+3. Den Zugang zur Registry als Secret `ghcr` anlegen. Solange die Images privat sind, braucht der Cluster dafür ein GitHub-Token, das nur das Recht `read:packages` besitzt. Das Token wird verdeckt eingegeben und erscheint dadurch nicht in der Shell-Historie.
+
+   ```bash
+   read -s GHCR_TOKEN
+   kubectl create secret docker-registry ghcr --docker-server=ghcr.io \
+     --docker-username=<github-user> --docker-password="$GHCR_TOKEN"
+   unset GHCR_TOKEN
+   ```
+
+4. Die Zugangsdaten der Datenbank als Secret `textadventure-db` anlegen. Das Passwort wird neu gewählt und nur beim allerersten Start der Datenbank gelesen (<Req id="E15-03" />).
+
+   ```bash
+   read -s DB_PASSWORD
+   kubectl create secret generic textadventure-db \
+     --from-literal=username=textadventure --from-literal=password="$DB_PASSWORD"
+   unset DB_PASSWORD
+   ```
+
+5. Das Manifest anwenden und warten, bis alle Komponenten bereit sind. Beim ersten Start legt Flyway das Datenbankschema an, und das Backend importiert die Spielinhalte.
+
+   ```bash
+   kubectl apply -f k8s/textadventure.yaml
+   kubectl rollout status statefulset/database
+   kubectl rollout status deploy/backend
+   kubectl rollout status deploy/frontend
+   ```
+
+</Steps>
+
+Das Spiel ist danach unter <code>http://&lt;host&gt;:{frontend.port}</code> erreichbar. Die Spielinhalte aus `Story/content-yaml` sind in das Backend-Image eingebaut und kommen deshalb mit jedem neuen Build. Die Einstellungen der Spieluhr (`GAME_CLOCK_*`) stehen direkt im Manifest; alle Parameter beschreibt die Seite [Konfiguration](/referenz/konfiguration/).
+
+<Aside type="tip" title="Entscheidung: Datenbank-Image fest eingetragen">
+Das Manifest verwendet ein fest eingetragenes PostgreSQL-Image, das Keel nicht beobachtet. Ein Push auf `main` startet die Datenbank deshalb nie neu. Ein Init-Container wartet beim Start des Backends, bis die Datenbank Verbindungen annimmt.
+</Aside>
 
 ## KI-Schlüssel
 
-Inhalt folgt.
+Das Backend liest den Schlüssel für die Schul-KI aus dem Secret `textadventure-ai`. Adresse und Modell der Schul-KI sind im Backend bereits voreingestellt, sodass nur der Schlüssel fehlt. Das Manifest verweist lediglich auf den Namen des Secrets; der Schlüssel selbst gelangt nie ins Repository, in ein Image oder in GitHub Actions. Der Verweis ist optional, deshalb startet das Backend auch ohne Secret. In diesem Fall versteht das Spiel weiterhin alle festen Befehle des Parsers, und nur die Deutung freier Formulierungen entfällt (siehe [Befehle und KI](/architektur/befehle-und-ki/)).
+
+Der folgende Befehl legt den Schlüssel an oder ersetzt einen vorhandenen. Die Eingabe bleibt verdeckt, und der Schlüssel wird über die Standardeingabe übergeben. Er erscheint dadurch weder in der Shell-Historie noch in der Prozessliste.
+
+```bash
+read -rsp "API key: " AI_KEY; echo
+printf '%s' "$AI_KEY" | kubectl create secret generic textadventure-ai \
+  --from-file=api-key=/dev/stdin --dry-run=client -o yaml | kubectl apply -f -
+unset AI_KEY
+kubectl rollout restart deploy/backend
+```
+
+Der abschließende Neustart ist nötig, weil ein Pod seine Umgebungsvariablen nur beim Start liest. Ob das Secret vorhanden ist, zeigt `kubectl get secret textadventure-ai`, ohne den Wert auszugeben.
+
+<Aside type="caution" title="Schutz der Secrets">
+k3s speichert Secrets base64-kodiert, aber nicht verschlüsselt in seiner eigenen Datenbank. Wer Root-Rechte auf dem Server hat, kann sie deshalb lesen. Ist das nicht akzeptabel, bietet k3s die Option `--secrets-encryption` an.
+</Aside>
 
 ## Smoke-Test
 
-Inhalt folgt.
+Das Skript `k8s/smoke-test.sh` prüft eine laufende Installation. Es benötigt nur `kubectl` und `curl` und schreibt nichts in die Datenbank.
+
+```bash
+bash k8s/smoke-test.sh
+```
+
+Der Test kontrolliert, ob das Datenbank-Secret existiert, das Volume eingebunden ist und alle Pods ohne Fehler laufen. Er prüft außerdem, ob Keel beide Images beobachtet und ob Health, Readiness und Liveness des Backends den Zustand `UP` melden. Über Port <code>{frontend.port}</code> müssen die Oberfläche und `/api/hello` antworten, während die Actuator-Endpunkte von außen nicht erreichbar sein dürfen. Schlägt eine Prüfung fehl, endet das Skript mit einem Fehlercode.
+
+Mit der Option `--rollout` startet das Skript zusätzlich Backend und Frontend nacheinander neu. Während jedes Neustarts sendet es alle 200 Millisekunden eine Anfrage und schlägt fehl, sobald eine davon nicht erfolgreich beantwortet wird. So lässt sich belegen, dass Updates ohne Ausfallzeit ablaufen.
+
+```bash
+bash k8s/smoke-test.sh --rollout
+```
+
 ## Automatische Updates
 
-Inhalt folgt.
+Jeder Push auf `main` veröffentlicht neue Images (siehe [Build-Pipeline](/betrieb/build-pipeline/)). Keel prüft jede Minute, ob sich das Image `latest` von Backend oder Frontend geändert hat. Ist das der Fall, startet es ein Rolling Update: Zuerst startet ein neuer Pod, und der alte wird erst beendet, wenn der neue seine Readiness-Prüfung besteht (<code>maxSurge: {backend.max_surge}</code>, <code>maxUnavailable: {backend.max_unavailable}</code>). Die Readiness des Backends schließt die Datenbankverbindung ein.
+
+Beim Beenden wartet jeder alte Pod noch zehn Sekunden (<code>preStop: {backend.pre_stop}</code>). In dieser Zeit entfernt Kubernetes ihn aus dem Service, sodass laufende Anfragen ihn noch erreichen und keine Anfrage verloren geht. Neue Flyway-Migrationen laufen beim Start des neuen Backends; bestehende Spielstände bleiben dabei erhalten. Stürzt ein Container ab, startet Kubernetes ihn automatisch neu (<Req id="E15-05" />).
+
+Den Verlauf eines Updates zeigt `kubectl get pods -w`, die Entscheidungen von Keel zeigt `kubectl logs -n keel deploy/keel`.
 
 ## Rollback und Backup
 
-Inhalt folgt.
+Die folgende Tabelle fasst die wichtigsten Befehle für den laufenden Betrieb zusammen.
+
+| Aufgabe | Befehl und Wirkung |
+|---|---|
+| Überblick | `kubectl get pods,svc,pvc` zeigt alle Pods, Services und Volumes. |
+| Logs | `kubectl logs deploy/backend` zeigt die Ausgabe des Backends; für Frontend und Datenbank gilt dasselbe mit `deploy/frontend` und `statefulset/database`. |
+| Rollback | `kubectl rollout undo deploy/backend` kehrt zur vorherigen Version des Backends zurück. |
+| Sofort aktualisieren | `kubectl rollout restart deploy/backend deploy/frontend` lädt das aktuelle Image `latest`, ohne auf Keel zu warten. |
+| Backup | `kubectl exec statefulset/database -- sh -c 'pg_dump -U "$POSTGRES_USER" textadventure' > backup.sql` sichert die gesamte Datenbank in eine Datei. |
+| Datenbank-Shell | `kubectl exec -it statefulset/database -- sh -c 'psql -U "$POSTGRES_USER" textadventure'` öffnet eine SQL-Konsole. |
+
+Ein Rollback nimmt bereits angewendete Datenbank-Migrationen nicht zurück. Flyway startet ein älteres Backend nicht gegen ein neueres Schema, deshalb lohnt sich nach einem Rollback ein Blick in die Logs des Backends.
+
+<Aside type="danger" title="Datenverlust">
+Der Befehl `kubectl delete pvc data-database-0` löscht das Volume der Datenbank und damit unwiderruflich alle Spielstände. Vor jedem Eingriff am Volume sollte ein Backup angelegt werden.
+</Aside>
+
+<Summary>
+- Datenbank, Backend und Frontend laufen in drei getrennten Containern; nur das Frontend ist von außen erreichbar.
+- Zugangsdaten und der KI-Schlüssel liegen ausschließlich in Kubernetes-Secrets.
+- Keel spielt neue Images innerhalb einer Minute und ohne Ausfallzeit ein, was der Smoke-Test mit `--rollout` belegt.
+- Die Spielstände liegen in einem persistenten Volume und lassen sich mit `pg_dump` sichern.
+- Ein Rollback gelingt mit `kubectl rollout undo`, nimmt aber keine Migrationen zurück.
+</Summary>

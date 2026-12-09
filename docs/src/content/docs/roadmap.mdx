@@ -1,20 +1,97 @@
 ---
 title: Roadmap
-description: Nächste Meilensteine, technische Schulden und wie wir Risiken abfangen.
+description: Nächste Meilensteine, geplante Erweiterungen und wie wir Risiken abfangen.
 ---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../components/Req.astro';
+import Summary from '../../components/Summary.astro';
+import DataTable from '../../components/DataTable.astro';
+import status from '../../../generated/status.json';
+
+export const label = { done: 'Umgesetzt', partial: 'Teilweise umgesetzt', planned: 'Geplant' };
+export const areas = status.map((s) => ({ ...s, state: label[s.status] ?? s.status }));
+
+Answer Key entsteht in drei Meilensteinen. Der spielbare Kern ist fertig, und ein großer Teil des vollständigen Produkts ist bereits umgesetzt: Die Schul-KI deutet freie Eingaben, mehrere Spielende teilen sich eine Welt in Echtzeit, und Figuren vergeben Quests. Diese Seite zeigt, was als Nächstes folgt und wie das Team die wichtigsten Risiken abfängt.
 
 ## Meilensteine
 
-Inhalt folgt.
+### M1 · Spielbarer Kern – abgeschlossen
 
-## Technische Schulden
+Der erste Meilenstein hat das technische Fundament gelegt. Das Backend läuft mit PostgreSQL und versionierten Migrationen, lädt die Kachelwelt beim Start sicher aus YAML und bewahrt Welt, Spielfiguren und Spieluhr über jeden Neustart. Bewegung um eine Kachel, `look` und eine Ansicht mit Spielzeit sind spielbar und durch Tests abgesichert (<Req id="E02-01" />, <Req id="E08-01" />, <Req id="E11-03" />).
 
-Inhalt folgt.
+### M2 · Vollständiges Produkt – in Arbeit
+
+Der zweite Meilenstein macht aus dem Kern das vollständige Spiel der ersten Version. Bereits umgesetzt sind die KI-Deutung freier Eingaben mit sicherer Rückfallebene, Gegenstände mit Rucksack und Kombinationen, Gespräche mit Figuren, Quests mit gespeichertem Fortschritt, Live-Aktualisierungen für alle Spielenden und der Betrieb in getrennten Containern (<Req id="E01-01" />, <Req id="E05-06" />, <Req id="E09-03" />, <Req id="E10-02" />, <Req id="E15-01" />).
+
+Als Nächstes folgen diese Bausteine:
+
+- Feste und zufällige Ereignisse mit gespeichertem Status werden umgesetzt (<Req id="E07-01" />, <Req id="E07-03" />).
+- Figuren erhalten einfache Tagesabläufe, die von der Spielzeit abhängen (<Req id="E06-06" />).
+- Quests unterstützen zusätzlich die Übergabe von Gegenständen und lösen Ereignisse aus (<Req id="E09-02" />, <Req id="E09-04" />).
+- Das Inhaltsformat erhält verschlossene Türen. Die Game Logic prüft den passenden Schlüssel bereits; künftig kann das Story-Team Türen direkt in `rooms.yaml` festlegen (<Req id="E03-04" />).
+- Die Schul-KI wird zusätzlich über MCP angebunden, sobald die Schnittstelle der Schule bereitsteht (<Req id="E14-04" />).
+- Eine Testmenge mit echten Spielersätzen misst die Trefferquote der KI (<Req id="E17-02" />).
+- ASCII-Animationen für Türen, Gegenstände und Ereignisse ergänzen die Textausgabe (<Req id="E13-10" />).
+- Das Story-Team ersetzt die Platzhaltertexte durch die Inhalte von Kapitel 1.
+
+### M3 · Spätere Releases
+
+Der dritte Meilenstein enthält alle Ideen, die bewusst nach der ersten Version kommen. Sie sind im Abschnitt [Ideen für später](#ideen-für-später) aufgeführt.
+
+Den Stand jedes Anforderungsbereichs zeigt die folgende Tabelle. Sie wird bei jedem Build aus `docs/status.yaml` erzeugt; Details stehen auf der Seite [Umsetzungsstand](/referenz/umsetzungsstand/).
+
+<DataTable rows={areas} columns={[
+  { key: 'id', label: 'ID', mono: true },
+  { key: 'title', label: 'Bereich' },
+  { key: 'state', label: 'Stand' },
+  { key: 'note', label: 'Beschreibung' },
+]} caption="Stand der Anforderungsbereiche, aus docs/status.yaml erzeugt" />
+
+## Geplante Erweiterungen
+
+Die folgenden Punkte sind im Code bereits vorbereitet und werden in den nächsten Schritten ausgebaut:
+
+| Bereich | Beschreibung und Plan |
+|---|---|
+| Türen und ASCII-Grafiken | Die Felder `doorKey` und `asciiArtKey` sind im Inhaltsformat bereits vorgesehen und werden zusammen mit Türen und ASCII-Grafiken freigeschaltet. |
+| Quest-Belohnungen | Belohnungen folgen, sobald das Team die Belohnungsart für die erste Version festgelegt hat (siehe Risiko R5). |
+| Leistungsmessung | Die Qualitätsziele für Antwortzeit und Last sind festgelegt, und die zugehörigen Messungen kommen zusammen mit der KI-Testmenge hinzu (<Req id="NFR-01" />, <Req id="NFR-03" />). |
 
 ## Risiken und Gegenmaßnahmen
 
-Inhalt folgt.
+Die Tabelle schätzt die Wahrscheinlichkeit jedes Risikos in drei Stufen ein und nennt die Gegenmaßnahme. Die meisten Maßnahmen sind bereits umgesetzt und durch Tests abgesichert.
+
+| Nr. | Risiko | Wahrscheinlichkeit | Gegenmaßnahme |
+|---|---|---|---|
+| R1 | Die Schul-KI ist langsam, begrenzt oder nicht erreichbar. | mittel | Der Parser versteht feste Formulierungen ohne KI. Zeitlimits, höchstens eine Wiederholung und eine verständliche Meldung fangen Ausfälle ab (<Req id="NFR-13" />). |
+| R2 | Eine Eingabe versucht, die Regeln per Prompt-Injection zu umgehen. | hoch | Die KI liefert nur Vorschläge. Das Backend prüft Schema, Schlüssel und Spielregeln, und die KI hat keine Schreibrechte (<Req id="NFR-06" />, <Req id="E14-01" />). |
+| R3 | Zwei Spielende greifen gleichzeitig nach einem einmaligen Gegenstand. | mittel | Transaktionen und eine Sperre der Welt in PostgreSQL sorgen dafür, dass genau eine Person den Gegenstand erhält (<Req id="E10-04" />). |
+| R4 | Eine Änderung der Inhalte macht gespeicherte Spielstände ungültig. | niedrig | Der Import lehnt entfernte oder umbenannte Schlüssel ab; solche Änderungen erfolgen nur über eine geprüfte Migration (<Req id="E11-04" />). |
+| R5 | Ein Questschritt der Story braucht Sticker, obwohl die Währung erst später kommt. | hoch | Das Story-Team legt für die erste Version einen alternativen Weg zu den Musical-Tickets fest (<Req id="E18-02" />). |
+| R6 | Daten gehen nach einem Absturz oder einer Fehlbedienung verloren. | niedrig | Ein persistentes Volume, Transaktionen und regelmäßige Sicherungen schützen den Spielstand (<Req id="E11-06" />). |
+
+<Aside type="tip" title="Entscheidung: Server als einzige Wahrheit">
+Der Server entscheidet über jeden Spielzustand. Frontend und KI können nur Anfragen und Vorschläge senden. Diese Grenze entschärft die Risiken R2 und R3 grundsätzlich (<Req id="NFR-05" />).
+</Aside>
 
 ## Ideen für später
 
-Inhalt folgt.
+Die folgenden Ideen sind in der Anforderungsliste als **Won't** markiert. Sie gehören nicht zur ersten Version, damit das Kernspiel zuerst stabil und vollständig läuft:
+
+- Neben der Bewegung von Kachel zu Kachel kommen weitere Bewegungsarten hinzu (<Req id="E02-07" />).
+- Survival-Werte wie Hunger, Durst, Energie und Lebenspunkte erweitern das Spiel (<Req id="E18-01" />).
+- Spielende erhalten Credits als Währung (<Req id="E18-02" />) und können damit in Shops Funktionen kaufen (<Req id="E18-03" />). Damit lassen sich auch die Sticker und Rosies Cafeteria aus der Story umsetzen.
+- Am Haupteingang lässt sich eine Karte aufrufen (<Req id="E18-04" />).
+- Versteckte Portale und eine zweite Karte erweitern die Welt (<Req id="E18-05" />).
+- Zusätzliche Lehrkräfte und Figuren erscheinen als Belohnung für gute Leistungen (<Req id="E18-06" />).
+- Die Figuren erhalten umfangreichere Tagesabläufe, und es kommen komplexere Quests sowie mehr Zufallsereignisse hinzu (<Req id="E18-07" />).
+- Weitere ASCII-Animationen und eine aufwendigere Grafik runden das Spiel ab (<Req id="E18-08" />).
+- Weil alle Texte außerhalb des Codes liegen, kann das Spiel später weitere Sprachen erhalten (<Req id="E12-06" />).
+
+<Summary>
+- Der spielbare Kern ist abgeschlossen; das vollständige Produkt ist zu einem großen Teil umgesetzt.
+- Als Nächstes folgen Ereignisse, Tagesabläufe, erweiterte Quests, Türen, MCP und die KI-Testmenge.
+- Vorbereitete Erweiterungen wie Türen, ASCII-Grafiken und Quest-Belohnungen sind eingeplant.
+- Die größten Risiken sind Prompt-Injection und die Währung in der Story; für beide gibt es Gegenmaßnahmen.
+- Währung, Shops, Karte und Survival-Werte folgen in späteren Releases.
+</Summary>

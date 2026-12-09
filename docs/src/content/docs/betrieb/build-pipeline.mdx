@@ -4,11 +4,64 @@ description: Wie aus jedem Merge geprüfte Images werden.
 sidebar:
   order: 3
 ---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Summary from '../../../components/Summary.astro';
+import DataTable from '../../../components/DataTable.astro';
+import Listing from '../../../components/Listing.astro';
+import ci from '../../../../generated/ci.json';
+import versions from '../../../../generated/versions.json';
+
+export const images = ci.jobs.find((j) => j.name === 'images').matrix;
+export const latest = ci.latest_tag.replace(/^v/, '');
+
+Der Workflow `.github/workflows/release.yml` („{ci.name}“) baut und testet jede Änderung, bevor sie in den Branch `main` gelangt (<Req id="E15-06" />). Nach jedem Merge veröffentlicht er neue Images und legt ein GitHub Release an. Der Betrieb übernimmt diese Images anschließend automatisch, auf Kubernetes über Keel und mit Docker Compose über `docker compose pull`.
 
 ## Ablauf
 
-Inhalt folgt.
+Der Workflow startet bei jedem Pull Request auf `main` und bei jedem Push auf `main`. Er besteht aus vier Jobs, die die folgende Tabelle zeigt. Sie wird bei jedem Build aus der Workflow-Datei erzeugt.
+
+<DataTable rows={ci.jobs} columns={[
+  { key: 'name', label: 'Job', mono: true },
+  { key: 'needs', label: 'Wartet auf', mono: true },
+  { key: 'matrix', label: 'Varianten', mono: true },
+  { key: 'steps', label: 'Wichtige Schritte' },
+]} caption="Jobs aus .github/workflows/release.yml" />
+
+Die Jobs `test` und `version` laufen parallel. Im Job `test` führt das Backend mit `./mvnw -B verify` alle Tests aus, einschließlich der Integrationstests gegen eine echte PostgreSQL-Datenbank in Testcontainers. Das Frontend durchläuft `npm test`, `npm run lint` und `npm run build`. Erst wenn alle Prüfungen erfolgreich sind, baut der Job `images` die Images für Backend und Frontend.
+
+Ein Pull Request durchläuft dieselben Tests und baut die Images ebenfalls, veröffentlicht aber nichts. Fehler fallen dadurch auf, bevor eine Änderung `main` erreicht. Erst ein Push auf `main` lädt die Images in die Registry hoch und startet den Job `release`.
+
+<Aside type="tip" title="Entscheidung: Branches und Pull Requests">
+Alle Teams arbeiten auf eigenen Feature-Branches und integrieren ihre Änderungen ausschließlich per Pull Request. Der Branch `main` enthält dadurch nur geprüfte Stände, und jeder Merge ergibt eine neue, lauffähige Version.
+</Aside>
 
 ## Images und Versionen
 
-Inhalt folgt.
+Jeder Push auf `main` veröffentlicht {images.length} Images in der GitHub Container Registry. Jedes Image erhält drei Tags: die Versionsnummer ohne vorangestelltes „v“, den Commit als `sha-<kurz>` und `latest`. Der Betrieb verwendet `latest`, während die Versionsnummer und der Commit ein gezieltes Zurückgehen auf einen älteren Stand ermöglichen.
+
+| Image | Inhalt |
+|---|---|
+| `ghcr.io/5dhif-syp/textadventure/backend` | Das Image enthält das Spring-Boot-Backend auf Java 21 sowie die Spielinhalte aus `Story/content-yaml`. |
+| `ghcr.io/5dhif-syp/textadventure/frontend` | Das Image enthält die gebaute React-Oberfläche und den nginx, der `/api/` an das Backend weiterleitet. Die Versionsnummer wird beim Build eingesetzt und in der Oberfläche angezeigt. |
+
+Die Versionen folgen Semantic Versioning mit Git-Tags der Form `vMAJOR.MINOR.PATCH`. Jeder Push auf `main` erhöht die Patch-Version um eins; zuletzt wurde die Version <code>{latest}</code> veröffentlicht. Der Job `version` bestimmt die nächste Nummer aus dem letzten Tag:
+
+<Listing file=".github/workflows/release.yml" from="Image-Namen und nächste Version" to={'RANGE="${LAST}..HEAD"'} lang="yaml" />
+
+Derselbe Job erzeugt die Änderungsnotizen aus allen Commits seit dem letzten Tag. Der Job `release` legt damit ein GitHub Release an, das zusätzlich die `docker pull`-Befehle für beide Images enthält.
+
+Die Versionen von Laufzeit, Werkzeugen und Basis-Images liest ein Generator bei jedem Build direkt aus `pom.xml`, `package.json`, dem Workflow und den Dockerfiles:
+
+<DataTable rows={versions} columns={[
+  { key: 'tool', label: 'Werkzeug' },
+  { key: 'version', label: 'Version', mono: true },
+  { key: 'source', label: 'Quelle', mono: true },
+]} caption="Versionen von Laufzeit, Werkzeugen und Basis-Images" />
+
+<Summary>
+- Jeder Pull Request und jeder Push auf `main` wird vollständig gebaut und getestet.
+- Nur ein Push auf `main` veröffentlicht die Images für Backend und Frontend und legt ein GitHub Release an.
+- Jedes Image trägt die Versionsnummer, den Commit und `latest` als Tag.
+- Jeder Merge erhöht die Patch-Version automatisch; Keel spielt das neue Image anschließend ein.
+</Summary>

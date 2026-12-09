@@ -4,19 +4,81 @@ description: Was sich selbst aktualisiert, was von Hand gepflegt wird, und die S
 sidebar:
   order: 5
 ---
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Summary from '../../../components/Summary.astro';
+
+Diese Dokumentation ist eine statische Webseite, die mit [Astro](https://astro.build) und [Starlight](https://starlight.astro.build) gebaut wird. Sie liegt im Ordner `docs/` desselben Repositorys wie der Code. Ein großer Teil der Tabellen, Zahlen und Diagramme entsteht bei jedem Build direkt aus dem Code und den Inhalten. Dadurch bleibt die Dokumentation aktuell, ohne dass jemand Zahlen von Hand nachziehen muss.
 
 ## Was automatisch entsteht
 
-Inhalt folgt.
+Vor jedem Build liest `docs/tools/generate.py` das Repository aus und schreibt die Ergebnisse als JSON- und D2-Dateien nach `docs/generated/`. Anschließend zeichnet `docs/tools/render_diagrams.py` alle Diagramme mit D2 als SVG, jeweils in einer hellen und einer dunklen Fassung. Beide Ordner sind nicht versioniert, weil sie jederzeit neu erzeugt werden können.
+
+| Inhalt | Quelle |
+|---|---|
+| Anforderungen und Kennzahlen | Der Generator liest `functional-requirements.md` und zählt die Einträge je Bereich und Priorität. |
+| Befehle und Formulierungen | Die Aktionstypen stammen aus `actions.yaml`, die erkannten Formulierungen aus `CommandParser.java`. |
+| HTTP-Endpunkte | Der Generator liest die Controller in `api/` und ermittelt Pfade, Anmeldung, Felder und Statuscodes. |
+| Schnittstellen | Alle Java-Interfaces werden mit ihren Methoden und Implementierungen erfasst. |
+| Datenbankschema | Die Tabellen und Beziehungen stammen aus den Flyway-Migrationen. |
+| Konfiguration und Versionen | Der Generator liest `application.properties`, die Compose-Dateien, die Dockerfiles, `pom.xml` und `package.json`. |
+| Kachelkarte und Inhaltsmodell | Karte und Modell werden aus den YAML-Dateien unter `Story/content-yaml/` gezeichnet. |
+| Teststand | Testklassen, Testmethoden und Testdateien werden im Backend und Frontend gezählt. |
+| Code-Ausschnitte | Die Komponente `Listing` liest Ausschnitte beim Build direkt aus den Quelldateien. |
+
+Code-Ausschnitte werden über einen Suchtext und nicht über feste Zeilennummern ausgewählt. Verschiebt sich der Code, folgt der Ausschnitt automatisch. Findet die Komponente den Suchtext nicht mehr, bricht der Build mit einer klaren Meldung ab, sodass kein veralteter Ausschnitt online geht.
 
 ## Was von Hand gepflegt wird
 
-Inhalt folgt.
+Einige Inhalte lassen sich nicht aus dem Code ableiten und werden deshalb von Hand gepflegt:
+
+- **Seitentexte** stehen als MDX-Dateien unter `docs/src/content/docs/`. Jeder Ordner entspricht einem Bereich der Navigation.
+- **Der Umsetzungsstand** steht in `docs/status.yaml`. Jeder Anforderungsbereich hat dort einen Status (`done`, `partial` oder `planned`), einen Satz zum Stand und Belegdateien. Der Build bricht ab, wenn eine Belegdatei fehlt. Die Datei wird im selben Pull Request angepasst, der einen Bereich weiterbringt.
+- **Handgezeichnete Diagramme** stehen als D2-Dateien unter `docs/diagrams/`, zum Beispiel die Zustände einer Eingabe oder die Rätselkette der Story.
+- **Die deutschen Texte der Suche** stehen in `docs/src/content/i18n/de-AT.json`.
+
+<Aside type="tip" title="Entscheidung: Dokumentation im selben Pull Request">
+Wer das Verhalten des Spiels ändert, aktualisiert die betroffenen Seiten im selben Pull Request. So beschreiben Code und Dokumentation auf `main` immer denselben Stand (<Req id="E17-05" />).
+</Aside>
 
 ## Schreibregeln
 
-Inhalt folgt.
+Alle Seiten folgen denselben Regeln, damit die Dokumentation einheitlich wirkt:
+
+- Die Dokumentation ist deutsch und in vollständigen, aktiv formulierten Sätzen geschrieben. Das gilt auch für Tabellen, Listen und Zusammenfassungen.
+- Spieltexte, Befehle und Meldungen bleiben im englischen Original, weil die Spielsprache Englisch ist (<Req id="E13-02" />).
+- Datei-, Klassen- und Feldnamen stehen als Code, zum Beispiel `CommandParser.java`.
+- Jede Aussage über eine Anforderung verlinkt deren ID mit der Komponente `Req`, zum Beispiel <Req id="E02-01" />.
+- Zahlen und Tabellen, die sich aus dem Code ableiten lassen, kommen aus `docs/generated/` und werden nicht abgetippt.
+- Absätze bleiben kurz. Zwischenüberschriften beschreiben den Inhalt des folgenden Abschnitts.
+- Jede Seite endet mit einer Zusammenfassung in der Komponente `Summary`.
+- Hinweisboxen haben feste Bedeutungen: `note` ergänzt, `tip` hält eine Architekturentscheidung fest, `caution` warnt vor einem leicht gemachten Fehler, und `danger` warnt vor Datenverlust.
+- Zugangsdaten, Schlüssel und interne Hostnamen gehören nie in die Dokumentation.
 
 ## Seite oder Diagramm hinzufügen
 
-Inhalt folgt.
+<Steps>
+
+1. **Seite anlegen.** Im passenden Ordner unter `docs/src/content/docs/` entsteht eine neue `.mdx`-Datei. Im Kopf stehen `title`, `description` und `sidebar.order`; die Navigation ordnet die Seite danach von selbst ein.
+2. **Bausteine verwenden.** Tabellen, Code-Ausschnitte, Umsetzungsstand, Endpunkte und Zusammenfassungen gibt es als fertige Komponenten in `docs/src/components/`. Ihre Verwendung zeigt die Seite `/entwicklung/bausteine/`, die nicht in der Navigation erscheint.
+3. **Diagramm zeichnen.** Ein neues Diagramm entsteht als D2-Datei in `docs/diagrams/`. Es importiert das gemeinsame Thema mit `...@_theme` und verwendet dessen Klassen, damit Farben und Schriften zur Seite passen. Eingebunden wird es mit `<Diagram name="…" alt="…" caption="…" />`.
+4. **Lokal prüfen.** Der Entwicklungsserver zeigt jede Änderung sofort an. Vor dem Pull Request baut man die Seite einmal vollständig; dabei prüft der Build auch alle internen Links.
+
+    ```bash
+    cd docs
+    PYTHON=tools/.venv/bin/python npm run build
+    ```
+
+5. **Pull Request stellen.** Nach dem Merge auf `main` baut die Pipeline die Dokumentation als eigenes Image, und der Cluster übernimmt die neue Version automatisch. Die Fußzeile jeder Seite zeigt Version und Commit des veröffentlichten Stands.
+
+</Steps>
+
+Für den Build werden Node.js 22, Python 3 mit den Paketen aus `docs/tools/requirements.txt` und D2 benötigt. Die einmalige Einrichtung der Python-Umgebung übernimmt `make docs-setup`; die übrigen Schritte beschreibt die Seite [Lokal entwickeln](/entwicklung/lokal/#dokumentation).
+
+<Summary>
+- Die Dokumentation ist eine Starlight-Webseite im Ordner `docs/` des Repositorys.
+- Tabellen, Kennzahlen, Code-Ausschnitte und viele Diagramme entstehen bei jedem Build aus dem Code.
+- Seitentexte, der Umsetzungsstand in `status.yaml` und handgezeichnete Diagramme werden von Hand gepflegt.
+- Alle Seiten folgen denselben Schreibregeln und enden mit einer Zusammenfassung.
+- Änderungen am Spiel und an der Dokumentation kommen im selben Pull Request.
+</Summary>

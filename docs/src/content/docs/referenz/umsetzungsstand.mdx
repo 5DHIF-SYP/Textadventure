@@ -4,21 +4,60 @@ description: Stand der Umsetzung je Anforderungsbereich, mit Belegen im Reposito
 sidebar:
   order: 1
 ---
+import { Aside } from '@astrojs/starlight/components';
+import Summary from '../../../components/Summary.astro';
 import status from '../../../../generated/status.json';
 
 export const label = { done: 'umgesetzt', partial: 'teilweise', planned: 'geplant' };
+export const count = (s) => status.filter((a) => a.status === s).length;
+export const repo = 'https://github.com/5DHIF-SYP/Textadventure/blob/main/';
 
-Die Tabelle entsteht aus `docs/status.yaml`. Jeder Beleg verweist auf eine Datei im Repository; fehlt eine, bricht der Build ab.
+Diese Seite zeigt für jeden Bereich der Anforderungsliste, wie weit er umgesetzt ist. Von {status.length} Bereichen sind **{count('done')} vollständig** und **{count('partial')} teilweise umgesetzt**. {count('planned')} Bereiche sind geplant; dazu gehören die Anforderungen, die bewusst einem späteren Release zugeordnet sind.
 
-<table>
-  <thead><tr><th>Bereich</th><th>Status</th><th>Stand</th></tr></thead>
+Die Tabelle entsteht bei jedem Build aus der Datei `docs/status.yaml`. Jeder Beleg verweist auf eine Datei im Repository. Fehlt eine dieser Dateien, bricht der Build ab, sodass der Stand nicht unbemerkt veralten kann.
+
+<Aside type="note" title="Bedeutung der Stufen">
+**Umgesetzt** bedeutet, dass alle Must-Anforderungen des Bereichs im laufenden Spiel erfüllt sind. **Teilweise** bedeutet, dass der Bereich spielbar ist und einzelne Anforderungen noch folgen. **Geplant** bedeutet, dass Format oder Konzept beschrieben sind und die Umsetzung noch aussteht.
+</Aside>
+
+<table class="ak-status-table">
+  <thead><tr><th>Bereich</th><th>Status</th><th>Stand</th><th>Belege</th></tr></thead>
   <tbody>
     {status.map((s) => (
       <tr id={s.id.toLowerCase()}>
-        <td><code>{s.id}</code> {s.title}</td>
-        <td>{label[s.status]}</td>
+        <td><code>{s.id}</code><br />{s.title}</td>
+        <td><span class={`ak-badge is-${s.status}`}>{label[s.status]}</span></td>
         <td>{s.note}</td>
+        <td>
+          {(s.evidence ?? []).map((e) => (
+            <a href={repo + e} title={e}><code>{e.split('/').pop()}</code></a>
+          ))}
+        </td>
       </tr>
     ))}
   </tbody>
 </table>
+
+Wie die Bereiche weiter ausgebaut werden, beschreibt die [Roadmap](/roadmap/). Die einzelnen Anforderungen mit ID und Priorität stehen auf der Seite [Anforderungen](/referenz/anforderungen/).
+
+<Summary>
+- Von {status.length} Bereichen sind {count('done')} vollständig und {count('partial')} teilweise umgesetzt.
+- Jeder Eintrag nennt Dateien im Repository, die den Stand belegen.
+- Die Tabelle wird bei jedem Build aus `docs/status.yaml` erzeugt und geprüft.
+</Summary>
+
+<style>{`
+  @media (min-width: 50rem) {
+    .ak-status-table { display: table; table-layout: fixed; width: 100%; }
+    .ak-status-table th:nth-child(1) { width: 17%; }
+    .ak-status-table th:nth-child(2) { width: 13%; }
+    .ak-status-table th:nth-child(4) { width: 31%; }
+    .ak-status-table td:last-child code { font-size: 0.7rem !important; overflow-wrap: normal; }
+  }
+  .ak-status-table td:last-child a { display: block; text-decoration: none; }
+  .ak-status-table td:last-child code { font-size: 0.75rem; word-break: keep-all; }
+  .ak-badge { white-space: nowrap; font-size: var(--sl-text-xs); font-weight: 600; padding: 0.1em 0.55em; border-radius: 999px; }
+  .ak-badge.is-done { color: var(--sl-color-accent-high); background: var(--sl-color-accent-low); }
+  .ak-badge.is-partial { color: var(--sl-color-orange-high); background: var(--sl-color-orange-low); }
+  .ak-badge.is-planned { color: var(--sl-color-gray-2); background: var(--sl-color-gray-6); }
+`}</style>

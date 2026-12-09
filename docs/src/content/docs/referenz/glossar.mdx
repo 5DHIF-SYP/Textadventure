@@ -5,6 +5,48 @@ sidebar:
   order: 8
 ---
 
+Das Glossar erklärt die Begriffe, die in dieser Dokumentation und im Code häufig vorkommen. Englische Fachbegriffe stehen so, wie sie im Code und im Team verwendet werden.
+
 ## Begriffe
 
-Inhalt folgt.
+| Begriff | Bedeutung |
+|---|---|
+| **Aktion** | Das strukturierte Ergebnis einer Eingabe, etwa `MOVE EAST`. Nur Aktionen erreichen die Game Logic; Parser und KI erzeugen sie aus dem Text der Spielenden. |
+| **Aktionsvertrag** | Die Datei `actions.yaml`. Sie legt fest, welche Aktionen die KI vorschlagen darf und in welchem JSON-Format sie antwortet. |
+| **Content** | Alle Inhalte des Spiels in YAML: Welt, Räume, Gegenstände, Objekte, Figuren, Dialoge, Rezepte und Quests. |
+| **Dialogknoten** | Ein Abschnitt eines Gesprächs mit dem Text einer Figur und möglichen Antworten, die auf den nächsten Knoten verweisen. |
+| **Event** | Ein Ereignis aus Auslöser und Aktion, das fest oder mit einer Wahrscheinlichkeit eintritt. Das Format ist in `events.yaml` beschrieben. |
+| **Flyway** | Das Werkzeug, das das Datenbankschema über versionierte SQL-Migrationen aufbaut. |
+| **Game Logic** | Der Teil des Backends, der die Spielregeln prüft und als einziger den Spielstand ändert. |
+| **Gegenstand (Item)** | Ein Ding mit Gewicht, das die Spielfigur aufheben, tragen, benutzen und kombinieren kann. |
+| **Import** | Das Einlesen der YAML-Dateien beim Start des Backends. Der Import prüft alle Dateien und übernimmt sie in einer Transaktion. |
+| **Kachel (Tile)** | Die kleinste begehbare Einheit der Welt. Die Spielfigur bewegt sich mit jedem Befehl um genau eine Kachel. |
+| **Key** | Der stabile, eindeutige Schlüssel eines Inhalts, etwa `main-hall-0-0`. Keys verbinden die YAML-Dateien und werden nach dem Release nicht mehr umbenannt. |
+| **Migration** | Eine versionierte SQL-Datei, die das Datenbankschema erweitert. Veröffentlichte Migrationen werden nie geändert. |
+| **NPC** | Eine Nicht-Spieler-Figur mit Ort, Beschreibung und optionalem Dialog. NPCs können Quests vergeben. |
+| **Objekt** | Ein fester Bestandteil eines Raums, etwa eine Tafel. Objekte lassen sich untersuchen, aber nicht mitnehmen. |
+| **Parser** | Der Teil des Backends, der feste Formulierungen ohne KI erkennt und in Aktionen übersetzt. |
+| **Quest** | Eine Aufgabe aus einem oder mehreren geordneten Zielen, die eine Figur vergibt. Der Fortschritt wird je Spielfigur gespeichert. |
+| **Raum** | Ein benannter Bereich aus einer oder mehreren Kacheln mit eigener Beschreibung. |
+| **Rezept** | Eine Regel, nach der zwei Gegenstände oder ein Gegenstand und ein Objekt ein Ergebnis ergeben. |
+| **Schul-KI** | Das Sprachmodell, das die Schule bereitstellt. Es deutet freie Eingaben, die der Parser nicht erkennt, und liefert nur Vorschläge. |
+| **Server-Sent Events (SSE)** | Ein HTTP-Verfahren, mit dem der Server dem Browser laufend Nachrichten schickt. Das Spiel nutzt es, um Änderungen in der Welt sofort zu melden. |
+| **Sitzung (Session)** | Die Anmeldung einer Spielfigur. Sie besteht aus einem geheimen Token mit fester Ablaufzeit. |
+| **Spielfigur** | Die Figur, die eine spielende Person steuert. |
+| **Spielzeit** | Die eigene Zeit der Spielwelt mit Datum und Uhrzeit. Ein Spieltag dauert in der Standardeinstellung 20 echte Minuten. |
+| **Startkachel** | Die Kachel aus `world.yaml`, auf der neue Spielfiguren beginnen. |
+| **Token** | Ein zufälliger, geheimer Wert, mit dem sich der Client bei jeder Anfrage ausweist. Der Server speichert nur seinen Hash. |
+| **Upsert** | Einfügen oder Aktualisieren eines Datensatzes anhand seines Keys. Der Import gleicht Definitionen so ab, ohne Duplikate anzulegen. |
+| **Weltsperre** | Eine Datenbanksperre, unter der alle Änderungen an einer Welt nacheinander ablaufen. Sie verhindert widersprüchliche gleichzeitige Änderungen. |
+
+## Begriffe der Geschichte
+
+Diese Begriffe stammen aus dem Story-Konzept und beschreiben Teile der Geschichte, die schrittweise ins Spiel kommen.
+
+| Begriff | Bedeutung |
+|---|---|
+| **DS und LS** | Dixi-Sticker und Lumbus-Sticker, die geplante Währung der Geschichte. Zehn LS ergeben einen DS. Die Währung gehört zu einem späteren Release. |
+| **Kult** | Die geheime Gruppe im Lehrkörper, die die Spielfigur im Lauf der Geschichte aufdeckt. |
+| **Reset** | Das Zurücksetzen der Spielfigur in die Eingangshalle. Laut Story-Konzept kostet es Spielzeit und Sticker. |
+| **Zoned** | Die Folge eines verpassten Mathematikunterrichts im Story-Konzept: Die Spielfigur verliert zusätzlich Spielzeit. |
+

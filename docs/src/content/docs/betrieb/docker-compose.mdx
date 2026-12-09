@@ -4,11 +4,85 @@ description: Das ganze System mit einem Befehl starten.
 sidebar:
   order: 2
 ---
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Summary from '../../../components/Summary.astro';
+import DataTable from '../../../components/DataTable.astro';
+import containers from '../../../../generated/containers.json';
+
+export const ops = containers.filter((c) => c.compose === 'compose.yaml');
+
+Ohne Kubernetes startet die Datei `compose.yaml` im Wurzelverzeichnis des Repositorys dieselben drei Container auf einem beliebigen Docker-Host (<Req id="NFR-09" />). Ein einziger Befehl genügt, um Datenbank, Backend und Frontend in der richtigen Reihenfolge hochzufahren (<Req id="E15-02" />). Voraussetzung sind Docker und Docker Compose v2 sowie ein Checkout des Repositorys, weil das Backend die Spielinhalte direkt aus `Story/content-yaml` liest.
 
 ## Start
 
-Inhalt folgt.
+<Steps>
+
+1. Die Vorlage `example.env` nach `.env` kopieren. Die Datei `.env` ist von Git ausgeschlossen und wird nie committet.
+
+   ```bash
+   cp example.env .env
+   ```
+
+2. In `.env` einen eigenen Benutzernamen und ein neues Passwort für die Datenbank eintragen. Wer die Schul-KI nutzen möchte, trägt zusätzlich den Schlüssel unter `AI_API_KEY` ein.
+
+3. Alle Container im Hintergrund starten.
+
+   ```bash
+   docker compose up -d
+   ```
+
+</Steps>
+
+Das Spiel ist danach unter `http://localhost:8367` erreichbar. Beim ersten Start legt Flyway das Datenbankschema an, und das Backend importiert die Spielinhalte. Den Zustand der Container zeigt `docker compose ps`, die Ausgaben des Backends zeigt `docker compose logs -f backend`.
+
+Die folgende Tabelle wird bei jedem Build aus `compose.yaml` erzeugt:
+
+<DataTable rows={ops} columns={[
+  { key: 'service', label: 'Service' },
+  { key: 'image', label: 'Image', mono: true },
+  { key: 'ports', label: 'Ports', mono: true },
+  { key: 'volumes', label: 'Volumes' },
+  { key: 'depends_on', label: 'Startet nach' },
+  { key: 'restart', label: 'Neustart', mono: true },
+]} caption="Container aus compose.yaml" />
+
+Das Backend startet erst, wenn die Datenbank ihren Healthcheck besteht. Alle Container verwenden die Neustartregel `unless-stopped` und laufen nach einem Absturz oder einem Neustart des Hosts automatisch wieder an (<Req id="E15-05" />). Die Spielstände liegen im benannten Volume `database-data` und bleiben beim Neustart oder Aktualisieren der Container erhalten (<Req id="E15-04" />).
+
+Um neue Images zu laden, genügen zwei Befehle. Die Daten im Volume bleiben dabei unverändert.
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+<Aside type="danger" title="Datenverlust">
+Der Befehl `docker compose down -v` löscht neben den Containern auch das Volume `database-data` und damit alle Spielstände. Zum Anhalten genügt `docker compose down` ohne die Option `-v`.
+</Aside>
 
 ## Konfiguration über .env
 
-Inhalt folgt.
+Docker Compose liest die Datei `.env` automatisch und setzt ihre Werte in `compose.yaml` ein. Konfiguration und Geheimnisse stehen damit nie im Quellcode (<Req id="E15-03" />). Fehlt ein Pflichtwert, bricht Compose mit einer verständlichen Meldung ab, statt mit leeren Zugangsdaten zu starten.
+
+| Variable | Bedeutung |
+|---|---|
+| `SPRING_DATASOURCE_USERNAME` | Dieser Pflichtwert legt den Benutzernamen der Datenbank fest. |
+| `SPRING_DATASOURCE_PASSWORD` | Dieser Pflichtwert legt das Passwort der Datenbank fest. |
+| `AI_API_KEY` | Dieser optionale Wert enthält den Schlüssel der Schul-KI. Bleibt er leer, versteht das Spiel weiterhin alle festen Befehle. |
+| `AI_BASE_URL`, `AI_MODEL` | Diese optionalen Werte ändern Adresse und Modell der KI; ohne Angabe gelten die Voreinstellungen für die Schul-KI. |
+| `GAME_CLOCK_REAL_DAY_DURATION` | Dieser optionale Wert legt fest, wie lange ein Spieltag in Echtzeit dauert. Der Standard `PT20M` entspricht 20 Minuten. |
+| `GAME_CLOCK_START_DATE_TIME` | Dieser optionale Wert bestimmt Datum und Uhrzeit der Spielwelt beim allerersten Start. |
+| `GAME_CLOCK_SCALE_VERSION` | Dieser optionale Wert muss erhöht werden, wenn sich die Dauer eines Spieltags ändert. |
+
+Benutzername und Passwort werden nur beim ersten Start der Datenbank mit leerem Volume übernommen. Eine spätere Änderung in `.env` ändert das bestehende Datenbankkonto nicht. Alle weiteren Parameter des Backends beschreibt die Seite [Konfiguration](/referenz/konfiguration/).
+
+<Aside type="caution" title="Geheimnisse">
+Passwörter und API-Schlüssel gehören ausschließlich in die Datei `.env`, nie in `example.env` oder eine andere Datei im Repository. Das Passwort aus der Vorlage sollte nicht übernommen werden.
+</Aside>
+
+<Summary>
+- `docker compose up -d` startet Datenbank, Backend und Frontend mit einem einzigen Befehl.
+- Das Spiel ist danach auf Port 8367 erreichbar, und abgestürzte Container starten automatisch neu.
+- Zugangsdaten und der optionale KI-Schlüssel kommen aus der Datei `.env`, die nie committet wird.
+- Die Spielstände liegen im Volume `database-data`; nur `docker compose down -v` würde sie löschen.
+</Summary>

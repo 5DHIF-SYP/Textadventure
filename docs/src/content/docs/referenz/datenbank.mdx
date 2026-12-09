@@ -4,7 +4,107 @@ description: Tabellen und Beziehungen, aus den Migrationen erzeugt.
 sidebar:
   order: 6
 ---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Diagram from '../../../components/Diagram.astro';
+import Summary from '../../../components/Summary.astro';
+import schema from '../../../../generated/db-schema.json';
+
+export const purpose = {
+  world_definition: 'Welt aus world.yaml mit Name und Startkachel',
+  room_definition: 'Räume aus rooms.yaml',
+  tile_definition: 'Kacheln mit Koordinaten, Beschreibung und Begehbarkeit',
+  tile_connection_definition: 'Verbindungen zwischen Kacheln je Richtung',
+  world_time_definition: 'Angaben zur Spielzeit aus world.yaml',
+  gameplay_content: 'Geprüfte Definitionen von Gegenständen, Objekten, Figuren, Dialogen, Rezepten und Quests',
+  shared_world: 'Die gemeinsame Welt, in der alle spielen',
+  world_clock: 'Bezugspunkt der Spieluhr',
+  world_game_state: 'Zustand der Welt: liegende Gegenstände und Orte der Figuren',
+  player_identity: 'Spielfigur mit Spielername',
+  player_session: 'Sitzungen als Hash des Tokens mit Ablaufzeit',
+  player_state: 'Position der Spielfigur mit Versionsnummer',
+  player_game_state: 'Inventar und Gesprächsstand der Spielfigur',
+  player_quest_progress: 'Status und erfüllte Ziele je Quest und Spielfigur',
+};
+
+PostgreSQL speichert den gesamten Spielstand. Das Schema trennt drei Arten von Daten: **Definitionen** aus den YAML-Dateien, den **Zustand der gemeinsamen Welt** und die **Daten jeder Spielfigur**. Diese Trennung sorgt dafür, dass ein neuer Import Inhalte aktualisiert, ohne Spielstände anzutasten (<Req id="E11-01" />).
 
 ## Schema
 
-Inhalt folgt.
+Das Diagramm und die Tabellen auf dieser Seite werden bei jedem Build aus den Migrationen unter `Backend/src/main/resources/db/migration/` erzeugt. Pfeile zeigen auf die Tabelle, auf die ein Fremdschlüssel verweist.
+
+<Diagram name="db-schema" alt="ER-Diagramm der PostgreSQL-Tabellen: Welt-, Raum-, Kachel- und Verbindungsdefinitionen, gemeinsame Welt mit Spieluhr und Weltzustand, Spielerzustand, Identität, Sitzung, Inventar und Quest-Fortschritt." caption="Das Datenbank-Schema nach allen Migrationen" />
+
+Das Datenmodell ist aus dem UML-Modell des Spiels abgeleitet und hier als Entity-Relationship-Diagramm dokumentiert (<Req id="E12-03" />). Neue Räume, Gegenstände, Figuren oder Quests brauchen keine Änderung des Schemas, weil sie als Datensätze oder als geprüftes JSON gespeichert werden (<Req id="E12-02" />).
+
+## Tabellen
+
+<table class="ak-db-table">
+  <thead><tr><th>Tabelle</th><th>Migration</th><th>Inhalt</th><th>Primärschlüssel</th><th>Verweist auf</th></tr></thead>
+  <tbody>
+    {schema.map((t) => (
+      <tr id={t.name}>
+        <td><code>{t.name}</code></td>
+        <td>{t.migration}</td>
+        <td>{purpose[t.name] ?? ''}</td>
+        <td>{t.pk.map((k) => <code>{k}</code>)}</td>
+        <td>{t.references.length === 0 ? '–' : t.references.map((r) => <a href={`#${r}`}><code>{r}</code></a>)}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+<details>
+<summary>Alle Spalten anzeigen</summary>
+
+{schema.map((t) => (
+  <>
+    <h4><code>{t.name}</code></h4>
+    <table>
+      <thead><tr><th>Spalte</th><th>Typ</th></tr></thead>
+      <tbody>{t.columns.map((c) => <tr><td><code>{c.name}</code>{t.pk.includes(c.name) && ' (PK)'}</td><td><code>{c.type}</code></td></tr>)}</tbody>
+    </table>
+  </>
+))}
+
+</details>
+
+## Migrationen
+
+Flyway legt das Schema in versionierten Migrationen an. Eine veröffentlichte Migration wird nie mehr geändert; jede Erweiterung kommt als neue Version hinzu. Beim Start prüft Flyway, ob alle Migrationen unverändert sind. Das automatische Löschen der Datenbank ist abgeschaltet.
+
+| Version | Inhalt |
+|---|---|
+| V1 | Welt-, Raum- und Kacheldefinitionen, gemeinsame Welt und Position der Spielfiguren |
+| V2 | Identität der Spielfiguren und Sitzungen |
+| V3 | Persistente Spieluhr |
+| V4 | Verbindungen zwischen Kacheln und Angaben zur Spielzeit |
+| V5 | Spielinhalte, Zustand von Welt und Spielfiguren sowie Quest-Fortschritt |
+
+## Regeln für Konsistenz
+
+Mehrere Regeln schützen die Daten auch bei vielen gleichzeitigen Spielenden (<Req id="E10-03" />):
+
+- **Fremdschlüssel mit `ON DELETE RESTRICT`.** Eine Definition, auf die noch ein Spielstand verweist, lässt sich nicht löschen.
+- **Prüfbedingungen.** Schlüssel dürfen nicht leer sein, Richtungen sind auf die vier Himmelsrichtungen beschränkt, und jede Koordinate ist in einer Welt nur einmal vergeben.
+- **Optimistische Versionierung.** Jede Spielfigur hat eine Versionsnummer. Ändern zwei Anfragen gleichzeitig dieselbe Figur, gewinnt die erste, und die zweite erhält `CONFLICT`.
+- **Sperre je Welt.** Alle Änderungen an einer Welt laufen in einer Transaktion unter einer gemeinsamen Sperre. Ein einzigartiger Gegenstand gelangt dadurch nur zu einer Spielfigur (<Req id="E10-04" />).
+
+<Aside type="tip" title="Entscheidung: Laufzeitdaten bleiben unangetastet">
+Der Import beim Start aktualisiert nur Definitionen wie Namen, Beschreibungen und Verbindungen. Positionen, Inventare, Quest-Fortschritt, Sitzungen und die Spieluhr überschreibt er nie. Ein Neustart verliert deshalb keinen Spielstand.
+</Aside>
+
+Die Zugangsdaten zur Datenbank kommen aus Umgebungsvariablen; die Daten liegen in einem persistenten Volume (<Req id="E15-04" />). Wie Backups angelegt werden, beschreibt der Abschnitt [Rollback und Backup](/betrieb/kubernetes/#rollback-und-backup).
+
+<Summary>
+- PostgreSQL speichert Definitionen, Weltzustand und Spielerdaten in getrennten Tabellen.
+- Fünf versionierte Migrationen bauen das Schema auf; veröffentlichte Versionen bleiben unverändert.
+- Fremdschlüssel, Prüfbedingungen, Versionsnummern und eine Sperre je Welt halten die Daten konsistent.
+- Der Import beim Start überschreibt nie Spielstände.
+</Summary>
+
+<style>{`
+  .ak-db-table td code { white-space: nowrap; }
+  .ak-db-table td a { display: block; text-decoration: none; }
+  .ak-db-table td:nth-child(4) code { display: block; }
+`}</style>

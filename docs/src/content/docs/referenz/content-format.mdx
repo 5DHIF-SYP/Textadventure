@@ -4,27 +4,235 @@ description: Aufbau aller YAML-Dateien in Story/content-yaml, Feld für Feld.
 sidebar:
   order: 4
 ---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Listing from '../../../components/Listing.astro';
+import Summary from '../../../components/Summary.astro';
+import stats from '../../../../generated/stats.json';
+
+Die gesamte Spielwelt ist in YAML-Dateien unter `Story/content-yaml/` beschrieben. Das Story-Team kann damit Räume, Gegenstände, Figuren und Quests anlegen, ohne Java-Code zu ändern (<Req id="E12-05" />). Neue Inhalte brauchen keine Änderung des Datenbankschemas (<Req id="E12-02" />).
+
+Diese Seite beschreibt jede Datei Feld für Feld. Eine Schritt-für-Schritt-Anleitung für neue Inhalte bietet die Seite [Inhalte schreiben](/entwicklung/inhalte-schreiben/); wie der Import die Daten in die Datenbank übernimmt, erklärt die Seite [Daten und Inhalte](/architektur/daten-und-inhalte/).
 
 ## Übersicht der Dateien
 
-Inhalt folgt.
+Jede Datei beginnt mit `schemaVersion`. Der Import prüft diese Version, bevor er Inhalte übernimmt. Alle Einträge haben einen stabilen Schlüssel (`key`), über den die Dateien aufeinander verweisen.
+
+| Datei | Inhalt | Verwendung |
+|---|---|---|
+| `world.yaml` | Weltname, Startkachel und Spielzeit | Import beim Start |
+| `rooms.yaml` | Räume, Kacheln und Verbindungen je Richtung | Import beim Start |
+| `items.yaml` | Gegenstände mit Gewicht, Stapelregeln und Startort | Import beim Start |
+| `objects.yaml` | Feste Objekte in Räumen mit Untersuchungstext | Import beim Start |
+| `npcs.yaml` | Figuren mit Startort und Dialog | Import beim Start |
+| `dialogs.yaml` | Dialogknoten und Antwortmöglichkeiten | Import beim Start |
+| `recipes.yaml` | Kombinationen aus Eingaben und Ergebnis | Import beim Start |
+| `quests.yaml` | Quests mit vergebender Figur und geordneten Zielen | Import beim Start |
+| `actions.yaml` | Erlaubte KI-Aktionen und Anweisungen an die KI | Laden beim Start, wenn die KI konfiguriert ist |
+| `events.yaml` | Auslöser, Bedingungen und Aktionen von Ereignissen | Format für ein späteres Release |
+| `schedules.yaml` | Tagesabläufe der Figuren | Format für ein späteres Release |
+
+Derzeit enthält die Welt {stats.content.rooms} Raum mit {stats.content.tiles} Kacheln, {stats.content.items} Gegenstände, {stats.content.objects} Objekt, {stats.content.npcs} Figur und {stats.content.quests} Quest. Der Import liest die Dateien beim Start des Backends, wenn die Umgebungsvariable `APP_WORLD_CONTENT_PATH` auf den Ordner zeigt.
+
+<Aside type="note" title="Allgemeine Regeln">
+Schlüssel und Namen dürfen nicht leer sein, keine Leerzeichen am Rand und keine Steuerzeichen enthalten. Unbekannte oder doppelte Felder führen zu einem Fehler. Eine Datei darf höchstens 1 MiB groß sein und muss in UTF-8 gespeichert sein. Bei einem Fehler meldet der Import Datei und Schlüssel und übernimmt nichts.
+</Aside>
 
 ## world.yaml und rooms.yaml
 
-Inhalt folgt.
+`world.yaml` beschreibt die Welt als Ganzes. Die Startkachel legt fest, wo neue Spielfiguren beginnen (<Req id="E02-06" />). Der Block `gameTime` hält fest, wie schnell die Spielzeit läuft; maßgeblich ist aber die Konfiguration des Backends, die auf der Seite [Konfiguration](/referenz/konfiguration/) beschrieben ist.
+
+```yaml title="Beispiel: world.yaml"
+schemaVersion: 2
+worldKey: main-world
+name: Main World
+description: A school where something is deeply wrong.
+startTileKey: main-hall-0-0
+gameTime:
+  startDateTime: '2000-09-01T08:00:00'
+  realSecondsPerGameDay: 1200
+  scaleVersion: 1
+```
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `worldKey` | ja | Stabiler Schlüssel der Welt. |
+| `name`, `description` | ja | Name und Beschreibung der Welt. |
+| `startTileKey` | ja | Kachel, auf der neue Spielfiguren beginnen; sie muss existieren und begehbar sein. |
+| `gameTime.startDateTime` | nein | Datum und Uhrzeit, mit der die Spielzeit beginnt, in Anführungszeichen. |
+| `gameTime.realSecondsPerGameDay` | nein | Echte Sekunden pro Spieltag; `1200` entspricht 20 Minuten. |
+| `gameTime.scaleVersion` | nein | Version der Zeitskala; sie steigt, wenn sich die Geschwindigkeit ändert. |
+| `notes` | nein | Freie Hinweise für Autorinnen und Autoren. |
+
+`rooms.yaml` beschreibt Räume, ihre Kacheln und die Verbindungen dazwischen (<Req id="E02-01" />, <Req id="E03-01" />). Eine Kachel gehört zu genau einem Raum und hat eindeutige Koordinaten. Verbindungen gelten nur in die angegebene Richtung; ein Rückweg braucht deshalb einen eigenen Eintrag.
+
+```yaml title="Beispiel: ein Raum mit zwei Kacheln"
+schemaVersion: 1
+rooms:
+- key: main-hall
+  name: Main Hall
+  description: The entrance hall smells of floor polish and old chalk.
+  tiles:
+  - key: main-hall-0-0
+    x: 0
+    y: 0
+    z: 0
+    description: You are standing next to the main entrance.
+  - key: main-hall-1-0
+    x: 1
+    y: 0
+    z: 0
+    description: A long hallway leads deeper into the school.
+  connections:
+  - fromTileKey: main-hall-0-0
+    direction: EAST
+    toTileKey: main-hall-1-0
+    doorKey: null
+  - fromTileKey: main-hall-1-0
+    direction: WEST
+    toTileKey: main-hall-0-0
+    doorKey: null
+```
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `key`, `name`, `description` | ja | Schlüssel, Name und Beschreibung des Raums. |
+| `tiles[].key` | ja | Schlüssel der Kachel, eindeutig in der ganzen Welt. |
+| `tiles[].x`, `y`, `z` | ja | Ganzzahlige Koordinaten; jede Position ist nur einmal vergeben. |
+| `tiles[].description` | ja | Text, den die Spielfigur auf dieser Kachel sieht. |
+| `tiles[].walkable` | nein | `false` sperrt die Kachel dauerhaft; Standard ist `true`. |
+| `connections[].fromTileKey` | ja | Ausgangskachel; sie gehört zu diesem Raum. |
+| `connections[].direction` | ja | `NORTH`, `EAST`, `SOUTH` oder `WEST`. |
+| `connections[].toTileKey` | ja | Zielkachel, auch in einem anderen Raum. |
+| `connections[].doorKey` | nein | Reserviert für verschlossene Durchgänge (<Req id="E03-03" />); derzeit `null`. |
 
 ## Gegenstände, Objekte und Rezepte
 
-Inhalt folgt.
+**Gegenstände** in `items.yaml` kann die Spielfigur aufheben, tragen und kombinieren. Das Gewicht zählt gegen die Tragkraft des Rucksacks (<Req id="E05-04" />). Ein Gegenstand ohne Startort entsteht erst durch ein Rezept.
+
+```yaml title="Beispiel: Gegenstand"
+items:
+- key: flashlight
+  name: Flashlight
+  description: A heavy flashlight. It does not turn on.
+  weight: 0.5
+  itemType: TOOL
+  stackable: false
+  maxStack: 1
+  tags: [light]
+  initialRoomKey: main-hall
+  initialTileKey: main-hall-0-0
+```
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `key`, `name`, `description` | ja | Schlüssel, Name und Beschreibung. |
+| `weight` | ja | Gewicht in Kilogramm. |
+| `itemType`, `tags` | nein | Einordnung für Autorinnen, Autoren und die KI. |
+| `stackable`, `maxStack` | ja | Ob mehrere Exemplare gestapelt werden und wie viele höchstens; nicht stapelbare Gegenstände haben `maxStack: 1`. |
+| `initialRoomKey`, `initialTileKey` | nein | Startort; die Kachel muss zum Raum gehören. |
+
+**Objekte** in `objects.yaml` sind feste Bestandteile eines Raums, etwa eine Tafel. Die Spielfigur kann sie untersuchen und Gegenstände darauf anwenden, sie aber nicht mitnehmen (<Req id="E04-02" />).
+
+```yaml title="Beispiel: Objekt"
+objects:
+- key: blackboard
+  name: Blackboard
+  description: A large blackboard covered in equations.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: main-hall
+  tileKey: main-hall-0-0
+  properties:
+    lookText: Someone has drawn a strange symbol in the corner.
+    asciiArtKey: null
+```
+
+Das Feld `movable` ist immer `false`. `properties.lookText` ist der Text, den `look at` anzeigt; `asciiArtKey` ist für ASCII-Grafiken vorgesehen (<Req id="E04-03" />).
+
+**Rezepte** in `recipes.yaml` legen fest, welche Kombinationen funktionieren (<Req id="E05-06" />). Ein Rezept verbindet zwei Gegenstände oder einen Gegenstand mit einem Objekt und erzeugt optional einen neuen Gegenstand.
+
+<Listing file="Story/content-yaml/recipes.yaml" from="recipes:" to="consumeInputs" />
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `inputItemKeys` | ja | Die benötigten Gegenstände, jeder höchstens einmal. |
+| `targetObjectKey` | nein | Objekt, auf das ein Gegenstand angewendet wird. |
+| `resultItemKey` | nein | Gegenstand, der dabei entsteht. |
+| `consumeInputs` | ja | Ob die eingesetzten Gegenstände verbraucht werden. |
 
 ## Figuren und Dialoge
 
-Inhalt folgt.
+**Figuren** in `npcs.yaml` haben einen Startort und optional einen Dialog (<Req id="E06-01" />). Das Feld `scheduleKey` verweist auf einen Tagesablauf in `schedules.yaml`.
+
+```yaml title="Beispiel: Figur"
+npcs:
+- key: teacher-01
+  name: The Teacher
+  description: A tired teacher with chalk on her sleeves.
+  initialRoomKey: main-hall
+  initialTileKey: main-hall-0-0
+  dialogKey: teacher-intro
+  scheduleKey: teacher-weekday
+  tags: [teacher]
+```
+
+**Dialoge** in `dialogs.yaml` bestehen aus Knoten. Jeder Knoten enthält den Text der Figur und mögliche Antworten, die auf den nächsten Knoten verweisen (<Req id="E06-02" />). Das Spiel merkt sich für jede Spielfigur, an welchem Knoten das Gespräch steht. Ein Dialog gehört genau zu der Figur, die in `npcKey` steht und ihn in `dialogKey` nennt.
+
+```yaml title="Beispiel: Dialog"
+dialogs:
+- key: teacher-intro
+  npcKey: teacher-01
+  nodes:
+  - key: start
+    text: Have you seen my chalk? I cannot teach without it.
+    choices:
+    - text: Ask for help
+      nextNodeKey: help
+    - text: Leave
+      nextNodeKey: null
+  - key: help
+    text: I last had it in the hallway to the east.
+    choices: []
+```
 
 ## Quests
 
-Inhalt folgt.
+Eine Quest in `quests.yaml` wird von einer Figur vergeben und besteht aus Zielen, die in der angegebenen Reihenfolge erfüllt werden (<Req id="E09-02" />, <Req id="E09-03" />). Der Fortschritt wird für jede Spielfigur einzeln gespeichert (<Req id="E09-05" />).
+
+<Listing file="Story/content-yaml/quests.yaml" from="assignedByNpcKey" to="rewards" />
+
+| Zieltyp | Erfüllt, wenn … |
+|---|---|
+| `HAVE_ITEM` | die Spielfigur die angegebene Menge des Gegenstands trägt. |
+| `INTERACT_WITH_NPC` | die Spielfigur mit der Figur spricht; `requiredAmount` ist `1`. |
+| `ENTER_ROOM` | die Spielfigur den Raum betritt; `requiredAmount` ist `1`. |
+
+Jedes Ziel braucht einen eigenen Schlüssel, eine Beschreibung, ein existierendes Ziel in `targetKey` und eine positive Menge. Die Liste `rewards` bleibt leer, weil Belohnungen in Spielwährung zu einem späteren Release gehören (<Req id="E18-02" />).
+
+<Aside type="caution" title="Ziele nach dem Release">
+Ändert man Vergabe oder Ziele einer Quest, die bereits importiert ist, lehnt der Import die Änderung ab. Sonst würde der gespeicherte Fortschritt der Spielenden nicht mehr passen. Für solche Änderungen ist eine eigene, geprüfte Migration nötig.
+</Aside>
 
 ## Aktionsvertrag (actions.yaml)
 
-Inhalt folgt.
+`actions.yaml` beschreibt nicht die Spielwelt, sondern den Vertrag mit der Schul-KI. Die Datei enthält die Anweisungen an die KI, die Liste der Informationen, die sie erhält, und das JSON-Schema ihrer Antwort. Das Backend lädt sie beim Start und prüft jede Antwort der KI gegen dieses Schema (<Req id="E14-01" />).
+
+<Listing file="Story/content-yaml/actions.yaml" from="context:" to="inventory with their stable keys" />
+
+Alle Aktionstypen des Schemas mit Feldern und Beispielen stehen auf der Seite [Befehle](/referenz/befehle/). Wie das Backend die Vorschläge der KI prüft, beschreibt die Seite [Befehle und KI](/architektur/befehle-und-ki/).
+
+### Formate für spätere Releases
+
+`events.yaml` und `schedules.yaml` legen bereits fest, wie Ereignisse und Tagesabläufe beschrieben werden. Ein Ereignis nennt einen Auslöser wie `ITEM_PICKED_UP`, eine Wahrscheinlichkeit in Prozent und die Aktionen, die es auslöst (<Req id="E07-01" />). Ein Tagesablauf nennt Wochentage, Uhrzeiten und den Aufenthaltsort einer Figur (<Req id="E06-07" />). Beide Formate werden mit den zugehörigen Spielfunktionen in einem späteren Release eingelesen.
+
+<Listing file="Story/content-yaml/schedules.yaml" from="schedules:" to="tileKey" />
+
+<Summary>
+- Elf YAML-Dateien beschreiben die Welt; stabile Schlüssel verbinden sie untereinander.
+- Der Import prüft jede Datei vollständig und übernimmt bei einem Fehler nichts.
+- Räume bestehen aus Kacheln mit Koordinaten; Verbindungen gelten in eine Richtung.
+- Quests haben geordnete Ziele, deren Fortschritt je Spielfigur gespeichert wird.
+- `actions.yaml` ist der Vertrag mit der Schul-KI und wird beim Start geprüft.
+</Summary>

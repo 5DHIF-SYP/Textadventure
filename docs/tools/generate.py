@@ -108,15 +108,17 @@ def stats(reqs: list[dict]) -> dict:
 EXAMPLES = {
     "LOOK": ("look", "E04-01"),
     "LOOK_AT": ("look at blackboard", "E04-02"),
-    "MOVE": ("„Ich gehe nach rechts“ → MOVE EAST", "E01-03"),
+    "MOVE": ("„I walk to the right“ → MOVE EAST", "E01-03"),
     "PICK_UP": ("take chalk", "E04-05"),
     "DROP": ("drop chalk", "E04-05"),
     "USE_ITEM": ("use key on door", "E05-06"),
-    "COMBINE_ITEMS": ("COMBINE flashlight battery", "E01-02"),
+    "COMBINE_ITEMS": ("combine flashlight with battery", "E05-06"),
     "TALK": ("talk to teacher", "E06-02"),
     "START_QUEST": ("start quest find-chalk", "E09-03"),
     "INVENTORY": ("inventory", "E05-09"),
     "HELP": ("help", "E13-11"),
+    "TIME": ("time", "E08-06"),
+    "QUESTS": ("show quests", "E09-06"),
     "UNKNOWN": ("„I fly to the moon“", "E01-05"),
 }
 EFFECT = {
@@ -131,6 +133,8 @@ EFFECT = {
     "START_QUEST": "Nimmt eine verfügbare Quest an.",
     "INVENTORY": "Zeigt Inhalt und Gewicht des Inventars.",
     "HELP": "Zeigt die Spielhilfe.",
+    "TIME": "Zeigt Datum und Uhrzeit der Spielwelt.",
+    "QUESTS": "Listet die aktiven Quests mit ihren offenen Zielen.",
     "UNKNOWN": "Ändert nichts; liefert Erklärung oder Rückfrage.",
 }
 

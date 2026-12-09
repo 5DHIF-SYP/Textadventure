@@ -4,7 +4,75 @@ description: Alle Einstellungen mit Standardwerten, aus dem Code erzeugt.
 sidebar:
   order: 5
 ---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import DataTable from '../../../components/DataTable.astro';
+import Summary from '../../../components/Summary.astro';
+import config from '../../../../generated/config.json';
+
+export const group = (g) => config.filter((c) => c.group === g);
+
+Das Spiel wird ausschließlich über Umgebungsvariablen und Konfigurationsdateien eingestellt. Geheimnisse wie Passwörter und API-Schlüssel stehen nie im Repository, sondern werden beim Start aus der Umgebung gelesen (<Req id="E15-03" />). Die Tabellen auf dieser Seite erzeugt ein Generator bei jedem Build aus `application.properties`, den Compose-Dateien, den Dockerfiles und `world.yaml`. Geheime Werte erscheinen dabei nur als Platzhalter.
 
 ## Parameter
 
-Inhalt folgt.
+### Backend
+
+Diese Einstellungen stehen in `Backend/src/main/resources/application.properties`. Jede Spring-Eigenschaft lässt sich auch über eine Umgebungsvariable setzen. Der Name entsteht, indem man Punkte und Bindestriche durch Unterstriche ersetzt und alles großschreibt; aus `app.sessions.ttl` wird so `APP_SESSIONS_TTL`.
+
+<DataTable rows={group('Backend')} columns={[
+  { key: 'key', label: 'Eigenschaft', mono: true },
+  { key: 'env', label: 'Umgebungsvariable', mono: true },
+  { key: 'default', label: 'Standard', mono: true },
+  { key: 'purpose', label: 'Zweck' },
+]} caption="Einstellungen des Backends aus application.properties" />
+
+<Aside type="tip" title="Spiel ohne KI">
+Bleibt `AI_API_KEY` leer, läuft das Spiel ohne Schul-KI. Alle festen Formulierungen des Parsers funktionieren dann weiterhin; nur freie Sätze werden nicht gedeutet. Wie der Schlüssel im Cluster gesetzt wird, beschreibt die Seite [Kubernetes](/betrieb/kubernetes/#ki-schlüssel).
+</Aside>
+
+Die Spieluhr lässt sich nur vorwärts umstellen. Wer die Geschwindigkeit mit `GAME_CLOCK_REAL_DAY_DURATION` ändert, erhöht zugleich `GAME_CLOCK_SCALE_VERSION`. Das Backend übernimmt die bereits vergangene Spielzeit dann unverändert und rechnet ab diesem Moment mit der neuen Geschwindigkeit weiter (<Req id="E08-02" />).
+
+### Echtzeit-Kanal
+
+Der Echtzeit-Kanal `/api/realtime` hat feste Obergrenzen, die den Server vor Überlastung schützen. Ungültige Werte verhindern den Start des Backends.
+
+| Eigenschaft | Standard | Erlaubt | Zweck |
+|---|---|---|---|
+| `app.realtime.heartbeat-interval` | `15s` | 1 bis 60 Sekunden | Abstand der Keepalive-Kommentare |
+| `app.realtime.max-connection-age` | `60s` | länger als der Heartbeat, höchstens 10 Minuten | Höchstdauer einer Verbindung |
+| `app.realtime.max-connections` | `128` | 1 bis 512 | Gleichzeitige Verbindungen insgesamt |
+| `app.realtime.max-connections-per-player` | `3` | 1 bis 16 | Gleichzeitige Verbindungen je Spielfigur |
+| `app.realtime.pending-messages` | `32` | 1 bis 256 | Wartende Nachrichten je Verbindung |
+
+### Container
+
+Diese Variablen setzen die Compose-Dateien und die Kubernetes-Manifeste für die Container. Werte mit „(Pflicht)“ oder „(Secret)“ muss der Betrieb selbst festlegen, etwa in einer `.env`-Datei nach dem Vorbild von `example.env` oder in einem Kubernetes-Secret.
+
+<DataTable rows={group('Container')} columns={[
+  { key: 'key', label: 'Variable', mono: true },
+  { key: 'default', label: 'Standard', mono: true },
+  { key: 'purpose', label: 'Zweck' },
+  { key: 'source', label: 'Quelle', mono: true },
+]} caption="Umgebungsvariablen der Container" />
+
+Fehlt `APP_WORLD_CONTENT_PATH`, startet das Backend ohne Spielinhalte und beantwortet Befehle mit `501`. Zeigt die Variable auf einen ungültigen Ordner, bricht der Start mit einer klaren Fehlermeldung ab, statt mit unvollständigen Inhalten zu laufen.
+
+### Spielwelt
+
+Diese Werte stehen in `Story/content-yaml/world.yaml`. Die Startkachel wirkt direkt. Die Angaben zur Spielzeit sind Inhaltsangaben, die beim Import gespeichert werden; die tatsächliche Geschwindigkeit der Uhr bestimmt die Backend-Konfiguration. Beide stimmen in der Standardeinstellung überein.
+
+<DataTable rows={group('Spielwelt')} columns={[
+  { key: 'key', label: 'Feld', mono: true },
+  { key: 'default', label: 'Wert', mono: true },
+  { key: 'purpose', label: 'Zweck' },
+]} caption="Einstellungen der Spielwelt aus world.yaml" />
+
+Den Aufbau aller YAML-Dateien beschreibt die Seite [Content-Format](/referenz/content-format/).
+
+<Summary>
+- Alle Einstellungen kommen aus Konfigurationsdateien und Umgebungsvariablen; Geheimnisse liegen nie im Repository.
+- Jede Spring-Eigenschaft lässt sich über eine gleichnamige Umgebungsvariable überschreiben.
+- Ohne `AI_API_KEY` läuft das Spiel mit dem Parser allein weiter.
+- Ungültige Einstellungen verhindern den Start, statt einen fehlerhaften Betrieb zuzulassen.
+</Summary>

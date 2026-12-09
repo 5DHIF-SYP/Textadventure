@@ -4,31 +4,137 @@ description: Story, Figuren, Schauplätze, Rätsel und der Ablauf einer Spielsit
 sidebar:
   order: 2
 ---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Diagram from '../../../components/Diagram.astro';
+import Summary from '../../../components/Summary.astro';
+
+Ein normierter Mathetest überfordert die ganze Klasse. Die Suche nach dem Lösungsblatt führt die Spielfigur durch die Schule und deckt nach und nach einen Kult im Lehrkörper auf. Diese Seite beschreibt die Geschichte, die Figuren und die Spielmechaniken, wie das Story-Team sie entworfen hat.
 
 ## Prämisse, Setting und Ton
 
-Inhalt folgt.
+Die Spielfigur möchte einen normierten Mathetest bestehen, der weit über dem Können der Klasse liegt. Deshalb soll sie das Lösungsblatt stehlen. Auf dem Weg dorthin merkt sie, dass an dieser Schule etwas zutiefst nicht stimmt.
+
+Das Spiel spielt in einer Schule, die aus Räumen und Kacheln aufgebaut ist. Eine sichtbare Karte gibt es nicht; die Welt entsteht über Text, ASCII-Darstellungen und gezielte Bilder einzelner Objekte (<Req id="E13-03" />, <Req id="E13-04" />).
+
+Das Genre verbindet Horror, Übernatürliches, Schulalltag und Detektivgeschichte. Der Humor ist leicht absurd und steckt ausschließlich in den Texten, nie in der Spiellogik (<Req id="E16-01" />). Alle Inhalte sind schultauglich (<Req id="E16-02" />).
+
+Die erste Version erscheint vollständig auf Englisch (<Req id="E13-02" />). Spieltexte bleiben in dieser Dokumentation deshalb im englischen Original.
 
 ## Figuren
 
-Inhalt folgt.
+Neun Figuren tragen die Geschichte. Die meisten Lehrkräfte haben Eigenheiten im Alltag und verhalten sich anders, sobald sie dem Kult angehören. Die Kürzel entsprechen den Ordnern unter `Story/Characters/`.
+
+| Figur | Im Alltag | Im Kult |
+|---|---|---|
+| **SC** | SC vergibt Aufgaben, die nützlich sein können oder auch nicht. SC nennt sich oft „god“ und lacht danach. | SC führt den Kult an und will zum Gott werden; dafür braucht SC alle Lehrkräfte. |
+| **KU** | KU verschenkt Süßigkeiten, Computerteile und ESP32-Bauteile und hat spontane Ideen. | KU ist die rechte Hand von SC, wirbt neue Mitglieder an und bietet dabei Kaffee an. |
+| **WL** | WL unterrichtet Mathematik und gibt Aufgaben mit sehr vielen Schritten: „It's just a little task“. | WL unterrichtet nicht mehr: „I don't have time for math now“. |
+| **GU** | GU erzählt lange und sprunghaft und versteckt wichtige Hinweise in den eigenen Sätzen. | GU antwortet nur noch „I can't spoiler you …“. |
+| **HU** | HU vergibt „Challenges“, die noch am selben Tag fertig sein müssen, und wirkt dabei ahnungslos. | HU lacht nervös und weiß angeblich von nichts. |
+| **LR** | LR ist ruhig und freundlich, liebt das Musical „Maria Theresia“ und gibt viele Hausaufgaben. | LR gibt keine Hausaufgaben mehr. |
+| **CL** | CL vergibt kleine, leichte Aufgaben mit großzügiger Belohnung und gibt Chemikalien heraus. | Die Aufgaben von CL werden exponentiell schwerer, und nichts gibt es mehr umsonst. |
+| **GG** | GG geht scheinbar zufällig durch den Gang oder bleibt im eigenen Büro und möchte mit allen Titeln angesprochen werden. | GG tritt dem Kult nicht bei und bemerkt nicht einmal, dass es ihn gibt. |
+| **Rosie** | Rosie betreibt die Cafeteria als Händlerin, schreibt Schulden auf und drängt zum Kauf. | Rosie tritt dem Kult nicht bei. |
+
+Der Wandel der Lehrkräfte ist das zentrale Indiz der Geschichte. Das folgende Diagramm zeigt die Zustände, die das Story-Team für eine Lehrkraft beschreibt.
+
+<Diagram name="state-teacher" alt="Zustandsdiagramm einer Lehrkraft: Normal, nach dem Beitritt Kultmitglied, am Treffen-Tag beim Kult-Treffen und nach etwa 30 Minuten wieder Kultmitglied." caption="Nach dem Beitritt ändert sich das Verhalten einer Lehrkraft dauerhaft; während des Treffens ist sie nicht ansprechbar." />
+
+### Indizien
+
+Aufmerksame Spielende erkennen den Kult an mehreren Zeichen:
+
+- Lehrkräfte verhalten sich merkwürdig, und KU und SC verwenden beim Manipulieren bestimmte Schlüsselwörter.
+- Auf der Tafel einer Klasse verschwinden Kreuze oder werden durch ein Symbol ersetzt, sobald der Klassenvorstand dem Kult beigetreten ist.
+- An Wänden, Bürotüren und Ausgängen erscheinen seltsame Symbole.
+- Religiöse Gegenstände erzeugen eine angespannte Stimmung, wenn sich ein Kultmitglied im Raum befindet.
+- Die Kultmitglieder treffen sich an einem bestimmten Tag für etwa 30 Minuten in einem verschlossenen, jedes Mal anderen Klassenraum. Durch das Glas der Tür ist zu sehen, wer daran teilnimmt.
 
 ## Core Loop und Mechaniken
 
-Inhalt folgt.
+Jeder Spielzug folgt demselben Kreislauf. Die Spielfigur **erkundet** die Schule, **untersucht** Objekte und spricht mit Figuren, **kombiniert** Gegenstände und Wissen und kommt so in der Questline **voran**. Jeder Fortschritt öffnet neue Wege, und der Kreislauf beginnt von vorn.
+
+Das Story-Konzept sieht dafür die folgenden Mechaniken vor:
+
+| Mechanik | Regel |
+|---|---|
+| Tag und Nacht | Die Welt wechselt zwischen Tag und Nacht, gesteuert durch die fortlaufende Spielzeit (<Req id="E08-01" />). |
+| Gehen | Die Spielfigur bewegt sich kachelweise in vier Richtungen (<Req id="E02-02" />, <Req id="E02-03" />). |
+| Kombinieren | Gegenstände lassen sich mit anderen Gegenständen oder mit Objekten kombinieren, etwa eine Batterie mit einer Taschenlampe (<Req id="E05-06" />). |
+| Orientierung | Die Eingangshalle dient als Lobby; dort helfen eine Katze und später eine Karte bei der Orientierung. |
+| Pflichtunterricht | Die Mathematikstunden müssen besucht werden. Wer zu spät kommt, wird „zoned“ und verliert zusätzlich etwa eine Stunde Spielzeit. |
+| Rücksetzen | Ein Reset kostet eine Stunde Spielzeit und einen Teil der gesammelten Sticker. |
+
+### Sticker und Rosie's Cafeteria
+
+Für spätere Kapitel plant das Story-Team eine Schulwährung aus Stickern. Dixi-Sticker entsprechen Euro, Lumbus-Sticker Cent; zehn Lumbus-Sticker lassen sich zu einem Dixi-Sticker kombinieren. Münzen liegen in der Schule verteilt und erscheinen regelmäßig an der Kaffeemaschine. Rosie tauscht sie in der Cafeteria gegen Sticker und verkauft Waren, verlangt dafür aber eine „Sticker-Steuer“ und Zinsen auf angeschriebene Beträge.
+
+<Aside type="note" title="Späteres Release">
+Währung und Shops gehören laut Anforderungsliste zu einem späteren Release (<Req id="E18-02" />, <Req id="E18-03" />). Die [Roadmap](/roadmap/) beschreibt, wie die Questline bis dahin ohne Währung auskommt.
+</Aside>
 
 ## Schauplätze und Weltkarte
 
-Inhalt folgt.
+Die erste Questline spielt an sechs Schauplätzen. Zwei davon sind zunächst gesperrt, und ihr Zugang ist Teil der Rätselkette.
+
+<Diagram name="world-locations" alt="Sechs Schauplätze: Eingangshalle, Mathe-Klasse, Lehrerzimmer (gesperrt, Schloss manipulieren), Bunker (gesperrt, Schlüssel von LR), Rosie's Cafeteria und Kaffeemaschine." caption="Das Lehrerzimmer und der Bunker sind gesperrt; ihr Zugang ist Teil der Rätselkette." />
+
+Die Kachelwelt selbst beschreibt die Datei `Story/content-yaml/rooms.yaml`. Ein Generator erzeugt das folgende Diagramm bei jedem Build direkt aus dieser Datei, sodass neue Räume automatisch darin erscheinen. Die Startkachel aus `world.yaml` ist hervorgehoben, und Symbole kennzeichnen Objekte (■), Gegenstände (◆) und Figuren (●).
+
+<Diagram name="world-tiles" alt="Raum Main Hall mit zwei Kacheln. Startkachel main-hall-0-0 mit Blackboard, Flashlight und The Teacher. Ausgang EAST zur Kachel main-hall-1-0 mit Chalk." caption="Die Kachelwelt wird bei jedem Build aus rooms.yaml erzeugt." width="520px" />
 
 ## Rätsel-Abhängigkeiten
 
-Inhalt folgt.
+Die erste Questline hat ein klares Ziel: das Lösungsblatt aus dem Lehrerzimmer. Der Weg dorthin besteht aus Wissen, Gegenständen und Zugängen, die aufeinander aufbauen. Die beiden folgenden Diagramme zeigen die zwei Teile dieser Kette.
+
+<Aside type="caution" title="Spoiler">
+Die folgenden Diagramme verraten den Lösungsweg des ersten Kapitels.
+</Aside>
+
+<Diagram name="puzzle-a" alt="Rätselkette Teil 1: WL kündigt den Test an, SC erwähnt das Lösungsblatt, Flaschendrehen bestimmt die Spielfigur, Hinweise sammeln, Lehrerzimmer identifiziert, Schloss manipulieren, Lösungsblatt unerreichbar auf dem Regal." caption="Hinweise führen zum Lehrerzimmer, doch das Lösungsblatt liegt zu hoch." width="460px" />
+
+<Diagram name="puzzle-b" alt="Rätselkette Teil 2: GU erwähnt die Leiter im Bunker, HU verrät, dass LR den Schlüssel hat. Mit Musical-Tickets von Rosie und einer Ausrede leiht LR den Schlüssel. Die Leiter wird repariert, das Lösungsblatt geholt und der Schlüssel zurückgegeben." caption="Erst der Bunkerschlüssel von LR macht die Leiter erreichbar." width="560px" />
+
+Die Reparatur der Leiter führt das Kombinationssystem ein und dient zugleich als halbes Tutorial. In einer Ecke des Bunkers liegt außerdem der erste offene Hinweis darauf, dass an der Schule etwas nicht stimmt.
 
 ## Sieg- und Endbedingungen
 
-Inhalt folgt.
+| Bedingung | Auslöser und Folge |
+|---|---|
+| Questline abgeschlossen | Die Spielfigur gibt den Bunkerschlüssel an LR zurück. Das Gespräch liefert weitere, unheimliche Details zum Fund im Bunker. |
+| Erwischt | Wer im Lehrerzimmer erwischt wird, wird zurückgesetzt. |
+| Unterricht verpasst | Wer nicht pünktlich in der Mathestunde erscheint, wird „zoned“ und verliert zusätzlich etwa eine Stunde. |
+| Reset | Ein Reset kostet eine Stunde Spielzeit und einen Teil der Sticker. |
+
+Einen endgültigen Spielverlust sehen die Story-Notizen nicht vor. Fehler kosten Zeit, die Welt bleibt jedoch bestehen. Die Geschichte ist in Kapitel gegliedert; diese Seite beschreibt das erste Kapitel.
 
 ## Beispielsitzung
 
-Inhalt folgt.
+Der folgende Ausschnitt zeigt den Einstieg in die erste Questline. Die Ereignisse und Zitate stammen aus den Story-Notizen und Figurenbeschreibungen; Zeilen mit `#` fassen Ereignisse zusammen.
+
+```txt frame="terminal" title="Einstieg in Kapitel 1"
+> look
+You are in the math classroom.
+You can see: Blackboard, WL, SC
+> talk to WL
+WL: There is a normed math test coming up. I have no control over it.
+SC: There is an answer key to it, you know.
+# The class spins a bottle. It points at you.
+> talk to GU
+GU talks about many things at once. Somewhere in between, he mentions a ladder in the bunker.
+> talk to HU
+HU: LR has the key to the bunker.
+> look at blackboard
+# A cross on the blackboard has been replaced by a strange symbol.
+```
+
+Wie man selbst spielt und welche Befehle es gibt, beschreibt die [Spielanleitung](/ueberblick/spielanleitung/).
+
+<Summary>
+- Answer Key ist eine Detektivgeschichte mit leisem Horror, in der die Suche nach dem Lösungsblatt einen Kult aufdeckt.
+- Neun Figuren mit Alltags- und Kultverhalten liefern Hinweise und Hindernisse.
+- Der Core Loop besteht aus Erkunden, Untersuchen, Kombinieren und Fortschritt.
+- Die erste Questline verknüpft Wissen, Gegenstände und zwei gesperrte Schauplätze.
+- Fehler kosten Zeit, aber die Welt bleibt bestehen; eine Schulwährung folgt in einem späteren Release.
+</Summary>

@@ -4,11 +4,96 @@ description: Alle Befehle mit Beispielen und der Lösungsweg für Kapitel 1.
 sidebar:
   order: 3
 ---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import DataTable from '../../../components/DataTable.astro';
+import Summary from '../../../components/Summary.astro';
+import commands from '../../../../generated/commands.json';
+import parser from '../../../../generated/parser.json';
+
+export const rows = commands;
+
+Diese Seite ist das Nachschlagewerk für alle Befehle des Spiels. Wie man spielt, erklärt die [Spielanleitung](/ueberblick/spielanleitung/); wie eine Eingabe verarbeitet wird, beschreibt die Seite [Befehle und KI](/architektur/befehle-und-ki/). Alle Befehle sind englisch, weil die Spielsprache Englisch ist (<Req id="E13-02" />).
 
 ## Befehlsreferenz
 
-Inhalt folgt.
+Jede Eingabe wird zu genau einer Aktion. Die folgende Tabelle listet alle {new Set(commands.map((c) => c.type)).size} Aktionstypen, die die Game Logic kennt. Sie entsteht bei jedem Build aus dem `outputSchema` in `Story/content-yaml/actions.yaml`, demselben Vertrag, an den sich auch die Schul-KI halten muss. Pflichtfelder sind fett gesetzt; die Felder enthalten stabile Schlüssel aus den Content-Dateien.
+
+<table class="ak-cmd-table">
+  <thead><tr><th>Aktion</th><th>Felder</th><th>Beispiel</th><th>Wirkung</th></tr></thead>
+  <tbody>
+    {rows.map((c) => (
+      <tr>
+        <td><code>{c.type}</code></td>
+        <td>
+          {c.fields.length === 0 ? <span class="none">–</span> : c.fields.map((f) => (
+            <div>{f.required ? <strong><code>{f.name}</code></strong> : <code>{f.name}</code>}{f.hint && <span class="hint"> ({f.hint})</span>}</div>
+          ))}
+        </td>
+        <td>{c.example}{c.source && <> <Req id={c.source} /></>}</td>
+        <td>{c.effect}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
+`COMBINE_ITEMS` erscheint zweimal, weil die Aktion entweder zwei getragene Gegenstände oder einen Gegenstand mit einem sichtbaren Objekt verbindet. `UNKNOWN` ändert nie etwas am Spielstand; die KI liefert damit eine Erklärung oder eine Rückfrage (<Req id="E01-07" />). Quests beginnen im Gespräch mit der Figur, die sie vergibt (<Req id="E09-03" />). Eine Aktion `START_QUEST` kann diese Vergabe nicht umgehen.
+
+### Feste Formulierungen
+
+Die folgenden Formulierungen erkennt der Parser sofort und ohne KI. Das Zeichen `…` steht für den Namen eines sichtbaren oder getragenen Gegenstands, eines Objekts oder einer Figur. Groß- und Kleinschreibung, Artikel und Satzzeichen am Ende spielen keine Rolle. Alle anderen Eingaben deutet die Schul-KI.
+
+<DataTable rows={parser} columns={[
+  { key: 'command', label: 'Befehl', mono: true },
+  { key: 'phrases', label: 'Formulierungen', mono: true },
+]} caption="Vom Parser erkannte Formulierungen, erzeugt aus CommandParser.java" />
+
+### Befehle der Oberfläche
+
+Zwei Befehle beantwortet das Frontend selbst, ohne den Server zu fragen. `help` zeigt die englische Spielhilfe an, auch ohne Verbindung zum Server (<Req id="E13-11" />). Die Pfeiltasten nach oben und unten holen frühere Eingaben zurück, und Escape stellt den angefangenen Text wieder her. Das Inventar erscheint nach dem Befehl `inventory` als ASCII-Rahmen mit Gewicht und Tragkraft (<Req id="E05-02" />).
 
 ## Lösungsweg Kapitel 1
 
-Inhalt folgt.
+<Aside type="danger" title="Spoiler">
+Dieser Abschnitt verrät die vollständige Lösung der ersten Questline. Er beschreibt den Ablauf, den das Story-Team für Kapitel 1 entworfen hat. Die Inhalte werden schrittweise in die YAML-Dateien übertragen; Schritte mit Stickern und Rosies Cafeteria setzen Funktionen eines späteren Releases voraus (<Req id="E18-02" />, <Req id="E18-03" />).
+</Aside>
+
+<details>
+<summary>Lösungsweg anzeigen</summary>
+
+1. In der Mathestunde kündigt WL den normierten Test an, und SC erwähnt das Lösungsblatt.
+2. Beim Flaschendrehen fällt die Wahl auf die Spielfigur, die daraufhin aus der Klasse geschickt wird.
+3. Die Spielfigur befragt Lehrkräfte und erkundet die Schule, bis feststeht, in welchem Lehrerzimmer das Blatt liegt.
+4. Sie manipuliert das Schloss des Lehrerzimmers so, dass es nicht ganz schließt, und lässt sich dabei nicht erwischen.
+5. Im Lehrerzimmer stellt sie fest, dass das Lösungsblatt oben auf einem Regal liegt.
+6. GU erwähnt im Gespräch eine Leiter im Bunker.
+7. HU verrät, dass LR den Bunkerschlüssel hat.
+8. Über Nebenquests und Funde sammelt die Spielfigur Sticker und tauscht sie bei Rosie gegen Musical-Tickets.
+9. Sie schenkt LR die Tickets, bringt eine Ausrede vor und verspricht, den Schlüssel zurückzubringen.
+10. Im Bunker repariert sie die kaputte Leiter mit dem vorhandenen Material.
+11. Mit der Leiter steigt sie auf das Regal und holt das Lösungsblatt.
+12. Sie gibt den Schlüssel an LR zurück. Damit ist die Questline abgeschlossen.
+
+</details>
+
+Die Figuren, Schauplätze und Rätselketten dazu beschreibt die Seite [Spielkonzept](/ueberblick/spielkonzept/).
+
+<Summary>
+- Jede Eingabe wird zu genau einer von {new Set(commands.map((c) => c.type)).size} Aktionen aus `actions.yaml`.
+- Feste Formulierungen erkennt der Parser sofort; alle anderen Eingaben deutet die Schul-KI.
+- `help` und der Eingabeverlauf funktionieren direkt im Frontend.
+- Der Lösungsweg für Kapitel 1 ist hinter einem Spoiler-Hinweis aufklappbar.
+</Summary>
+
+<style>{`
+  @media (min-width: 50rem) {
+    .ak-cmd-table { display: table; table-layout: fixed; width: 100%; }
+    .ak-cmd-table th:nth-child(1) { width: 20%; }
+    .ak-cmd-table th:nth-child(2) { width: 24%; }
+    .ak-cmd-table th:nth-child(3) { width: 24%; }
+  }
+  .ak-cmd-table td:first-child code { white-space: nowrap; }
+  .ak-cmd-table td div { margin: 0; }
+  .ak-cmd-table .hint { color: var(--sl-color-gray-3); font-size: var(--sl-text-xs); }
+  .ak-cmd-table .none { color: var(--sl-color-gray-4); }
+`}</style>
