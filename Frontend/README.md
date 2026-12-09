@@ -101,6 +101,10 @@ for text composition before sending.
 
 ## Hilfe im Spiel
 
+Vor dem Spielstart erklärt der Verlauf das Spiel, die Anmeldung per
+Spielername und zeigt Beispiele für Befehle. Nach dem Anlegen einer Sitzung steht vor der ersten Raumansicht
+der Hinweis auf `help`. Die englischen Texte liegen in `src/content/en.ts`.
+
 Type `help` (case-insensitive, with surrounding whitespace allowed) for the local
 English player guide: exploration, one-tile movement, examining and using items,
 backpack weight, combinations, conversations, quests, time and console controls.

@@ -12,6 +12,7 @@ import type { HistoryEntry as Reply } from './history';
 
 type NewEntry =
     | { kind: 'command' | 'message'; text: string }
+    | { kind: 'welcome'; text: string }
     | { kind: 'view'; view: GameView }
     | { kind: 'event'; eventType: 'world' | 'message' | 'system'; text: string }
     | { kind: 'reply'; reply: Reply };
@@ -199,6 +200,7 @@ export function useGame(
             if (controller.signal.aborted) return false;
             setSession(created);
             setSessionRequired(false);
+            append({ kind: 'welcome', text: uiText.welcome.help });
             activeRequest.current = null;
             await requestView();
             return true;
@@ -211,7 +213,7 @@ export function useGame(
         } finally {
             if (activeRequest.current === controller) activeRequest.current = null;
         }
-    }, [requestView, sessionApi]);
+    }, [append, requestView, sessionApi]);
 
     useEffect(() => {
         if (sessionApi) loadSession();

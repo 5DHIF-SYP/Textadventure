@@ -178,6 +178,20 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 aria-label={uiText.history}
                 tabIndex={0}
             >
+                {sessionRequired && phase !== 'offline' && (
+                    <section className="ta-welcome" aria-labelledby="ta-welcome-title">
+                        <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
+                        <p>{uiText.welcome.intro}</p>
+                        <p>{uiText.welcome.start}</p>
+                        <p>{uiText.welcome.instructions}</p>
+                        <h3>{uiText.welcome.examplesTitle}</h3>
+                        <ul>
+                            {uiText.welcome.examples.map(({ command, description }) => (
+                                <li key={command}><code>{command}</code> — {description}</li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
                 {pageEntries.map((entry) => (
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
                         entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={entry.reply} /> :

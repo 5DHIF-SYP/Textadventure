@@ -61,6 +61,7 @@ body { margin: 0; }
     line-height: 1.55;
 }
 .ta-log p { margin: 0 0 .75rem; white-space: pre-wrap; }
+.ta-welcome h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
 .ta-location { margin: 0 0 1rem; }
 .ta-location h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
 .ta-location dl { margin: 0; }
