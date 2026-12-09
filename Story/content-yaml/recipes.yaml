@@ -7,4 +7,4 @@ recipes:
   targetObjectKey: null
   resultItemKey: repaired-ladder
   consumeInputs: true
-  description: Kombiniere das im Bunker gefundene Reparaturmaterial mit der beschädigten Leiter. Die genaue Zusammensetzung der Teile ist in Main_Plot/Notes.md nicht näher festgelegt.
+  description: Kombiniere das im Bunker gefundene Reparaturmaterial mit der beschädigten Leiter. 

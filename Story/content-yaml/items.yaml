@@ -18,7 +18,7 @@ items:
   tags: [quest, key]
 - key: ladder-parts
   name: Leitermaterial
-  description: Im Bunker liegen Teile, mit denen sich die beschädigte Leiter reparieren lässt. Die genauen Einzelteile sind in der Plot-Notiz nicht festgelegt.
+  description: Im Bunker liegen Teile, mit denen sich die beschädigte Leiter reparieren lässt. 
   weight: 0.5
   itemType: COMPONENT
   stackable: true
