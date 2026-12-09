@@ -85,10 +85,11 @@ allow streaming and timeouts above the backend heartbeat interval.
 
 The terminal shows one context page at a time. A command and its response stay
 together, including the updated room view when available. Use Previous page and
-Next page to review earlier contexts; new output always returns the terminal to
-the newest page. Up/Down recalls commands, and Escape restores the draft. The
-input keeps over-limit drafts for correction and waits for text composition
-before sending.
+Next page to review earlier contexts; Left/Right or A/D also changes pages
+while focus is outside a text field. New output always returns the terminal to
+the newest page. In the command field, Up/Down recalls commands, and Escape
+restores the draft. The input keeps over-limit drafts for correction and waits
+for text composition before sending.
 
 ## Hilfe im Spiel
 
