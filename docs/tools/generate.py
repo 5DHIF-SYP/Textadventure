@@ -225,9 +225,11 @@ CONFIG_PURPOSE = {
 }
 
 
-# Defaults shown as a label instead of the value (no server addresses in the documentation)
+# Defaults shown as a label instead of the value (no server addresses, no overlong values)
 HIDDEN_DEFAULTS = {"ai.base-url": "Schul-KI", "AI_BASE_URL": "Schul-KI",
-                   "ai.model": "Qwen3.5-9B", "AI_MODEL": "Qwen3.5-9B"}
+                   "ai.model": "Qwen3.5-9B", "AI_MODEL": "Qwen3.5-9B",
+                   # too long for a table cell; the full pattern is in application.properties
+                   "logging.pattern.console": "siehe application.properties"}
 
 
 COMPOSE_FILES = (
