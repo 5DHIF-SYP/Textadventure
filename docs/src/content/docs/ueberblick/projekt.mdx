@@ -27,23 +27,23 @@ Answer Key ist ein textbasiertes Multiplayer-Adventure im Browser. Spielende tip
 
 Das Projekt entsteht im SYP-Unterricht des Jahrgangs DHIF22. Es zeigt, dass eine KI-gestützte Spielsteuerung und ein streng regelbasierter Server zusammen ein faires, verlässliches Spiel ergeben.
 
-Vier Teams entwickeln gemeinsam: **Frontend**, **Backend**, **Game Logic** und **Story**. Julian Gruber und Marcel Braunstein leiten das Projekt. Alle arbeiten in einem Repository; jede Änderung kommt per Pull Request auf `main` und wird dort automatisch gebaut und getestet.
+Vier Teams entwickeln das Spiel gemeinsam: **Frontend**, **Backend**, **Game Logic** und **Story**. Julian Gruber und Marcel Braunstein leiten das Projekt. Alle Teams arbeiten in einem gemeinsamen Repository. Jede Änderung gelangt über einen Pull Request in den Branch `main` und wird dort automatisch gebaut und getestet.
 
-Fachliche Grundlage ist die Anforderungsliste `functional-requirements.md`. Sie enthält {stats.requirements.total} Einträge in {stats.requirements.epics} Bereichen und {stats.requirements.nfr} nicht-funktionale Anforderungen. Jede Anforderung hat eine feste ID wie <Req id="E02-04" /> und eine Priorität nach MoSCoW. Die ganze Liste steht unter [Anforderungen](/referenz/anforderungen/).
+Die fachliche Grundlage bildet die Anforderungsliste `functional-requirements.md`. Sie enthält {stats.requirements.total} Einträge in {stats.requirements.epics} Bereichen und {stats.requirements.nfr} nicht-funktionale Anforderungen. Jede Anforderung hat eine feste ID wie <Req id="E02-04" /> und eine Priorität nach MoSCoW. Die vollständige Liste ist unter [Anforderungen](/referenz/anforderungen/) zu finden.
 
 <Aside type="note" title="Prioritäten">
-**Must** ist für das Produkt erforderlich, **Should** wünschenswert, **Could** optional. **Won't** ist für ein späteres Release vorgemerkt.
+Eine **Must**-Anforderung ist für das Produkt erforderlich. Eine **Should**-Anforderung ist wünschenswert, eine **Could**-Anforderung optional. Eine **Won't**-Anforderung ist für ein späteres Release vorgemerkt.
 </Aside>
 
 ## Funktionale Ziele
 
-Drei Ziele tragen das Spielerlebnis:
+Das Spielerlebnis beruht auf drei Zielen:
 
-1. **Natürliche Eingabe.** Das Spiel versteht Freitext und macht daraus genau eine Aktion (<Req id="E01-01" />, <Req id="E01-02" />).
+1. **Natürliche Eingabe.** Das Spiel versteht Freitext und leitet daraus genau eine Aktion ab (<Req id="E01-01" />, <Req id="E01-02" />).
 2. **Glaubwürdige Welt.** Die Welt besteht aus Kacheln und Räumen mit Objekten, Figuren, Gegenständen, Ereignissen und Quests (<Req id="E02-01" />, <Req id="E03-01" />).
-3. **Gemeinsames Spiel.** Mehrere Spielende teilen eine dauerhafte Welt und sehen Änderungen sofort (<Req id="E10-01" />, <Req id="E10-02" />).
+3. **Gemeinsames Spiel.** Mehrere Spielende teilen sich eine dauerhafte Welt und sehen Änderungen sofort (<Req id="E10-01" />, <Req id="E10-02" />).
 
-Die Tabelle zeigt, wie sich die Anforderungen auf die Bereiche verteilen. Der Schwerpunkt liegt bei KI-Eingabe, Welt, Speicherung und Oberfläche. Wie weit jeder Bereich umgesetzt ist, zeigt der [Umsetzungsstand](/referenz/umsetzungsstand/).
+Die folgende Tabelle zeigt, wie sich die Anforderungen auf die Bereiche verteilen. Der Schwerpunkt liegt auf der KI-Eingabe, der Spielwelt, der Speicherung und der Oberfläche. Wie weit jeder Bereich bereits umgesetzt ist, zeigt die Seite [Umsetzungsstand](/referenz/umsetzungsstand/).
 
 <DataTable rows={epics} columns={[
   { key: 'id', label: 'ID', mono: true },
@@ -56,7 +56,7 @@ Die Tabelle zeigt, wie sich die Anforderungen auf die Bereiche verteilen. Der Sc
 
 ## Nicht-funktionale Ziele
 
-Die Qualitätsziele sind prüfbar formuliert: Antwortzeit, Verfügbarkeit, Sicherheit, Testbarkeit. Zahlen mit dem Zusatz „proposed“ stimmt das Team noch mit dem Auftraggeber ab. Wie die Ziele geprüft werden, steht unter [Tests und Qualität](/entwicklung/tests/).
+Die Qualitätsziele sind so formuliert, dass sie sich prüfen lassen. Sie betreffen unter anderem die Antwortzeit, die Verfügbarkeit, die Sicherheit und die Testbarkeit. Die Kriterien stehen im Wortlaut der Anforderungsliste. Werte mit dem Zusatz „proposed“ stimmt das Team noch mit dem Auftraggeber ab. Wie die Ziele geprüft werden, beschreibt die Seite [Tests und Qualität](/entwicklung/tests/).
 
 <DataTable rows={nfr} columns={[
   { key: 'id', label: 'ID', mono: true },
@@ -67,24 +67,24 @@ Die Qualitätsziele sind prüfbar formuliert: Antwortzeit, Verfügbarkeit, Siche
 
 ## Bewusst später
 
-Einige Ideen sind für Version 1 bewusst zurückgestellt, damit das Kernspiel zuerst stabil läuft. Sie sind als **Won't** markiert und stehen in der [Roadmap](/roadmap/):
+Einige Ideen sind für die erste Version bewusst zurückgestellt, damit das Kernspiel zuerst stabil läuft. Sie sind als **Won't** markiert und in der [Roadmap](/roadmap/) eingeplant:
 
-- Raum-zu-Raum-Bewegung und weitere Bewegungsarten <Req id="E02-07" />
-- Survival-Werte wie Hunger, Durst, Energie und Lebenspunkte <Req id="E18-01" />
-- Credits als Spielwährung <Req id="E18-02" />
-- Shops, in denen man mit Credits Funktionen kauft <Req id="E18-03" />
-- Eine Karte, die man am Haupteingang aufrufen kann <Req id="E18-04" />
-- Versteckte Portale und eine zweite Karte <Req id="E18-05" />
-- Zusätzliche Lehrkräfte und Figuren als Belohnung <Req id="E18-06" />
-- Umfangreichere Tagesabläufe der Figuren, komplexere Quests, mehr Zufallsereignisse <Req id="E18-07" />
-- Weitere ASCII-Animationen und aufwendigere Grafik <Req id="E18-08" />
+- Die Spielfigur bewegt sich vorerst nur von Kachel zu Kachel; weitere Bewegungsarten folgen später. <Req id="E02-07" />
+- Survival-Werte wie Hunger, Durst, Energie und Lebenspunkte kommen in einem späteren Release. <Req id="E18-01" />
+- Spielende sollen später Credits als Spielwährung besitzen. <Req id="E18-02" />
+- In Shops sollen sie mit diesen Credits Funktionen kaufen können. <Req id="E18-03" />
+- Am Haupteingang soll sich eine Karte aufrufen lassen. <Req id="E18-04" />
+- Versteckte Portale und eine zweite Karte erweitern die Welt. <Req id="E18-05" />
+- Zusätzliche Lehrkräfte und Figuren erscheinen als Belohnung für gute Leistungen. <Req id="E18-06" />
+- Die Figuren erhalten umfangreichere Tagesabläufe, und es kommen komplexere Quests sowie mehr Zufallsereignisse hinzu. <Req id="E18-07" />
+- Weitere ASCII-Animationen und eine aufwendigere Grafik runden das Spiel ab. <Req id="E18-08" />
 
-Eine dauerhaft sichtbare Karte ist nicht vorgesehen, das Spiel bleibt textbasiert (<Req id="E13-03" />). Kubernetes ist keine Pflicht (<Req id="NFR-09" />), wird aber für den Betrieb genutzt.
+Eine dauerhaft sichtbare Karte ist nicht vorgesehen, denn das Spiel bleibt textbasiert (<Req id="E13-03" />). Kubernetes ist laut Anforderungsliste keine Pflicht (<Req id="NFR-09" />); das Team nutzt es dennoch für den Betrieb.
 
 <Summary>
-- Schulprojekt im SYP-Unterricht: vier Teams, ein Repository, eine gemeinsame Anforderungsliste.
-- {stats.requirements.total} Anforderungen, davon {stats.requirements.by_priority.Must} Must.
+- Answer Key ist ein Schulprojekt im SYP-Unterricht, an dem vier Teams in einem gemeinsamen Repository arbeiten.
+- Die Anforderungsliste umfasst {stats.requirements.total} Anforderungen, davon {stats.requirements.by_priority.Must} mit der Priorität Must.
 - Die KI deutet freie Eingaben, der Server entscheidet nach festen Regeln.
-- Qualitätsziele sind messbar formuliert; Leistungswerte sind noch Vorschläge.
-- Credits, Shops, Karte und Survival-Werte folgen in späteren Releases.
+- Die Qualitätsziele sind messbar formuliert; einzelne Leistungswerte sind noch Vorschläge.
+- Credits, Shops, eine Karte und Survival-Werte folgen in späteren Releases.
 </Summary>

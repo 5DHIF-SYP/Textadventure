@@ -1,42 +1,126 @@
 ---
 title: Spielanleitung
-description: So spielt man Answer Key – vom ersten Start bis zu Quests, Zeit und Mitspielenden.
+description: So spielt man Answer Key – vom ersten Start bis zu Quests, Spielzeit und gemeinsamen Runden.
 sidebar:
   order: 3
 ---
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Summary from '../../../components/Summary.astro';
+import DataTable from '../../../components/DataTable.astro';
+import parser from '../../../../generated/parser.json';
+
+Answer Key spielt man ausschließlich mit Text. Die Spielfigur steht in einer Schule, die aus Räumen und Kacheln besteht. Wer etwas tun möchte, tippt es in die Eingabezeile und drückt die Eingabetaste. Das Spiel antwortet mit einer Beschreibung dessen, was passiert ist. Eine Karte gibt es bewusst nicht; die Welt entsteht im Kopf (<Req id="E13-03" />).
+
+Die Spielsprache ist Englisch (<Req id="E13-02" />). Alle Befehle und Spieltexte auf dieser Seite stehen deshalb im englischen Original.
 
 ## Spiel starten
 
-Inhalt folgt.
+<Steps>
+
+1. Die Spielseite im Browser öffnen.
+2. Einen Spielernamen eingeben. Das Spiel legt daraufhin eine Sitzung an und setzt die Spielfigur auf das Startfeld der Welt.
+3. Mit `look` die Umgebung betrachten und losspielen.
+
+</Steps>
+
+Der Spielstand wird nach jeder erfolgreichen Aktion automatisch gespeichert. Solange der Browser-Tab geöffnet bleibt, setzt das Spiel nach einem Neuladen der Seite genau dort fort, wo die Spielfigur zuletzt stand.
+
+<Aside type="note" title="Sitzung und Name">
+Der Name dient nur zur Anzeige. Wiedererkannt wird die Spielfigur über ein privates Sitzungs-Token, das der Browser für die Dauer des Tabs aufbewahrt. Ein gleicher Name allein öffnet deshalb keinen fremden Spielstand.
+</Aside>
 
 ## Befehle eingeben
 
-Inhalt folgt.
+Es gibt zwei Arten, dem Spiel etwas mitzuteilen. Kurze, feste Befehle wie `look`, `go north` oder `take flashlight` erkennt das Spiel sofort. Alles andere darf man in eigenen Worten schreiben, zum Beispiel „I want to walk to the right“ oder „pick up the torch on the floor“. Solche Sätze deutet die Schul-KI und übersetzt sie in einen passenden Befehl (<Req id="E01-01" />).
+
+In beiden Fällen gelten dieselben Spielregeln. Die KI kann nichts erlauben, was ein fester Befehl nicht auch dürfte. Ist eine Eingabe mehrdeutig, stellt das Spiel eine kurze Rückfrage, statt zu raten (<Req id="E01-07" />).
+
+Wörter in spitzen Klammern wie `<item>` ersetzt man durch den Namen von etwas, das die Spielfigur sieht oder bei sich trägt. Groß- und Kleinschreibung spielen keine Rolle.
 
 ## Bewegen und Umsehen
 
-Inhalt folgt.
+Die Spielfigur bewegt sich mit jedem Befehl genau eine Kachel weit nach Norden, Osten, Süden oder Westen (<Req id="E02-01" />). Statt `go north` genügen auch `north` oder `n`. Ist der Weg versperrt, bleibt die Spielfigur stehen, und das Spiel erklärt den Grund.
+
+```txt frame="terminal" title="Umsehen und bewegen"
+> look
+You look around.
+> go east
+You walk east.
+> go east
+You cannot go that way.
+```
+
+Mit `look` beschreibt das Spiel den aktuellen Ort, die möglichen Richtungen sowie die sichtbaren Objekte, Figuren und Mitspielenden. Mit `look at <object>` lässt sich ein Objekt oder Gegenstand genauer untersuchen.
 
 ## Gegenstände
 
-Inhalt folgt.
+Gegenstände kann man aufheben, ablegen, benutzen und miteinander kombinieren. Die Spielfigur trägt einen Rucksack mit begrenzter Tragkraft; ist ein Gegenstand zu schwer, lässt er sich nicht aufnehmen.
+
+| Befehl | Wirkung |
+|---|---|
+| `take <item>` | Die Spielfigur hebt einen sichtbaren Gegenstand auf. |
+| `drop <item>` | Die Spielfigur legt einen getragenen Gegenstand ab. |
+| `inventory` | Das Spiel zeigt alle getragenen Gegenstände, ihr Gesamtgewicht und die Tragkraft an. |
+| `use <item>` | Die Spielfigur benutzt einen getragenen Gegenstand. |
+| `use <item> on <object>` | Die Spielfigur wendet einen Gegenstand auf ein sichtbares Objekt an. |
+| `combine <item> with <item>` | Die Spielfigur kombiniert zwei getragene Gegenstände. Das gelingt nur bei Kombinationen, die die Story vorsieht. |
+
+```txt frame="terminal" title="Gegenstand aufnehmen"
+> take flashlight
+You pick up the flashlight.
+> inventory
+You are carrying: Flashlight.
+Weight: 0.5 / 20 kg
+```
+
+Einige Wege sind verschlossen und öffnen sich erst mit dem passenden Gegenstand. In diesem Fall antwortet das Spiel mit „The way is locked. You need something to open it.“
 
 ## Mit Figuren reden
 
-Inhalt folgt.
+Mit `talk to <character>` spricht die Spielfigur eine Person in der Nähe an. Die Figur antwortet und nennt gegebenenfalls mögliche Antworten. Wer die Figur erneut anspricht, führt das Gespräch weiter. Manche Figuren vergeben dabei eine Quest (<Req id="E09-03" />).
+
+```txt frame="terminal" title="Gespräch"
+> talk to teacher
+The Teacher says: "…"
+You could answer: Ask for help / Leave
+```
 
 ## Quests und Spielzeit
 
-Inhalt folgt.
+Eine Quest ist ein Auftrag mit einem oder mehreren Zielen, zum Beispiel einen Gegenstand finden und ihn einer Figur bringen. Mit `show quests` zeigt das Spiel alle aktiven Quests und die noch offenen Ziele an. Der Fortschritt wird für jede Spielfigur einzeln gespeichert (<Req id="E09-05" />).
+
+In der Schule vergeht die Zeit auch dann, wenn niemand etwas eingibt. Ein Spieltag dauert in der Standardeinstellung 20 echte Minuten (<Req id="E08-02" />). Mit `time` zeigt das Spiel das aktuelle Datum und die Uhrzeit der Spielwelt an.
 
 ## Gemeinsam spielen
 
-Inhalt folgt.
+Alle Spielenden teilen sich eine gemeinsame, dauerhafte Welt (<Req id="E10-01" />). Wer sich am selben Ort aufhält, sieht die anderen in der Beschreibung von `look`. Ändert jemand etwas an der Welt, aktualisiert sich die Ansicht der anderen automatisch (<Req id="E10-02" />).
+
+Auf einer Kachel kann immer nur eine Spielfigur stehen. Ist das Ziel besetzt, meldet das Spiel „Someone is already standing there.“ Einen einzigartigen Gegenstand kann nur eine Person aufheben, auch wenn zwei gleichzeitig danach greifen (<Req id="E10-04" />).
 
 ## Hilfe im Spiel
 
-Inhalt folgt.
+Mit `help` zeigt das Spiel eine kurze englische Anleitung mit allen Befehlen an. Sie funktioniert auch ohne Verbindung zum Server. Außerdem gibt es einige Tastenkürzel:
+
+- Mit den Pfeiltasten nach oben und unten holt man frühere Eingaben zurück; Escape stellt den angefangenen Text wieder her.
+- Wer im Verlauf nach oben scrollt, kann ältere Ausgaben in Ruhe lesen. Die Schaltfläche „Jump to latest“ springt wieder zur neuesten Meldung.
+
+Wenn etwas nicht klappt, erklärt das Spiel den Grund in einem Satz, etwa „You do not see that here.“ oder „You are not carrying that.“. Ist die Schul-KI einmal nicht erreichbar, empfiehlt das Spiel einen einfachen Befehl wie `look` oder `go north`. Der Spielstand bleibt in jedem dieser Fälle unverändert (<Req id="E01-06" />).
 
 ## Alle Befehle auf einen Blick
 
-Inhalt folgt.
+Die folgende Tabelle wird bei jedem Build aus dem Parser erzeugt und ist damit immer aktuell. Das Zeichen `…` steht für den Namen eines Gegenstands, Objekts oder einer Figur. Freie Formulierungen in eigenen Worten funktionieren zusätzlich über die Schul-KI.
+
+<DataTable rows={parser} columns={[
+  { key: 'command', label: 'Befehl', mono: true },
+  { key: 'phrases', label: 'Formulierungen', mono: true },
+]} caption="Vom Spiel sofort erkannte Formulierungen" />
+
+<Summary>
+- Man spielt mit Text: Befehl eintippen, Eingabetaste drücken, Antwort lesen.
+- Feste Befehle wirken sofort; freie Sätze deutet die Schul-KI nach denselben Regeln.
+- Die Spielfigur bewegt sich Kachel für Kachel und trägt Gegenstände in einem Rucksack mit begrenzter Tragkraft.
+- Figuren vergeben Quests, und die Spielzeit läuft auch ohne Eingaben weiter.
+- Alle teilen sich eine Welt; Änderungen erscheinen bei allen sofort.
+- Mit `help` zeigt das Spiel jederzeit eine Übersicht aller Befehle.
+</Summary>
