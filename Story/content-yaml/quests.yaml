@@ -2,40 +2,52 @@ schemaVersion: 1
 quests:
 - key: steal-math-answer-key
   name: Obtain Answer Key
-  description: >-
-    After a game of spin the bottle, the class sends you out to fetch the
-    answer key for the standardized math exam from the teachers' lounge.
-    Along the way, you gather information, tamper with the lock of the
-    right teachers' lounge, and borrow the bunker key from Johannes Loibner.
-    With the repaired ladder, you reach the shelf. At the end, you return
-    the bunker key to Johannes.
+  description: After a game of spin the bottle, the class sends you out to fetch the answer key for the normed math test from the teachers' room. Along the way, you gather information, tamper with the lock of the right teachers' room, and borrow the bunker key from Johannes Loibner. With the repaired ladder, you reach the shelf. At the end, you return the bunker key to Johannes.
   objectives:
-- key: obtain-musical-tickets
+  - key: find-answer-key-room
+    description: Talk to teachers and explore the school to find out in which teachers' room the answer key is. Some information is misleading.
+    objectiveType: FIND_INFORMATION
+    targetKey: answer-key-room
+    requiredAmount: 1
+  - key: tamper-with-lock
+    description: Manipulate the lock so the door of the teachers' room does not close perfectly.
+    objectiveType: INTERACT_OBJECT
+    targetKey: answer-key-room-lock
+    requiredAmount: 1
+  - key: learn-ladder-location
+    description: Find out that there is a ladder in the bunker.
+    objectiveType: FIND_INFORMATION
+    targetKey: bunker
+    requiredAmount: 1
+  - key: learn-bunker-key-holder
+    description: Find out that Johannes Loibner has the key to the bunker.
+    objectiveType: FIND_INFORMATION
+    targetKey: lr
+    requiredAmount: 1
+  - key: obtain-musical-tickets
     description: Get musical tickets for "Maria Theresia" from Rosie by trading in DS/LS.
     objectiveType: HAVE_ITEM
     targetKey: musical-tickets
     requiredAmount: 1
-- key: obtain-bunker-key
-    description: Obtain the bunker key from Johannes Loibner after giving him the musical tickets and promising to return it.
+  - key: obtain-bunker-key
+    description: Obtain the bunker key from Johannes Loibner after giving him the musical tickets and promising to bring it back.
     objectiveType: HAVE_ITEM
     targetKey: bunker-key
     requiredAmount: 1
-- key: repair-ladder
-    description: Find repair materials in the bunker and repair the damaged ladder.
+  - key: repair-ladder
+    description: Find the repair materials in the bunker and repair the broken ladder.
     objectiveType: HAVE_ITEM
     targetKey: repaired-ladder
     requiredAmount: 1
-- key: obtain-answer-key
-    description: Reach the shelf in the teachers' lounge with the repaired ladder and take the answer key.
+  - key: obtain-answer-key
+    description: Reach the shelf in the teachers' room with the repaired ladder and take the answer key.
     objectiveType: HAVE_ITEM
     targetKey: answer-key
     requiredAmount: 1
-- key: return-bunker-key
-    description: Return the borrowed bunker key to Johannes Loibner. The conversation provides further eerie clues about the discovery in the bunker.
-    objectiveType: HAVE_ITEM
+  - key: return-bunker-key
+    description: Return the borrowed bunker key to Johannes Loibner. The conversation gives more eerie details about what you saw in the bunker.
+    objectiveType: GIVE_ITEM
     targetKey: bunker-key
+    recipientKey: lr
     requiredAmount: 1
-  rewards:
-- type: CREDITS
-    amount: 0
-    itemKey: null
+  rewards: []

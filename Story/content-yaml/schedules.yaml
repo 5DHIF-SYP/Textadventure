@@ -1,15 +1,1048 @@
 schemaVersion: 1
 schedules:
-- key: teacher-weekday
-  npcKey: teacher-01
+- key: wl-week
+  npcKey: wl
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    startTime: 08:50
+    endTime: 09:40
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - MONDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: og29
+    tileKey: og29-10-3
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 08:00
+    endTime: 09:40
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: null
+    tileKey: null
+    activity: OneNote crashed again, restarting
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '10:45'
+    endTime: '13:15'
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: ep24
+    tileKey: ep24-16-14
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - WEDNESDAY
+    - FRIDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: null
+    tileKey: null
+    activity: correcting test papers
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: og12
+    tileKey: og12-33-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: null
+    tileKey: null
+    activity: correcting test papers
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '10:45'
+    endTime: '12:25'
+    roomKey: edv3
+    tileKey: edv3-20-3
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '13:15'
+    endTime: '14:00'
+    roomKey: og30
+    tileKey: og30-10-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '12:25'
+    endTime: '13:15'
+    roomKey: og14
+    tileKey: og14-30-1
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: ep35
+    tileKey: ep35-3-12
+    activity: 'Lesson: AM'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '14:50'
+    endTime: '16:20'
+    roomKey: edv2
+    tileKey: edv2-18-21
+    activity: 'Lesson: POS'
+- key: sc-week
+  npcKey: sc
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    startTime: 08:50
+    endTime: 09:40
+    roomKey: og32
+    tileKey: og32-7-1
+    activity: 'Lesson: DSAI'
+  - dayOfWeek:
+    - MONDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: edv1
+    tileKey: edv1-20-21
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - MONDAY
+    - FRIDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: cafe
+    tileKey: cafe-31-19
+    activity: Whispers with KU
+  - dayOfWeek:
+    - MONDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: edv1
+    tileKey: edv1-20-21
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - MONDAY
+    startTime: '11:35'
+    endTime: '13:15'
+    roomKey: ep36
+    tileKey: ep36-6-13
+    activity: 'Lesson: VERT'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: og32
+    tileKey: og32-7-1
+    activity: 'Lesson: DSAI'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '15:35'
+    endTime: '16:20'
+    roomKey: ep35
+    tileKey: ep35-3-12
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: og32
+    tileKey: og32-7-1
+    activity: 'Lesson: DSAI'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: l-gusc
+    tileKey: l-gusc-23-4
+    activity: door closed
+  - dayOfWeek:
+    - WEDNESDAY
+    - FRIDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: og32
+    tileKey: og32-7-1
+    activity: 'Lesson: DSAI'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '11:35'
+    endTime: '12:25'
+    roomKey: ep33
+    tileKey: ep33-4-14
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '13:15'
+    endTime: '14:45'
+    roomKey: edv4
+    tileKey: edv4-17-3
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: og32
+    tileKey: og32-7-1
+    activity: 'Lesson: DSAI'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: cafe
+    tileKey: cafe-31-19
+    activity: watches who drinks KU's coffee
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: og32
+    tileKey: og32-7-1
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: 08:00
+    endTime: 08:50
+    roomKey: ep15
+    tileKey: ep15-24-12
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: 08:50
+    endTime: '10:30'
+    roomKey: edv4
+    tileKey: edv4-17-3
+    activity: 'Lesson: POS'
+- key: ku-week
+  npcKey: ku
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: cabs
+    tileKey: cabs-7-3
+    activity: 'Lesson: CABS'
+  - dayOfWeek:
+    - MONDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: cafe
+    tileKey: cafe-31-19
+    activity: '"Want a coffee?"'
+  - dayOfWeek:
+    - MONDAY
+    startTime: '10:45'
+    endTime: '13:15'
+    roomKey: cabs
+    tileKey: cabs-7-3
+    activity: 'Lesson: CABS'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 08:00
+    endTime: 09:40
+    roomKey: edv5
+    tileKey: edv5-18-1
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: ep14
+    tileKey: ep14-26-14
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: cafe
+    tileKey: cafe-31-19
+    activity: refills, offers you a cup
+  - dayOfWeek:
+    - TUESDAY
+    - FRIDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: ep14
+    tileKey: ep14-26-14
+    activity: 'Lesson: CABS'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: 08:00
+    endTime: '10:30'
+    roomKey: cabs
+    tileKey: cabs-7-3
+    activity: 'Lesson: CABS'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: cafe
+    tileKey: cafe-31-19
+    activity: '"Fresh batch. Try it."'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: cabs
+    tileKey: cabs-7-3
+    activity: 'Lesson: CABS'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '11:35'
+    endTime: '13:15'
+    roomKey: edv1
+    tileKey: edv1-20-21
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: og12
+    tileKey: og12-33-1
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: konferenzsaal
+    tileKey: konferenzsaal-31-22
+    activity: pours coffee for teachers
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: ep14
+    tileKey: ep14-26-14
+    activity: 'Lesson: CABS'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '13:15'
+    endTime: '14:00'
+    roomKey: ep14
+    tileKey: ep14-26-14
+    activity: 'Lesson: CABS'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: edv2
+    tileKey: edv2-18-21
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: eg-hallway
+    tileKey: null
+    activity: hands out PC parts
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: edv2
+    tileKey: edv2-18-21
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '15:35'
+    endTime: '16:20'
+    roomKey: og35
+    tileKey: og35-4-4
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: ep32
+    tileKey: ep32-6-17
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: cafe
+    tileKey: cafe-31-19
+    activity: insists you try it
+- key: gu-week
+  npcKey: gu
   entries:
   - dayOfWeek:
     - MONDAY
     - TUESDAY
-    - WEDNESDAY
+    startTime: 08:50
+    endTime: '10:30'
+    roomKey: nscs-lab
+    tileKey: nscs-lab-44-1
+    activity: 'Lesson: NSCS'
+  - dayOfWeek:
+    - MONDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: og-hallway
+    tileKey: null
+    activity: monologue at anyone nearby
+  - dayOfWeek:
+    - MONDAY
+    - TUESDAY
+    startTime: '10:45'
+    endTime: '12:25'
+    roomKey: nscs-lab
+    tileKey: nscs-lab-44-1
+    activity: 'Lesson: NSCS'
+  - dayOfWeek:
+    - MONDAY
+    startTime: '13:15'
+    endTime: '14:45'
+    roomKey: nscs-lab
+    tileKey: nscs-lab-44-1
+    activity: 'Lesson: NSCS'
+  - dayOfWeek:
+    - MONDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: nscs-lab
+    tileKey: nscs-lab-44-1
+    activity: routers, then lunch, then routers
+  - dayOfWeek:
+    - MONDAY
     - THURSDAY
+    startTime: '14:50'
+    endTime: '16:20'
+    roomKey: nscs-lab
+    tileKey: nscs-lab-44-1
+    activity: 'Lesson: NSCS'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: cafe
+    tileKey: cafe-31-19
+    activity: long story, no point (or is there?)
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '11:35'
+    endTime: '13:15'
+    roomKey: nscs-lab
+    tileKey: nscs-lab-44-1
+    activity: 'Lesson: NSCS'
+  - dayOfWeek:
     - FRIDAY
     startTime: 08:00
-    endTime: '12:00'
-    roomKey: main-hall
-    tileKey: main-hall-0-0
+    endTime: 09:40
+    roomKey: nscs-lab
+    tileKey: nscs-lab-44-1
+    activity: 'Lesson: NSCS'
+- key: hu-week
+  npcKey: hu
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    startTime: 08:00
+    endTime: 08:50
+    roomKey: og12
+    tileKey: og12-33-1
+    activity: 'Lesson: D'
+  - dayOfWeek:
+    - MONDAY
+    startTime: 08:50
+    endTime: 09:40
+    roomKey: bib
+    tileKey: bib-34-3
+  - dayOfWeek:
+    - MONDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: ep12
+    tileKey: ep12-26-17
+    activity: 'Lesson: E'
+  - dayOfWeek:
+    - MONDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: l-hu
+    tileKey: l-hu-21-19
+    activity: anime on her phone
+  - dayOfWeek:
+    - MONDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: ep12
+    tileKey: ep12-26-17
+    activity: 'Lesson: E'
+  - dayOfWeek:
+    - MONDAY
+    startTime: '11:35'
+    endTime: '14:00'
+    roomKey: bib
+    tileKey: bib-34-3
+  - dayOfWeek:
+    - MONDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: ep22
+    tileKey: ep22-16-18
+    activity: 'Lesson: E'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 08:00
+    endTime: 08:50
+    roomKey: og22
+    tileKey: og22-20-1
+    activity: 'Lesson: D'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 08:50
+    endTime: '10:30'
+    roomKey: bib
+    tileKey: bib-34-3
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: l-hu
+    tileKey: l-hu-21-19
+    activity: searching her bag
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: og22
+    tileKey: og22-20-1
+    activity: 'Lesson: E'
+  - dayOfWeek:
+    - WEDNESDAY
+    - THURSDAY
+    startTime: 08:00
+    endTime: 09:40
+    roomKey: null
+    tileKey: null
+    activity: Away from school
+  - dayOfWeek:
+    - WEDNESDAY
+    - THURSDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: null
+    tileKey: null
+    activity: Away from school
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: og22
+    tileKey: og22-20-1
+    activity: 'Lesson: D'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '11:35'
+    endTime: '13:15'
+    roomKey: og22
+    tileKey: og22-20-1
+    activity: 'Lesson: E'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '13:15'
+    endTime: '14:00'
+    roomKey: ep12
+    tileKey: ep12-26-17
+    activity: 'Lesson: E'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: og12
+    tileKey: og12-33-1
+    activity: 'Lesson: D'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '11:35'
+    endTime: '13:15'
+    roomKey: ep22
+    tileKey: ep22-16-18
+    activity: 'Lesson: E'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '13:15'
+    endTime: '14:00'
+    roomKey: bib
+    tileKey: bib-34-3
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: og22
+    tileKey: og22-20-1
+    activity: 'Lesson: E'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: 08:50
+    endTime: '10:45'
+    roomKey: null
+    tileKey: null
+    activity: Away from school
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '11:35'
+    endTime: '13:15'
+    roomKey: bib
+    tileKey: bib-34-3
+- key: lr-week
+  npcKey: lr
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    startTime: 08:50
+    endTime: '10:30'
+    roomKey: edv2
+    tileKey: edv2-18-21
+    activity: 'Lesson: WMC'
+  - dayOfWeek:
+    - MONDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: eg-hallway
+    tileKey: null
+    activity: singing Maria Theresia
+  - dayOfWeek:
+    - MONDAY
+    startTime: '10:45'
+    endTime: '12:25'
+    roomKey: edv4
+    tileKey: edv4-17-3
+    activity: 'Lesson: DBI'
+  - dayOfWeek:
+    - MONDAY
+    - THURSDAY
+    startTime: '13:15'
+    endTime: '14:00'
+    roomKey: ep25
+    tileKey: ep25-13-11
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: edv1
+    tileKey: edv1-20-21
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: l-lr
+    tileKey: l-lr-19-19
+    activity: musical soundtrack
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: edv1
+    tileKey: edv1-20-21
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '11:35'
+    endTime: '12:25'
+    roomKey: ep21
+    tileKey: ep21-14-18
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '13:15'
+    endTime: '14:45'
+    roomKey: edv4
+    tileKey: edv4-17-3
+    activity: 'Lesson: DBI'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '10:45'
+    endTime: '12:25'
+    roomKey: edv2
+    tileKey: edv2-18-21
+    activity: 'Lesson: DBI'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: edv3
+    tileKey: edv3-20-3
+    activity: 'Lesson: WMC'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: eg-hallway
+    tileKey: null
+    activity: singing
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: edv3
+    tileKey: edv3-20-3
+    activity: 'Lesson: WMC'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: ep25
+    tileKey: ep25-13-11
+    activity: 'Lesson: SYP'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: eg-hallway
+    tileKey: null
+    activity: singing
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '10:45'
+    endTime: '12:25'
+    roomKey: edv5
+    tileKey: edv5-18-1
+    activity: 'Lesson: WMC'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '13:15'
+    endTime: '14:45'
+    roomKey: edv2
+    tileKey: edv2-18-21
+    activity: 'Lesson: POS'
+- key: cl-week
+  npcKey: cl
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - MONDAY
+    - WEDNESDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: l-cl
+    tileKey: l-cl-41-0
+    activity: cleaning scorch marks
+  - dayOfWeek:
+    - MONDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 08:00
+    endTime: '10:30'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: l-cl
+    tileKey: l-cl-41-0
+    activity: sorting chemicals
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - WEDNESDAY
+    - FRIDAY
+    startTime: '13:15'
+    endTime: '14:45'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '14:50'
+    endTime: '16:20'
+    roomKey: chem-lab
+    tileKey: chem-lab-40-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: chem-lab
+    tileKey: chem-lab-40-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: chem-lab
+    tileKey: chem-lab-40-1
+    activity: '"small" experiment (BOOM)'
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:50'
+    endTime: '15:35'
+    roomKey: chem-lab
+    tileKey: chem-lab-40-1
+    activity: 'Lesson: NW2C'
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '10:45'
+    endTime: '12:25'
+    roomKey: chem-saal
+    tileKey: chem-saal-38-1
+    activity: 'Lesson: NW2C'
+- key: gg-week
+  npcKey: gg
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: gg
+    tileKey: gg-45-19
+    activity: Mails & phone calls
+  - dayOfWeek:
+    - MONDAY
+    - WEDNESDAY
+    - FRIDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: eg-hallway
+    tileKey: null
+    activity: random patrol, ignores you
+  - dayOfWeek:
+    - MONDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: sekretariat
+    tileKey: sekretariat-41-19
+    activity: Signing documents
+  - dayOfWeek:
+    - MONDAY
+    startTime: '11:35'
+    endTime: '12:25'
+    roomKey: besprechung
+    tileKey: besprechung-44-19
+    activity: Meeting w/ department heads
+  - dayOfWeek:
+    - MONDAY
+    - FRIDAY
+    startTime: '13:15'
+    endTime: '14:00'
+    roomKey: eg-hallway
+    tileKey: null
+    activity: Random spawn in the hallway
+  - dayOfWeek:
+    - MONDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: gg
+    tileKey: gg-45-19
+    activity: Camping
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 08:00
+    endTime: 08:50
+    roomKey: gg
+    tileKey: gg-45-19
+    activity: Mails & phone calls
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 08:50
+    endTime: 09:40
+    roomKey: eg-hallway
+    tileKey: null
+    activity: Random spawn in the hallway
+  - dayOfWeek:
+    - TUESDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: ep14
+    tileKey: ep14-26-14
+    activity: Unterrichtsbesuch (sits in on KU)
+  - dayOfWeek:
+    - TUESDAY
+    - THURSDAY
+    startTime: '10:30'
+    endTime: '10:45'
+    roomKey: gg
+    tileKey: gg-45-19
+    activity: camping
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: admin
+    tileKey: admin-39-21
+    activity: Budget planning
+  - dayOfWeek:
+    - TUESDAY
+    - THURSDAY
+    - FRIDAY
+    startTime: '11:35'
+    endTime: '12:25'
+    roomKey: gg
+    tileKey: gg-45-19
+    activity: Camping
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '13:15'
+    endTime: '14:00'
+    roomKey: besprechung
+    tileKey: besprechung-44-19
+    activity: Parent meeting
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: eg-hallway
+    tileKey: null
+    activity: Random spawn in the hallway
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '14:45'
+    endTime: '14:50'
+    roomKey: eg-hallway
+    tileKey: null
+    activity: random patrol, ignores you
+  - dayOfWeek:
+    - TUESDAY
+    startTime: '14:50'
+    endTime: '16:20'
+    roomKey: edv3
+    tileKey: edv3-20-3
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: 08:00
+    endTime: 08:50
+    roomKey: gg
+    tileKey: gg-45-19
+    activity: Call with Bildungsdirektion
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: 08:50
+    endTime: 09:40
+    roomKey: sekretariat
+    tileKey: sekretariat-41-19
+    activity: Signing documents
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: edv4
+    tileKey: edv4-17-3
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: edv4
+    tileKey: edv4-17-3
+    activity: 'Lesson: POS'
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '11:35'
+    endTime: '12:25'
+    roomKey: ep33
+    tileKey: ep33-4-14
+    activity: Unterrichtsbesuch (sits in on SC)
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '13:15'
+    endTime: '14:00'
+    roomKey: konferenzsaal
+    tileKey: konferenzsaal-31-22
+    activity: Prepares staff conference
+  - dayOfWeek:
+    - WEDNESDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: gg
+    tileKey: gg-45-19
+    activity: Writes conference agenda
+  - dayOfWeek:
+    - THURSDAY
+    - FRIDAY
+    startTime: 09:40
+    endTime: '10:30'
+    roomKey: eg-hallway
+    tileKey: null
+    activity: Random spawn in the hallway
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: archiv
+    tileKey: archiv-41-21
+    activity: Searching old records
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '13:15'
+    endTime: '14:00'
+    roomKey: ep14
+    tileKey: ep14-26-14
+    activity: Unterrichtsbesuch (sits in on KU)
+  - dayOfWeek:
+    - THURSDAY
+    startTime: '14:00'
+    endTime: '14:45'
+    roomKey: gg
+    tileKey: gg-45-19
+    activity: Mails & phone calls
+  - dayOfWeek:
+    - FRIDAY
+    startTime: 08:00
+    endTime: 08:50
+    roomKey: sekretariat
+    tileKey: sekretariat-41-19
+    activity: Signing documents
+  - dayOfWeek:
+    - FRIDAY
+    startTime: 08:50
+    endTime: 09:40
+    roomKey: gg
+    tileKey: gg-45-19
+    activity: Meeting w/ Arnfels site lead (phone)
+  - dayOfWeek:
+    - FRIDAY
+    startTime: '10:45'
+    endTime: '11:35'
+    roomKey: og32
+    tileKey: og32-7-1
+    activity: Unterrichtsbesuch (sits in on SC)
