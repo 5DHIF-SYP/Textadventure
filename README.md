@@ -133,6 +133,8 @@ Session creation/revocation logs player UUID and expiry, with authentication at 
 
 Authenticated request diagnostics attach only the server-resolved player UUID. Authentication rejection logs UNAUTHORIZED without credentials; existing session/controller tests cover unchanged authentication behavior.
 
+Each command logs a command UUID, sanitized input, typed parser/AI action, final outcome/code and duration. ConsoleLoggingTest checks actual MVC/console output for accepted/rejected commands, AI proposals, invalid input, authentication and database failures.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
