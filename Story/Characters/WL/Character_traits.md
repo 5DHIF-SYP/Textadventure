@@ -21,4 +21,4 @@ Once joined...
 
 ## Subjects
 
- - POS - Programmieren und Software Engineering
+ - AM - Applied Mathematics
