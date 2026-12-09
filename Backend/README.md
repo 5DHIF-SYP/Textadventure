@@ -18,6 +18,14 @@ currently empty in production. World locking and optimistic player versions stil
 protect concurrent writes and unique-item ownership. No migration or saved-state
 reset is needed (`E02-04`, `E10-01`, `E10-04`, approved shared-tile policy).
 
+`SharedTileMovementIntegrationTest` runs the real importer, runtime, transactions
+and PostgreSQL against a temporary three-position world with a wall and unique
+item. It checks shared spawn/destinations, same-tile visibility, logged-out players,
+simultaneous arrivals, adjacent swaps, rejected wall/missing-exit moves, rollback,
+unique-item races and overlapping positions after application restart. Its YAML is
+test-only and does not replace `Story/content-yaml` in production. Run
+`.\mvnw.cmd -B '-Dtest=SharedTileMovementIntegrationTest' test` with Docker.
+
 - Create/resume a bearer session, then POST `/api/game/start` (204). This explicit,
   trusted-identity operation initializes absent player/backpack records only.
   Repeating it preserves saved position, inventory, dialogue, quests and version.

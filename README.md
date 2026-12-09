@@ -12,6 +12,9 @@ saved positions. Connected, disconnected and logged-out players never block
 movement. Player visibility and shared-item concurrency remain server-controlled;
 tile connections, walkability, environmental blocking and access checks still apply
 (`E02-04`, `E10-01`, `E10-04`, user-approved multiplayer movement policy).
+From `Backend/`, run `.\mvnw.cmd -B '-Dtest=SharedTileMovementIntegrationTest' test`
+with Docker for the isolated PostgreSQL shared-tile regression, including races,
+logout, rollback, unique-item ownership and restart preservation.
 
 ## Run locally
 
