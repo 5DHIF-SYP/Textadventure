@@ -221,3 +221,10 @@ site-search dialog:focus, site-search dialog:focus-visible { outline: none; }
 }
 #starlight__search .pagefind-ui__button:hover { border-color: var(--sl-color-accent); color: var(--sl-color-text-accent); }
 site-search button[data-close-modal] { height: 3.4rem; padding-inline: 1rem; font-size: 0.85rem; }
+
+/* Previous/next links: on narrow screens one per row, so long page titles never push past the edge */
+:root .pagination-links { gap: 0.5rem; }
+@media (max-width: 40rem) {
+  :root .pagination-links.pagination-links { flex-direction: column; align-items: stretch; }
+  :root .pagination-links a.prev, :root .pagination-links a.next { justify-content: space-between; margin-left: 0; }
+}

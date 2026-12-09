@@ -7,7 +7,6 @@ sidebar:
 import { Aside, Steps } from '@astrojs/starlight/components';
 import Req from '../../../components/Req.astro';
 import Summary from '../../../components/Summary.astro';
-import Listing from '../../../components/Listing.astro';
 
 Die Spielwelt steht nicht im Java-Code, sondern in YAML-Dateien unter `Story/content-yaml/`. Das Story-Team kann dadurch Räume, Gegenstände, Figuren und Quests ergänzen, ohne eine Zeile Programmcode zu ändern (<Req id="NFR-08" />, <Req id="E12-05" />). Beim Start liest das Backend die Dateien ein, prüft sie vollständig und übernimmt sie in einer einzigen Transaktion in die Datenbank.
 
@@ -17,15 +16,66 @@ Alle Spieltexte sind englisch, weil die Spielsprache Englisch ist (<Req id="E13-
 
 Jede Welt braucht mindestens zwei Dateien. `world.yaml` legt die Welt und die Startkachel fest:
 
-<Listing file="Story/content-yaml/world.yaml" from="schemaVersion" to="scaleVersion" lang="yaml" />
+```yaml title="Story/content-yaml/world.yaml"
+schemaVersion: 2
+worldKey: main-world
+name: Main World
+description: 'An old school on the edge of town. Somewhere in a staff room lies the answer key to tomorrow’s test.'
+startTileKey: main-hall-0-0
+gameTime:
+  startDateTime: '2000-09-01T08:00:00'
+  realSecondsPerGameDay: 1200
+  scaleVersion: 1
+```
 
 `rooms.yaml` beschreibt die Räume, ihre Kacheln und die Verbindungen zwischen den Kacheln. Jede Kachel hat einen festen Schlüssel und eindeutige Koordinaten. Verbindungen gelten immer nur in eine Richtung; wer in beide Richtungen gehen soll, braucht deshalb zwei Einträge:
 
-<Listing file="Story/content-yaml/rooms.yaml" from="schemaVersion" to="eventKeys" lang="yaml" />
+```yaml title="Story/content-yaml/rooms.yaml"
+schemaVersion: 1
+rooms:
+- key: main-hall
+  name: Main Hall
+  description: 'A wide hall with worn tiles. Voices echo from the classrooms.'
+  tiles:
+  - key: main-hall-0-0
+    x: 0
+    y: 0
+    z: 0
+    description: 'The entrance of the main hall.'
+  - key: main-hall-1-0
+    x: 1
+    y: 0
+    z: 0
+    description: 'The east end of the hall, next to the stairs.'
+  connections:
+  - fromTileKey: main-hall-0-0
+    direction: EAST
+    toTileKey: main-hall-1-0
+    doorKey: null
+  - fromTileKey: main-hall-1-0
+    direction: WEST
+    toTileKey: main-hall-0-0
+    doorKey: null
+  objectKeys: []
+  npcKeys: []
+  eventKeys: []
+```
 
 Gegenstände, Objekte, Figuren, Dialoge, Rezepte und Quests stehen jeweils in einer eigenen Datei. Sie verweisen über ihre Schlüssel auf Räume und Kacheln, zum Beispiel legt `initialTileKey` fest, wo ein Gegenstand zu Spielbeginn liegt:
 
-<Listing file="Story/content-yaml/items.yaml" from="- key: flashlight" to="initialTileKey" lang="yaml" />
+```yaml title="Story/content-yaml/items.yaml"
+- key: flashlight
+  name: Flashlight
+  description: 'A small flashlight. The batteries are missing.'
+  weight: 0.5
+  itemType: TOOL
+  stackable: false
+  maxStack: 1
+  tags:
+  - light
+  initialRoomKey: main-hall
+  initialTileKey: main-hall-0-0
+```
 
 Eine Übersicht aller Felder mit Typen und Pflichtangaben enthält die Seite [Content-Format](/referenz/content-format/).
 
