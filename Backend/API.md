@@ -139,7 +139,7 @@ Bei einem erfolgreichen Inventarbefehl enthält die Antwort das Feld `inventory`
 
 | `code` | Bedeutung |
 |---|---|
-| `UNKNOWN_COMMAND` | Der Text ließ sich keinem Befehl zuordnen, auch wenn keine KI eingerichtet ist (E01-05). |
+| `UNKNOWN_COMMAND` | Der Text ließ sich keinem Befehl zuordnen, auch wenn keine KI eingerichtet ist (E01-05). `message` enthält wenn möglich einen Vorschlag: einen korrigierten Befehl (`Did you mean "take chalk"?`) oder die Verwendung eines bekannten Verbs (`Try: give <item> to <person>`), sonst Beispiele und den Hinweis auf `help`. Der Vorschlag wird nie ausgeführt. |
 | `MOVE_BLOCKED` | Keine Verbindung in diese Richtung, oder das Ziel ist nicht begehbar oder blockiert (E02-04). |
 | `TILE_OCCUPIED` | Auf der Zielkachel steht schon ein anderer Spieler (E02-04, E10-04). |
 | `LOCKED` | Der Weg ist versperrt, und der Spieler hat das nötige Item nicht. Wo es liegt, wird nicht verraten (E03-03, E03-04, E03-07). |
