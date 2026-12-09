@@ -1,5 +1,9 @@
 # Name: Dipl.-Ing.in Dr.in Maria Graßmugg
 
+## Role
+
+ - Headmaster (Direktorin) of the school
+
 ## Traits
 
  - walks around the corridor randomly
