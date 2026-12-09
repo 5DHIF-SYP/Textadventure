@@ -120,12 +120,12 @@ for the supported sample commands. The frontend does not fetch `/api/help` or
 append developer API documentation to the player's conversation (`E13-02`,
 `E13-11`). Verify with `npm test`, `npm run lint` and `npm run build`.
 
-Press **Show map** at any point in a session to open the ASCII floor map beside
-the console output; it stays open while you continue playing and can be hidden
-again with **Hide map**. Typing `map` still appends it to the history. It is a
-schematic transcription of `Story/map/roomlist.md` and the referenced plan, not a
-live tile map; room placement and unlabeled sections still need confirmation. It
-does not send a gameplay command (`E13-03`, `E13-04`).
+Press **Show map** at any point in a session to open the school grid beside the
+console output. Choose EG or OG in the map panel; it stays open while you continue
+playing and can be hidden with **Hide map**. Typing `map` appends both floor grids
+to the history. The diagrams follow `Story/map/grid_map_sketch.md`; the frontend
+ships a text copy and does not receive live player coordinates yet. The map is
+on-demand and does not send a gameplay command (`E13-03`, `E13-04`).
 
 ## Befehlsverarbeitung
 

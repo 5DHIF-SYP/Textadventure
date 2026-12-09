@@ -4,7 +4,7 @@ import { maxCommandLength, type GameView } from '../api/types';
 import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
 import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
-import { asciiMap } from '../content/map.en';
+import { asciiMapFloorLabels, asciiMapFloors, type MapFloor } from '../content/map.en';
 import { uiText } from './uiText';
 import HistoryReply from '../game/HistoryReply';
 import { buildTerminalPages } from '../game/terminalPages';
@@ -60,6 +60,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const [composing, setComposing] = useState(false);
     const [debugOpen, setDebugOpen] = useState(false);
     const [mapOpen, setMapOpen] = useState(false);
+    const [mapFloor, setMapFloor] = useState<MapFloor>('eg');
     useEffect(() => {
         function toggleDebug(event: globalThis.KeyboardEvent) {
             if (event.repeat || event.isComposing || !event.altKey || !event.shiftKey ||
@@ -344,7 +345,14 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
         {mapOpen && (
             <section id="ta-map-panel" className="ta-map-panel" aria-label={uiText.mapPanelTitle}>
                 <h2>{uiText.mapPanelTitle}</h2>
-                <pre>{asciiMap}</pre>
+                <div className="ta-map-floors" role="group" aria-label={uiText.mapFloorSelector}>
+                    {(Object.keys(asciiMapFloors) as MapFloor[]).map((floor) => (
+                        <button key={floor} type="button" aria-pressed={mapFloor === floor} onClick={() => setMapFloor(floor)}>
+                            {uiText.mapFloors[floor]}
+                        </button>
+                    ))}
+                </div>
+                <pre aria-label={asciiMapFloorLabels[mapFloor]}>{asciiMapFloors[mapFloor]}</pre>
             </section>
         )}
         {debugOpen && (

@@ -89,19 +89,53 @@ body { margin: 0; }
 .ta-logout-dialog p { margin: 0 0 1rem; color: #c3dfd1; line-height: 1.5; }
 .ta-dialog-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: .55rem; }
 .ta-debug-hint { margin: .35rem 0 0; color: #a7bcb3; font-size: .72rem; text-align: end; }
-.ta-workspace-debug {
+.ta-workspace-side-panel {
     display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr);
     gap: .8rem;
-    max-width: 90rem;
+    max-width: 96rem;
     margin: 0 auto;
     padding: 0 1rem;
 }
-.ta-workspace-debug .ta-screen { width: 100%; max-width: none; padding: 0; }
+.ta-workspace-side-panel .ta-screen { width: 100%; max-width: none; margin: 1rem 0; padding: 0; }
+.ta-side-panel {
+    display: grid;
+    align-content: start;
+    gap: .8rem;
+    height: calc(100dvh - 2rem);
+    min-width: 0;
+    margin: 1rem 0;
+    overflow: auto;
+}
+.ta-map-panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    max-height: calc(100dvh - 2rem);
+    overflow: hidden;
+    padding: .8rem;
+    border: 1px solid #557d70;
+    border-radius: .4rem;
+    background: #142723;
+}
+.ta-map-panel h2 { flex: 0 0 auto; margin: 0 0 .65rem; font-size: 1.1rem; }
+.ta-map-floors { display: flex; flex: 0 0 auto; flex-wrap: wrap; gap: .4rem; margin-block-end: .65rem; }
+.ta-map-panel button { min-height: 2rem; padding: .3rem .55rem; font-size: .78rem; }
+.ta-map-panel button[aria-pressed="true"] { outline: 2px solid #9de0bd; outline-offset: 1px; }
+.ta-map-panel pre {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin: 0;
+    overflow: auto;
+    font-size: .52rem;
+    line-height: 1.2;
+    white-space: pre;
+}
 .ta-debug-panel {
     box-sizing: border-box;
-    height: calc(100dvh - 2rem);
-    margin: 1rem 0;
+    max-height: calc(100dvh - 2rem);
+    margin: 0;
     overflow: auto;
     overflow-wrap: anywhere;
     padding: .8rem;
@@ -116,8 +150,10 @@ body { margin: 0; }
 .ta-debug-panel dt { color: #a8d9c5; }
 .ta-debug-panel dd { margin: 0; }
 @media (max-width: 720px) {
-    .ta-workspace-debug { grid-template-columns: minmax(0, 1fr); }
-    .ta-debug-panel { height: auto; max-height: 35dvh; margin-block-start: 0; }
+    .ta-workspace-side-panel { grid-template-columns: minmax(0, 1fr); }
+    .ta-side-panel { height: auto; max-height: 55dvh; margin-block-start: 0; }
+    .ta-map-panel { height: 55dvh; }
+    .ta-debug-panel { max-height: 35dvh; }
 }
 .ta-log {
     overflow-y: auto;

@@ -6,7 +6,7 @@ import { createHttpGameApi } from '../src/api/client';
 import type { PlayerSessionApi } from '../src/api/session';
 import views from '../src/mocks/views.json';
 import { helpText } from '../src/content/help.en';
-import { asciiMap } from '../src/content/map.en';
+import { asciiMap, asciiMapFloors } from '../src/content/map.en';
 
 const signedInSession: PlayerSessionApi = {
     getCurrent: async () => ({ playerName: 'Test player' }),
@@ -48,8 +48,13 @@ it('opens the persistent ASCII map panel from the visible button', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show map' }));
 
     const map = await screen.findByRole('region', { name: 'School map' });
-    expect(map.querySelector('pre')?.textContent).toBe(asciiMap);
+    expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.eg);
     expect(screen.getByRole('button', { name: 'Hide map' }).getAttribute('aria-expanded')).toBe('true');
+
+    fireEvent.click(within(map).getByRole('button', { name: 'Upper floor (OG)' }));
+    expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.og);
+    fireEvent.click(within(map).getByRole('button', { name: 'Ground floor (EG)' }));
+    expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.eg);
 
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'look again' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));

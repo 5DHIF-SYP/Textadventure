@@ -68,6 +68,8 @@ export const uiText = {
     showMap: 'Show map',
     hideMap: 'Hide map',
     mapPanelTitle: 'School map',
+    mapFloorSelector: 'Map floor',
+    mapFloors: { eg: 'Ground floor (EG)', og: 'Upper floor (OG)' },
     send: 'Send',
     sending: 'Processing command…',
     loading: 'Loading the game…',
