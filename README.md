@@ -135,6 +135,8 @@ Authenticated request diagnostics attach only the server-resolved player UUID. A
 
 Each command logs a command UUID, sanitized input, typed parser/AI action, final outcome/code and duration. ConsoleLoggingTest checks actual MVC/console output for accepted/rejected commands, AI proposals, invalid input, authentication and database failures.
 
+Mapped game errors log their reason and HTTP status; unexpected application/database failures include credential-safe source stack traces. Existing boundary and console tests exercise HTTP error mapping.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
