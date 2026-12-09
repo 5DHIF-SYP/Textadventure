@@ -66,9 +66,10 @@ public class GameplayStore {
     public GameState load(PlayerState player) {
         var backpack = read(jdbc.queryForObject("SELECT snapshot::text FROM player_game_state WHERE player_id = ?",String.class,player.playerId()),Backpack.class);
         var world = world(player.worldKey());
-        var occupied = Set.copyOf(jdbc.queryForList("SELECT current_tile_key FROM player_state WHERE world_key = ? AND player_id <> ?",String.class,player.worldKey(),player.playerId()));
+        // Player presence is view data, never a movement obstacle. Multiple players may share a tile.
+        // No non-player runtime collision obstacles are currently persisted.
         return new GameState(new at.htl.textadventure.engine.PlayerState(player.currentTileKey(),backpack.inventory(),backpack.dialogNodes()),
-                new WorldState(world.itemsByTile(),world.npcTileKeys(),occupied));
+                new WorldState(world.itemsByTile(),world.npcTileKeys(),Set.of()));
     }
     public void save(PlayerState previous, GameState before, GameState after) {
         if (!before.player().tileKey().equals(previous.currentTileKey())) throw new IllegalStateException("Mismatched position");

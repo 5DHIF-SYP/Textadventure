@@ -9,6 +9,36 @@ explicit; without that path the production runtime is absent and commands return
 501. With the path, the live engine restores and persists its complete supported
 state through PersistentGameRuntime and GameplayStore.
 
+Players may share an accessible tile. `GameplayStore.load` does not use any other
+player's saved position as a collision obstacle, regardless of session/connection
+status. Player names still appear in the permitted current-tile view. Existing
+connections, walkability, blocked-tile and access checks remain in the engine;
+`WorldState.occupiedTileKeys` is reserved for explicit non-player obstacles and is
+currently empty in production. World locking and optimistic player versions still
+protect concurrent writes and unique-item ownership. No migration or saved-state
+reset is needed (`E02-04`, `E10-01`, `E10-04`, approved shared-tile policy).
+
+`SharedTileMovementIntegrationTest` runs the real importer, runtime, transactions
+and PostgreSQL against a temporary three-position world with a wall and unique
+item. It checks shared spawn/destinations, same-tile visibility, logged-out players,
+simultaneous arrivals, adjacent swaps, rejected wall/missing-exit moves, rollback,
+unique-item races and overlapping positions after application restart. Its YAML is
+test-only and does not replace `Story/content-yaml` in production. Run
+`.\mvnw.cmd -B '-Dtest=SharedTileMovementIntegrationTest' test` with Docker.
+
+Verification on 2026-12-09: `MovementRulesTest`, `DefaultGameEngineTest`,
+`EngineMessagesTest` and `GameBoundaryIntegrationTest` passed all 37 focused checks;
+`SharedTileMovementIntegrationTest` also passed against PostgreSQL. Full `-B verify`
+reported 582 tests: 574 passed, one failure, six errors and one opt-in live-provider
+skip. All database tests were attempted; no live AI requests were made. Full-suite
+failures come from inherited story/test inconsistencies: `quests.yaml` references
+the removed `chalk` item (six content/startup errors), and
+`WorldContentStartupIntegrationTest` still searches for `name: Main World` although
+the source now uses `name: Schulalltag` (one failed update assertion). The story
+source and that startup test are unchanged by the shared-tile work. These issues
+need separate content/test alignment before full verification or authored-content
+startup can succeed.
+
 - Create/resume a bearer session, then POST `/api/game/start` (204). This explicit,
   trusted-identity operation initializes absent player/backpack records only.
   Repeating it preserves saved position, inventory, dialogue, quests and version.
@@ -40,7 +70,8 @@ V5 adds `gameplay_content` (schema version 1 validated definition JSONB),
 `world_game_state` (shared items, NPC positions and per-key seed markers),
 `player_game_state` (inventory and dialogue JSONB), and `player_quest_progress`
 (ACTIVE/COMPLETED plus completed objective keys). Position/version remain in the
-existing player_state table. Occupancy is derived, never persisted in snapshots.
+existing player_state table. Player presence is projected separately for views;
+non-player collision input is runtime-only and currently empty.
 Definition import and runtime changes use the same world lock. Published V1-V4
 are unchanged; snapshots never replace missing state during reads/commands.
 Stable keys cannot disappear and quest assignment/objective changes require an
@@ -66,7 +97,7 @@ erDiagram
 This extends the documented persistence model; the original UML artifact is still
 unavailable, so this is not a claim of full E12-03 source verification.
 `LiveGameplayIntegrationTest` boots the real production importer/runtime, checks
-quest lifecycle, item-transfer concurrency, collisions, enrollment preservation,
+quest lifecycle, item-transfer concurrency, shared-tile movement, enrollment preservation,
 rollback and full-context restart. `RuntimeVisibilityTest`, `GameplayActionsTest`,
 `GameViewClockTest`, `QuestProgressRulesTest`, `GameStartControllerTest` and
 `GameplayYamlLoaderTest` cover projection, publication decisions, rules, input and
@@ -408,7 +439,7 @@ erDiagram
 
 The intended engine integration is: resolve a trusted player ID, enter `WorldTransactions.inWorld`, load the latest state, let game logic validate its typed action, and persist approved changes using the loaded player version. When called as the outer transaction boundary, the method returns after commit; when joining a caller's transaction, the caller owns the final commit. The callback runs once. A rejected action can return without writing. Let persistence failures propagate; do not catch a failure and commit partial work. Use one world per write transaction and acquire its lock before any player/resource locks. Read-only view queries need no write lock; use a read-only application transaction with suitable isolation (for example `REPEATABLE_READ`) when several queries need one consistent snapshot. Do not call AI or other network services while holding the world lock. Register invalidations with `AfterCommitNotificationPublisher` inside the successful write transaction; it queues only after the final commit.
 
-World-level serialization is a deliberately simple initial concurrency policy across backend processes. Optimistic player versions additionally reject stale snapshots. It does not itself implement collision rules or unique-item pickup (`E10-04` remains partial); future writes must follow this same transaction protocol. No unique constraint is imposed on player tile occupancy, because whether players collide is decided by game logic.
+World-level serialization is a deliberately simple initial concurrency policy across backend processes. Optimistic player versions additionally reject stale snapshots. Engine/runtime rules govern environmental collisions and unique-item pickup; writes must follow this same transaction protocol. No unique constraint is imposed on player tile occupancy: the approved multiplayer policy allows players to share a tile. Player positions must not be used as movement obstacles.
 
 Definitions must be created together in an explicit transaction, ordered world → rooms → tiles → runtime world → optional players. Use Spring `TransactionTemplate` or an application `@Transactional` method for that initial setup; `inWorld` requires an existing runtime world. Subsequent definition synchronization must acquire that world's lock before updating definitions used by concurrent actions. The spawn foreign key is checked at commit, so an incomplete world cannot be saved. Room and player tile references must belong to the same world. Database constraints protect nonblank keys/names, required values, coordinates, references, and non-negative versions. Walkability, blocked state, adjacency, spawn suitability, and permitted actions remain importer/game-logic validations.
 

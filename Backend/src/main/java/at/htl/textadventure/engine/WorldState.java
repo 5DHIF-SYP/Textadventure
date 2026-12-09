@@ -20,7 +20,8 @@ import java.util.TreeSet;
  *
  * @param itemsByTile      tile key to the items lying there (item key to amount)
  * @param npcTileKeys      NPC key to the tile the NPC is currently on
- * @param occupiedTileKeys tiles other players stand on (collision, E02-04)
+ * @param occupiedTileKeys explicit non-player collision obstacles (E02-04); never player positions.
+ *                         The production runtime currently supplies an empty set.
  */
 public record WorldState(Map<String, Map<String, Integer>> itemsByTile, Map<String, String> npcTileKeys,
                          Set<String> occupiedTileKeys) {
