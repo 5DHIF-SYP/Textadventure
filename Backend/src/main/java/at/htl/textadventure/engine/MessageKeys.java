@@ -62,6 +62,7 @@ final class MessageKeys {
         keys.put("engine.already-open",1);
         keys.put("engine.give",3);
         keys.put("engine.received-item",2);
+        keys.put("game.event.message",1);
         keys.put("engine.talk.end",1);
         for (RejectionCode code : RejectionCode.values()) {
             keys.put(code.messageKey(), code.argumentCount());

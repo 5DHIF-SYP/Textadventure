@@ -219,7 +219,7 @@ class GameBoundaryIntegrationTest {
     }
 
     @Test
-    @DisplayName("NFR-05/E11-04: a wrong-player engine view is never exposed and rolls back a pending move")
+    @DisplayName("NFR-05/E11-04: a wrong-player engine view is rejected before any save or exposure")
     void inconsistentEngineViewFailsClosed() throws Exception {
         TestRuntime runtime = installRuntime();
         GameEngine delegate = runtime.engine;
@@ -242,7 +242,7 @@ class GameBoundaryIntegrationTest {
         command("{\"text\":\"go east\"}").andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("WORLD_UNAVAILABLE"))
                 .andExpect(content().string(not(containsString("PRIVATE HIDDEN TILE"))));
-        assertThat(runtime.saveCalls).isEqualTo(1);
+        assertThat(runtime.saveCalls).isZero();
         assertUnchanged();
     }
 

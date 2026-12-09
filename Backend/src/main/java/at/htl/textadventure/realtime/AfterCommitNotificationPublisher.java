@@ -8,7 +8,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.util.Set;
 import java.util.UUID;
 
-/** Publication boundary for future authoritative gameplay transactions; no production producer exists yet. */
+/** Publishes authorized invalidations only after the surrounding gameplay transaction commits. */
 @Component
 public class AfterCommitNotificationPublisher {
     private static final Logger LOG = LoggerFactory.getLogger(AfterCommitNotificationPublisher.class);

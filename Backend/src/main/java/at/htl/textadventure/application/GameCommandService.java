@@ -100,20 +100,23 @@ public class GameCommandService {
                         || !runtime.interpretationContext(current,state).filter(snapshot.context()::equals).isPresent()))
                     throw new GameBoundaryException(CONFLICT);
                 var engine = runtime.engineFor(world.worldKey());
-                var result = engine.execute(new EngineRequest(state, action));
+                var result = engine.execute(new EngineRequest(state, action, runtime.quests(current)));
                 if (result instanceof EngineResult.Rejected rejection) {
                     return rejected(rejection);
                 }
                 var accepted = (EngineResult.Accepted) result;
                 var updated = accepted.updatedState();
-                if (!updated.equals(state)) {
-                    runtime.save(current, state, updated);
-                }
                 var view = engine.view(updated).orElseThrow(() -> new GameBoundaryException(WORLD_UNAVAILABLE));
-                var projected = runtime.enrich(views.fromEngine(world.worldKey(), updated.player().tileKey(), view), current, updated);
+                var projected = views.fromEngine(world.worldKey(), updated.player().tileKey(), view);
                 var actions = gameplay.getIfAvailable();
-                var presentation = actions == null ? new GameplayActions.Presentation(null, accepted.messages())
-                        : actions.accepted(current, action, state, updated, accepted.messages(), projected);
+                GameplayActions.Presentation presentation;
+                try {
+                    presentation = actions == null ? new GameplayActions.Presentation(null, accepted.messages(),updated)
+                            : actions.accepted(current, action, state, updated, accepted.messages(), projected);
+                } catch(at.htl.textadventure.engine.ItemGrants.Rejected rejected) { return rejected(rejected.rejection()); }
+                updated=presentation.state();
+                if (!updated.equals(state)) runtime.save(current, state, updated);
+                projected=runtime.enrich(views.fromEngine(world.worldKey(),updated.player().tileKey(),engine.view(updated).orElseThrow()),current,updated);
                 return new GameCommandResult(GameCommandResult.Outcome.OK, render(presentation.messages()), null,
                         projected, presentation.details(),
                         action instanceof GameCommand.Inventory ? engine.inventory(updated) : null);
