@@ -24,7 +24,7 @@
       <button class="ak-lb-close" type="button" aria-label="Schließen">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       </button>
-      <div class="ak-lb-bar"><span class="ak-lb-caption"></span><span class="ak-lb-hint">Scrollen oder Ziehen zum Zoomen · Doppelklick passt ein · Esc schließt</span></div>`;
+      <div class="ak-lb-bar"><span class="ak-lb-caption"></span></div>`;
     document.body.append(dialog);
     stage = dialog.querySelector('.ak-lb-stage')!;
     image = stage.querySelector('img')!;
@@ -196,13 +196,8 @@
 
   .ak-lb-bar {
     position: absolute; left: 0; right: 0; bottom: 0; height: 3.25rem;
-    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    display: flex; align-items: center; justify-content: center; text-align: center;
     padding: 0 1.25rem; font-size: var(--sl-text-sm);
   }
   .ak-lb-caption { color: var(--sl-color-white); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ak-lb-hint { color: var(--sl-color-gray-3); white-space: nowrap; }
-  @media (max-width: 50rem) {
-    .ak-lb-hint { display: none; }
-    .ak-lb-bar { justify-content: center; text-align: center; }
-  }
 </style>

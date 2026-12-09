@@ -18,6 +18,8 @@ export default defineConfig({
         '@fontsource-variable/jetbrains-mono',
         './src/styles/brand.css',
       ],
+      // start page title from project.json
+      routeMiddleware: './src/routeData.ts',
       lastUpdated: false,
       pagination: true,
       components: {
@@ -26,6 +28,8 @@ export default defineConfig({
         ThemeSelect: './src/overrides/ThemeSelect.astro',
         // collapsible mobile menu
         SiteTitle: './src/overrides/SiteTitle.astro',
+        // start page hero aligned with the content
+        Hero: './src/overrides/Hero.astro',
       },
       plugins: [starlightThemeBlack({
           // no "Open in ChatGPT/Claude/v0/Scira" links: the site is internal

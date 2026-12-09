@@ -1,13 +1,58 @@
 ---
-title: Answer Key
-description: Technische Dokumentation des Text-Adventures.
+title: Start
+description: Technische Dokumentation des textbasierten Multiplayer-Adventures – Spielanleitung, Architektur, Betrieb und Referenz.
 template: splash
 hero:
   tagline: Ein textbasiertes Multiplayer-Adventure im Browser. Die KI deutet, der Server entscheidet.
   actions:
+    - text: Spielanleitung lesen
+      link: /ueberblick/spielanleitung/
+      icon: right-arrow
     - text: Architektur ansehen
       link: /architektur/system/
-      icon: right-arrow
+      variant: minimal
 ---
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import KeyFacts from '../../components/KeyFacts.astro';
+import Name from '../../components/Name.astro';
+import stats from '../../../generated/stats.json';
 
-Prototyp der Startseite – der vollständige Inhalt folgt in Schritt 6.
+## Worum es geht
+
+<Name /> spielt in einer Schule, die aus Räumen und Kacheln besteht. Spielende tippen in eigenen Worten, was sie tun wollen. Kurze Befehle erkennt ein Parser sofort, freie Sätze deutet die Schul-KI. Jede Aktion prüft und speichert der Server, bevor sie wirkt. So bleibt das Spiel fair, auch wenn viele gleichzeitig in derselben Welt unterwegs sind.
+
+Diese Dokumentation richtet sich an alle, die das Spiel spielen, verstehen, betreiben oder weiterentwickeln wollen. Sie wird bei jedem Build aus dem Repository erzeugt; Tabellen und Diagramme sind deshalb immer auf dem aktuellen Stand.
+
+<KeyFacts items={[
+  { value: stats.actions.count, label: 'Aktionstypen' },
+  { value: stats.requirements.total, label: 'Anforderungen' },
+  { value: stats.story.character_count, label: 'Figuren' },
+  { value: 4, label: 'Teams' },
+]} />
+
+## Einstieg
+
+<CardGrid>
+  <LinkCard title="Spielanleitung" href="/ueberblick/spielanleitung/" description="Vom ersten Start bis zu Quests, Spielzeit und gemeinsamen Runden." />
+  <LinkCard title="Projekt und Ziele" href="/ueberblick/projekt/" description="Worum es geht, was das Spiel können soll und was später kommt." />
+  <LinkCard title="Spielkonzept" href="/ueberblick/spielkonzept/" description="Story, Figuren, Schauplätze und Rätsel." />
+  <LinkCard title="Roadmap" href="/roadmap/" description="Die nächsten Meilensteine und geplante Erweiterungen." />
+</CardGrid>
+
+## Technik
+
+<CardGrid>
+  <LinkCard title="System und Bausteine" href="/architektur/system/" description="Systemkontext, Pakete des Backends und Architekturmuster." />
+  <LinkCard title="Befehle und KI" href="/architektur/befehle-und-ki/" description="Wie aus einer Eingabe eine geprüfte Aktion wird." />
+  <LinkCard title="Kubernetes" href="/betrieb/kubernetes/" description="Inbetriebnahme, automatische Updates, Rollback und Backup." />
+  <LinkCard title="Lokal entwickeln" href="/entwicklung/lokal/" description="Backend, Frontend und Dokumentation auf dem eigenen Rechner starten." />
+</CardGrid>
+
+## Nachschlagen
+
+<CardGrid>
+  <LinkCard title="HTTP-API" href="/referenz/http-api/" description="Jeder Endpunkt mit Anfrage, Antwort und Statuscodes." />
+  <LinkCard title="Befehle" href="/referenz/befehle/" description="Alle Befehle mit Beispielen." />
+  <LinkCard title="Datenbank-Schema" href="/referenz/datenbank/" description="Tabellen und Beziehungen, aus den Migrationen erzeugt." />
+  <LinkCard title="Umsetzungsstand" href="/referenz/umsetzungsstand/" description="Stand der Umsetzung je Anforderungsbereich." />
+</CardGrid>
