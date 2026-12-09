@@ -28,4 +28,4 @@ const code = lines.slice(first, last + 1).join('\n');
 const language = lang ?? file.split('.').pop();
 const title = `${file}:${first + 1}–${last + 1}`;
 ---
-<Code code={code} lang={language} title={title} />
+<Code code={code} lang={language} title={title} wrap />

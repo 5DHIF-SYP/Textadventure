@@ -13,12 +13,12 @@
 - id: E01
   title: KI-Eingabe
   label: Freie Eingabe
-  status: partial
+  status: done
   chapters: [4]
   evidence:
     - Backend/src/main/java/at/htl/textadventure/command/CommandParser.java
-    - Backend/src/main/java/at/htl/textadventure/ai/ParserFirstInterpreter.java
-  note: Ein fester Parser versteht Bewegungen und Grundverben; ein KI-Interpreter für alle übrigen Eingaben ist im Backend vorbereitet.
+    - Backend/src/main/java/at/htl/textadventure/application/AiCommandFallback.java
+  note: Der Parser versteht feste Formulierungen; alle übrigen Eingaben deutet die Schul-KI. Unklares führt zu einer Rückfrage, ein Ausfall zu einer verständlichen Meldung ohne Änderung.
 
 - id: E02
   title: Spielwelt und Bewegung
@@ -146,7 +146,8 @@
   evidence:
     - Backend/src/main/java/at/htl/textadventure/ai/AiCommandInterpreter.java
     - Backend/src/main/java/at/htl/textadventure/ai/HttpAiClient.java
-  note: Der Adapter für die Schul-KI prüft jede Antwort gegen actions.yaml und wiederholt höchstens einmal; die Anbindung an die Befehlsausführung folgt.
+    - Backend/src/main/java/at/htl/textadventure/application/AiCommandFallback.java
+  note: Die Schul-KI ist über einen austauschbaren Adapter angebunden und liefert nur Vorschläge, die das Backend prüft. Die MCP-Anbindung folgt.
 
 - id: E15
   title: Docker
