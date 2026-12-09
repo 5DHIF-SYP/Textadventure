@@ -17,4 +17,6 @@ Gameplay commands require an imported world and an initialized player.
 
 POST /api/game/start - Initialize your player once, or preserve and resume existing progress.
 After enrollment: look, go north/east/south/west, inventory, take/drop/use/combine items,
-talk to an NPC, show quests and time. Only visible targets and valid actions succeed.
+talk to an NPC, open an object, give an item to an NPC, show quests and time.
+Use answer <number> to <npc> to select a numbered dialogue choice.
+Only visible targets and valid actions succeed. Item handovers require an active quest.

@@ -2,6 +2,15 @@
 
 React/TypeScript text console. Node.js 22.12+ is required.
 
+The local English guide includes `open <object>`, `give <item> to <character>`
+and `answer <number> to <character>` for numbered dialogue choices
+and the backend's authored object/quest rules. Gift, reward and event messages use
+the existing command history; daily NPC/world changes use existing view invalidations.
+Scheduled announcements are shown on the next accepted gameplay action. The client
+forwards text and renders replies; it never implements inventory, lock, event or
+quest rules. Demo mode retains its separate limited fixture commands. Verify with
+`npm test`, `npm run lint`, and `npm run build`.
+
 ## Starten
 
 From `Frontend/`:
