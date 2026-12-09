@@ -46,9 +46,35 @@ class ExtendedGameplayTest {
         assertThat(repeated.player().inventory()).containsEntry("battery",1);
     }
 
+    @Test void e0603E0608DialogueGiftsArePerPlayerOnceAndCannotBeLostOnCapacityRejection() {
+        var state=start();
+        var first=accepted(run(state,new GameCommand.Talk("teacher")));
+        assertThat(first.player().inventory()).containsEntry("key",1);
+        assertThat(first.player().receivedDialogGrants()).containsExactly("7:teacher:start");
+        var dropped=first.withPlayer(first.player().withInventory(Map.of()));
+        assertThat(accepted(run(dropped,new GameCommand.Talk("teacher"))).player().inventory()).isEmpty();
+        var full=state.withPlayer(state.player().withInventory(Map.of("key",1)));
+        assertThat(((EngineResult.Rejected)run(full,new GameCommand.Talk("teacher"))).code()).isEqualTo(RejectionCode.STACK_FULL);
+        assertThat(full.player().receivedDialogGrants()).isEmpty();
+        assertThat(accepted(run(start(),new GameCommand.Talk("teacher"))).player().inventory()).containsEntry("key",1);
+    }
 
 
 
+    @Test void e0602E0608OnlyAnOfferedAnswerCanBeSelectedAndLeavingResetsWithoutRepeatingGifts() {
+        var state=start();
+        assertThat(run(state,new GameCommand.Choose("teacher",1))).isInstanceOf(EngineResult.Rejected.class);
+        var shown=accepted(run(state,new GameCommand.Talk("teacher")));
+        assertThat(run(shown,new GameCommand.Choose("teacher",3))).isInstanceOf(EngineResult.Rejected.class);
+        var absent=shown.withPlayer(shown.player().withTileKey("yard"));
+        assertThat(((EngineResult.Rejected)run(absent,new GameCommand.Choose("teacher",1))).code()).isEqualTo(RejectionCode.NOT_HERE);
+        var help=accepted(run(shown,new GameCommand.Choose("teacher",1)));
+        assertThat(help.player().shownDialogNodes()).containsEntry("teacher","help");
+        assertThat(run(help,new GameCommand.Choose("teacher",1))).isInstanceOf(EngineResult.Rejected.class);
+        var left=accepted(run(shown,new GameCommand.Choose("teacher",2)));
+        assertThat(left.player().shownDialogNodes()).doesNotContainKey("teacher");
+        assertThat(accepted(run(left,new GameCommand.Talk("teacher"))).player().inventory()).containsEntry("key",1);
+    }
 
 
     @Test void e0204CollisionDoesNotOpenAKeyedPassage() {

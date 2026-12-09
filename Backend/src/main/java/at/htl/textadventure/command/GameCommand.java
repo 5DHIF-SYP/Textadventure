@@ -15,11 +15,17 @@ import java.util.Optional;
  */
 public sealed interface GameCommand permits GameCommand.Look, GameCommand.Move, GameCommand.LookAt,
         GameCommand.PickUp, GameCommand.Drop, GameCommand.Inventory, GameCommand.UseItem,
-        GameCommand.CombineItems, GameCommand.Talk, GameCommand.Open,
+        GameCommand.CombineItems, GameCommand.Talk, GameCommand.Choose, GameCommand.Open,
         GameCommand.Help, GameCommand.Time, GameCommand.Quests {
 
     record Open(String target) implements GameCommand {
         public Open { requireText(target, "target"); }
+    }
+    record Choose(String npc, int choice) implements GameCommand {
+        public Choose {
+            requireText(npc,"npc");
+            if(choice<1) throw new IllegalArgumentException("Choice number must be positive");
+        }
     }
 
     record Time() implements GameCommand { }

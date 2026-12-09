@@ -19,6 +19,7 @@ public class CommandParser {
             new Rule(List.of("pick up ", "take ", "get ", "grab "), rest -> target(rest).map(GameCommand.PickUp::new)),
             new Rule(List.of("put down ", "drop "), rest -> target(rest).map(GameCommand.Drop::new)),
             new Rule(List.of("open "), rest -> target(rest).map(GameCommand.Open::new)),
+            new Rule(List.of("answer ", "choose "), this::chooseCommand),
             new Rule(List.of("talk to ", "talk with ", "speak to ", "speak with ", "talk "),
                     rest -> target(rest).map(GameCommand.Talk::new)),
             new Rule(List.of("use "), this::useCommand),
@@ -112,6 +113,13 @@ public class CommandParser {
         });
     }
 
+    private Optional<GameCommand> chooseCommand(String rest) {
+        return splitOnce(rest," to "," with ").flatMap(parts -> {
+            String number=parts[0].trim();
+            if(!number.matches("[1-9][0-9]{0,8}")) return Optional.empty();
+            return target(parts[1]).map(npc -> new GameCommand.Choose(npc,Integer.parseInt(number)));
+        });
+    }
 
     private static Optional<String[]> splitOnce(String text, String... separators) {
         for (String separator : separators) {

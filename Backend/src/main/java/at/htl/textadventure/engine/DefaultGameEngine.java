@@ -68,6 +68,7 @@ public class DefaultGameEngine implements GameEngine {
             case GameCommand.UseItem use -> use(state, use.item(), use.target());
             case GameCommand.CombineItems combine -> use(state, combine.first(), Optional.of(combine.second()));
             case GameCommand.Talk talk -> talk(state, talk.npc());
+            case GameCommand.Choose choice -> choose(state,choice);
             case GameCommand.Open open -> open(state, open.target(), Optional.empty());
             case GameCommand.Help ignored -> accepted(state, EngineMessage.of(MessageKeys.HELP));
         };
@@ -343,12 +344,26 @@ public class DefaultGameEngine implements GameEngine {
         DialogDefinition.Node node = Optional.ofNullable(state.player().dialogNodes().get(npc.key()))
                 .flatMap(dialog.get()::node)
                 .orElse(dialog.get().start());
+        return showNode(state,npc,node);
+    }
+
+    private EngineResult showNode(GameState state,NpcDefinition npc,DialogDefinition.Node node) {
 
         List<EngineMessage> messages = new ArrayList<>();
+        String grantKey = npc.key().length() + ":" + npc.key() + ":" + node.key();
+        GameState granted = state;
+        if (!node.giveItems().isEmpty() && !state.player().receivedDialogGrants().contains(grantKey)) {
+            try { granted = ItemGrants.apply(content, state, node.giveItems()); }
+            catch (ItemGrants.Rejected rejected) { return rejected.rejection(); }
+            granted = granted.withPlayer(granted.player().withReceivedGrant(grantKey));
+            for (var gift : node.giveItems()) messages.add(EngineMessage.of("engine.received-item",
+                    content.item(gift.itemKey()).orElseThrow().name(), Integer.toString(gift.amount())));
+        }
         messages.add(EngineMessage.of(MessageKeys.TALK, npc.name(), node.text()));
         if (!node.choices().isEmpty()) {
             messages.add(EngineMessage.of(MessageKeys.TALK_CHOICES,
-                    String.join(" / ", node.choices().stream().map(DialogDefinition.Choice::text).toList())));
+                    String.join(" / ", java.util.stream.IntStream.range(0,node.choices().size())
+                            .mapToObj(i -> (i+1) + ": " + node.choices().get(i).text()).toList())));
         }
         String nextNode = node.choices().stream()
                 .map(DialogDefinition.Choice::nextNodeKey)
@@ -357,10 +372,26 @@ public class DefaultGameEngine implements GameEngine {
                 .orElse(node.key());
 
         return new EngineResult.Accepted(
-                state.withPlayer(state.player().withDialogNode(npc.key(), nextNode)), messages);
+                granted.withPlayer(granted.player().withDialogNode(npc.key(), nextNode).withShownDialog(npc.key(),node.key())), messages);
     }
 
-
+    private EngineResult choose(GameState state,GameCommand.Choose command) {
+        var candidates=npcsOn(state,state.player().tileKey()).stream().map(n -> new Candidate<>(n.key(),n.name(),n)).toList();
+        return switch(resolve(command.npc(),candidates)) {
+            case Found<NpcDefinition> found -> {
+                var npc=found.value(); var dialog=npc.dialogKey().flatMap(content::dialog);
+                var shown=dialog.flatMap(d -> d.node(state.player().shownDialogNodes().get(npc.key())));
+                if(shown.isEmpty() || command.choice()>shown.get().choices().size()) yield new EngineResult.Rejected(RejectionCode.NO_EFFECT);
+                var choice=shown.get().choices().get(command.choice()-1);
+                if(choice.nextNodeKey().isEmpty()) yield accepted(state.withPlayer(state.player()
+                        .withDialogNode(npc.key(),dialog.orElseThrow().start().key()).withShownDialog(npc.key(),null)),
+                        EngineMessage.of("engine.talk.end",npc.name()));
+                yield showNode(state,npc,dialog.orElseThrow().node(choice.nextNodeKey().orElseThrow()).orElseThrow());
+            }
+            case Ambiguous<NpcDefinition> ambiguous -> ambiguous(ambiguous.names());
+            case NotFound<NpcDefinition> ignored -> new EngineResult.Rejected(RejectionCode.NOT_HERE);
+        };
+    }
 
     private EngineResult open(GameState state, String target, Optional<String> usingKey) {
         var candidates = content.visibleObjectsOn(state.player().tileKey()).stream()

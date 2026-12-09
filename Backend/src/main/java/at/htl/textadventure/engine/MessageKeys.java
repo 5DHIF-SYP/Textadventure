@@ -60,6 +60,8 @@ final class MessageKeys {
         keys.put(HELP, 0);
         keys.put("engine.open",1);
         keys.put("engine.already-open",1);
+        keys.put("engine.received-item",2);
+        keys.put("engine.talk.end",1);
         for (RejectionCode code : RejectionCode.values()) {
             keys.put(code.messageKey(), code.argumentCount());
         }
