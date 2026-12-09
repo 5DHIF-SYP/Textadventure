@@ -15,7 +15,7 @@ import java.util.Optional;
  */
 public sealed interface GameCommand permits GameCommand.Look, GameCommand.Move, GameCommand.LookAt,
         GameCommand.PickUp, GameCommand.Drop, GameCommand.Inventory, GameCommand.UseItem,
-        GameCommand.CombineItems, GameCommand.Talk, GameCommand.Choose, GameCommand.Open,
+        GameCommand.CombineItems, GameCommand.Talk, GameCommand.Choose, GameCommand.Give, GameCommand.Open,
         GameCommand.Help, GameCommand.Time, GameCommand.Quests {
 
     record Open(String target) implements GameCommand {
@@ -26,6 +26,10 @@ public sealed interface GameCommand permits GameCommand.Look, GameCommand.Move, 
             requireText(npc,"npc");
             if(choice<1) throw new IllegalArgumentException("Choice number must be positive");
         }
+    }
+    /** A delivery of the amount requested by the current quest objective, never an arbitrary gift. */
+    record Give(String item, String npc) implements GameCommand {
+        public Give { requireText(item, "item"); requireText(npc, "npc"); }
     }
 
     record Time() implements GameCommand { }

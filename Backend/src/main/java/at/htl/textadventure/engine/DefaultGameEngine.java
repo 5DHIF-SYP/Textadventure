@@ -70,6 +70,7 @@ public class DefaultGameEngine implements GameEngine {
             case GameCommand.Talk talk -> talk(state, talk.npc());
             case GameCommand.Choose choice -> choose(state,choice);
             case GameCommand.Open open -> open(state, open.target(), Optional.empty());
+            case GameCommand.Give give -> give(request, give);
             case GameCommand.Help ignored -> accepted(state, EngineMessage.of(MessageKeys.HELP));
         };
     }
@@ -410,6 +411,27 @@ public class DefaultGameEngine implements GameEngine {
         };
     }
 
+    private EngineResult give(EngineRequest request, GameCommand.Give command) {
+        var state = request.gameState();
+        var item = carried(state, command.item());
+        if (item.rejection() != null) return item.rejection();
+        var candidates = npcsOn(state,state.player().tileKey()).stream()
+                .map(n -> new Candidate<>(n.key(),n.name(),n)).toList();
+        return switch (resolve(command.npc(),candidates)) {
+            case Found<NpcDefinition> found -> {
+                var delivery = at.htl.textadventure.domain.QuestProgressRules.delivery(content.quests(),request.quests(),
+                        item.item().key(),found.value().key(),state.player().inventory());
+                if (delivery.isEmpty()) yield new EngineResult.Rejected(RejectionCode.NO_EFFECT);
+                var inventory = new TreeMap<>(state.player().inventory());
+                int remaining = inventory.get(item.item().key()) - delivery.get().amount();
+                if (remaining == 0) inventory.remove(item.item().key()); else inventory.put(item.item().key(),remaining);
+                yield accepted(state.withPlayer(state.player().withInventory(inventory)),
+                        EngineMessage.of("engine.give",item.item().name(),found.value().name(),Integer.toString(delivery.get().amount())));
+            }
+            case Ambiguous<NpcDefinition> ambiguous -> ambiguous(ambiguous.names());
+            case NotFound<NpcDefinition> ignored -> new EngineResult.Rejected(RejectionCode.NOT_HERE);
+        };
+    }
 
     // ----------------------------------------------------------------- helpers
 

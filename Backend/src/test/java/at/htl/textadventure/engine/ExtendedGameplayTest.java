@@ -59,7 +59,32 @@ class ExtendedGameplayTest {
         assertThat(accepted(run(start(),new GameCommand.Talk("teacher"))).player().inventory()).containsEntry("key",1);
     }
 
+    @Test void e0902HandoversRequireAssignedCurrentObjectiveEnoughItemsAndVisibleNpc() {
+        var state=start().withPlayer(new PlayerState("hall",Map.of("chalk",1),Map.of()));
+        var command=new GameCommand.Give("chalk","teacher");
+        assertThat(run(state,command)).isInstanceOf(EngineResult.Rejected.class);
+        var early=Map.of("return-chalk",new QuestProgressRules.Progress("ACTIVE",Set.of()));
+        assertThat(engine.execute(new EngineRequest(state,command,early))).isInstanceOf(EngineResult.Rejected.class);
+        var active=Map.of("return-chalk",new QuestProgressRules.Progress("ACTIVE",Set.of("find")));
+        var next=accepted(engine.execute(new EngineRequest(state,command,active)));
+        assertThat(next.player().inventory()).isEmpty();
+        var absent=state.withPlayer(state.player().withTileKey("yard"));
+        assertThat(((EngineResult.Rejected)engine.execute(new EngineRequest(absent,command,active))).code()).isEqualTo(RejectionCode.NOT_HERE);
+        var delivery=QuestProgressRules.delivery(definitions.quests(),active,"chalk","teacher",state.player().inventory());
+        assertThat(QuestProgressRules.advance(definitions.quests(),active,next.player().inventory(),"",Optional.empty(),delivery).get("return-chalk").status()).isEqualTo("COMPLETED");
+        assertThat(QuestProgressRules.delivery(definitions.quests(),active,"chalk","teacher",Map.of())).isEmpty();
+    }
 
+    @Test void nfr06ParsesOnlyCompleteOpenAndGiveCommands() {
+        var parser=new CommandParser();
+        assertThat(parser.parse("Give the chalk to the teacher!")).contains(new GameCommand.Give("chalk","teacher"));
+        assertThat(parser.parse("hand over chalk to teacher")).contains(new GameCommand.Give("chalk","teacher"));
+        assertThat(parser.parse("open the office door")).contains(new GameCommand.Open("office door"));
+        assertThat(parser.parse("answer 2 to the teacher")).contains(new GameCommand.Choose("teacher",2));
+        assertThat(parser.parse("choose 1 with teacher")).contains(new GameCommand.Choose("teacher",1));
+        for(var invalid:List.of("give chalk","give to teacher","give chalk to","open","open the"," ".repeat(1000)+"open door")) assertThat(parser.parse(invalid)).isEmpty();
+        for(var invalid:List.of("answer 0 to teacher","answer -1 to teacher","answer 999999999999 to teacher","answer 1","answer one to teacher")) assertThat(parser.parse(invalid)).isEmpty();
+    }
 
     @Test void e0602E0608OnlyAnOfferedAnswerCanBeSelectedAndLeavingResetsWithoutRepeatingGifts() {
         var state=start();
@@ -76,6 +101,16 @@ class ExtendedGameplayTest {
         assertThat(accepted(run(left,new GameCommand.Talk("teacher"))).player().inventory()).containsEntry("key",1);
     }
 
+    @Test void e0902DeliveryMayNameAnotherRecipientAndRequiresTheFullAuthoredAmount() {
+        var objective=new GameplayDefinitions.Objective("deliver","Deliver batteries","HAND_OVER_ITEM","battery",2,Optional.of("janitor"));
+        var quest=new GameplayDefinitions.QuestDefinition("batteries","Deliver batteries","teacher",List.of(objective));
+        var previous=Map.of("batteries",new QuestProgressRules.Progress("ACTIVE",Set.of()));
+        assertThat(QuestProgressRules.delivery(List.of(quest),previous,"battery","teacher",Map.of("battery",2))).isEmpty();
+        assertThat(QuestProgressRules.delivery(List.of(quest),previous,"battery","janitor",Map.of("battery",1))).isEmpty();
+        var delivery=QuestProgressRules.delivery(List.of(quest),previous,"battery","janitor",Map.of("battery",2));
+        assertThat(delivery.orElseThrow().amount()).isEqualTo(2);
+        assertThat(QuestProgressRules.advance(List.of(quest),previous,Map.of(),"",Optional.empty(),delivery).get("batteries").status()).isEqualTo("COMPLETED");
+    }
 
     @Test void e0204CollisionDoesNotOpenAKeyedPassage() {
         var state=new GameState(new PlayerState("hall",Map.of("key",1),Map.of()),new WorldState(Map.of(),Map.of(),Set.of("store")));

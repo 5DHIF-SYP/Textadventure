@@ -19,6 +19,7 @@ public class CommandParser {
             new Rule(List.of("pick up ", "take ", "get ", "grab "), rest -> target(rest).map(GameCommand.PickUp::new)),
             new Rule(List.of("put down ", "drop "), rest -> target(rest).map(GameCommand.Drop::new)),
             new Rule(List.of("open "), rest -> target(rest).map(GameCommand.Open::new)),
+            new Rule(List.of("give ", "hand over "), this::giveCommand),
             new Rule(List.of("answer ", "choose "), this::chooseCommand),
             new Rule(List.of("talk to ", "talk with ", "speak to ", "speak with ", "talk "),
                     rest -> target(rest).map(GameCommand.Talk::new)),
@@ -113,6 +114,10 @@ public class CommandParser {
         });
     }
 
+    private Optional<GameCommand> giveCommand(String rest) {
+        return splitOnce(rest, " to ").flatMap(parts -> target(parts[0]).flatMap(item ->
+                target(parts[1]).map(npc -> new GameCommand.Give(item, npc))));
+    }
     private Optional<GameCommand> chooseCommand(String rest) {
         return splitOnce(rest," to "," with ").flatMap(parts -> {
             String number=parts[0].trim();
