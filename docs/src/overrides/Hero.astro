@@ -1,14 +1,13 @@
 ---
-// Theme hero, aligned with the page content when there is no hero image.
+// The home page gets its own hero; every other splash page keeps the theme hero.
 import ThemeHero from 'starlight-theme-black/overrides/Hero.astro';
+import HomeHero from '../components/home/HomeHero.astro';
+
+const id = Astro.locals.starlightRoute.entry.id;
 ---
-<ThemeHero />
+{id === '' ? <HomeHero /> : <ThemeHero />}
 
 <style is:global>
-  .hero:not([data-has-image]) { justify-content: flex-start; align-items: stretch; padding-block: 2rem 1rem; }
-  .hero:not([data-has-image]) > .hero-image { display: none; }
-  .hero:not([data-has-image]) .hero-info { align-items: flex-start; }
-  .hero:not([data-has-image]) .hero-title-container,
-  .hero:not([data-has-image]) .hero-content-container { align-items: flex-start; text-align: left; }
-  .hero:not([data-has-image]) .actions { justify-content: flex-start; flex-wrap: wrap; }
+  /* the theme drops the side padding from 48rem on; the start page has no sidebar and needs it */
+  .main-pane:has(.ak-hh) { padding-inline: 1rem; }
 </style>

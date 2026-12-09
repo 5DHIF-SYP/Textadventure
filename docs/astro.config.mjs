@@ -18,8 +18,6 @@ export default defineConfig({
         '@fontsource-variable/jetbrains-mono',
         './src/styles/brand.css',
       ],
-      // start page title from project.json
-      routeMiddleware: './src/routeData.ts',
       lastUpdated: false,
       pagination: true,
       components: {
@@ -28,7 +26,7 @@ export default defineConfig({
         ThemeSelect: './src/overrides/ThemeSelect.astro',
         // collapsible mobile menu
         SiteTitle: './src/overrides/SiteTitle.astro',
-        // start page hero aligned with the content
+        // start page hero: own layout on the home page
         Hero: './src/overrides/Hero.astro',
       },
       plugins: [starlightThemeBlack({
