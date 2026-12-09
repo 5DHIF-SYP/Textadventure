@@ -68,6 +68,7 @@ public class DefaultGameEngine implements GameEngine {
             case GameCommand.UseItem use -> use(state, use.item(), use.target());
             case GameCommand.CombineItems combine -> use(state, combine.first(), Optional.of(combine.second()));
             case GameCommand.Talk talk -> talk(state, talk.npc());
+            case GameCommand.Open open -> open(state, open.target(), Optional.empty());
             case GameCommand.Help ignored -> accepted(state, EngineMessage.of(MessageKeys.HELP));
         };
     }
@@ -75,7 +76,16 @@ public class DefaultGameEngine implements GameEngine {
     @Override
     public Optional<TileLookResult> view(GameState gameState) {
         Objects.requireNonNull(gameState, "gameState must not be null");
-        return lookRules.look(content.world(), gameState.player().tileKey());
+        return lookRules.look(content.world(), gameState.player().tileKey()).map(view ->
+                new TileLookResult(view.currentTile(), view.surroundings().stream().map(s -> {
+                    boolean locked = content.requiredItemFor(gameState.player().tileKey(),s.direction())
+                            .filter(key -> !gameState.player().inventory().containsKey(key)).isPresent();
+                    var door = content.doorFor(gameState.player().tileKey(),s.direction());
+                    boolean closed = door.filter(d -> !gameState.world().openedObjects().contains(d.key()))
+                            .filter(d -> d.requiredItemKey().filter(key -> !gameState.player().inventory().containsKey(key)).isPresent()).isPresent();
+                    return new at.htl.textadventure.domain.DirectionalTile(s.direction(),
+                            locked || closed ? Optional.empty() : s.tile().filter(t -> t.walkable() && !t.blocked()));
+                }).toList()));
     }
 
     @Override
@@ -107,6 +117,12 @@ public class DefaultGameEngine implements GameEngine {
                 }
                 String to = result.destination().orElseThrow().key();
                 GameState moved = state.withPlayer(state.player().withTileKey(to));
+                var door = content.doorFor(from, direction);
+                if (door.isPresent() && !state.world().openedObjects().contains(door.get().key())) {
+                    if (door.get().requiredItemKey().filter(key -> !state.player().inventory().containsKey(key)).isPresent())
+                        yield new EngineResult.Rejected(RejectionCode.LOCKED);
+                    moved = moved.withWorld(moved.world().withOpenedObject(door.get().key()));
+                }
                 yield accepted(moved, EngineMessage.of(MessageKeys.move(direction)), visibleThings(moved, to));
             }
             case NO_CONNECTION, DESTINATION_NOT_WALKABLE, DESTINATION_BLOCKED ->
@@ -122,7 +138,7 @@ public class DefaultGameEngine implements GameEngine {
         List<String> names = new ArrayList<>();
         state.world().itemsOn(tileKey).forEach((key, amount) ->
                 content.item(key).ifPresent(item -> names.add(withAmount(item.name(), amount))));
-        content.objectsOn(tileKey).forEach(object -> names.add(object.name()));
+        content.visibleObjectsOn(tileKey).forEach(object -> names.add(object.name()));
         state.world().npcsOn(tileKey).forEach(key -> content.npc(key).ifPresent(npc -> names.add(npc.name())));
         return names.isEmpty()
                 ? EngineMessage.of(MessageKeys.VISIBLE_NONE)
@@ -143,9 +159,11 @@ public class DefaultGameEngine implements GameEngine {
         for (ItemDefinition item : items(state.player().inventory().keySet())) {
             candidates.add(new Candidate<>(item.key(), item.name(), new Description(item.name(), item.description())));
         }
-        for (ObjectDefinition object : content.objectsOn(tile)) {
+        for (ObjectDefinition object : content.visibleObjectsOn(tile)) {
+            if (!object.allowedInteractions().contains("EXAMINE")) continue;
             candidates.add(new Candidate<>(object.key(), object.name(),
-                    new Description(object.name(), object.lookTextOrDescription())));
+                    new Description(object.name(), state.world().openedObjects().contains(object.key())
+                            ? object.openedLookText().orElse(object.lookTextOrDescription()) : object.lookTextOrDescription())));
         }
         for (NpcDefinition npc : npcsOn(state, tile)) {
             candidates.add(new Candidate<>(npc.key(), npc.name(), new Description(npc.name(), npc.description())));
@@ -244,13 +262,20 @@ public class DefaultGameEngine implements GameEngine {
         for (ItemDefinition carried : items(state.player().inventory().keySet())) {
             candidates.add(new Candidate<>(carried.key(), carried.name(), new UseTarget(carried.key(), false)));
         }
-        for (ObjectDefinition object : content.objectsOn(tile)) {
+        for (ObjectDefinition object : content.visibleObjectsOn(tile)) {
             candidates.add(new Candidate<>(object.key(), object.name(), new UseTarget(object.key(), true)));
         }
 
         return switch (resolve(targetReference.get(), candidates)) {
-            case Found<UseTarget> found when found.value().object() ->
-                    applyRecipe(state, content.recipeFor(Set.of(first.key()), Optional.of(found.value().key())));
+            case Found<UseTarget> found when found.value().object() -> {
+                var object = content.object(found.value().key()).orElseThrow();
+                if (!object.allowedInteractions().contains("USE")) yield new EngineResult.Rejected(RejectionCode.NO_EFFECT);
+                var recipe = content.recipeFor(Set.of(first.key()), Optional.of(object.key()));
+                if (recipe.isPresent()) yield applyRecipe(state,recipe);
+                if (object.requiredItemKey().filter(first.key()::equals).isPresent())
+                    yield open(state, object.key(), Optional.of(first.key()));
+                yield new EngineResult.Rejected(RejectionCode.NO_EFFECT);
+            }
             case Found<UseTarget> found when found.value().key().equals(first.key()) ->
                     new EngineResult.Rejected(RejectionCode.NO_EFFECT);
             case Found<UseTarget> found ->
@@ -266,13 +291,16 @@ public class DefaultGameEngine implements GameEngine {
             return new EngineResult.Rejected(RejectionCode.NO_EFFECT);
         }
         RecipeDefinition recipe = found.get();
+        if (recipe.opensTarget() && state.world().openedObjects().contains(recipe.targetObjectKey().orElseThrow()))
+            return new EngineResult.Rejected(RejectionCode.NO_EFFECT);
+        GameState effected = recipe.opensTarget() ? state.withWorld(state.world().withOpenedObject(recipe.targetObjectKey().orElseThrow())) : state;
         Map<String, Integer> inventory = new TreeMap<>(state.player().inventory());
         if (recipe.consumeInputs()) {
             recipe.inputItemKeys().forEach(input -> removeOne(inventory, input));
         }
 
         if (recipe.resultItemKey().isEmpty()) {
-            return accepted(state.withPlayer(state.player().withInventory(inventory)),
+            return accepted(effected.withPlayer(state.player().withInventory(inventory)),
                     EngineMessage.of(MessageKeys.RECIPE_DONE, recipe.name()));
         }
         ItemDefinition result = content.item(recipe.resultItemKey().get()).orElseThrow();
@@ -283,7 +311,7 @@ public class DefaultGameEngine implements GameEngine {
         if (weight(inventory) > content.carryCapacityKg() + WEIGHT_TOLERANCE) {
             return new EngineResult.Rejected(RejectionCode.TOO_HEAVY, result.name());
         }
-        return accepted(state.withPlayer(state.player().withInventory(inventory)),
+        return accepted(effected.withPlayer(state.player().withInventory(inventory)),
                 EngineMessage.of(MessageKeys.RECIPE_RESULT, result.name()));
     }
 
@@ -332,6 +360,26 @@ public class DefaultGameEngine implements GameEngine {
                 state.withPlayer(state.player().withDialogNode(npc.key(), nextNode)), messages);
     }
 
+
+
+    private EngineResult open(GameState state, String target, Optional<String> usingKey) {
+        var candidates = content.visibleObjectsOn(state.player().tileKey()).stream()
+                .map(o -> new Candidate<>(o.key(), o.name(), o)).toList();
+        return switch (resolve(target, candidates)) {
+            case Found<ObjectDefinition> found -> {
+                var object = found.value();
+                if (!object.allowedInteractions().contains("OPEN")) yield new EngineResult.Rejected(RejectionCode.NO_EFFECT);
+                if (state.world().openedObjects().contains(object.key())) yield accepted(state, EngineMessage.of("engine.already-open",object.name()));
+                if (object.requiredItemKey().filter(key -> !state.player().inventory().containsKey(key)
+                        || usingKey.filter(k -> !k.equals(key)).isPresent()).isPresent()) yield new EngineResult.Rejected(RejectionCode.LOCKED);
+                yield accepted(state.withWorld(state.world().withOpenedObject(object.key())),EngineMessage.of("engine.open",object.name()));
+            }
+            case Ambiguous<ObjectDefinition> ambiguous -> ambiguous(ambiguous.names());
+            case NotFound<ObjectDefinition> ignored -> new EngineResult.Rejected(RejectionCode.NOT_HERE);
+        };
+    }
+
+
     // ----------------------------------------------------------------- helpers
 
     private record CarriedItem(ItemDefinition item, EngineResult rejection) {
@@ -349,7 +397,7 @@ public class DefaultGameEngine implements GameEngine {
     /** Name of an object or NPC on the tile that matches, used for "You cannot take that". */
     private Optional<String> fixedThingNamed(GameState state, String tile, String reference) {
         List<Candidate<String>> candidates = new ArrayList<>();
-        content.objectsOn(tile).forEach(object -> candidates.add(new Candidate<>(object.key(), object.name(), object.name())));
+        content.visibleObjectsOn(tile).forEach(object -> candidates.add(new Candidate<>(object.key(), object.name(), object.name())));
         npcsOn(state, tile).forEach(npc -> candidates.add(new Candidate<>(npc.key(), npc.name(), npc.name())));
         return resolve(reference, candidates) instanceof Found<String>(String name)
                 ? Optional.of(name)

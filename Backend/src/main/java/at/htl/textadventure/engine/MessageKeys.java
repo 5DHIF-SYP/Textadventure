@@ -58,6 +58,8 @@ final class MessageKeys {
         keys.put(TALK_CHOICES, 1);
         keys.put(TALK_SILENT, 1);
         keys.put(HELP, 0);
+        keys.put("engine.open",1);
+        keys.put("engine.already-open",1);
         for (RejectionCode code : RejectionCode.values()) {
             keys.put(code.messageKey(), code.argumentCount());
         }

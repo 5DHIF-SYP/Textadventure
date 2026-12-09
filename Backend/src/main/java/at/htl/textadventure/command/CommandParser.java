@@ -18,6 +18,7 @@ public class CommandParser {
             new Rule(List.of("look at ", "examine ", "inspect ", "x "), rest -> target(rest).map(GameCommand.LookAt::new)),
             new Rule(List.of("pick up ", "take ", "get ", "grab "), rest -> target(rest).map(GameCommand.PickUp::new)),
             new Rule(List.of("put down ", "drop "), rest -> target(rest).map(GameCommand.Drop::new)),
+            new Rule(List.of("open "), rest -> target(rest).map(GameCommand.Open::new)),
             new Rule(List.of("talk to ", "talk with ", "speak to ", "speak with ", "talk "),
                     rest -> target(rest).map(GameCommand.Talk::new)),
             new Rule(List.of("use "), this::useCommand),
@@ -110,6 +111,7 @@ public class CommandParser {
             return Optional.of(new GameCommand.CombineItems(first.get(), second.get()));
         });
     }
+
 
     private static Optional<String[]> splitOnce(String text, String... separators) {
         for (String separator : separators) {
