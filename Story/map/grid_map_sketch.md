@@ -12,13 +12,13 @@ Board-game version of the escape plan. Only the **hallway** is walked on, in fie
 
 ### Symbols
 
-| Symbol            | Meaning                                   |
-| ----------------- | ----------------------------------------- |
-| `━ ┃ ┏ ╋` (heavy) | wall                                      |
-| `─ │ ┼` (light)   | divider between two hallway fields        |
-| `#`               | door                                      |
-| `==`              | stairs field                              |
-| letter in a room  | short code, see the legend under each map |
+| Symbol            | Meaning                                                            |
+| ----------------- | ------------------------------------------------------------------ |
+| `━ ┃ ┏ ╋` (heavy) | wall                                                               |
+| `─ │ ┼` (light)   | divider between two hallway fields                                 |
+| `#`               | door                                                               |
+| `==`              | stairs field                                                       |
+| text in a room    | room label (two-character mnemonics in small rooms, see the table) |
 
 Heavy and light versions of the same symbols stand in for bold, since plain text has no bold. View it in a monospace font. The heavy/light mixed junctions (`╂ ┿ ╇ …`) are where a wall meets a divider.
 
@@ -35,9 +35,9 @@ Heavy and light versions of the same symbols stand in for bold, since plain text
                                                                                                            ┏━━┓  ┏━━┯━━┯━━┯━━┯━━┯━━┯━━┓  ┏━━━━━┓
   0                                                                                                        ┃  ┃  ┃  │  │  │  │  │  │  ┃  ┃     ┃
                                                                                                         ┏━━┛  ┣━━╃──┼──┼──┼──┼──┼──╆##┫  ┃     ┃
-  1                                                                                                     ┃ U01 ┃  │  │  │  │  │  │  #e ┃  ┃ U04 ┃
+  1                                                                                                     ┃ U01 ┃  │  │  │  │  │  │  #03┃  ┃ U04 ┃
                                                                                                         ┣##┓  ┠──╆━━╈##╈##╈##╈━━┷##╋##┫  ┃     ┃
-  2                                                                                                     ┃  #  #  ┃  ┃f ┃g ┃h ┃ U08 ┃i ┃  ┃     ┃
+  2                                                                                                     ┃  #  #  ┃  ┃05┃06┃07┃ U08 ┃09┃  ┃     ┃
                                                                                                         ┠──╊━━┻##┛  ┗━━┻━━┻━━┻━━━━━┻━━┻━━┻##━━━┫
   3                                                                                                     ┃  #                                   ┃
                                                                                                         ┠──┨                                   ┃
@@ -51,11 +51,11 @@ Heavy and light versions of the same symbols stand in for bold, since plain text
                                                                                                         ┠──┨           ┏━━┳━━┯━━┯━━┯━━┯━━┯━━┳━━┛
   8                                                                                                     ┃  ┃           ┃V5#  │  │  │  │  │  ┃
                                             ┏━━┓     ┏━━━━━┓              ┏━━━━━┓     ┏━━┓              ┠──╊━━┳━━┳━━┳━━╋━━╋━━╈━━┷━━╈━━╅──╆━━┛
-  9                                         ┃  ┃     ┃     ┃              ┃     ┃     ┃  ┃              ┃  ┃c ┃V1┃V2┃V3┃V4┃V6┃ Gym ┃  ┃  ┃
+  9                                         ┃  ┃     ┃     ┃              ┃     ┃     ┃  ┃              ┃  ┃Az┃V1┃V2┃V3┃V4┃V6┃ Gym ┃  ┃  ┃
               ┏━━┓                          ┠──╄━━┯━━┫     ┃              ┃     ┣━━┯━━╃──╄━━┓           ┠──╄##╇##╇##╇##╇##╇##╇━━┯##╇━━╃──╄━━┯━━┓
  10           ┃  ┃                          ┃  │  │  #EP28 ┃              ┃EP17 #  │  │  │  ┃           ┃  │  │  │  │  │  │  │  │  │  │  │  │  ┃
               ┠──╄━━┯━━┳━━━━━┓              ┣##┷━━╅──┨     ┃              ┃     ┠──╆━━┷━━╈━━┛           ┣━━┷━━┷━━╅──┼──╆━━╈##╈━━┷━━┷━━╈##╈━━┷━━┛
- 11           ┃  │  │  ┃     ┃              ┃     ┃  ┃     ┃              ┃     ┃  #     ┃              ┃        ┃  │  ┃  ┃k ┃        ┃j ┃
+ 11           ┃  │  │  ┃     ┃              ┃     ┃  ┃     ┃              ┃     ┃  #     ┃              ┃        ┃  │  ┃  ┃11┃        ┃10┃
               ┣##┷━━╅──┨     ┃              ┃     ┠──╊━━━━━┫              ┣━━━━━╉──┨     ┃              ┃        ┠──┼──┨  ┗━━┛        ┗━━┛
  12           ┃     ┃  ┃EP36 ┃              ┃EP25 ┃  #     ┃              ┃     #  ┃EP16 ┃              ┃        ┃  │  ┃
               ┃EP35 ┠──┨     ┃              ┃     ┠──┨EP26 ┃              ┃EP15 ┠──┨     ┃              ┃        ┠──╆##┻━━┓
@@ -69,15 +69,15 @@ Heavy and light versions of the same symbols stand in for bold, since plain text
               ┃     ┠──┨     ┃              ┃     ┠──┨  ┗━━┫              ┣━━━━━╉──╊━━━━━┫              ┃        ┠──╊━━┛
  17           ┃EP31 ┃  #EP32 ┃              ┃EP21 ┃  ┃EP22 ┃              ┃     #  #     ┃              ┃        ┃  ┃
               ┃     ┠──┨     ┃  ┏━━┳━━━━━┓  ┃     ┠──┨     ┃  ┏━━━━━┳━━┓  ┃EP11 ┠──┨EP12 ┣━━┳━━━━━━━━┳━━┫     ┏━━╃──╊━━┳━━┳━━┳━━┳━━┳━━┳━━━━━┳━━━━━┓
- 18           ┃     ┃  ┃     ┃  ┃  ┃     ┃  ┃     #  #     ┃  ┃     ┃  ┃  ┃     ┃  ┃     ┃  #        ┃  ┃     #  │  #E1┃  ┃  ┃  ┃  ┃  ┃     ┃     ┃
-           ┏━━╋━━━━━╉──╄━━┯━━╇━━┫v ┃L_W3b┃  ┣━━━━━╉──╄━━┯━━╇━━┫L_LR ┃HU┃  ┣━━━━━╉──╄━━┯━━╃──┨  Cafe  ┠──╄━━┯━━╃──┼──╄━━┫E2┃E1┃E2┃x ┃u ┃Besp ┃GG┏━━┛
+ 18           ┃     ┃  ┃     ┃  ┃  ┃     ┃  ┃     #  #     ┃  ┃     ┃  ┃  ┃     ┃  ┃     ┃  #        ┃  ┃     #  │  #T1┃  ┃  ┃  ┃  ┃  ┃     ┃     ┃
+           ┏━━╋━━━━━╉──╄━━┯━━╇━━┫La┃L_W3b┃  ┣━━━━━╉──╄━━┯━━╇━━┫L_LR ┃HU┃  ┣━━━━━╉──╄━━┯━━╃──┨  Cafe  ┠──╄━━┯━━╃──┼──╄━━┫T2┃E1┃E2┃Se┃Ko┃Besp ┃GG┏━━┛
  19        ┃  ┃WC_W3#  │  │  │  #  ┃     ┃  ┃WC_W2#  │  │  │  #     ┃  ┃  ┃WC_W1┃  │  │  │  ┃        ┃  │  │  │  │  │  #  ┃  ┃  ┃  ┃  ┃     ┃  ┃
         ┏━━╃──╄━━┯##╃──┼──┼──┼──╄##╇━━┯##╇━━╇━━┯##╃──┼──┼──┼──╄━━┯━━╇##╇━━╇━━┯##╃──┼──┼──┼──╄━━┯━━┯##╃──┼──┼──┼──┼──┼──╄━━╇##╇##╇##╇##╇━━┯##╇##┫
  20     ┃  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  ┃
         ┣##╈━━┷##╈##╈━━╅──╆━━┷━━┷━━╈##╈##┷━━╈━━┷##┷━━╅──╆━━┷##┷━━╈##┷━━┷━━╅──┼──┼──┼──┼──┼──┼──┼──┼──╆━━┷━━┷━━┷━━╈##╅──┼──╆━━╈##╈##╈##╈━━┷━━┷━━┛
- 21     ┃  ┃     ┃  ┃  #  #        ┃  ┃     ┃        ┃  ┃        ┃        ┃  │  │  │  │  │  │  │  │  #           ┃  #  │  #a ┃  ┃  ┃  ┃
-        ┃t ┃EG37 ┃S1┃KU┠──┨  PRR   ┃d ┃ MT  ┃  ROB   ┠──┨  EDV2  ┃  EDV1  ┣##╈##╈━━╅──┼──┼──┼──┼──╆##┛           ┃S2┠──┼──╊━━┫MA┃b ┃LB┃
- 22     ┃  ┃     ┃  ┃  ┃  ┃        ┃  ┃     ┃        ┃  ┃        ┃        ┃w ┃l ┃  ┃  │  │  │  │  ┃Konferenzsaal ┃  ┃  │  #WV┃  ┃  ┃  ┃
+ 21     ┃  ┃     ┃  ┃  #  #        ┃  ┃     ┃        ┃  ┃        ┃        ┃  │  │  │  │  │  │  │  │  #           ┃  #  │  #Ad┃  ┃  ┃  ┃
+        ┃X1┃EG37 ┃S1┃KU┠──┨  PRR   ┃29┃ MT  ┃  ROB   ┠──┨  EDV2  ┃  EDV1  ┣##╈##╈━━╅──┼──┼──┼──┼──╆##┛           ┃S2┠──┼──╊━━┫L ┃Ar┃LB┃
+ 22     ┃  ┃     ┃  ┃  ┃  ┃        ┃  ┃     ┃        ┃  ┃        ┃        ┃Ps┃12┃  ┃  │  │  │  │  ┃Konferenzsaal ┃  ┃  │  #WV┃  ┃  ┃  ┃
         ┗━━┻━━━━━┻━━┻━━┻━━┻━━━━━━━━┻━━┻━━━━━┻━━━━━━━━┻━━┻━━━━━━━━┻━━━━━━━━┻━━┻━━╋━━╃──┼──┼──┼──╆━━┻━━━━━━━━━━━━━━┻━━┻━━┷━━┻━━┻━━┻━━┻━━┛
  23                                                                             ┃  │  │  │  │  ┃
                                                                                 ┠──╆━━┷##╈━━┷━━┛
@@ -85,13 +85,13 @@ Heavy and light versions of the same symbols stand in for bold, since plain text
                                                                           ┏━━┯━━╃──┨  ┏━━┛
  25                                                                       ┃  │  │  #  ┃
                                             ┏━━━━━┳━━━━━┳━━━━━┳━━┳━━┳━━┳━━╃──┼──╆##┻━━┫
- 26                                         ┃ U14 ┃ U15 ┃ U16 ┃m ┃o ┃n ┃  │  │  ┃ U20 ┃
+ 26                                         ┃ U14 ┃ U15 ┃ U16 ┃17┃19┃18┃  │  │  ┃ U20 ┃
                                             ┗━━┳##╇##┯━━╇##┯━━╇##╇##╇##╃──╆━━╅──╄━━┓  ┣━━┓
- 27                                            ┃  │  │  │  │  │  │  │  │  #p ┃  │  ┃  #r ┃
+ 27                                            ┃  │  │  │  │  │  │  │  │  #21┃  │  ┃  #23┃
                                          ┏━━━━━┻━━╅──╆##┷━━┷━━┷━━╈━━╈##╈##╋━━┻##╅──╄##╋━━┻━━┓
- 28                                      ┃        ┃  #           ┃  ┃q ┃  ┃     ┃  │  ┃ U24 ┃
+ 28                                      ┃        ┃  #           ┃  ┃22┃  ┃     ┃  │  ┃ U24 ┃
                                          ┃  U25   ┠──╊━━┓ U26 ┏━━┛  ┗━━┻━━┫ U27 ┣##╅──╄##┳━━┻━━┓
- 29                                      ┃        #  #s ┃     ┃           ┃     ┃  ┃  │  # U28 ┃
+ 29                                      ┃        #  #U9┃     ┃           ┃     ┃  ┃  │  # U28 ┃
                                          ┣━━━━━━━━╉──╊━━┻━━┳━━┛           ┗━━┳━━┛  ┣##╅──╄##┳━━┻━━┓
  30                                      ┃        ┃  ┃     ┃                 ┃ U30 ┃  ┃  │  ┃ U32 ┃
                                          ┃  U31   ┠──┨ U33 ┃                 ┗━━┳━━┛  ┣##╅──╄##┓  ┗━━┓
@@ -114,8 +114,6 @@ Heavy and light versions of the same symbols stand in for bold, since plain text
  39  
      
 ```
-
-**Codes:** `a` = Admin, `b` = Archiv, `c` = Arzt, `d` = EG29, `e` = EG_U03, `f` = EG_U05, `g` = EG_U06, `h` = EG_U07, `i` = EG_U09, `j` = EG_U10, `k` = EG_U11, `l` = EG_U12, `m` = EG_U17, `n` = EG_U18, `o` = EG_U19, `p` = EG_U21, `q` = EG_U22, `r` = EG_U23, `s` = EG_U29, `t` = EG_X1, `u` = Kopier, `v` = L_W3a, `w` = Psychologin, `x` = Sekretariat
 
 | Room          | Tag | Door side → hallway field                      |
 | ------------- | --- | ---------------------------------------------- |
@@ -243,9 +241,9 @@ Heavy and light versions of the same symbols stand in for bold, since plain text
         ┏━━┯━━╇##┯━━┯━━╃──╄##┯━━╇━━┯##┯━━┯━━╇━━┯##╃──┼──╄━━┯##┯━━╇##┯━━┯━━╇##┯━━┯━━╃──┼──╄━━┯##╇##┯━━┯━━╇##┯━━┯━━╇##╇━━┯##╇━━┯##┯━━╇━━┯━━┯##┳━━┛
   2     ┃  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  ┃
      ┏━━┻##╈━━┷##╅──┼──┼──╆##┷━━╈━━┷##┷━━┷━━╈##╅──┼──┼──╆##┷━━┷━━╈##┷━━┷━━╅──┼──┼──┼──┼──╆━━┷##┷━━╈━━┷━━┷━━┷##╈##╈##╅──╆##╈━━┷##┷━━┷━━╈━━┷━━┛
-  3  ┃L_S3 ┃     ┃  │  │  #     ┃           ┃  #  │  │  ┃        ┃        ┃  │  │  │  │  ┃        ┃           ┃O1┃  ┃  #c ┃           ┃
-     ┗━━┓  ┃L_S4 ┣##╈━━┷━━┫CABS ┃   OG29    ┃i ┣##╈##╈##┫  EDV4  ┃  EDV3  ┣##╈##╈━━╅──╆━━┛        ┃    Bib    ┗━━┫O2┠──╊━━┫  Physik   ┃
-  4     ┃  ┃     ┃b ┃     ┃     ┃           ┃  ┃f ┃d ┃g ┃        ┃        ┃a ┃e ┃  ┃  ┃           ┃              ┃  #  #h ┃           ┃
+  3  ┃L_S3 ┃     ┃  │  │  #     ┃           ┃  #  │  │  ┃        ┃        ┃  │  │  │  │  ┃        ┃           ┃T1┃  ┃  #01┃           ┃
+     ┗━━┓  ┃L_S4 ┣##╈━━┷━━┫CABS ┃   OG29    ┃Sv┣##╈##╈##┫  EDV4  ┃  EDV3  ┣##╈##╈━━╅──╆━━┛        ┃    Bib    ┗━━┫T2┠──╊━━┫  Physik   ┃
+  4     ┃  ┃     ┃35┃     ┃     ┃           ┃  ┃04┃02┃05┃        ┃        ┃GS┃03┃  ┃  ┃           ┃              ┃  #  #06┃           ┃
         ┗━━┻━━━━━┻━━┛     ┗━━━━━┻━━━━━━━━━━━┻━━┻━━┻━━┻━━┻━━━━━━━━┻━━━━━━━━┻━━┻━━┛  ┣━━┛  U07   ┏━━┻━━━━━━━━━━━━━━┻━━┻━━┻━━┻━━━━━━━━━━━┛
   5                                                                                ┃           ┃
                                                                                    ┗━━┓     ┏━━┛
@@ -254,8 +252,6 @@ Heavy and light versions of the same symbols stand in for bold, since plain text
   7  
      
 ```
-
-**Codes:** `a` = L_GUSC, `b` = OG35, `c` = OG_U01, `d` = OG_U02, `e` = OG_U03, `f` = OG_U04, `g` = OG_U05, `h` = OG_U06, `i` = Server
 
 | Room      | Tag   | Door side → hallway field      |
 | --------- | ----- | ------------------------------ |
@@ -301,4 +297,4 @@ Heavy and light versions of the same symbols stand in for bold, since plain text
 - Doors come from gaps in the drawn walls. If a plan room had several doors on the same wall, I kept one per side. Some rooms have doors on two sides, which means two ways out.
 - *Assumed* doors and hallway fields are my guesses where the drawing gives none, or where the coarser grid needed a step to connect (the diagonal wing, the passage to the gym, L_CL and EG_U04). The full list is in the JSON (`assumed_fields`).
 - At this scale one tiny unlabeled closet in the gym wing (`EG_U02`) disappears, and Arzt shrinks to one field. Rooms smaller than one field (Admin, WV, L_MA, Archiv…) are one-field boxes.
-- The stairs on EG and OG are not linked to each other yet. Which stairs field leads to which needs a decision from you. 
+- The stairs on EG and OG are not linked to each other yet. Which stairs field leads to which needs a decision from you.

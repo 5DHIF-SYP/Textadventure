@@ -11,7 +11,57 @@ If there's changes in terminology, something is not possible, something is in pl
 ## Structure
 
 ```sh
-
+.
+├── README.md
+├── Characters
+│   ├── Form_Teacher_Table.md
+│   ├── CL
+│   │   ├── Character_traits.md
+│   │   └── Schedule.md
+│   ├── GG
+│   │   ├── Character_traits.md
+│   │   └── Schedule.md
+│   ├── GU
+│   │   ├── Character_traits.md
+│   │   └── Schedule.md
+│   ├── HU
+│   │   ├── Character_traits.md
+│   │   └── Schedule.md
+│   ├── KU
+│   │   ├── Character_traits.md
+│   │   └── Schedule.md
+│   ├── LR
+│   │   ├── Character_traits.md
+│   │   └── Schedule.md
+│   ├── Rosie
+│   │   └── Character_traits.md
+│   ├── SC
+│   │   ├── Character_traits.md
+│   │   └── Schedule.md
+│   └── WL
+│       ├── Character_traits.md
+│       └── Schedule.md
+├── Main_Plot
+│   └── Notes.md
+├── Prerequisites
+│   └── Features.md
+├── content-yaml
+│   ├── README.md
+│   ├── actions.yaml
+│   ├── dialogs.yaml
+│   ├── events.yaml
+│   ├── items.yaml
+│   ├── npcs.yaml
+│   ├── objects.yaml
+│   ├── quests.yaml
+│   ├── recipes.yaml
+│   ├── rooms.yaml
+│   ├── schedules.yaml
+│   └── world.yaml
+└── map
+    ├── grid_map_sketch.md
+    ├── map.pdf
+    └── roomlist.md
 ```
 
 ## TODOS
@@ -25,6 +75,16 @@ If there's changes in terminology, something is not possible, something is in pl
   - [ ] items / recipes
   - [x] teachers (npc's)
   - [x] schedule 
+  - [ ] Quests
+  - [ ] Dialog
+    - [ ] content flow
+    - [ ] fleshed out text
+- [ ] Chapter 1 yaml's
+  - [ ] base story
+  - [ ] objects
+  - [ ] items / recipes
+  - [ ] teachers (npc's)
+  - [ ] schedule 
   - [ ] Quests
   - [ ] Dialog
     - [ ] content flow
