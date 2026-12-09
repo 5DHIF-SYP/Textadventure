@@ -27,17 +27,12 @@ export default defineConfig({
       plugins: [starlightThemeBlack({}), starlightLinksValidator()],
       sidebar: [
         { label: 'Start', link: '/' },
-        {
-          label: 'Architektur',
-          items: [{ label: 'System und Bausteine', link: '/architektur/system/' }],
-        },
-        {
-          label: 'Referenz',
-          items: [
-            { label: 'Umsetzungsstand', link: '/referenz/umsetzungsstand/' },
-            { label: 'Anforderungen', link: '/referenz/anforderungen/' },
-          ],
-        },
+        { label: 'Überblick', items: [{ autogenerate: { directory: 'ueberblick' } }] },
+        { label: 'Architektur', items: [{ autogenerate: { directory: 'architektur' } }] },
+        { label: 'Betrieb', items: [{ autogenerate: { directory: 'betrieb' } }] },
+        { label: 'Entwicklung', items: [{ autogenerate: { directory: 'entwicklung' } }] },
+        { label: 'Roadmap', link: '/roadmap/' },
+        { label: 'Referenz', items: [{ autogenerate: { directory: 'referenz' } }] },
       ],
     }),
   ],
