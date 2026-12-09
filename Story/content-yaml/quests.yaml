@@ -1,20 +1,41 @@
 schemaVersion: 1
 quests:
-- key: find-chalk
-  name: Find the Lost Chalk
-  description: 'TODO: story team'
+- key: steal-math-answer-key
+  name: Obtain Answer Key
+  description: >-
+    After a game of spin the bottle, the class sends you out to fetch the
+    answer key for the standardized math exam from the teachers' lounge.
+    Along the way, you gather information, tamper with the lock of the
+    right teachers' lounge, and borrow the bunker key from Johannes Loibner.
+    With the repaired ladder, you reach the shelf. At the end, you return
+    the bunker key to Johannes.
   objectives:
-  - key: find-chalk-objective
-    description: Find the chalk
+- key: obtain-musical-tickets
+    description: Get musical tickets for "Maria Theresia" from Rosie by trading in DS/LS.
     objectiveType: HAVE_ITEM
-    targetKey: chalk
+    targetKey: musical-tickets
     requiredAmount: 1
-  - key: return-chalk-objective
-    description: Bring it to the teacher
-    objectiveType: INTERACT_WITH_NPC
-    targetKey: teacher-01
+- key: obtain-bunker-key
+    description: Obtain the bunker key from Johannes Loibner after giving him the musical tickets and promising to return it.
+    objectiveType: HAVE_ITEM
+    targetKey: bunker-key
+    requiredAmount: 1
+- key: repair-ladder
+    description: Find repair materials in the bunker and repair the damaged ladder.
+    objectiveType: HAVE_ITEM
+    targetKey: repaired-ladder
+    requiredAmount: 1
+- key: obtain-answer-key
+    description: Reach the shelf in the teachers' lounge with the repaired ladder and take the answer key.
+    objectiveType: HAVE_ITEM
+    targetKey: answer-key
+    requiredAmount: 1
+- key: return-bunker-key
+    description: Return the borrowed bunker key to Johannes Loibner. The conversation provides further eerie clues about the discovery in the bunker.
+    objectiveType: HAVE_ITEM
+    targetKey: bunker-key
     requiredAmount: 1
   rewards:
-  - type: CREDITS
-    amount: 50
+- type: CREDITS
+    amount: 0
     itemKey: null
