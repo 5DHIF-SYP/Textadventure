@@ -314,4 +314,33 @@ describe('GameScreen terminal paging', () => {
         expect(within(terminal).queryByText('go north')).toBeNull();
         expect(screen.getByText('Page 4 of 4')).toBeTruthy();
     });
+
+    it.each([
+        ['ArrowLeft', 'Page 1 of 3'],
+        ['a', 'Page 1 of 3'],
+        ['ArrowRight', 'Page 3 of 3'],
+        ['d', 'Page 3 of 3'],
+    ])('changes pages with %s when focus is outside text fields', (key, expectedPage) => {
+        render(<GameScreen {...props} entries={entries} />);
+
+        const terminal = screen.getByRole('log', { name: uiText.history });
+        fireEvent.click(screen.getByRole('button', { name: uiText.previousPage }));
+        fireEvent.keyDown(terminal, { key });
+
+        expect(screen.getByText(expectedPage)).toBeTruthy();
+    });
+
+    it('does not use page shortcuts while the command input is focused', () => {
+        render(<GameScreen {...props} entries={entries} />);
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        fireEvent.change(input, { target: { value: 'a direction' } });
+
+        fireEvent.keyDown(input, { key: 'a' });
+        fireEvent.keyDown(input, { key: 'd' });
+        fireEvent.keyDown(input, { key: 'ArrowLeft' });
+        fireEvent.keyDown(input, { key: 'ArrowRight' });
+
+        expect(input.value).toBe('a direction');
+        expect(screen.getByText('Page 3 of 3')).toBeTruthy();
+    });
 });

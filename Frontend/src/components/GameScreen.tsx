@@ -81,6 +81,20 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
         if (page) setSelectedPage({ id: page.id, entryCount: entries.length });
     }
 
+    function navigatePages(event: KeyboardEvent<HTMLElement>) {
+        if (composing || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const target = event.target;
+        if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))) return;
+
+        const key = event.key.toLowerCase();
+        const direction = key === 'arrowleft' || key === 'a' ? -1 : key === 'arrowright' || key === 'd' ? 1 : 0;
+        const nextIndex = currentPageIndex + direction;
+        if (!direction || nextIndex < 0 || nextIndex >= pages.length) return;
+
+        event.preventDefault();
+        selectPage(nextIndex);
+    }
+
     function retry() {
         input.current?.focus({ preventScroll: true });
         onRetry();
@@ -123,7 +137,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     }
 
     return (
-        <main className="ta-screen">
+        <main className="ta-screen" onKeyDown={navigatePages}>
             <header className="ta-header">
                 <h1>{uiText.title}</h1>
                 <div className="ta-meta">
