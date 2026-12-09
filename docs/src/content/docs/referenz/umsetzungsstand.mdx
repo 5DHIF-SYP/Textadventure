@@ -1,0 +1,22 @@
+---
+title: Umsetzungsstand
+description: Stand der Umsetzung je Anforderungsbereich, mit Belegen im Repository.
+---
+import status from '../../../../generated/status.json';
+
+export const label = { done: 'umgesetzt', partial: 'teilweise', planned: 'geplant' };
+
+Die Tabelle entsteht aus `docs/status.yaml`. Jeder Beleg verweist auf eine Datei im Repository; fehlt eine, bricht der Build ab.
+
+<table>
+  <thead><tr><th>Bereich</th><th>Status</th><th>Stand</th></tr></thead>
+  <tbody>
+    {status.map((s) => (
+      <tr id={s.id.toLowerCase()}>
+        <td><code>{s.id}</code> {s.title}</td>
+        <td>{label[s.status]}</td>
+        <td>{s.note}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

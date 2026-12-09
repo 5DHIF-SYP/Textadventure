@@ -1,0 +1,20 @@
+---
+title: Anforderungen
+description: Alle Anforderungen aus functional-requirements.md mit ID, Priorität und Teams.
+---
+import requirements from '../../../../generated/requirements.json';
+
+Die Liste wird bei jedem Build aus `functional-requirements.md` erzeugt.
+
+<table>
+  <thead><tr><th>ID</th><th>Anforderung</th><th>Priorität</th></tr></thead>
+  <tbody>
+    {requirements.map((r) => (
+      <tr id={r.id.toLowerCase()}>
+        <td><code>{r.id}</code></td>
+        <td lang="en">{r.text}</td>
+        <td>{r.priority}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

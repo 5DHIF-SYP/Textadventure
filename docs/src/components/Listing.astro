@@ -1,0 +1,34 @@
+---
+// Excerpt of a repository file, selected by search text instead of fixed line numbers,
+// so the excerpt follows changes in the source.
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Code } from '@astrojs/starlight/components';
+import { Code as PlainCode } from 'astro:components';
+
+interface Props {
+  file: string;       // path relative to the repository root
+  from: string;       // first line containing this text
+  to?: string;        // last line containing this text (default: end of file)
+  before?: number;    // extra lines above "from"
+  lang?: string;
+}
+const { file, from, to, before = 0, lang } = Astro.props;
+// Builds run in docs/, so the repository root is its parent.
+const lines = readFileSync(resolve(process.cwd(), '..', file), 'utf8').split('\n');
+const start = lines.findIndex((l) => l.includes(from));
+if (start < 0) throw new Error(`${file}: "${from}" not found`);
+const first = Math.max(0, start - before);
+let last = lines.length - 1;
+if (to) {
+  const end = lines.findIndex((l, i) => i >= start && l.includes(to));
+  if (end < 0) throw new Error(`${file}: "${to}" not found after "${from}"`);
+  last = end;
+}
+const code = lines.slice(first, last + 1).join('\n');
+const language = lang ?? file.split('.').pop();
+const title = `${file}:${first + 1}–${last + 1}`;
+---
+{process.env.DOCS_THEME === 'nova'
+  ? <figure><figcaption><code>{title}</code></figcaption><PlainCode code={code} lang={language} /></figure>
+  : <Code code={code} lang={language} title={title} />}

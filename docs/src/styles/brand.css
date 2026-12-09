@@ -1,0 +1,32 @@
+/* Brand: green accent, Inter and JetBrains Mono (as in the former PDF). */
+:root {
+  --sl-font: 'Inter Variable', system-ui, sans-serif;
+  --sl-font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+  --ak-ok: #1a7f4b;
+  --ak-partial: #b58100;
+  --ak-planned: #6e7781;
+}
+
+/* Light */
+:root[data-theme='light'] {
+  --sl-color-accent-low: #eaf6ef;
+  --sl-color-accent: #1a7f4b;
+  --sl-color-accent-high: #0f4d2d;
+}
+
+/* Dark */
+:root[data-theme='dark'],
+:root:not([data-theme]) {
+  --sl-color-accent-low: #12261c;
+  --sl-color-accent: #2da160;
+  --sl-color-accent-high: #7ee2a8;
+  --ak-ok: #7ee2a8;
+  --ak-partial: #e3b341;
+  --ak-planned: #8b949e;
+}
+
+/* Diagrams: one SVG per colour scheme */
+:root[data-theme='dark'] .ak-only-light,
+:root[data-theme='light'] .ak-only-dark {
+  display: none;
+}

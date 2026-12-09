@@ -1,0 +1,20 @@
+---
+// D2 diagram rendered by tools/render_diagrams.py, one SVG per colour scheme.
+interface Props { name: string; alt: string; caption: string; width?: string }
+const { name, alt, caption, width = '100%' } = Astro.props;
+---
+<figure class="ak-figure">
+  <a href={`/diagrams/${name}.light.svg`} class="ak-only-light" target="_blank" rel="noopener" title="Diagramm in voller Größe öffnen">
+    <img src={`/diagrams/${name}.light.svg`} alt={alt} style={`max-width:min(100%, ${width})`} loading="lazy" />
+  </a>
+  <a href={`/diagrams/${name}.dark.svg`} class="ak-only-dark" target="_blank" rel="noopener" title="Diagramm in voller Größe öffnen">
+    <img src={`/diagrams/${name}.dark.svg`} alt={alt} style={`max-width:min(100%, ${width})`} loading="lazy" />
+  </a>
+  <figcaption>{caption}</figcaption>
+</figure>
+
+<style>
+  .ak-figure { margin: 1.5rem 0; text-align: center; }
+  .ak-figure img { display: inline-block; width: auto; height: auto; }
+  figcaption { margin-top: 0.5rem; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
+</style>

@@ -4,3 +4,8 @@ generated/
 # local Python environment (make docs-setup)
 tools/.venv/
 __pycache__/
+# website (Starlight)
+node_modules/
+dist/
+.astro/
+public/diagrams/

@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Render all D2 diagrams to SVG, once for the light and once for the dark colour scheme.
+
+Sources: docs/diagrams/*.d2 and the generated docs/generated/*.d2.
+Output:  docs/public/diagrams/<name>.light.svg and <name>.dark.svg (not versioned).
+The shared theme comes from d2theme.py; the dark variant swaps its colours.
+"""
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+DOCS = Path(__file__).resolve().parents[1]
+OUT = DOCS / "public" / "diagrams"
+FONTS = DOCS / "assets" / "fonts"
+
+# light colour -> dark colour (palette of d2theme.py)
+DARK = {
+    "#1F2328": "#E6EDF3",  # ink
+    "#57606A": "#9DA7B3",  # slate
+    "#6E7781": "#8B949E",  # muted
+    "#8C959F": "#7D8590",
+    "#D0D7DE": "#30363D",  # hairline
+    "#E6EAEF": "#262C34",
+    "#F6F8FA": "#161B22",  # surface
+    "#FBFCFD": "#11161D",
+    "#FFFFFF": "#0D1117",  # paper
+    "#1A7F4B": "#7EE2A8",  # accent
+    "#2DA160": "#3FB971",
+    "#EAF6EF": "#12261C",  # accent tint
+    "#B58100": "#E3B341",  # warning
+    "#FBF5E4": "#2B2313",
+}
+
+
+def theme(dark: bool) -> str:
+    light = subprocess.run([sys.executable, str(DOCS / "tools" / "d2theme.py")],
+                           check=True, capture_output=True, text=True).stdout
+    if not dark:
+        return light
+    return re.sub(r"#[0-9A-Fa-f]{6}", lambda m: DARK.get(m.group(0).upper(), m.group(0)), light)
+
+
+def set_size(svg: Path) -> None:
+    """Natural width and height for <img>, and a transparent canvas."""
+    text = svg.read_text(encoding="utf-8")
+    m = re.search(r'<svg [^>]*?viewBox="0 0 ([\d.]+) ([\d.]+)"', text)
+    if m and 'width=' not in text[:m.end()]:
+        text = text.replace(m.group(0), f'{m.group(0)} width="{m.group(1)}" height="{m.group(2)}"', 1)
+    # transparent canvas, so the diagram sits on the page background in every theme
+    text = re.sub(r'(<rect x="-1" y="-1" [^>]*?)fill="#[0-9A-Fa-f]{6}" class=" fill-N7"', r'\1fill="none"', text, count=1)
+    svg.write_text(text, encoding="utf-8")
+
+
+def main() -> None:
+    sources = sorted((DOCS / "diagrams").glob("*.d2")) + sorted((DOCS / "generated").glob("*.d2"))
+    shutil.rmtree(OUT, ignore_errors=True)
+    OUT.mkdir(parents=True)
+    for scheme in ("light", "dark"):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            (tmp / "_theme.d2").write_text(theme(scheme == "dark"), encoding="utf-8")
+            for src in sources:
+                shutil.copy(src, tmp / src.name)
+            for src in sources:
+                target = OUT / f"{src.stem}.{scheme}.svg"
+                result = subprocess.run(
+                    ["d2", "--layout=elk", "--pad=12",
+                     "--elk-nodeNodeBetweenLayers=36", "--elk-edgeNodeBetweenLayers=24",
+                     f"--font-regular={FONTS / 'Inter-Regular.ttf'}",
+                     f"--font-bold={FONTS / 'Inter-SemiBold.ttf'}",
+                     f"--font-italic={FONTS / 'Inter-Italic.ttf'}",
+                     str(tmp / src.name), str(target)],
+                    capture_output=True, text=True)
+                if result.returncode != 0:
+                    sys.exit(f"{src.name}: {result.stderr.strip()}")
+                set_size(target)
+                target.chmod(0o644)
+    print(f"rendered {len(sources)} diagrams to {OUT.relative_to(DOCS)}")
+
+
+if __name__ == "__main__":
+    main()
