@@ -1,14 +1,47 @@
 schemaVersion: 1
 events:
-- key: chalk-found
-  name: Chalk Found
-  description: 'TODO: story team'
-  triggerType: ITEM_PICKED_UP
+- key: class-spins-bottle
+  name: Class Spins the Bottle
+  description: The class decides by spinning a bottle that you have to find the answer key.
+  triggerType: DIALOG_NODE_REACHED
   triggerConfig:
-    itemKey: chalk
+    dialogKey: wl-math-class
+    nodeKey: bottle
   chancePercent: 100
   actions:
-  - type: SHOW_MESSAGE
+  - type: START_QUEST
     config:
-      text: 'TODO: story team'
+      questKey: steal-math-answer-key
+  oncePerSession: true
+- key: lr-lends-bunker-key
+  name: Loibner Lends the Bunker Key
+  description: Loibner takes the musical tickets and lends you the bunker key on your promise to bring it back.
+  triggerType: DIALOG_NODE_REACHED
+  triggerConfig:
+    dialogKey: lr-chat
+    nodeKey: key-given
+  chancePercent: 100
+  actions:
+  - type: TAKE_ITEM
+    config:
+      itemKey: musical-tickets
+      amount: 2
+  - type: GIVE_ITEM
+    config:
+      itemKey: bunker-key
+      amount: 1
+  oncePerSession: true
+- key: lr-takes-bunker-key-back
+  name: Bunker Key Returned
+  description: You return the bunker key to Loibner.
+  triggerType: DIALOG_NODE_REACHED
+  triggerConfig:
+    dialogKey: lr-chat
+    nodeKey: key-return
+  chancePercent: 100
+  actions:
+  - type: TAKE_ITEM
+    config:
+      itemKey: bunker-key
+      amount: 1
   oncePerSession: true
