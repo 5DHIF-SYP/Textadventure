@@ -1,0 +1,26 @@
+# Session, game start and live updates via Server-Sent Events
+...@_theme
+shape: sequence_diagram
+# labels on a chip, so lifelines never run through the text
+(** -> **)[*].style.fill: "#F6F8FA"
+(** -> **)[*].style.font-size: 13
+
+browser: Browser
+api: Backend {class: core; style.font-size: 16}
+db: PostgreSQL {shape: cylinder}
+andere: "Andere Spielfigur"
+
+browser -> api: "POST /api/sessions {playerName}"
+api -> db: "Identität und Token-Hash speichern"
+api -> browser: "201: Token, Ablaufzeit"
+browser -> api: "POST /api/game/start"
+api -> db: "Spielfigur auf Startkachel, falls neu"
+browser -> api: "GET /api/realtime (Bearer)"
+api -> browser: "event: resync-required"
+browser -> api: "GET /api/game/view"
+api -> browser: "Ort, Richtungen, Spielzeit"
+andere -> api: "POST /api/game/commands"
+api -> db: "Änderung speichern, Commit"
+api -> browser: "event: state-changed"
+browser -> api: "GET /api/game/view"
+api -> browser: "aktualisierte Ansicht"

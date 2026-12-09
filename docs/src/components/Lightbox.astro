@@ -1,0 +1,203 @@
+---
+// Opens every image in the page content in a full-screen popup with zoom and pan.
+// Rendered once per page through the ThemeProvider override.
+---
+<script>
+  const SELECTOR = '.sl-markdown-content img';
+  const MAX_ZOOM = 4;
+
+  let dialog: HTMLDialogElement | null = null;
+  let stage: HTMLDivElement;
+  let image: HTMLImageElement;
+  let caption: HTMLElement;
+  let scale = 1, fit = 1, x = 0, y = 0;
+  const pointers = new Map<number, { x: number; y: number }>();
+  let pinch = 0;
+  let moved = false;
+
+  function build() {
+    dialog = document.createElement('dialog');
+    dialog.className = 'ak-lightbox';
+    dialog.setAttribute('aria-label', 'Bildansicht');
+    dialog.innerHTML = `
+      <div class="ak-lb-stage"><img alt="" draggable="false" /></div>
+      <button class="ak-lb-close" type="button" aria-label="Schließen">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <div class="ak-lb-bar"><span class="ak-lb-caption"></span></div>`;
+    document.body.append(dialog);
+    stage = dialog.querySelector('.ak-lb-stage')!;
+    image = stage.querySelector('img')!;
+    caption = dialog.querySelector('.ak-lb-caption')!;
+
+    dialog.querySelector('.ak-lb-close')!.addEventListener('click', close);
+    dialog.addEventListener('close', () => document.documentElement.classList.remove('ak-lb-open'));
+    stage.addEventListener('wheel', onWheel, { passive: false });
+    stage.addEventListener('pointerdown', onDown);
+    stage.addEventListener('pointermove', onMove);
+    stage.addEventListener('pointerup', onUp);
+    stage.addEventListener('pointercancel', onUp);
+    stage.addEventListener('dblclick', (e) => {
+      if (Math.abs(scale - fit) > 0.01) reset();
+      else zoomAt(Math.min(Math.max(1, fit * 2), MAX_ZOOM), e.clientX, e.clientY);
+    });
+    window.addEventListener('resize', () => dialog?.open && reset());
+  }
+
+  function apply() {
+    image.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+    stage.classList.toggle('is-zoomed', scale > fit + 0.01);
+  }
+
+  function reset() {
+    const r = stage.getBoundingClientRect();
+    const w = image.naturalWidth || 1, h = image.naturalHeight || 1;
+    fit = Math.min((r.width - 48) / w, (r.height - 48) / h, 1.5);
+    scale = fit;
+    x = (r.width - w * scale) / 2;
+    y = (r.height - h * scale) / 2;
+    apply();
+  }
+
+  function zoomAt(next: number, cx: number, cy: number) {
+    const r = stage.getBoundingClientRect();
+    next = Math.min(Math.max(next, fit * 0.8), Math.max(MAX_ZOOM, fit));
+    const px = cx - r.left, py = cy - r.top;
+    x = px - ((px - x) * next) / scale;
+    y = py - ((py - y) * next) / scale;
+    scale = next;
+    apply();
+  }
+
+  function onWheel(e: WheelEvent) {
+    e.preventDefault();
+    zoomAt(scale * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY);
+  }
+
+  function onDown(e: PointerEvent) {
+    stage.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    moved = false;
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = Math.hypot(a.x - b.x, a.y - b.y);
+    }
+  }
+
+  function onMove(e: PointerEvent) {
+    const last = pointers.get(e.pointerId);
+    if (!last) return;
+    const now = { x: e.clientX, y: e.clientY };
+    pointers.set(e.pointerId, now);
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch) zoomAt(scale * (d / pinch), (a.x + b.x) / 2, (a.y + b.y) / 2);
+      pinch = d;
+      moved = true;
+      return;
+    }
+    const dx = now.x - last.x, dy = now.y - last.y;
+    if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+    x += dx;
+    y += dy;
+    apply();
+  }
+
+  function onUp(e: PointerEvent) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch = 0;
+    // a plain click next to the image closes the popup
+    if (!moved && pointers.size === 0 && e.target === stage) close();
+  }
+
+  function open(src: HTMLImageElement) {
+    if (!dialog) build();
+    const figure = src.closest('figure');
+    caption.textContent = figure?.querySelector('figcaption')?.textContent?.trim() || src.alt;
+    image.alt = src.alt;
+    image.style.transform = '';
+    image.src = src.currentSrc || src.src;
+    document.documentElement.classList.add('ak-lb-open');
+    dialog!.showModal();
+    if (image.complete && image.naturalWidth) reset();
+    else image.addEventListener('load', reset, { once: true });
+  }
+
+  function close() {
+    dialog?.close();
+  }
+
+  document.addEventListener('click', (e) => {
+    const img = (e.target as Element | null)?.closest?.(SELECTOR) as HTMLImageElement | null;
+    if (!img) return;
+    e.preventDefault();
+    open(img);
+  });
+  document.addEventListener('keydown', (e) => {
+    const img = (document.activeElement as Element | null)?.matches?.(SELECTOR) ? (document.activeElement as HTMLImageElement) : null;
+    if (img && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      open(img);
+    }
+  });
+  // make content images reachable by keyboard
+  const mark = () => document.querySelectorAll<HTMLImageElement>(SELECTOR).forEach((img) => {
+    img.tabIndex = 0;
+    img.setAttribute('role', 'button');
+    img.setAttribute('aria-label', `${img.alt} (vergrößern)`);
+  });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mark);
+  else mark();
+</script>
+
+<style is:global>
+  .sl-markdown-content img { cursor: zoom-in; }
+  .sl-markdown-content img:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 4px; border-radius: 4px; }
+  html.ak-lb-open { overflow: hidden; }
+
+  .ak-lightbox {
+    position: fixed; inset: 0; width: 100vw; height: 100dvh; max-width: none; max-height: none;
+    margin: 0; padding: 0; border: 0; background: transparent; color: var(--sl-color-white);
+    overflow: hidden;
+  }
+  .ak-lightbox::backdrop {
+    background: color-mix(in srgb, var(--sl-color-bg) 97%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+  .ak-lightbox[open] { animation: ak-lb-in 160ms ease-out; }
+  .ak-lightbox[open]::backdrop { animation: ak-lb-fade 160ms ease-out; }
+  @keyframes ak-lb-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+  @keyframes ak-lb-fade { from { opacity: 0; } to { opacity: 1; } }
+
+  .ak-lb-stage {
+    position: absolute; inset: 0 0 3.25rem 0; overflow: hidden;
+    cursor: grab; touch-action: none; user-select: none;
+  }
+  .ak-lb-stage:active { cursor: grabbing; }
+  .ak-lb-stage img {
+    position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0;
+    background: var(--sl-color-bg); border-radius: 10px;
+    box-shadow: 0 0 0 1px var(--sl-color-hairline), 0 24px 60px -20px rgb(0 0 0 / 0.35);
+    padding: 0; cursor: inherit; pointer-events: none;
+  }
+
+  .ak-lb-close {
+    position: absolute; top: 0.9rem; right: 0.9rem; z-index: 1;
+    display: grid; place-items: center; width: 2.5rem; height: 2.5rem;
+    border-radius: 999px; border: 1px solid var(--sl-color-hairline);
+    background: var(--sl-color-bg); color: var(--sl-color-white); cursor: pointer;
+    box-shadow: 0 4px 16px -6px rgb(0 0 0 / 0.25);
+    transition: background 120ms;
+  }
+  .ak-lb-close:hover { background: var(--sl-color-gray-6); }
+  .ak-lb-close:focus-visible { outline: 2px solid var(--sl-color-text-accent); outline-offset: 2px; }
+
+  .ak-lb-bar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 3.25rem;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 0 1.25rem; font-size: var(--sl-text-sm);
+  }
+  .ak-lb-caption { color: var(--sl-color-white); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>

@@ -17,6 +17,11 @@ last shown node and currently visible NPC before following that authored option.
 Inventory is still included only for an inventory command. Scheduled announcements
 appear as message lines on the next accepted gameplay action, not as SSE payloads.
 
+Current multiplayer movement policy: multiple players may share an accessible
+tile. Player positions are used for permitted view projection, never as movement
+obstacles, including after logout/disconnection. Environmental blocking and access
+validation still apply (`E02-04`, `E10-01`, `E10-04`).
+
 Die Java-Engine ist als reine Bibliothek implementiert. Die Anwendungsgrenze nutzt diese Schnittstelle jetzt über `application/game/GameRuntime`; ein vollständiger Produktionsadapter für Content und gespeicherte Engine-Snapshots fehlt weiterhin. `POST /api/commands` und der Alias `POST /api/game/commands` verwenden dieselbe Orchestrierung und liefern deshalb aktuell `501`. `GET /api/game/view` ist mit Bearer-Authentifizierung implementiert und zeigt nur gespeicherte Raum-/Tile-Texte (ohne Runtime-Adapter keine Richtungen/Spielzeit); nicht zugeordnete Spieler erhalten `409 PLAYER_NOT_READY`, ohne Auto-Spawn. Die folgenden vollständigen `/api/game/**`-Formate sind weiterhin Entwürfe. Maßgeblich sind [die aktuellen HTTP-/Runtime-Verträge in README.md](README.md#application-boundary-and-read-only-view).
 
 Welt-, Raum-, Tile- und Verbindungsdefinitionen aus `world.yaml`/`rooms.yaml` werden jetzt über den konfigurierten externen Pfad validiert und sicher synchronisiert (V4). Das ist ein Teilimport, kein vollständiger YAML-zu-`GameContent`-/Runtime-Adapter; Inventar, Dialoge, Items, NPC-Zustand und vollständige Runtime-Anbindung bleiben offen. Die persistente Spieluhr ist implementiert, ihre HTTP-Ausgabe bleibt separat. Details: [Startup und Sync-Verträge](README.md#external-content-and-startup).
@@ -141,7 +146,7 @@ Bei einem erfolgreichen Inventarbefehl enthält die Antwort das Feld `inventory`
 |---|---|
 | `UNKNOWN_COMMAND` | Der Text ließ sich keinem Befehl zuordnen, auch wenn keine KI eingerichtet ist (E01-05). `message` enthält wenn möglich einen Vorschlag: einen korrigierten Befehl (`Did you mean "take chalk"?`) oder die Verwendung eines bekannten Verbs (`Try: give <item> to <person>`), sonst Beispiele und den Hinweis auf `help`. Der Vorschlag wird nie ausgeführt. |
 | `MOVE_BLOCKED` | Keine Verbindung in diese Richtung, oder das Ziel ist nicht begehbar oder blockiert (E02-04). |
-| `TILE_OCCUPIED` | Auf der Zielkachel steht schon ein anderer Spieler (E02-04, E10-04). |
+| `TILE_OCCUPIED` | Explizites Nicht-Spieler-Hindernis auf der Zielkachel (E02-04). Spieler lösen diesen Code nicht aus; der Produktionsadapter liefert derzeit keine solchen dynamischen Hindernisse. |
 | `LOCKED` | Der Weg ist versperrt, und der Spieler hat das nötige Item nicht. Wo es liegt, wird nicht verraten (E03-03, E03-04, E03-07). |
 | `NOT_HERE` | So etwas ist hier nicht zu sehen (E04-06). |
 | `NOT_CARRIED` | So ein Item hat der Spieler nicht dabei. |
@@ -282,7 +287,7 @@ public record PlayerState(
 public record WorldState(
         Map<String, Map<String, Integer>> itemsByTile,  // Kachel → Items, die dort liegen
         Map<String, String> npcTileKeys,                // NPC-Key → Kachel
-        Set<String> occupiedTileKeys) {}                // Kacheln der anderen Spieler
+        Set<String> occupiedTileKeys) {}                // Explizite Nicht-Spieler-Hindernisse; Produktion derzeit leer
 
 public sealed interface EngineResult {
     List<EngineMessage> messages();
@@ -347,7 +352,7 @@ Die folgende historische Schema-Skizze aus dem `db`-Branch ist **kein implementi
 | `PlayerState.dialogNodes` | fehlt noch im Schema, siehe unten |
 | `WorldState.itemsByTile` | fehlt noch im Schema, siehe unten |
 | `WorldState.npcTileKeys` | `session_npc_states.current_tile_key` |
-| `WorldState.occupiedTileKeys` | aus `player_positions` der anderen Spieler |
+| `WorldState.occupiedTileKeys` | explizite Nicht-Spieler-Hindernisse; Produktion derzeit `Set.of()`, keine Spielerpositionen |
 | Statische Inhalte | `game_content` (YAML-Import), beim Start in `GameContent` geladen |
 
 ## Aus der alten Game-Logic-Bibliothek

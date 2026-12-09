@@ -48,6 +48,31 @@ class PersistenceIntegrationTest {
     private String worldKey;
     private UUID playerId;
 
+    @Test
+    @DisplayName("NFR-12/E11-04: console diagnostics distinguish real commits from outer-transaction rollbacks")
+    void logsActualTransactionCompletionWithOriginalCommandContext() {
+        try (var logs = new at.htl.textadventure.logging.RecordedLogs();
+             var ignored = at.htl.textadventure.logging.LogContext.command(playerId)) {
+            String commandId = org.slf4j.MDC.get("commandId");
+            worldTransactions.inWorld(worldKey, world -> players.savePosition(playerId, worldKey, "east", 0));
+            assertThat(logs.events("transaction.completed")).singleElement().satisfies(event -> {
+                assertThat(event.getFormattedMessage()).contains("outcome=COMMITTED");
+                assertThat(event.getMDCPropertyMap()).containsEntry("commandId", commandId);
+            });
+            logs.list.clear();
+            assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+                worldTransactions.inWorld(worldKey, world -> players.savePosition(playerId, worldKey, "start", 1));
+                assertThat(logs.events("transaction.completed")).isEmpty();
+                throw new IllegalStateException("force rollback");
+            })).isInstanceOf(IllegalStateException.class);
+            assertThat(logs.events("transaction.completed")).singleElement().satisfies(event -> {
+                assertThat(event.getFormattedMessage()).contains("outcome=ROLLED_BACK");
+                assertThat(event.getMDCPropertyMap()).containsEntry("commandId", commandId);
+            });
+            assertThat(players.findById(playerId).orElseThrow().currentTileKey()).isEqualTo("east");
+        }
+    }
+
     @BeforeAll
     static void start() {
         context = startApplication();

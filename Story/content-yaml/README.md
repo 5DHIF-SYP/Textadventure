@@ -1,226 +1,138 @@
-# YAML game content
+# YAML Game Content
 
-These external files are the runtime source of authored content. Plot and character
-notes elsewhere in `Story/` may be unfinished or propose excluded mechanics; they
-are not executable rules. Keep story text here, and keep gameplay rules on the
-backend (`E12-05`, `NFR-08`). Existing TODO descriptions are story-team placeholders.
+Current startup scope: the world/rooms importer described below is now combined
+transactionally with optional v1 items, objects, NPCs, dialogs, recipes and quests.
+See [live backend contract](../../Backend/README.md#live-gameplay-integration).
+These files are no longer all proposals. actions.yaml now provides validated production AI instructions/schema. events.yaml and schedules.yaml remain unexecuted proposals; scheduleKey is metadata only.
+Quests require assignedByNpcKey and nonempty ordered objectives using HAVE_ITEM,
+INTERACT_WITH_NPC or ENTER_ROOM, with stable objective keys, descriptions,
+targetKey and positive requiredAmount (talk/room require 1). rewards must be [].
+Changing assignment/objectives after import requires an explicit progress migration.
+The sample credit reward was removed because E18-02 excludes currency.
+The release Docker image now copies all YAML files; loaders read only the
+explicitly supported documents. Player enrollment is POST /api/game/start, never GET.
 
-## Import and adding story content
+These YAML files are the agreed source format for static game content and rules. They are input data for the backend importer, not LLM output. Stable keys link content across files; the importer should update content by key rather than create duplicates.
 
-Set `APP_WORLD_CONTENT_PATH` to this directory and restart the backend to validate
-and import. No path disables the gameplay runtime; an invalid configured source
-fails startup. Files are UTF-8, at most 1 MiB each, with one YAML mapping, no duplicate
-mapping keys, no custom tags/aliases and strict field/type checks. No file watcher
-or implicit classpath copy is used. Import validates all supported files before
-one world-locked transaction; invalid additions cannot partially update a world.
+## World and rooms import scope
 
-`world.yaml` and `rooms.yaml` are required. Items, objects, NPCs, dialogs, recipes,
-quests, events and schedules are optional. `actions.yaml` supplies the production
-AI response contract when AI is configured; it never grants permissions or executes
-rules. Root Compose mounts this directory read-only; the release backend image also
-copies all YAML files. No schema migration is needed for new content definitions.
+The backend's `WorldYamlLoader` supports world **schemaVersion: 2** (plus explicit legacy v1 support) and room **schemaVersion: 1** only (`E12-05`, partial). `WorldDefinitionSync` synchronizes that validated slice transactionally at startup when `APP_WORLD_CONTENT_PATH` is configured. Separate gameplay and AI loaders now read their explicitly supported files; actions.yaml is used when AI is configured.
 
-Use stable keys, define references first, add new definitions, then restart/import.
-New items and NPCs seed once per key, including items with no initial ground spawn.
-Import never respawns collected items or resets inventories, opened objects, gifts,
-quest progress, event decisions, or the clock. Names/descriptions, quest objective
-text and event messages can change safely. Removing/renaming stable identities,
-changing quest assignment/objective mechanics/rewards, changing a stable dialogue
-node's existing gifts/routes, or changing event mechanics requires an explicit progress migration.
-For new story behavior add a new quest/node/event key. Do not edit published SQL
-migrations or delete a database volume to update the story.
+- World requires `worldKey`, `name`, string `description`, and `startTileKey`. Optional `notes` is a list of strings. Optional `gameTime` requires a quoted ISO local `startDateTime` and a positive finite numeric `realSecondsPerGameDay` and positive integer `scaleVersion` in world v2. V2 rejects `realSecondsPerGameMinute` and mixed fields. Legacy world v1 accepts only the minute field and converts it exactly to day seconds (1440 times the value), with metadata scale version 1. Origins must have microsecond precision. This remains metadata, not effective runtime clock configuration.
+- Each room requires `key`, `name`, string `description`, nonempty `tiles`, and a `connections` list (possibly empty). Each tile requires `key`, 32-bit integer `x/y/z`, and string `description`; `walkable` defaults to `true` and must be a YAML boolean if supplied. Coordinates are world-relative and unique across rooms. `TODO` text is accepted.
+- Room/tile keys must be unique within the world. Keys/names cannot be blank, padded or contain control characters. Unknown fields and duplicate YAML mapping fields fail. Runtime fields such as player positions or dynamic `blocked` status are not accepted.
+- A connection requires `fromTileKey`, uppercase `NORTH/EAST/SOUTH/WEST`, and `toTileKey`. Its source must belong to the declaring room; the target may belong to another room. Self-loops, missing tiles and duplicate source/direction exits fail. Connections explicitly define adjacency: the importer does not infer geometry or create reverse exits.
+- `doorKey` must be omitted or null; non-null values fail until the door/key model is agreed. Reserved room `objectKeys`, `npcKeys`, `eventKeys` must be omitted or empty; nonempty lists fail rather than imply unsupported reference validation.
+- The spawn must exist and be walkable. Each document must be UTF-8, at most 1 MiB, and contain exactly one YAML mapping. Invalid input identifies the file and field/key; no partial import occurs.
 
-## World, rooms and connections
+The authored world now matches the implemented 20-minute-day defaults exactly: `realSecondsPerGameDay: 1200`, `scaleVersion: 1`, and `startDateTime: "2000-09-01T08:00:00"`. Other YAML files retain schema 1. Imported hints are stored in definition metadata; runtime origin/rate/version come from backend configuration and persisted anchors. The content runner commits the world before the clock runner initializes it. Editing YAML alone never changes or resets a runtime clock; higher configured versions rebase through `GameClockService`, preserving elapsed time. See [the clock contract](../../Backend/README.md#persistent-game-clock).
 
-`world.yaml` schema 2 requires `worldKey`, `name`, string `description`, and
-`startTileKey`. Optional `gameTime` has quoted ISO `startDateTime`, positive numeric
-`realSecondsPerGameDay`, and positive integer `scaleVersion`. Legacy world schema 1
-accepts `realSecondsPerGameMinute` and converts it to day seconds. Imported time is
-definition metadata: runtime anchors/configuration govern actual time, including
-preserved downtime and explicit versioned scale changes. Current examples and the
-backend default are exactly 1200 real seconds per game day.
+Synchronization preserves runtime state and rejects removed/renamed world, room, tile or exit identities; removal of previously imported time metadata also fails. Restore the stable keys or request an explicitly reviewed migration, even for currently unreferenced definitions. Text, valid coordinates (including swaps), walkability, associations, spawn and exit targets can change atomically. Initial shared-world creation occurs only when absent. Player creation is a separate trusted backend operation that preserves existing player progress; there is no automatic session/GET spawn or anonymous demo player.
 
-`rooms.yaml` schema 1 has a `rooms` list. Each room needs `key`, `name`, string
-`description`, nonempty `tiles` and `connections` (which can be empty). Tiles need
-`key`, integer `x/y/z`, description and optional boolean `walkable` (default true).
-Coordinates are world-relative and unique. The spawn must be walkable.
+For local Maven/IDE/JAR startup, set `APP_WORLD_CONTENT_PATH` to this directory (absolute path recommended). No configured path means import is disabled; a configured missing/invalid source fails startup. Component and root Compose mount this directory read-only; the combined release Dockerfile copies only these two files into `/app/content` and sets its default path. No duplicate content source is added under Backend. Restart the backend to import authored updates; there is no live file watcher. See [loading arrangements and sync contracts](../../Backend/README.md#external-content-and-startup).
 
-Connections need `fromTileKey`, uppercase `NORTH/EAST/SOUTH/WEST`, and `toTileKey`.
-The source belongs to the declaring room. Connections define one-tile adjacency;
-reverse exits are never inferred. Duplicate exits, self-loops and missing targets
-fail. Removed world/room/tile/exit keys are rejected even when currently unreferenced.
-Reserved room `objectKeys`, `npcKeys`, `eventKeys` remain omitted/empty: use each
-entity's own location/trigger instead of duplicating associations.
+Verification: from `Backend/`, run `.\mvnw.cmd -B verify` (`./mvnw` on Linux/macOS), with Docker running. Target `WorldYamlLoaderTest` for pure validation; `WorldDefinitionSyncIntegrationTest` and `WorldContentStartupIntegrationTest` cover PostgreSQL imports, rollback, unsafe removals, restarts and preservation of player/session state. This does not implement inventory, items, objects, NPCs, dialogue, recipes, quests, events, schedules, AI or a complete gameplay runtime. The backend clock service is implemented; HTTP time delivery remains separate.
 
-Optional `doorKey` references an object allowing `OPEN` on one endpoint of the
-connection. Both directions can reference the same object; persisted open state is
-shared. Opening/moving through a keyed door checks the carried item, without
-consuming it. Locked destination descriptions are hidden until access is allowed.
-Example connection and object:
+## What does each file contain?
 
-```yaml
-# rooms.yaml, within a room's connections:
-- {fromTileKey: hall, direction: EAST, toTileKey: office, doorKey: office-door}
-# objects.yaml, within objects:
-- key: office-door
-  name: Office Door
-  description: A closed office door.
-  tileKey: hall
-  movable: false
-  interactable: true
-  allowedInteractions: [EXAMINE, OPEN, USE]
-  properties:
-    requiredItemKey: office-key
-    lookText: The door is shut.
-    openedLookText: The door is open.
-```
+| File             | Content                                                        | Related requirements                             |
+| ---------------- | -------------------------------------------------------------- | ------------------------------------------------ |
+| `world.yaml`     | World name, starting tile, and game time                       | World, starting position, and central game clock |
+| `rooms.yaml`     | Rooms, tiles, and directional connections                      | Rooms, tile-based movement, and doors            |
+| `items.yaml`     | Item descriptions, weight, stack rules, and starting locations | Inventory, items, and weight                     |
+| `objects.yaml`   | Objects in rooms, properties, and inspection text              | Look-at and object interactions                  |
+| `npcs.yaml`      | NPCs and references to dialogs and schedules                   | NPCs and characters                              |
+| `dialogs.yaml`   | Dialog nodes and response choices                              | Conversations and dialog flows                   |
+| `schedules.yaml` | Days, times, and NPC locations                                 | Time-dependent NPC behavior                      |
+| `events.yaml`    | Triggers, conditions, and event actions                        | Fixed and random events                          |
+| `quests.yaml`    | Quest objectives and rewards                                   | Quest system                                     |
+| `recipes.yaml`   | Combination inputs and results                                 | Item and object combinations                     |
+| `actions.yaml`   | Allowed LLM actions and the response format                    | AI interpretation and handoff to game logic      |
 
-## Items, objects and recipes (schema 1)
+## Why does only `actions.yaml` have an output schema?
 
-- Items define `key`, `name`, `description`, numeric nonnegative `weight`, boolean
-  `stackable`, positive `maxStack` (1 when nonstackable), and optional
-  `initialTileKey`/`initialRoomKey`. Existing `itemType`/`tags` are metadata.
-- Objects are fixed (`movable: false`), define `tileKey`, boolean `interactable`,
-  and optional `roomKey`. `allowedInteractions` may contain `EXAMINE`, `USE`, `OPEN`.
-  Without an explicit list, interactable objects allow EXAMINE/USE; others allow
-  EXAMINE only. Noninteractable objects cannot allow USE/OPEN. `properties` supports
-  `lookText`, `openedLookText`, `requiredItemKey` (requires OPEN), and null/omitted
-  `asciiArtKey`. Existing `objectType` is metadata. Objects cannot be taken.
-- Recipes define `key`, `name`, distinct `inputItemKeys`, optional `targetObjectKey`
-  and `resultItemKey`, boolean `consumeInputs`, and optional boolean `opensTarget`.
-  Exact input/target signatures must be unique. Opening a target requires an OPEN
-  object and is once-only; repeating it does not consume ingredients. Recipes may
-  consume/replace/create items and change object state atomically. Weight/stack
-  limits apply to the final inventory, with no partial consumption on failure.
-  An exact recipe takes precedence over generic key use on that object, preserving
-  its authored input consumption/results. Direct OPEN still follows the object's
-  allowed verbs and required-item condition.
+The `outputSchema` in `actions.yaml` describes the **LLM response**. It defines the JSON structure of a recognized action, which fields it requires, and which values are allowed. The backend must validate this response, check keys against the current game state, and only then execute an action. The configured interpreter includes this schema in its prompt; AiActionMapper independently enforces the supported typed action fields. The schema itself never executes an action.
 
-## NPCs and dialogue (schema 1)
+The other files describe **game content**, not LLM responses. A JSON Schema for their data would not be an additional LLM output format. The backend importer should read the YAML files and validate content, for example by checking required fields, data types, allowed enum values, and referenced keys. This catches invalid content before it is loaded into the game.
 
-NPCs define `key`, `name`, `description`, optional `initialTileKey`/`initialRoomKey`
-and `dialogKey`. Dialogue has `key`, matching `npcKey`, and ordered `nodes`; the
-first node starts the conversation. Nodes define `key`, `text`, `choices` with
-`text` and optional `nextNodeKey`. Existing talk behavior follows the first
-continuing choice on the next talk command. Alternatively, `answer <number> to <npc>`
-(or `choose <number> with <npc>`) selects one of the numbered choices from the last
-shown node. Only a visible NPC can be answered. Null nextNodeKey ends/resets the
-conversation. The last shown node survives reconnect/restart; invalid options have
-no effect. Existing choice indexes/routes must be preserved, but choices and new
-nodes can be appended. A gift-free node can receive its first gift; previously
-claimed gift definitions require a migration before changing.
+## Responsibilities
 
-A node may add `giveItems: [{itemKey: office-key, amount: 1}]`. Gifts are once per
-NPC/node/player, not once per process or connection. Dropping an item does not
-reset its gift marker. A full backpack rejects the conversation without advancing
-or losing its gifts. NPCs can assign quests through `assignedByNpcKey`; players/AI
-cannot start arbitrary quests directly.
+- The LLM interprets a player message and returns exactly one structured action.
+- The LLM does not decide whether an action is allowed in the current game state and does not change game state.
+- The backend checks, among other things, that referenced items, objects, NPCs, or quests exist and are available to the player.
+- The game logic executes a valid action and generates the response for the player.
+- YAML files contain content and rules; they are neither the database schema nor the live game state.
+- The matching `content-json/` files are not the source of truth; keep and use the YAML content.
 
-Quest-critical items that every player must obtain can be granted by an NPC dialog
-node. Such grants are private to each player's backpack and happen once per player;
-they do not respawn or duplicate a shared world item. Keep an authored initial tile
-for items that are intentionally unique shared-world pickups.
+## Current validation status
 
-## Quests (schema 1)
+- The YAML files are syntactically valid.
+- `TODO` descriptions are intentional placeholders for the story team to replace with final story content; they are not missing coding work.
+- Example references are defined: `chalk` is used by the event and quest examples, and `working-flashlight` is the result of the flashlight recipe.
+- Published compatibility item keys `flashlight`, `battery`, `chalk` and
+  `working-flashlight`, plus recipe `charged-flashlight`, are retained alongside
+  the newer story content. These keys may be referenced by existing saves; adding
+  story content must not implicitly remove them. Removal needs an explicit
+  saved-state migration, not an importer bypass or database reset.
+- The YAML files define content, but do not by themselves implement runtime features such as multiplayer synchronization, persistence/crash recovery, LLM integration, or backend validation.
 
-Quests need `key`, `name`, `assignedByNpcKey`, ordered nonempty `objectives` and a
-`rewards` list (possibly empty). Objective keys remain stable. Each objective has
-`key`, `description`, `objectiveType`, `targetKey` and positive `requiredAmount`.
+`AuthoredContentTest` validates the real supported authored slice and checks
+published item/recipe key retention (`E12-05`, `E11-01`). Backend regression
+scenarios use separate test-only fixtures under
+`Backend/src/test/resources/content/gameplay/`; those files are excluded from the
+runtime JAR and are never a production content fallback. Production still imports
+only the explicitly configured `Story/content-yaml` source.
 
-| Objective | Target | Completion |
-|---|---|---|
-| `HAVE_ITEM` | Item key | Player possesses the required amount |
-| `HAND_OVER_ITEM` | Item key | `give <item> to <npc>` consumes the whole required amount for this current objective |
-| `INTERACT_WITH_NPC` | NPC key | Accepted conversation with that NPC; amount must be 1 |
-| `ENTER_ROOM` | Room key | Actual accepted movement into that room; amount must be 1 |
+## Recommended import checks
 
-Handover's optional `recipientNpcKey` defaults to the assigning NPC. The quest
-must already be active, this must be its current objective, and the recipient
-must be visible. One delivery applies to only one eligible quest, in authored
-order. `HAVE_ITEM` records a milestone; dropping the item later does not undo it.
-New assignment can satisfy current possession/conversation objectives immediately.
-Read-only queries never advance objectives. No row means NOT_STARTED; ACTIVE and
-COMPLETED progress persists per player. Completed quests never restart.
+When the backend imports the YAML content, it should check at least the following:
 
-Only item rewards are supported: `rewards: [{type: ITEM, itemKey: badge, amount: 1}]`.
-They are granted once on completion. If a reward will not fit, the triggering
-command is rejected atomically; make room and retry. Currency rewards are rejected
-under E18-02. The existing chalk sample still uses a conversation return objective;
-these additions do not rewrite the storyline.
+1. The `schemaVersion` is supported, and required fields have the expected types.
+2. Keys are unique within their content types.
+3. References point to existing content, such as the starting tile, room connections, NPC dialogs, event triggers, quest objectives, and recipe results.
+4. Values are within allowed ranges, such as non-negative item weights, positive quantities, valid directions, and chance percentages between 0 and 100.
+5. Connections and schedules are consistent; for example, a referenced tile belongs to the specified room.
 
-## Events (schema 1)
+Invalid content should be reported during import with the file and key, rather than silently ignored.
 
-Each entry in `events` has stable `key`, optional `name`/`description`, `triggerType`,
-`triggerConfig`, numeric `chancePercent` (0–100), boolean `oncePerSession`, and a
-nonempty `actions` list. Supported triggers/config fields:
-
-| Trigger | `triggerConfig` |
-|---|---|
-| `ITEM_PICKED_UP` | `{itemKey: chalk}` |
-| `INTERACT_WITH_NPC` | `{npcKey: teacher-01}` |
-| `ENTER_ROOM` | `{roomKey: classroom}` |
-| `OBJECT_OPENED` | `{objectKey: locker}` |
-| `QUEST_COMPLETED` | `{questKey: find-chalk}` |
-| `GAME_TIME` | `{atDateTime: '2000-09-01T10:00:00'}` |
-
-Actions contain `type` and `config`:
-
-- `SHOW_MESSAGE`: `{text: 'The bell rings.'}`
-- `GIVE_ITEM`: `{itemKey: chalk, amount: 1}` (triggering player's inventory)
-- `OPEN_OBJECT`: `{objectKey: locker}` (shared open state)
-- `SPAWN_ITEM`: `{itemKey: chalk, amount: 1, tileKey: classroom-0-0}` (shared ground items)
-
-The backend resolves all keys and validates action fields; scripts, arbitrary
-state patches and unsupported action types fail. Events do not recursively trigger
-events or start quests. Probabilities use an injectable random source; 0 never
-fires and 100 always fires. Command-event decisions/effect counters persist per
-player. The legacy name `oncePerSession` means once per persistent player identity
-across reconnects/restarts; even a missed roll is recorded. False evaluates once
-per matching accepted action. Rejected actions and queries never evaluate events.
-
-GAME_TIME requires `oncePerSession: true` and instead evaluates once per world.
-It is an absolute one-off trigger; use a new key for another occurrence. It allows
-SHOW_MESSAGE, OPEN_OBJECT and SPAWN_ITEM, not personal GIVE_ITEM. The independent
-world timeline catches up due events in timestamp/key order after downtime, and
-persists decisions/effects in one transaction. Announcements are queued for
-currently enrolled players and delivered with their next accepted non-query
-command. Views and time/quest queries remain read-only. Timed messages are not
-streamed as SSE gameplay payloads. Recurring schedules/event chains and extensive
-random-event systems remain deferred (E18-07).
-
-## Simple daily schedules (schema 2)
-
-The existing schema-1 weekday example stays inactive metadata (`E18-07`). To author
-a supported simple routine, use schema 2 without weekday/date selectors:
-
-```yaml
-schemaVersion: 2
-schedules:
-- key: teacher-daily
-  npcKey: teacher-01
-  entries:
-  - startTime: '08:00'
-    endTime: '12:00'
-    roomKey: school-office
-    tileKey: office-0-0
-```
-
-Each NPC has at most one daily routine. `npcKey` identifies its owner; an optional
-NPC `scheduleKey` is legacy authoring metadata, not an activation flag. Entries need
-quoted ISO local start/end times and a walkable tile; optional roomKey must match.
-Intervals are half-open, may cross midnight, cannot be empty or overlap. Gaps use
-the NPC's walkable initial tile. The backend derives the current location from the
-persisted authoritative clock, including after downtime, and persists/publishes
-changes on an independent server tick. It never advances game time per command.
-See [timeline configuration](../../Backend/README.md#game-logic-and-evolving-content).
-
-## Verify before publishing content
-
-From `Backend/`, with JDK 21 and Docker running, run `.\mvnw.cmd -B verify`
-(`./mvnw -B verify` on Linux/macOS). Loader tests cover malformed YAML, bad types,
-missing references, unsupported mechanics and overlapping schedules. Production
-PostgreSQL tests cover safe additions/text updates, unsafe removals, item/quest
-effects, shared doors, event rollback/restart and V5-to-V6 upgrade preservation.
-`src/test/resources/gameplay` is a test-only mechanics example, not a second story
-source. See [backend contracts](../../Backend/README.md) and the
-[root project guide](../../README.md).
+Production runtime integration (E02-05, E05, E06-08, E11-01/E11-04, E12-05):
+with APP_WORLD_CONTENT_PATH configured, startup validates optional items, objects,
+NPCs, dialogs, recipes and quests alongside world/rooms, then atomically imports
+all definitions. V5 adds separate definition, world snapshot, player snapshot and
+quest progress tables; V1-V4 are unchanged. Runtime content seeds each item/NPC key
+once, including items without an initial tile, and never resets inventories or
+respawns collected items. Unsafe key removal and quest objective changes fail.
+The persisted engine adapter restores position, inventory, dialogue, shared items,
+NPC locations and derived player occupancy under existing world transactions.
+Verify GameplayYamlLoaderTest and the PostgreSQL runtime integration suite.
+Live enrollment and commands (E02-06, E08-06, E09-03/E09-05/E09-06, E10-02):
+POST /api/game/start with a bearer session initializes a player/backpack once and
+preserves existing progress on repeated calls. GET remains read-only. With content
+configured, time/show quests and the existing engine commands execute against
+persisted state. Talking to assignedByNpcKey starts a quest; ordered HAVE_ITEM,
+INTERACT_WITH_NPC and ENTER_ROOM objectives advance from accepted server state.
+Completed progress is persisted per player. HAND_OVER_ITEM, rewards, quest-triggered
+events and schedules remain unsupported; nonempty rewards fail validation. The
+example quest has no currency reward, consistent with E18-02. Its return path is
+explicitly authored. Changed state/quest progress queues metadata invalidations
+for all enrolled players in that world only after successful commit; rejected and
+unchanged commands publish nothing. Verify QuestProgressRulesTest,
+GameStartControllerTest and LiveGameplayIntegrationTest (Docker required).
+Carla command integration (E01-02–E01-07, E14-01–E14-03): unknown deterministic
+commands now fall back to the configured school AI. Set AI_API_KEY in the root
+.env for Compose, or the process environment for Maven; AI_BASE_URL defaults to
+https://carla.htl-kaindorf.at/api and AI_MODEL to kaindorf/Qwen3.5-9B.
+No key means deterministic-only operation. No key is sent to the browser or stored
+in game snapshots. actions.yaml supplies bounded, validated instructions/schema;
+TIME and QUESTS are supported, direct START_QUEST remains unsupported.
+Visible context is read in a short read-only transaction, then the provider is
+called without any open transaction/world lock. Recognized proposals are executed
+only after reloading current state under the world lock, checking player version
+and visible-context equality, and running the normal engine validation. Concurrent
+changes produce CONFLICT instead of applying stale intent. Failures/malformed
+responses return AI_UNAVAILABLE without saves; unclear input can ask a bounded
+clarification question. HTTP response bodies are capped at 64 KiB, connect timeout
+is 2 seconds and read timeout 8 seconds, with at most two attempts.
+The frontend uses the same command endpoint/loading/history and never contacts
+Carla directly. Provider testing for this integration uses simulated responses;
+a real Carla request is deliberately not run without an explicitly configured key.

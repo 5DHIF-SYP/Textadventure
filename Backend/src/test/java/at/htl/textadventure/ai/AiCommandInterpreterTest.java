@@ -31,6 +31,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AiCommandInterpreterTest {
 
+    @Test
+    @DisplayName("NFR-12/NFR-13: retry diagnostics omit credentials, prompts, context and provider bodies")
+    void logsSafeRetryDiagnostics() {
+        AiClient client = (instructions, message) -> { throw new AiUnavailableException("password=PRIVATE_PROVIDER_SECRET"); };
+        try (var logs = new at.htl.textadventure.logging.RecordedLogs()) {
+            assertEquals(new InterpretationResult.Unavailable(), interpret(client, "glance api_key=PRIVATE_PLAYER_SECRET", CLASSROOM));
+            org.assertj.core.api.Assertions.assertThat(logs.events("ai.attempt_failed")).hasSize(2);
+            org.assertj.core.api.Assertions.assertThat(logs.text()).contains("attempt=1", "attempt=2", "durationMs=", "[REDACTED]")
+                    .doesNotContain("PRIVATE_PROVIDER_SECRET", "PRIVATE_PLAYER_SECRET", CLASSROOM.tileDescription(), INSTRUCTIONS);
+        }
+    }
+
     static final String INSTRUCTIONS = "Return exactly one JSON object matching outputSchema.";
     static final String SCHEMA = "{\"title\":\"GameAction\"}";
 

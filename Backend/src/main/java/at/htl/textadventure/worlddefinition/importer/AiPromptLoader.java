@@ -39,6 +39,9 @@ public class AiPromptLoader {
         if(!existingTypes.contains("BUY")) actions.add(action("BUY",Map.of("itemKey",entity,"npcKey",entity,"amount",amount),List.of("type","itemKey","npcKey")));
         if(!existingTypes.contains("EXCHANGE")) actions.add(action("EXCHANGE",Map.of("itemKey",entity,"targetKey",entity,"npcKey",entity,"amount",amount),List.of("type","itemKey","targetKey","npcKey","amount")));
         if(!existingTypes.contains("INTERACT")) actions.add(action("INTERACT",Map.of("targetKey",entity,"interaction",Map.of("enum",List.of("PET","INTERACT"))),List.of("type","targetKey","interaction")));
+        if(!existingTypes.contains("OPEN")) actions.add(action("OPEN",Map.of("targetKey",entity),List.of("type","targetKey")));
+        if(!existingTypes.contains("GIVE")) actions.add(action("GIVE",Map.of("itemKey",entity,"npcKey",entity),List.of("type","itemKey","npcKey")));
+        if(!existingTypes.contains("CHOOSE")) actions.add(action("CHOOSE",Map.of("npcKey",entity,"choice",amount),List.of("type","npcKey","choice")));
         adapted.put("oneOf",actions);
         try { return new Prompt(String.join("\n",lines)+"\nUse BUY/EXCHANGE for visible shop offers. Use INTERACT with PET or INTERACT for authored object actions. Shop items are offers, not ground items.",new ObjectMapper().writeValueAsString(adapted)); }
         catch(JsonProcessingException invalid) { throw new ContentValidationException("Invalid AI output schema",invalid); }

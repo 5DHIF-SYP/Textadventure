@@ -15,9 +15,11 @@ public class GameClockConfiguration {
     @ConditionalOnProperty(prefix = "game.clock", name = "initialize-on-startup", havingValue = "true", matchIfMissing = true)
     public ApplicationRunner initializeGameClocks(GameClockService service, GameClockStore store) {
         return arguments -> {
-            for (String worldKey : store.findWorldKeys()) {
+            var worlds = store.findWorldKeys();
+            for (String worldKey : worlds) {
                 service.initialize(worldKey);
             }
+            org.slf4j.LoggerFactory.getLogger(GameClockConfiguration.class).info("clock.initialization_completed worlds={}", worlds.size());
         };
     }
 }

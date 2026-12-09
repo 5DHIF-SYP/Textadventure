@@ -31,6 +31,19 @@ class PlayerSessionServiceTest {
     private final Map<String, StoredPlayerSession> persisted = new HashMap<>();
     private PlayerSessionService sessions;
 
+    @Test
+    @DisplayName("NFR-12/NFR-07: session lifecycle logs identify players without names, tokens or hashes")
+    void logsLifecycleWithoutCredentials() {
+        try (var logs = new at.htl.textadventure.logging.RecordedLogs()) {
+            var issued = sessions.create("PRIVATE_NAME");
+            String hash = persisted.keySet().iterator().next();
+            sessions.authenticate(issued.token());
+            sessions.revoke(issued.token());
+            assertThat(logs.text()).contains("session.created playerId=" + issued.player().id(),
+                    "session.authenticated", "session.revoked").doesNotContain("PRIVATE_NAME", issued.token(), hash);
+        }
+    }
+
     @BeforeEach
     void setUp() {
         when(clock.instant()).thenReturn(now);

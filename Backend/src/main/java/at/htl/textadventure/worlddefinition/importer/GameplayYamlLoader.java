@@ -161,7 +161,7 @@ public class GameplayYamlLoader {
 
     public static GameContent content(GameplayDefinitions definitions, ImportedWorld world) {
         var roomNames=new HashMap<String,String>();world.rooms().forEach(r -> roomNames.put(r.roomKey(),r.name()));
-        var map = new WorldMap(world.tiles().stream().map(t -> new Tile(t.tileKey(),t.description().equals("-")?roomNames.get(t.roomKey()):t.description(),t.walkable(),false)).toList(),
+        var map = new WorldMap(world.tiles().stream().map(t -> new Tile(t.tileKey(),Set.of("-","none").contains(t.description())?roomNames.get(t.roomKey()):t.description(),t.walkable(),false)).toList(),
                 world.connections().stream().map(c -> new TileConnection(c.fromTileKey(),c.direction(),c.toTileKey())).toList());
         var builder = GameContent.builder(map,world.world().startTileKey());
         var tileRooms=new HashMap<String,String>();world.tiles().forEach(t -> tileRooms.put(t.tileKey(),t.roomKey()));

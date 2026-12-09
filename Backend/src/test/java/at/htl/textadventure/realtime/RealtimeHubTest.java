@@ -29,6 +29,24 @@ class RealtimeHubTest {
     private PlayerSessionHandle alice;
     private PlayerSessionHandle bob;
 
+    @Test void workerLogsKeepStreamContextAndRestoreReusedThreads() {
+        try (var logs = new at.htl.textadventure.logging.RecordedLogs()) {
+            UUID stream;
+            try (var ignored = at.htl.textadventure.logging.LogContext.restore(Map.of("requestId", "subscription-request"))) {
+                stream = hub.subscribe(alice, new Client());
+            }
+            try (var ignored = at.htl.textadventure.logging.LogContext.restore(Map.of("requestId", "other-request"))) {
+                executor.runAll();
+                assertThat(org.slf4j.MDC.get("requestId")).isEqualTo("other-request");
+            }
+            assertThat(logs.events("realtime.frame_sent")).singleElement().satisfies(event -> {
+                assertThat(event.getMDCPropertyMap()).containsEntry("requestId", "subscription-request");
+                assertThat(event.getFormattedMessage()).contains("streamId=" + stream);
+            });
+            assertThat(at.htl.textadventure.logging.LogContext.snapshot()).isEmpty();
+        }
+    }
+
     @BeforeEach void prepare() {
         hub = new RealtimeHub(sessions, presence, clock, props(32), executor, executor);
         alice = sessions.openHandle(sessions.create("Same name").token());

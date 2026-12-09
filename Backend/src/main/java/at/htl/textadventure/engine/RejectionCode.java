@@ -14,7 +14,7 @@ public enum RejectionCode {
     /** No connection in that direction, or the destination is not walkable or blocked (E02-04). */
     MOVE_BLOCKED("engine.rejected.move-blocked", 0),
 
-    /** Another player is standing on the destination tile (E02-04, E10-04). */
+    /** An explicit non-player collision obstacle occupies the destination (E02-04). */
     TILE_OCCUPIED("engine.rejected.tile-occupied", 0),
 
     /** The way is locked and the player does not carry the right item (E03-03, E03-04, E03-07). */

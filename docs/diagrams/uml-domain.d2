@@ -1,0 +1,130 @@
+# UML domain model: the concepts of the game and their multiplicities (E12-03)
+...@_theme
+direction: right
+
+Welt: {
+  shape: class
+  +key: String
+  +name: String
+  +startKachel: Kachel
+}
+Raum: {
+  shape: class
+  +key: String
+  +name: String
+  +beschreibung: String
+}
+Kachel: {
+  shape: class
+  +key: String
+  +x: int
+  +y: int
+  +begehbar: boolean
+}
+Verbindung: {
+  shape: class
+  +richtung: Richtung
+  "+tuerSchluessel": "Gegenstand?"
+}
+Spieler: {
+  shape: class
+  +id: UUID
+  +name: String
+  +version: long
+  +traglast(): double
+}
+Gegenstand: {
+  shape: class
+  +key: String
+  +name: String
+  +gewicht: double
+  +typ: ItemTyp
+}
+Objekt: {
+  shape: class
+  +key: String
+  +name: String
+  +untersuchen(): String
+}
+Figur: {
+  shape: class
+  +key: String
+  +name: String
+  +dialog: Dialog
+}
+Quest: {
+  shape: class
+  +key: String
+  +name: String
+  +status: QuestStatus
+}
+Ziel: {
+  shape: class
+  +typ: ZielTyp
+  +zielKey: String
+  +menge: int
+}
+Rezept: {
+  shape: class
+  "+eingaben": "Gegenstand[]"
+  +ergebnis: Gegenstand
+}
+Ereignis: {
+  shape: class
+  +ausloeser: String
+  +wahrscheinlichkeit: int
+  +eingetreten: boolean
+}
+
+Raum -> Welt: {
+  source-arrowhead.label: "1..*"
+  target-arrowhead: {shape: diamond; style.filled: true; label: "1"}
+}
+Kachel -> Raum: {
+  source-arrowhead.label: "1..*"
+  target-arrowhead: {shape: diamond; style.filled: true; label: "1"}
+}
+Kachel -> Verbindung: "von" {
+  source-arrowhead: {label: "1"}
+  target-arrowhead: {label: "0..4"}
+}
+Spieler -> Kachel: "steht auf" {
+  source-arrowhead: {label: "0..1"}
+  target-arrowhead: {label: "1"}
+}
+Spieler -> Gegenstand: "trägt" {
+  source-arrowhead: {label: "0..1"}
+  target-arrowhead: {label: "0..*"}
+}
+Gegenstand -> Kachel: "liegt auf" {
+  source-arrowhead: {label: "0..*"}
+  target-arrowhead: {label: "0..1"}
+}
+Objekt -> Kachel: "steht auf" {
+  source-arrowhead: {label: "0..*"}
+  target-arrowhead: {label: "1"}
+}
+Figur -> Kachel: "steht auf" {
+  source-arrowhead: {label: "0..*"}
+  target-arrowhead: {label: "1"}
+}
+Figur -> Quest: "vergibt" {
+  source-arrowhead: {label: "1"}
+  target-arrowhead: {label: "0..*"}
+}
+Ziel -> Quest: {
+  source-arrowhead.label: "1..*"
+  target-arrowhead: {shape: diamond; style.filled: true; label: "1"}
+}
+Spieler -> Quest: "verfolgt" {
+  source-arrowhead: {label: "0..*"}
+  target-arrowhead: {label: "0..*"}
+}
+Rezept -> Gegenstand: "kombiniert" {
+  source-arrowhead: {label: "0..*"}
+  target-arrowhead: {label: "2..*"}
+}
+Ereignis -> Raum: "betrifft" {
+  source-arrowhead: {label: "0..*"}
+  target-arrowhead: {label: "0..1"}
+}

@@ -12,9 +12,14 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Executor;
+import at.htl.textadventure.logging.LogContext;
+import at.htl.textadventure.logging.SafeLog;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Instance-local, bounded connection registry. Network writes run only on the delivery executor. */
 public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
+    private static final Logger LOG = LoggerFactory.getLogger(RealtimeHub.class);
     private final PlayerSessionService sessions;
     private final PlayerPresence presence;
     private final Clock clock;
@@ -45,6 +50,7 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
         synchronized (connections) {
             long own = connections.values().stream().filter(c -> c.handle.playerId().equals(handle.playerId())).count();
             if (stopped || connections.size() + closing >= properties.maxConnections() || own >= properties.maxConnectionsPerPlayer()) {
+                LOG.warn("realtime.subscription_rejected code=CAPACITY playerId={}", handle.playerId());
                 throw new RealtimeCapacityException();
             }
             connections.put(connection.id, connection);
@@ -52,9 +58,11 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
         }
         try { executor.execute(() -> drain(connection)); }
         catch (RuntimeException rejected) {
-            unsubscribe(connection.id);
+            LOG.warn("realtime.dispatch_rejected streamId={}", connection.id, SafeLog.exception(rejected));
+            unsubscribe(connection.id, "dispatch_rejected");
             throw new RealtimeCapacityException();
         }
+        LOG.info("realtime.subscribed streamId={} playerId={}", connection.id, handle.playerId());
         return connection.id;
     }
 
@@ -64,9 +72,13 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
         // Even slow-consumer completion must stay off the committing thread. Capture the
         // audience now so a newly opened connection cannot receive an older publication.
         if (!recipients.isEmpty()) {
-            executor.execute(() -> recipients.forEach(connection -> {
-                offer(connection, new Message("state-changed", notification.notificationId()));
-            }));
+            var context = LogContext.snapshot();
+            executor.execute(() -> {
+                try (var ignored = LogContext.restore(context)) {
+                    LOG.debug("realtime.fanout notificationId={} connections={}", notification.notificationId(), recipients.size());
+                    recipients.forEach(connection -> offer(connection, new Message("state-changed", notification.notificationId())));
+                }
+            });
         }
     }
 
@@ -75,7 +87,7 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
         Instant now = clock.instant();
         for (var connection : snapshot()) {
             if (!now.isBefore(connection.endsAt) || !now.isBefore(connection.expiresAt)) {
-                unsubscribe(connection.id);
+                unsubscribe(connection.id, "expired");
             } else {
                 offer(connection, new Message(null, null));
             }
@@ -93,15 +105,27 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
                 if (!connection.running) { connection.running = true; schedule = true; }
             }
         }
-        if (overflow) { unsubscribe(connection.id); return false; }
+        if (overflow) {
+            LOG.warn("realtime.queue_full streamId={} resyncRequired=true", connection.id);
+            unsubscribe(connection.id, "queue_full"); return false;
+        }
         if (schedule) {
             try { executor.execute(() -> drain(connection)); }
-            catch (RuntimeException rejected) { unsubscribe(connection.id); return false; }
+            catch (RuntimeException rejected) {
+                LOG.warn("realtime.dispatch_rejected streamId={}", connection.id, SafeLog.exception(rejected));
+                unsubscribe(connection.id, "dispatch_rejected"); return false;
+            }
         }
         return true;
     }
 
     private void drain(Connection connection) {
+        try (var ignored = LogContext.restore(connection.context)) {
+            drainMessages(connection);
+        }
+    }
+
+    private void drainMessages(Connection connection) {
         while (true) {
             Message message;
             synchronized (connection) {
@@ -113,7 +137,7 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
                 // Re-read persistent authorization immediately before each frame or heartbeat.
                 sessions.revalidate(connection.handle);
                 if (!clock.instant().isBefore(connection.endsAt) || connection.closed) {
-                    unsubscribe(connection.id);
+                    unsubscribe(connection.id, "expired");
                     return;
                 }
                 if (message.type == null) { connection.client.heartbeat(); }
@@ -121,28 +145,46 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
                     connection.sequence = Math.incrementExact(connection.sequence);
                     connection.client.send(new RealtimeEnvelope(1, connection.id, connection.sequence,
                             message.type, message.notificationId, clock.instant()));
+                    LOG.debug("realtime.frame_sent streamId={} notificationId={} sequence={} type={}",
+                            connection.id, message.notificationId, connection.sequence, message.type);
                 }
             } catch (Exception disconnectedOrUnauthorized) {
-                unsubscribe(connection.id);
+                if (disconnectedOrUnauthorized instanceof java.io.IOException
+                        || disconnectedOrUnauthorized instanceof at.htl.textadventure.application.session.InvalidPlayerSessionException) {
+                    LOG.debug("realtime.delivery_stopped streamId={} type={}", connection.id,
+                            disconnectedOrUnauthorized.getClass().getSimpleName());
+                } else {
+                    LOG.error("realtime.delivery_failed streamId={}", connection.id, SafeLog.exception(disconnectedOrUnauthorized));
+                }
+                unsubscribe(connection.id, "delivery_stopped");
                 return;
             }
         }
     }
 
     public void unsubscribe(UUID streamId) {
+        unsubscribe(streamId, "client_closed");
+    }
+
+    private void unsubscribe(UUID streamId, String reason) {
         Connection connection;
         synchronized (connections) {
             connection = connections.remove(streamId);
             if (connection != null) { closing++; presence.disconnected(connection.handle.playerId()); }
         }
         if (connection != null) {
+            LOG.info("realtime.unsubscribed streamId={} playerId={} reason={}", streamId, connection.handle.playerId(), reason);
             synchronized (connection) { connection.closed = true; connection.pending.clear(); }
             try {
                 closeExecutor.execute(() -> {
-                    try { connection.client.close(); } catch (RuntimeException ignored) { /* Already disconnected. */ }
+                    try (var ignored = LogContext.restore(connection.context)) { connection.client.close(); }
+                    catch (RuntimeException failure) {
+                        LOG.debug("realtime.close_failed streamId={} type={}", streamId, failure.getClass().getSimpleName());
+                    }
                     finally { synchronized (connections) { closing--; } }
                 });
             } catch (RuntimeException rejected) {
+                LOG.warn("realtime.close_dispatch_rejected streamId={}", streamId, SafeLog.exception(rejected));
                 // Fail closed: retain the capacity reservation; servlet timeout remains a fallback.
                 // Never block maintenance or a transaction callback on a socket completion.
             }
@@ -166,6 +208,7 @@ public class RealtimeHub implements CommittedNotificationSink, AutoCloseable {
         private final UUID id = UUID.randomUUID();
         private final PlayerSessionHandle handle;
         private final RealtimeClient client;
+        private final Map<String, String> context = LogContext.snapshot();
         private final Instant endsAt;
         private final Instant expiresAt;
         private final ArrayDeque<Message> pending = new ArrayDeque<>();

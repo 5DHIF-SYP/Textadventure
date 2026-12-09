@@ -9,6 +9,7 @@ import java.util.Optional;
 
 @Service
 public class AiCommandFallback {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(AiCommandFallback.class);
     public record Proposal(AiContextService.Snapshot snapshot,InterpretationResult result) { }
     private final AiClient client;
     private final CommandInterpreter interpreter;
@@ -24,7 +25,10 @@ public class AiCommandFallback {
         var snapshot=contexts.capture(player,runtime);
         return snapshot.map(value -> {
             try { return new Proposal(value,interpreter.interpret(text,value.context())); }
-            catch(RuntimeException failure) { return new Proposal(value,new InterpretationResult.Unavailable()); }
+            catch(RuntimeException failure) {
+                LOG.error("ai.fallback_failed", at.htl.textadventure.logging.SafeLog.exception(failure));
+                return new Proposal(value,new InterpretationResult.Unavailable());
+            }
         });
     }
 }

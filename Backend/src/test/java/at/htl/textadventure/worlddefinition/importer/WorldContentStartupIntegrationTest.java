@@ -56,7 +56,7 @@ class WorldContentStartupIntegrationTest {
     }
 
     @Test
-    @DisplayName("E12-05/E11-01/E02-06: configured startup imports authored files; restart updates definitions without resetting progress")
+    @DisplayName("E12-05/E11-01/E02-06: configured startup imports fixture files; restart updates definitions without resetting progress")
     void startupAndRestartPreserveProgress() throws Exception {
         at.htl.textadventure.application.session.IssuedPlayerSession session;
         at.htl.textadventure.persistence.PlayerState saved;
@@ -73,9 +73,13 @@ class WorldContentStartupIntegrationTest {
             saved = context.getBean(WorldTransactions.class).inWorld("main-world", world ->
                     context.getBean(PlayerStateRepository.class).savePosition(player.playerId(), world.worldKey(), "main-hall-1-0", player.version()));
         }
-        String world = Files.readString(source.resolve("world.yaml")).replace("name: Main World", "name: Updated World")
-                .replace("realSecondsPerGameDay: 1200", "realSecondsPerGameDay: 2400");
-        Files.writeString(source.resolve("world.yaml"), world);
+        var yaml = new org.yaml.snakeyaml.Yaml(new org.yaml.snakeyaml.constructor.SafeConstructor(new org.yaml.snakeyaml.LoaderOptions()));
+        java.util.Map<String, Object> world = yaml.load(Files.readString(source.resolve("world.yaml")));
+        world.put("name", "Updated World");
+        var authoredTime = new java.util.LinkedHashMap<Object, Object>((java.util.Map<?, ?>) world.get("gameTime"));
+        authoredTime.put("realSecondsPerGameDay", 2400);
+        world.put("gameTime", authoredTime);
+        Files.writeString(source.resolve("world.yaml"), yaml.dump(world));
         try (var context = start(source)) {
             assertThat(context.getBean(PlayerStateRepository.class).findById(session.player().id())).contains(saved);
             assertThat(context.getBean(WorldDefinitionRepository.class).findWorld("main-world").orElseThrow().name()).isEqualTo("Updated World");

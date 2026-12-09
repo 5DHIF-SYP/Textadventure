@@ -30,14 +30,14 @@ class WorldContentConfigurationTest {
     }
 
     @Test
-    @DisplayName("E12-05: an explicit external path is bound and the real authored slice is passed to synchronization")
+    @DisplayName("E12-05: an explicit external path is bound and the real fixture slice is passed to synchronization")
     void bindsExternalDirectory() {
         var sync = mock(WorldDefinitionSync.class);
-        Path source = Path.of("..", "Story", "content-yaml").toAbsolutePath().normalize();
+        Path source = at.htl.textadventure.support.TestContent.gameplay();
         runner(sync).withPropertyValues("app.world-content.path=" + source.toString().replace('\\', '/')).run(context -> {
             assertThat(context.getBean(WorldContentProperties.class).path()).isEqualTo(source);
             context.getBean(ApplicationRunner.class).run(new DefaultApplicationArguments());
-            verify(sync).synchronizeGameplay(argThat(content -> content.world().worldKey().equals("main-world") && content.tiles().size() == 433), any());
+            verify(sync).synchronizeGameplay(argThat(content -> content.world().worldKey().equals("main-world") && content.tiles().size() == 2), any());
         });
     }
 
