@@ -1,5 +1,91 @@
 # Textadventure Backend
 
+## Final story runtime (current contract)
+
+The user's approved scope includes the final story's sticker/coin trading and
+weekday schedules (`E06-07`, limited exceptions to `E18-02`, `E18-03`, `E18-07`).
+All ten authored gameplay YAML files remain identical to the story branch.
+Configure `APP_WORLD_CONTENT_PATH` as before; no additional content source exists.
+The root README describes the playable quest and remaining prose-only content.
+
+- Schema-1 room entity references, conditional `requires.hasItem` choices,
+  `DIALOG_NODE_REACHED` events with `START_QUEST`/`TAKE_ITEM`, `GIVE_ITEM` quest
+  objectives, `FIND_INFORMATION`, `INTERACT_OBJECT`, pet hints, contained items,
+  `requiresItemKey`, recipe quantities and weekly routines now execute.
+- Legacy `*-intro` dialogues resolve to a unique dialogue owned by the NPC;
+  abbreviated NPC references resolve uniquely. Missing `room-0-0` aliases resolve
+  only for a room with one tile. The answer-key room/lock aliases resolve through
+  the authored containing object. Other invalid references still fail startup.
+  A bare `description: -` is read as the literal placeholder in memory; runtime
+  tile views use the room name for this placeholder. Source bytes are untouched.
+- Weekly entries use the authoritative calendar date, half-open times and the
+  starting weekday for overnight entries. Null locations mean the NPC's home;
+  room-only locations choose the nearest walkable tile to home, with stable-key
+  tie-breaking. Free-text activity labels do not invent patrol/random movement.
+  Daily schema-2 entries continue to work. Restart/downtime derives the current
+  location directly, rather than replaying obsolete movements.
+- Examining relevant room objects and hearing spoken room/NPC clues records
+  knowledge per player. Matching uses the referenced room name or NPC surname
+  from the definitions. Ordered objectives reuse known facts/interactions but
+  never consume an item or complete a future handover early. The classroom's
+  authored event assigns the quest; merely talking to WL does not.
+- `pet <target>`, `interact with <target>`, `take <amount> <item>`,
+  `buy <amount> <item> from <npc>` and
+  `exchange <amount> <item> for <currency> with <npc>` use the normal parser,
+  engine, transaction and visibility checks. LS/DS abbreviations are accepted.
+  Conditional answers are filtered and revalidated when selected. Dialogue item
+  debits, grants and progress changes are atomic; once decisions persist.
+- Contained items are not seeded on the floor. A successful tool interaction
+  grants the item and persists a shared claim; failure cannot consume the claim.
+  The shelf's unique answer key cannot be duplicated by another player/restart.
+- AI receives visible shop offers alongside visible/carried entities, never shop
+  stock from an absent NPC or hidden container contents. BUY/EXCHANGE/INTERACT and
+  pickup quantities extend the loaded output schema in memory; `actions.yaml`
+  stays untouched. Proposals still use current-state validation and the engine.
+  Provider verification uses simulated responses only.
+
+`game.story.*` settings bind defaults absent from the source YAML. Spring's normal
+environment-variable/property binding applies; for example
+`GAME_STORY_UNIT_PRICE=10` or `--game.story.coin-interval-seconds=300`.
+
+| Property | Default |
+|---|---|
+| `coin-item`, `base-item`, `large-item` | `coin`, `lumbus-sticker`, `dixi-sticker` |
+| `large-value` | 10 base stickers per large sticker; coin/base are both worth 1 |
+| `shop-npc`, `sale-item` | `staff-rosie`, `musical-tickets` |
+| `unit-price`, `tax-percent` | 10 LS per ticket, 20%; tax rounds up to whole LS |
+| `coin-interval-seconds` | 300 game seconds, independent of the real-time scale |
+| `lower-landing`, `upper-landing` | `eg-hallway-30-22`, `og-hallway-31-2` |
+
+Economy binding activates only when all referenced items/NPC and the authored coin
+machine exist. The two floor endpoints add reciprocal SOUTH/NORTH exits only when
+both exist; an authored conflicting exit fails rather than being overwritten.
+These are integration defaults, not changes to the story map. Denomination values
+cannot silently change on an existing save. Definition mechanics affecting saved
+quests/events still require explicit migrations.
+
+Additive **V7** adds `world_story_clock` (last processed recurring coin period) and
+`story_compatibility_archive` (original demo map/definitions). Published V1–V6
+remain unchanged. JSON snapshots add nullable-default player knowledge/pet counters
+and shared container claims; V5/V6 snapshots restore with empty defaults. The world
+lock protects coin catch-up and shared claims. Catch-up caps the ground coin stack
+at the authored maximum and records every elapsed period, including capped ones.
+
+An explicit, narrow compatibility upgrade recognizes only the original
+`main-world` two-tile demo when importing the final campus. It archives the old
+definitions, retains old stable IDs at reserved nonwalkable coordinates, preserves
+legacy definitions/quests, and moves players, ground items and NPCs from those two
+tiles to the new starting tile once. Backpacks, grants, completed objectives and
+clock anchors are preserved. This does not relax deletion checks for other maps.
+
+Run `.\mvnw.cmd -B verify` with JDK 21 and Docker (or `./mvnw -B verify`).
+`SchoolStoryIntegrationTest` walks the actual final quest through production
+services/PostgreSQL, rejects premature/underfunded trades and handovers, checks
+restart/coin idempotence, and upgrades an existing demo twice. Pure content/rule
+tests cover all map imports, quantities, rates, stack limits and weekday edges.
+Legacy examples live only in `src/test/resources/legacy-content`; no test fixture
+is packaged as runtime content. Story source ownership stays with the story team.
+
 ## Live gameplay integration
 
 This current contract supersedes the older scaffold/deferred-runtime status notes
@@ -126,7 +212,7 @@ See [the YAML contract and examples](../Story/content-yaml/README.md) before aut
   ticker lag. The world timeline persists current positions and publishes after
   commit independently of player input. It derives the current interval after
   downtime rather than replaying obsolete intermediate moves. Legacy schema-1
-  weekday schedules remain inactive metadata (E18-07).
+  weekday schedules now execute under the explicit final-story approval (E06-07).
 
 `WorldTimelineService` starts ticking after application readiness, every 1000 ms
 by default. Configure `game.timeline.tick-ms` / `GAME_TIMELINE_TICK_MS` and
