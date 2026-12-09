@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { maxCommandLength, type GameView } from '../api/types';
-import type { GamePhase, HistoryEntry } from '../game/useGame';
+import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
 import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
 import { uiText } from './uiText';
 import HistoryReply from '../game/HistoryReply';
 import { buildTerminalPages } from '../game/terminalPages';
 import { RoomContents } from './RoomContents';
+import { DebugWindow } from './DebugWindow';
 import './GameScreen.css';
 
 interface Props {
@@ -18,6 +19,7 @@ interface Props {
     session?: PlayerSession | null;
     sessionRequired?: boolean;
     connected?: boolean;
+    diagnosticIssue?: DiagnosticIssue;
     onStartSession?(playerName: string): Promise<boolean>;
     onCommand(text: string): boolean;
     onRetry(): void;
@@ -48,7 +50,7 @@ function LocationEntry({ view }: { view: GameView }) {
     );
 }
 
-export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, onStartSession, onCommand, onRetry }: Props) {
+export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, onStartSession, onCommand, onRetry }: Props) {
     const [command, setCommand] = useState('');
     const [playerName, setPlayerName] = useState('');
     const [recall, setRecall] = useState<CommandRecall>();
@@ -133,6 +135,15 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     {view?.gameTime && <span>{uiText.gameTime(view.gameTime.day, view.gameTime.time)}</span>}
                     <span>{buildVersion ? uiText.appVersion(buildVersion) : uiText.developmentBuild}</span>
                 </div>
+                <DebugWindow
+                    phase={phase}
+                    fixtureMode={fixtureMode}
+                    sessionActive={Boolean(session)}
+                    connected={Boolean(connected)}
+                    entryCount={entries.length}
+                    location={view?.location.name}
+                    issue={diagnosticIssue}
+                />
             </header>
 
             <div

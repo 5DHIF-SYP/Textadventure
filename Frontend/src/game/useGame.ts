@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameRequestError } from '../api/client';
 import { getGameApi, useLocalFixtures } from '../api/gameApi';
-import type { PlayerSession, PlayerSessionApi } from '../api/session';
+import { SessionRequestError, type PlayerSession, type PlayerSessionApi } from '../api/session';
 import { subscribeToGameEvents } from '../api/events';
 import { readHelp } from '../api/help';
 import { maxCommandLength, type GameView } from '../api/types';
@@ -17,6 +17,24 @@ type NewEntry =
 
 export type HistoryEntry = NewEntry & { id: number };
 export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
+
+type DiagnosticOperation = 'loadView' | 'restoreSession' | 'startSession' | 'refreshView' | 'sendCommand';
+
+export interface DiagnosticIssue {
+    operation: DiagnosticOperation;
+    reason: 'failed' | 'timeout' | 'rejected';
+    httpStatus?: number;
+    time: string;
+}
+
+function requestIssue(operation: DiagnosticOperation, error: unknown): DiagnosticIssue {
+    return {
+        operation,
+        reason: error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'failed',
+        httpStatus: error instanceof GameRequestError || error instanceof SessionRequestError ? error.status : undefined,
+        time: new Date().toISOString(),
+    };
+}
 
 const requestRejectionMessages = new Map<string, string>([
     ['INVALID_REQUEST', uiText.invalid],
@@ -40,6 +58,7 @@ export function useGame(
     const [session, setSession] = useState<PlayerSession | null>(null);
     const [sessionRequired, setSessionRequired] = useState(Boolean(sessionApi));
     const [connected, setConnected] = useState(false);
+    const [diagnosticIssue, setDiagnosticIssue] = useState<DiagnosticIssue>();
     const activeRequest = useRef<AbortController | null>(null);
     const nextId = useRef(1);
     const [pendingRealtime, setPendingRealtime] = useState<{ revision: number; changed: boolean; session: PlayerSession }>();
@@ -77,6 +96,7 @@ export function useGame(
             (error: unknown) => {
                 if (controller.signal.aborted) return;
 
+                setDiagnosticIssue(requestIssue('loadView', error));
                 setView(undefined);
                 if (error instanceof GameRequestError && (error.status === 404 || error.status === 501)) {
                     append({ kind: 'message', text: uiText.viewUnavailable });
@@ -106,8 +126,10 @@ export function useGame(
             }
             activeRequest.current = null;
             void requestView();
-        }).catch(() => {
-            if (!controller.signal.aborted) setPhase('offline');
+        }).catch((error: unknown) => {
+            if (controller.signal.aborted) return;
+            setDiagnosticIssue(requestIssue('restoreSession', error));
+            setPhase('offline');
         }).finally(() => {
             if (activeRequest.current === controller) activeRequest.current = null;
         });
@@ -134,8 +156,11 @@ export function useGame(
             activeRequest.current = null;
             await requestView();
             return true;
-        } catch {
-            if (!controller.signal.aborted) setPhase('offline');
+        } catch (error) {
+            if (!controller.signal.aborted) {
+                setDiagnosticIssue(requestIssue('startSession', error));
+                setPhase('offline');
+            }
             return false;
         } finally {
             if (activeRequest.current === controller) activeRequest.current = null;
@@ -176,8 +201,10 @@ export function useGame(
                 append({ kind: 'event', eventType: 'world', text: uiText.worldUpdated });
                 append({ kind: 'view', view: current });
             }
-        }).catch(() => {
-            if (!controller.signal.aborted) setPhase('offline');
+        }).catch((error: unknown) => {
+            if (controller.signal.aborted) return;
+            setDiagnosticIssue(requestIssue('refreshView', error));
+            setPhase('offline');
         });
         return () => controller.abort();
     }, [append, pendingRealtime, phase, resolveApi, sessionRequired, session]);
@@ -212,15 +239,19 @@ export function useGame(
                 const reply = result.status === 'rejected'
                     ? { ...result, message: requestRejectionMessages.get(result.code) ?? result.message }
                     : result;
+                if (result.status === 'rejected') {
+                    setDiagnosticIssue({ operation: 'sendCommand', reason: 'rejected', time: new Date().toISOString() });
+                }
                 append({ kind: 'reply', reply: commandHistoryEntry(reply) });
                 if (result.status === 'ok') {
                     if (result.inventory || result.result) setView(result.view);
                     else showView(result.view);
                 }
                 setPhase('ready');
-            } catch {
+            } catch (error) {
                 if (controller.signal.aborted) return;
 
+                setDiagnosticIssue(requestIssue('sendCommand', error));
                 append({ kind: 'message', text: uiText.uncertain });
                 activeRequest.current = null;
                 void loadView();
@@ -233,5 +264,5 @@ export function useGame(
         return true;
     }, [append, loadView, phase, resolveApi, showView]);
 
-    return { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected };
+    return { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected, diagnosticIssue };
 }

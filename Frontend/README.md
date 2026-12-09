@@ -112,6 +112,16 @@ Client labels, placeholders, error fallbacks and formatting live in
 `src/content/en.ts`; help is in `src/content/help.en.ts`. Game narrative comes from
 the backend. The UI is text/ASCII without a permanent map.
 
+## Laufzeitdiagnose
+
+Über **Debug** im Kopfbereich lässt sich die standardmäßig geschlossene
+Diagnose öffnen und wieder schließen. Sie zeigt Modus, Konsolenphase,
+Session- und Live-Verbindungsstatus, aktuellen Ort und Anzahl der Verlaufseinträge.
+Der zuletzt beobachtete Fehler bleibt mit Zeitpunkt, betroffenem Vorgang und
+verfügbarem HTTP-Status sichtbar. Die Ansicht nutzt vorhandenen Frontend-Zustand
+und löst keine eigenen Requests aus. Zugangsdaten, rohe Antwortinhalte und
+Stacktraces werden dort nicht angezeigt.
+
 ## Tests, lint and build
 
 ```bash

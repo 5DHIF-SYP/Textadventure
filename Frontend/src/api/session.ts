@@ -10,6 +10,15 @@ export interface PlayerSessionApi {
     initialize?(signal?: AbortSignal): Promise<void>;
 }
 
+export class SessionRequestError extends Error {
+    readonly status: number;
+
+    constructor(message: string, status: number) {
+        super(message);
+        this.status = status;
+    }
+}
+
 const tokenKey = 'textadventure-player-session-token';
 const nameKey = 'textadventure-player-session-name';
 
@@ -59,7 +68,7 @@ export function createPlayerSessionApi(
                     method: 'POST', headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
                     cache: 'no-store', signal,
                 });
-                if (!response.ok) throw new Error('Unable to initialize the player.');
+                if (!response.ok) throw new SessionRequestError('Unable to initialize the player.', response.status);
             });
         },
         async getCurrent(signal) {
@@ -80,7 +89,7 @@ export function createPlayerSessionApi(
                 }
                 return null;
             }
-            if (!response.ok) throw new Error('Unable to restore the player session.');
+            if (!response.ok) throw new SessionRequestError('Unable to restore the player session.', response.status);
 
             const name = playerNameFrom(await readJson(response));
             if (!name) throw new Error('Unexpected player session response.');
@@ -95,7 +104,7 @@ export function createPlayerSessionApi(
                 body: JSON.stringify({ playerName }),
                 signal,
             });
-            if (!response.ok) throw new Error('Unable to start the player session.');
+            if (!response.ok) throw new SessionRequestError('Unable to start the player session.', response.status);
 
             const issued: unknown = await readJson(response);
             const name = playerNameFrom(issued);

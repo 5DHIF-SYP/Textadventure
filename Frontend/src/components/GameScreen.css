@@ -17,9 +17,28 @@ body { margin: 0; }
     margin: 1rem auto;
     padding: 0 1rem;
 }
-.ta-header { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; flex-wrap: wrap; }
+.ta-header { position: relative; display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; flex-wrap: wrap; }
 .ta-header h1 { margin: 0; font-size: clamp(1.4rem, 4vw, 2.1rem); }
 .ta-meta { display: flex; flex-wrap: wrap; gap: .8rem; color: #a8d9c5; }
+.ta-debug { margin-inline-start: auto; }
+.ta-debug-panel {
+    position: absolute;
+    inset-block-start: calc(100% + .4rem);
+    inset-inline-end: 0;
+    z-index: 1;
+    width: min(100%, 28rem);
+    max-height: 38dvh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: .8rem;
+    border: 1px solid #557d70;
+    border-radius: .4rem;
+    background: #142723;
+}
+.ta-debug-panel dl { margin: 0; }
+.ta-debug-panel dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .5rem; }
+.ta-debug-panel dt { color: #a8d9c5; }
+.ta-debug-panel dd { margin: 0; }
 .ta-log {
     overflow-y: auto;
     overflow-wrap: anywhere;
