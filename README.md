@@ -143,6 +143,8 @@ AI diagnostics include attempt number, outcome/type, duration and sanitized inpu
 
 Explicit player start logs requested UUID and created/resumed enrollment preparation with pendingCommit=true. Transaction completion establishes the final outcome; existing start and live-gameplay tests cover initialization/resume preservation.
 
+Startup logs whether content import is disabled, import start and successful counts/duration for the supported definitions. Content paths and authored payloads are omitted; existing content startup/import tests cover successful and failing imports.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
