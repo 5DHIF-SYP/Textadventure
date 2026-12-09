@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
 # Smoke test for the Kubernetes deployment in k8s/textadventure.yaml
-# (database + backend + frontend).
+# (database + backend + frontend + docs).
 #
 # Usage (from the repository root, inside WSL or on the server):
 #   bash k8s/smoke-test.sh                 # cluster + HTTP checks
 #   bash k8s/smoke-test.sh --rollout       # additionally: zero-downtime rolling updates
-#   BASE_URL=http://<host>:8367 bash k8s/smoke-test.sh
+#   BASE_URL=http://<host>:8367 DOCS_URL=http://<host>:8368 bash k8s/smoke-test.sh
 #
 # Requires: kubectl (configured for the cluster) and curl. Exit code 0 = all checks passed.
 # The checks only read; nothing is written to the database.
 set -uo pipefail
 
 BASE_URL="${BASE_URL:-http://localhost:8367}"
+DOCS_URL="${DOCS_URL:-http://localhost:8368}"
 NAMESPACE="${NAMESPACE:-default}"
-APPS="backend frontend"
+APPS="backend frontend docs"
 RUN_ROLLOUT=false
 [ "${1:-}" = "--rollout" ] && RUN_ROLLOUT=true
 
@@ -25,10 +26,12 @@ info() { echo "  [INFO] $*"; }
 k()    { kubectl -n "$NAMESPACE" "$@"; }
 
 # Prints "<status> <content-type>" and stores the body in $BODY_FILE.
+# Requests go to $TARGET, which is the game (BASE_URL) unless a section switches it.
 BODY_FILE="$(mktemp)"
 trap 'rm -f "$BODY_FILE"' EXIT
+TARGET="$BASE_URL"
 fetch() {
-  curl -s -m 10 -o "$BODY_FILE" -w '%{http_code} %{content_type}' "$BASE_URL$1" || echo "000 -"
+  curl -s -m 10 -o "$BODY_FILE" -w '%{http_code} %{content_type}' "$TARGET$1" || echo "000 -"
 }
 
 expect_status() { # path expected-status description
@@ -135,13 +138,26 @@ else
   ok "actuator is not exposed through the frontend"
 fi
 
+echo "== Documentation ($DOCS_URL) =="
+TARGET="$DOCS_URL"
+expect_body   /                           200 '<title>[^<]+</title>' "documentation start page is served"
+DOC_ASSETS="$(grep -Eo '/_astro/[^"]+\.(js|css)' "$BODY_FILE" | sort -u | head -n 5)"
+if [ -z "$DOC_ASSETS" ]; then fail "documentation page references no /_astro/*.js|css"; fi
+for a in $DOC_ASSETS; do expect_status "$a" 200 "documentation asset loads"; done
+expect_status /pagefind/pagefind.js       200 "documentation search index loads"
+expect_status /referenz/datenbank/        200 "documentation subpage is served"
+expect_status /does-not-exist/            404 "unknown documentation path returns 404"
+TARGET="$BASE_URL"
+
 if $RUN_ROLLOUT; then
   for app in $APPS; do
     echo "== Rolling update of $app (zero downtime) =="
     OLD_PODS="$(k get pods -l app="$app" -o jsonpath='{.items[*].metadata.name}')"
     info "old pod(s): $OLD_PODS"
     LOG="$(mktemp)"
-    ( while :; do curl -s -m 2 -o /dev/null -w '%{http_code}\n' "$BASE_URL/api/hello" >> "$LOG"; sleep 0.2; done ) &
+    PROBE_URL="$BASE_URL/api/hello"
+    [ "$app" = "docs" ] && PROBE_URL="$DOCS_URL/"
+    ( while :; do curl -s -m 2 -o /dev/null -w '%{http_code}\n' "$PROBE_URL" >> "$LOG"; sleep 0.2; done ) &
     LOOP_PID=$!
     START=$(date +%s)
     k rollout restart "deploy/$app" >/dev/null

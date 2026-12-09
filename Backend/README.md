@@ -9,6 +9,36 @@ explicit; without that path the production runtime is absent and commands return
 501. With the path, the live engine restores and persists its complete supported
 state through PersistentGameRuntime and GameplayStore.
 
+Players may share an accessible tile. `GameplayStore.load` does not use any other
+player's saved position as a collision obstacle, regardless of session/connection
+status. Player names still appear in the permitted current-tile view. Existing
+connections, walkability, blocked-tile and access checks remain in the engine;
+`WorldState.occupiedTileKeys` is reserved for explicit non-player obstacles and is
+currently empty in production. World locking and optimistic player versions still
+protect concurrent writes and unique-item ownership. No migration or saved-state
+reset is needed (`E02-04`, `E10-01`, `E10-04`, approved shared-tile policy).
+
+`SharedTileMovementIntegrationTest` runs the real importer, runtime, transactions
+and PostgreSQL against a temporary three-position world with a wall and unique
+item. It checks shared spawn/destinations, same-tile visibility, logged-out players,
+simultaneous arrivals, adjacent swaps, rejected wall/missing-exit moves, rollback,
+unique-item races and overlapping positions after application restart. Its YAML is
+test-only and does not replace `Story/content-yaml` in production. Run
+`.\mvnw.cmd -B '-Dtest=SharedTileMovementIntegrationTest' test` with Docker.
+
+Verification on 2026-12-09: `MovementRulesTest`, `DefaultGameEngineTest`,
+`EngineMessagesTest` and `GameBoundaryIntegrationTest` passed all 37 focused checks;
+`SharedTileMovementIntegrationTest` also passed against PostgreSQL. Full `-B verify`
+reported 582 tests: 574 passed, one failure, six errors and one opt-in live-provider
+skip. All database tests were attempted; no live AI requests were made. Full-suite
+failures come from inherited story/test inconsistencies: `quests.yaml` references
+the removed `chalk` item (six content/startup errors), and
+`WorldContentStartupIntegrationTest` still searches for `name: Main World` although
+the source now uses `name: Schulalltag` (one failed update assertion). The story
+source and that startup test are unchanged by the shared-tile work. These issues
+need separate content/test alignment before full verification or authored-content
+startup can succeed.
+
 - Create/resume a bearer session, then POST `/api/game/start` (204). This explicit,
   trusted-identity operation initializes absent player/backpack records only.
   Repeating it preserves saved position, inventory, dialogue, quests and version.
@@ -40,12 +70,20 @@ V5 adds `gameplay_content` (schema version 1 validated definition JSONB),
 `world_game_state` (shared items, NPC positions and per-key seed markers),
 `player_game_state` (inventory and dialogue JSONB), and `player_quest_progress`
 (ACTIVE/COMPLETED plus completed objective keys). Position/version remain in the
-existing player_state table. Occupancy is derived, never persisted in snapshots.
+existing player_state table. Player presence is projected separately for views;
+non-player collision input is runtime-only and currently empty.
 Definition import and runtime changes use the same world lock. Published V1-V4
 are unchanged; snapshots never replace missing state during reads/commands.
 Stable keys cannot disappear and quest assignment/objective changes require an
 explicit progress migration. New definition keys seed once; replay preserves
 collected items, inventories, NPC state and clock references.
+
+The current story retains the published item keys `chalk`, `flashlight`, `battery`
+and `working-flashlight`, plus recipe `charged-flashlight`. New story definitions
+are additive. `AuthoredContentTest` validates supported files from the actual
+`Story/content-yaml` source and checks published item/recipe keys; it has no fixed
+item-count expectation. Do not remove those compatibility definitions to update
+story content without an explicit saved-state migration (`E11-01`, `E12-05`).
 
 ```mermaid
 erDiagram
@@ -59,13 +97,132 @@ erDiagram
 This extends the documented persistence model; the original UML artifact is still
 unavailable, so this is not a claim of full E12-03 source verification.
 `LiveGameplayIntegrationTest` boots the real production importer/runtime, checks
-quest lifecycle, item-transfer concurrency, collisions, enrollment preservation,
+quest lifecycle, item-transfer concurrency, shared-tile movement, enrollment preservation,
 rollback and full-context restart. `RuntimeVisibilityTest`, `GameplayActionsTest`,
 `GameViewClockTest`, `QuestProgressRulesTest`, `GameStartControllerTest` and
 `GameplayYamlLoaderTest` cover projection, publication decisions, rules, input and
 contracts. Run `.\mvnw.cmd -B verify` from Backend/ with Docker (Linux: `./mvnw`).
 
+## Content regression fixtures
+
+Gameplay scenarios, view/quest presentation, AI orchestration, loader contracts,
+configuration and restart tests load fixed test-only YAML through
+`support/TestContent`. The fixture lives under `src/test/resources/content/gameplay/`
+and uses `Regression School` as its display name. Tests may assert that fixture's
+counts and example names without constraining authored story additions. The
+production content path and importer are unchanged; test resources are excluded
+from `target/app.jar`.
+
+`WorldContentStartupIntegrationTest` copies the fixed world/rooms slice and edits
+parsed YAML mappings for the name and authored clock metadata. Its update check
+does not search for an old display name. `AuthoredContentTest` separately loads
+the real `Story/content-yaml` supported slice and checks references and published
+item/recipe keys. Run full `-B verify` with Docker, or target the loader/presentation
+unit checks with `-Dtest=GameplayYamlLoaderTest,RuntimeVisibilityTest,GameplayActionsTest,WorldContentConfigurationTest,WorldYamlLoaderTest`.
+
+`AuthoredContentUpgradeIntegrationTest` uses real PostgreSQL and the production
+importer/runtime to save progress with the published fixture, then restart with
+current authored content. The new import must preserve the player row/version,
+session, inventory, completed quest and clock anchor, update allowed definition
+text, and never respawn a collected item. Run
+`.\mvnw.cmd -B '-Dtest=AuthoredContentTest,AuthoredContentUpgradeIntegrationTest,WorldContentStartupIntegrationTest' test`
+for the authored-source and startup/upgrade regression subset (`E11-01`, `E11-05`,
+`E12-05`, `E17-03`). These tests require Docker; simulated AI tests use only a local
+HTTP fixture, and the opt-in live-provider test remains disabled without a key.
+
+After switching branches, run `.\mvnw.cmd -B clean verify` (`./mvnw -B clean verify`
+on Linux/macOS). Plain incremental `verify` can execute a stale compiled test whose
+source existed on the previous branch. Cleaning removes `target/` build artifacts,
+including those class files; it does not reset databases or container volumes.
+
+Verification on 2026-12-09: `.\mvnw.cmd -B clean verify` succeeded with 584 reported
+tests, 583 passed, zero failures/errors and one opt-in live-provider skip. All
+PostgreSQL tests ran; provider integration used simulated HTTP responses. The
+packaged `target/app.jar` contains production V5, with no gameplay regression YAML,
+`TestContent` helper or test-only SQL migrations.
+
 Authenticated SSE at `GET /api/realtime` and an after-commit publication boundary now provide delivery infrastructure. See [real-time delivery](#real-time-delivery) for the protocol and integration status. Clients refresh the existing authorized `/api/game/view`; production gameplay notification producers remain deferred.
+
+## Console logging
+
+The backend uses the existing SLF4J/Logback console appender; no additional service,
+database tables, log files or dependency is required (`NFR-12`, `E15-07`). Every
+application log line has an ISO timestamp with offset, level, thread and diagnostic
+IDs. For example (abbreviated UUIDs below are illustrative):
+
+```text
+2026-12-09T10:00:00.123+01:00 INFO [http-worker] [request=... command=... player=...] GameCommandService - command.parsed source=parser action=Move[direction=NORTH]
+2026-12-09T10:00:00.130+01:00 INFO [http-worker] [request=... command=... player=...] GameCommandService - command.completed outcome=OK code=NONE durationMs=7
+```
+
+- `RequestLoggingFilter` generates a new UUID for each request and returns it in
+  `X-Request-ID`; incoming IDs are ignored. HTTP completion logs include the matched
+  route template, method, status and duration. Unknown routes are `unmapped`.
+  Request URLs, query strings, headers and request/response bodies are not dumped.
+  Validation/authentication failures appear as HTTP 400/401 even when no command
+  reaches the application service. Healthy health-check requests log at DEBUG.
+- Each command gets its own `commandId`, including calls outside HTTP. Logs contain
+  bounded, escaped, redacted player input, the recognized typed action and its
+  arguments, parser/AI source, final outcome/code and duration. Normal engine
+  rejection is an INFO outcome, even though its HTTP status is 200. Conflicts and
+  unavailable runtime are WARN; unexpected application/database failures are ERROR.
+- Sessions log create/revoke by trusted player UUID and expiry, with authentication
+  at DEBUG. Player names, bearer tokens and token hashes are omitted. Startup logs
+  summarize import counts/duration and clock initialization. AI attempts log retry
+  number, result/type and duration; configured URLs, prompts, context and provider
+  response bodies are omitted.
+- `APP_LOG_LEVEL=DEBUG` adds world-lock wait times, actual transaction completion
+  (`COMMITTED`, `ROLLED_BACK`, `UNKNOWN`), pending saves and realtime frame/fanout
+  metadata. Rollback completion is always WARN. A prepared save or completed service
+  call is not a commit guarantee if an outer transaction still exists; use the
+  transaction completion event to establish the final database outcome.
+- Realtime logs identify stream and notification UUIDs, subscriptions, expiry,
+  bounded-queue/dispatch failures and disconnects. SSE HTTP logs distinguish opening
+  from completion/timeout/error. Scoped context is restored on reused threads,
+  transaction callbacks and asynchronous stream delivery. A notification transport
+  failure after commit explicitly logs `committed=true`; it does not undo gameplay.
+
+To enable application diagnostics locally, set the variable **in the backend
+process environment**, then start/restart it:
+
+```powershell
+$env:APP_LOG_LEVEL = 'DEBUG'
+.\mvnw.cmd spring-boot:run
+```
+
+Linux/macOS: `APP_LOG_LEVEL=DEBUG ./mvnw spring-boot:run`.
+Default: `INFO`; use `WARN` or `ERROR` for less application output. Standard Spring
+logging configuration can override levels and `logging.pattern.console`. Framework
+HTTP/JDBC logging stays at INFO by default because DEBUG/TRACE can expose DTOs or
+SQL bound values. Prefer `APP_LOG_LEVEL=DEBUG` over global/framework TRACE. These
+settings do not change game behavior or transaction boundaries. For container
+stdout use `docker compose logs -f backend`; `APP_LOG_LEVEL` must be passed into the
+container environment, and changing a host `.env` alone does not configure a
+variable absent from that Compose service's environment.
+
+Troubleshoot by copying `X-Request-ID` from the failing response and searching the
+console output for it, then use `commandId` to follow parsing, AI attempts and the
+transaction outcome. Unexpected failures retain exception/cause types and source
+frames; arbitrary exception messages and suppressed messages are omitted because
+they may contain SQL values, credentials or response bodies. Cause/frame counts are
+bounded. Player input redaction covers labelled passwords, secrets, tokens and API
+keys, Bearer/Basic credentials, long opaque tokens and common provider keys.
+Control characters are escaped/replaced and each input/action field is capped at
+1000 characters plus a truncation marker. This does not recognize every possible
+personal detail or arbitrary short secret; logs are developer diagnostics and
+should not be shared publicly. There is no durable audit-log guarantee.
+
+Verification: `.\mvnw.cmd -B verify` with Docker. `ConsoleLoggingTest` checks actual
+console output through MVC and the real command service, including validation,
+identity, parser/AI results and database-error mapping. `SafeLogTest`,
+`LogContextTest` and `RequestLoggingFilterTest` cover redaction, bounded/injection-safe
+fields, exception traces, context cleanup and async completion. Session, AI fallback,
+retry and realtime tests check their diagnostics. `PersistenceIntegrationTest`
+checks real PostgreSQL commit/outer-transaction rollback logs and preserved state.
+
+Verification on 2026-12-09: `-B verify` succeeded with 581 reported tests, 580 passed,
+zero failures/errors and one opt-in live-provider skip. All PostgreSQL tests ran;
+provider integration used simulated HTTP responses, without live AI credentials.
 
 ## World YAML validation
 
@@ -282,7 +439,7 @@ erDiagram
 
 The intended engine integration is: resolve a trusted player ID, enter `WorldTransactions.inWorld`, load the latest state, let game logic validate its typed action, and persist approved changes using the loaded player version. When called as the outer transaction boundary, the method returns after commit; when joining a caller's transaction, the caller owns the final commit. The callback runs once. A rejected action can return without writing. Let persistence failures propagate; do not catch a failure and commit partial work. Use one world per write transaction and acquire its lock before any player/resource locks. Read-only view queries need no write lock; use a read-only application transaction with suitable isolation (for example `REPEATABLE_READ`) when several queries need one consistent snapshot. Do not call AI or other network services while holding the world lock. Register invalidations with `AfterCommitNotificationPublisher` inside the successful write transaction; it queues only after the final commit.
 
-World-level serialization is a deliberately simple initial concurrency policy across backend processes. Optimistic player versions additionally reject stale snapshots. It does not itself implement collision rules or unique-item pickup (`E10-04` remains partial); future writes must follow this same transaction protocol. No unique constraint is imposed on player tile occupancy, because whether players collide is decided by game logic.
+World-level serialization is a deliberately simple initial concurrency policy across backend processes. Optimistic player versions additionally reject stale snapshots. Engine/runtime rules govern environmental collisions and unique-item pickup; writes must follow this same transaction protocol. No unique constraint is imposed on player tile occupancy: the approved multiplayer policy allows players to share a tile. Player positions must not be used as movement obstacles.
 
 Definitions must be created together in an explicit transaction, ordered world → rooms → tiles → runtime world → optional players. Use Spring `TransactionTemplate` or an application `@Transactional` method for that initial setup; `inWorld` requires an existing runtime world. Subsequent definition synchronization must acquire that world's lock before updating definitions used by concurrent actions. The spawn foreign key is checked at commit, so an incomplete world cannot be saved. Room and player tile references must belong to the same world. Database constraints protect nonblank keys/names, required values, coordinates, references, and non-negative versions. Walkability, blocked state, adjacency, spawn suitability, and permitted actions remain importer/game-logic validations.
 

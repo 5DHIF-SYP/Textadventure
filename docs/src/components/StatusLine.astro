@@ -1,0 +1,47 @@
+---
+// Implementation status of the requirement areas a page covers (from docs/status.yaml).
+import status from '../../generated/status.json';
+
+interface Props { areas: string[] }
+const { areas } = Astro.props;
+const label = { done: 'umgesetzt', partial: 'teilweise', planned: 'geplant' } as const;
+const rows = areas.map((id) => {
+  const row = status.find((s) => s.id === id);
+  if (!row) throw new Error(`Unknown status area ${id}`);
+  return row;
+});
+---
+<div class="ak-status">
+  <span class="ak-status-head">Umsetzungsstand</span>
+  <ul>
+    {rows.map((r) => (
+      <li class={`is-${r.status}`} title={r.note}>
+        <span class="dot" aria-hidden="true"></span>
+        {r.label}
+        <span class="sr">{label[r.status as keyof typeof label]}</span>
+      </li>
+    ))}
+  </ul>
+  <a href="/referenz/umsetzungsstand/">Details</a>
+</div>
+
+<style>
+  .ak-status {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem;
+    padding: 0.6rem 0.9rem; border-radius: 0.6rem;
+    border: 1px solid var(--sl-color-hairline);
+    font-size: var(--sl-text-sm);
+  }
+  .ak-status-head {
+    font-size: var(--sl-text-xs); font-weight: 700; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--sl-color-gray-3);
+  }
+  ul { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0; padding: 0; list-style: none; }
+  li { display: flex; align-items: center; gap: 0.4rem; margin: 0; }
+  .dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 2px solid currentColor; }
+  .is-done .dot { background: var(--ak-ok); border-color: var(--ak-ok); }
+  .is-partial .dot { border-color: var(--ak-partial); background: linear-gradient(90deg, var(--ak-partial) 50%, transparent 50%); }
+  .is-planned .dot { border-color: var(--ak-planned); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  a { margin-left: auto; font-size: var(--sl-text-xs); }
+</style>

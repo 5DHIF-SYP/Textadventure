@@ -17,7 +17,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.concurrent.atomic.*;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -61,7 +60,7 @@ class AiGameplayIntegrationTest {
     @DynamicPropertySource static void properties(DynamicPropertyRegistry p) {
         p.add("spring.datasource.url",POSTGRES::getJdbcUrl); p.add("spring.datasource.username",POSTGRES::getUsername);
         p.add("spring.datasource.password",POSTGRES::getPassword);
-        p.add("app.world-content.path",() -> Path.of("../Story/content-yaml").toAbsolutePath().normalize().toString());
+        p.add("app.world-content.path",() -> at.htl.textadventure.support.TestContent.gameplay().toString());
         p.add("ai.api-key",() -> "fake-school-key"); p.add("ai.model",() -> "test-model");
         p.add("ai.base-url",() -> "http://127.0.0.1:"+PROVIDER.getAddress().getPort()+"/api");
     }

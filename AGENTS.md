@@ -34,6 +34,15 @@ lock. actions.yaml now supplies production instructions/schema. Credentials stay
 backend-only in environment variables; absence disables AI. TIME/QUESTS are read
 queries, and START_QUEST cannot bypass NPC assignment. Provider verification for
 this task uses simulated HTTP responses at the user's explicit preference.
+
+Current approved multiplayer movement policy (2026-12-09): players may share an
+otherwise accessible tile. Other players' saved positions, including offline or
+revoked sessions, are visibility data and never movement obstacles. For E02-04,
+retain destination/connection, walkability, environmental blocking and access
+validation; collision checks apply to explicit non-player obstacles. Do not
+reintroduce player collision through runtime occupancy loading or test adapters.
+Shared item/state writes still use the existing world-lock transaction protocol.
+
 ## Mission and authoritative requirements
 
 This repository contains a **Java 21 Spring Boot backend scaffold**, a **React/TypeScript frontend scaffold**, and **story content in Markdown and YAML** for a text adventure game. The intended product includes a React text/ASCII frontend, a Java backend that owns all game logic and game state, a PostgreSQL database, an AI command interpreter, a persistent shared multiplayer world, and real-time events. The architectural rules and milestone below describe work to implement; they are not a claim that these features already exist.

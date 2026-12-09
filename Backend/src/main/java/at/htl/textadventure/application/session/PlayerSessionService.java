@@ -17,6 +17,7 @@ import java.util.regex.Pattern;
 
 @Service
 public class PlayerSessionService {
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(PlayerSessionService.class);
     // Exactly the canonical unpadded base64url representation of 32 bytes.
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]");
     private final SecureRandom random = new SecureRandom();
@@ -43,12 +44,15 @@ public class PlayerSessionService {
         var now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         var expiresAt = now.plus(properties.ttl()).truncatedTo(ChronoUnit.MICROS);
         store.create(player, hash(token), now, expiresAt);
+        LOG.info("session.created playerId={} expiresAt={}", player.id(), expiresAt);
         return new IssuedPlayerSession(player, token, expiresAt);
     }
 
     /** Re-checks persistence and absolute expiry on every call, including reconnects. */
     public StoredPlayerSession authenticate(String token) {
-        return authenticateHash(validatedHash(token));
+        var session = authenticateHash(validatedHash(token));
+        LOG.debug("session.authenticated playerId={}", session.player().id());
+        return session;
     }
 
     public PlayerSessionHandle openHandle(String token) {
@@ -75,8 +79,9 @@ public class PlayerSessionService {
     }
 
     public void revoke(String token) {
-        authenticate(token);
+        var session = authenticate(token);
         store.revoke(validatedHash(token));
+        LOG.info("session.revoked playerId={}", session.player().id());
     }
 
     private String validatedHash(String token) {

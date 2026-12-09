@@ -7,8 +7,8 @@ import static org.assertj.core.api.Assertions.*;
 
 class GameplayYamlLoaderTest {
     @TempDir Path directory;
-    private final Path source = Path.of("../Story/content-yaml");
-    @Test void e1205LoadsAuthoredItemsNpcsDialogsRecipesAndQuests() {
+    private final Path source = at.htl.textadventure.support.TestContent.gameplay();
+    @Test void e1205LoadsFixtureItemsNpcsDialogsRecipesAndQuests() {
         var world = new WorldYamlLoader().load(source);
         var defs = new GameplayYamlLoader().load(source,world);
         assertThat(defs.items()).hasSize(4);

@@ -1,0 +1,122 @@
+---
+title: Schnittstellen
+description: Alle Schnittstellen nach außen und zwischen den Bausteinen, mit UML-Klassendiagramm.
+sidebar:
+  order: 3
+---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Diagram from '../../../components/Diagram.astro';
+import DataTable from '../../../components/DataTable.astro';
+import Listing from '../../../components/Listing.astro';
+import Summary from '../../../components/Summary.astro';
+import endpoints from '../../../../generated/endpoints.json';
+import interfaces from '../../../../generated/interfaces.json';
+import Name from '../../../components/Name.astro';
+
+export const api = endpoints.map((e) => ({ ...e, route: `${e.method} ${e.path}`, access: e.auth ? 'Sitzungs-Token' : 'öffentlich' }));
+
+<Name /> hat wenige, klar abgegrenzte Schnittstellen. Nach außen spricht das Backend mit dem Browser, der Schul-KI, der Datenbank und den Content-Dateien. Im Inneren trennen Java-Schnittstellen die Pakete voneinander, sodass sich einzelne Bausteine austauschen und isoliert testen lassen.
+
+## Überblick
+
+| Schnittstelle | Partner | Technik | Richtung |
+|---|---|---|---|
+| HTTP-API | Frontend | REST mit JSON über HTTP | Der Client fragt an, der Server antwortet. |
+| Echtzeit | Frontend | Server-Sent Events | Der Server benachrichtigt den Client. |
+| Health-Checks | Kubernetes, Docker | Spring Boot Actuator | Die Plattform prüft den Server. |
+| Schul-KI | KI-Dienst der Schule | OpenAI-kompatible Chat-API | Der Server fragt die KI an. |
+| Inhalte | Story-Team | YAML-Dateien | Der Server liest die Dateien beim Start. |
+| Datenbank | PostgreSQL | JDBC und Flyway | Nur der Server liest und schreibt. |
+
+## HTTP-API
+
+Das Frontend spricht das Backend ausschließlich über die folgenden Endpunkte an. Außer dem Verbindungstest, der Hilfe und dem Anlegen einer Sitzung verlangen alle ein Sitzungs-Token im Header `Authorization: Bearer …`. Die Tabelle wird bei jedem Build aus den Controllern im Paket `api` erzeugt.
+
+<DataTable rows={api} columns={[
+  { key: 'route', label: 'Endpunkt', mono: true },
+  { key: 'purpose', label: 'Zweck' },
+  { key: 'access', label: 'Zugang' },
+]} caption="Endpunkte des Backends, erzeugt aus den Controllern" />
+
+Spielregeln führen zu einer Antwort mit HTTP 200 und dem Status `rejected`, zum Beispiel wenn ein Weg versperrt ist. Fehler an der Schnittstelle selbst, etwa eine zu lange Eingabe oder eine abgelaufene Sitzung, führen zu einem passenden HTTP-Statuscode und einer einheitlichen Fehlerstruktur aus `status`, `code` und `message`. Felder, Statuscodes und Beispiele jedes Endpunkts beschreibt die Seite [HTTP-API](/referenz/http-api/).
+
+## Echtzeit (Server-Sent Events)
+
+Über `GET /api/realtime` hält der Client eine dauerhafte Verbindung zum Server offen (<Req id="E10-02" />). Der Server sendet zwei Arten von Ereignissen: `resync-required` zu Beginn jeder Verbindung und `state-changed` nach jeder gespeicherten Änderung in derselben Welt. Die Ereignisse enthalten bewusst keine Spieldaten, sondern nur Protokollversion, Stream-Kennung, laufende Nummer und Zeitstempel. Der Client lädt daraufhin seine eigene, berechtigte Ansicht über die HTTP-API neu.
+
+Alle 15 Sekunden sendet der Server einen Kommentar als Lebenszeichen, damit Proxys die Verbindung offen halten. Nach spätestens 60 Sekunden schließt der Server die Verbindung planmäßig, und der Client verbindet sich neu. Die Sitzung prüft der Server vor jedem einzelnen Ereignis erneut.
+
+## Health-Checks
+
+Spring Boot Actuator stellt zwei Prüfpunkte bereit, die Kubernetes und Docker Compose regelmäßig abfragen:
+
+| Endpunkt | Bedeutung |
+|---|---|
+| `/actuator/health/liveness` | Der Prozess läuft und reagiert. Schlägt die Prüfung fehl, startet die Plattform den Container neu. |
+| `/actuator/health/readiness` | Der Server ist bereit, Anfragen anzunehmen. Diese Prüfung schließt die Verbindung zur Datenbank ein. |
+
+Andere Actuator-Endpunkte sind nicht freigegeben.
+
+## Schul-KI
+
+Die Schul-KI wird über eine OpenAI-kompatible Chat-Schnittstelle angesprochen: Der `HttpAiClient` sendet eine Anfrage an `POST {baseUrl}/chat/completions` und erwartet genau ein JSON-Objekt nach dem Schema aus `actions.yaml` zurück. Adresse, Modell und Schlüssel kommen aus den Umgebungsvariablen `AI_BASE_URL`, `AI_MODEL` und `AI_API_KEY`. Ist kein Schlüssel gesetzt, verwendet das Backend den `DisabledAiClient`, und das Spiel versteht weiterhin alle Formulierungen des Parsers.
+
+Die KI erhält nur die Eingabe und den sichtbaren Ausschnitt der Welt, nie verborgene Inhalte oder Daten anderer Spielender. Ablauf und Schutzmaßnahmen beschreibt die Seite [Befehle und KI](/architektur/befehle-und-ki/#ki-als-rückfallebene).
+
+<Aside type="tip" title="Entscheidung: Austauschbarer Adapter">
+Der Anbieter der KI ist hinter der Schnittstelle `AiClient` gekapselt (<Req id="E14-03" />). Ein Wechsel des Anbieters oder eine spätere MCP-Anbindung erfordert nur eine neue Implementierung dieser Schnittstelle.
+</Aside>
+
+## Inhalte (YAML)
+
+Das Story-Team liefert alle Inhalte als YAML-Dateien in `Story/content-yaml/`. Das Backend liest sie beim Start aus dem Ordner, auf den `APP_WORLD_CONTENT_PATH` zeigt, prüft sie vollständig und übernimmt sie in einer Transaktion. Den Ablauf beschreibt die Seite [Daten und Inhalte](/architektur/daten-und-inhalte/#import-und-validierung), das Format die Seite [Content-Format](/referenz/content-format/).
+
+## Datenbank
+
+Nur das Backend greift auf PostgreSQL zu (<Req id="E12-04" />). Der Zugriff läuft über JDBC-Repositories im Paket `persistence`, und Flyway verwaltet das Schema in versionierten Migrationen. Die Verbindung wird über `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` und `SPRING_DATASOURCE_PASSWORD` konfiguriert. Das Schema zeigt die Seite [Datenbank-Schema](/referenz/datenbank/).
+
+## Interne Schnittstellen (UML)
+
+Im Backend trennen Java-Schnittstellen die Pakete. Die Game Logic kennt zum Beispiel weder HTTP noch die Datenbank, sondern nur die Schnittstelle `GameRuntime`, über die sie Spielstände lädt und speichert. Versiegelte Schnittstellen (`sealed`) legen fest, welche Varianten es geben darf, etwa die zwölf Befehlsarten von `GameCommand`.
+
+Das Klassendiagramm zeigt die Schnittstellen mit Methoden, gruppiert nach Paketen. Gestrichelte Pfeile mit offener Spitze führen von einer Implementierung zu ihrer Schnittstelle. Liegt die Implementierung in einem anderen Paket, steht dessen Name in Klammern darunter.
+
+<Diagram name="uml-interfaces" alt="UML-Klassendiagramm der internen Java-Schnittstellen nach Paketen: AiClient, CommandInterpreter, GameRuntime, GameEngine, PlayerSessionStore, GameClockStore, RealtimeClient und CommittedNotificationSink mit ihren Implementierungen." caption="Interne Schnittstellen des Backends, bei jedem Build aus dem Quellcode erzeugt" />
+
+Die folgende Übersicht wird ebenfalls aus dem Quellcode erzeugt und nennt zusätzlich die Varianten der versiegelten Typen.
+
+<dl class="ak-ports">
+  {interfaces.map((i) => (
+    <>
+      <dt><code>{i.package}.{i.name}</code>{i.sealed && <span class="ak-tag">sealed</span>}</dt>
+      <dd>
+        {i.methods.length > 0 && <div><span class="ak-label">Methoden</span> {i.methods.map((m, n) => <>{n > 0 && ' '}<code>{m}</code></>)}</div>}
+        {i.permits.length > 0 && <div><span class="ak-label">Varianten</span> {i.permits.map((m, n) => <>{n > 0 && ' '}<code>{m}</code></>)}</div>}
+        {i.implementations.length > 0 && <div><span class="ak-label">Implementierung</span> {i.implementations.map((m, n) => <>{n > 0 && ' '}<code>{m}</code></>)}</div>}
+      </dd>
+    </>
+  ))}
+</dl>
+
+<style>{`
+  .ak-ports { margin-top: 1rem; }
+  .ak-ports dt { margin-top: 1rem; font-weight: 600; }
+  .ak-ports dd { margin: 0.25rem 0 0; padding: 0 0 0.75rem 0.75rem; border-left: 2px solid var(--sl-color-gray-5); }
+  .ak-ports dd div { margin: 0.2rem 0 0; font-size: var(--sl-text-sm); line-height: 1.9; }
+  .ak-ports code { font-size: 0.78rem; overflow-wrap: anywhere; }
+  .ak-label { display: inline-block; min-width: 8.5rem; color: var(--sl-color-gray-3); }
+  .ak-tag { margin-inline-start: 0.5rem; font-size: 0.7rem; font-weight: 500; color: var(--sl-color-accent); }
+`}</style>
+
+Die zentrale Schnittstelle zwischen Anwendung und Game Logic ist `GameEngine`:
+
+<Listing file="Backend/src/main/java/at/htl/textadventure/engine/GameEngine.java" from="public interface GameEngine" to="InventoryView inventory(GameState" />
+
+<Summary>
+- Das Frontend nutzt ausschließlich die HTTP-API und den Echtzeit-Datenstrom.
+- Echtzeit-Ereignisse enthalten keine Spieldaten, sondern lösen ein Neuladen der eigenen Ansicht aus.
+- Die Schul-KI ist über eine OpenAI-kompatible Schnittstelle hinter einem austauschbaren Adapter angebunden.
+- Nur das Backend greift auf die Datenbank zu; Inhalte kommen ausschließlich aus geprüften YAML-Dateien.
+- Interne Java-Schnittstellen trennen die Pakete, und ihre Übersicht wird bei jedem Build aus dem Code erzeugt.
+</Summary>

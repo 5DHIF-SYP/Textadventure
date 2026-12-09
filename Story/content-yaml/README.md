@@ -69,7 +69,19 @@ The other files describe **game content**, not LLM responses. A JSON Schema for 
 - The YAML files are syntactically valid.
 - `TODO` descriptions are intentional placeholders for the story team to replace with final story content; they are not missing coding work.
 - Example references are defined: `chalk` is used by the event and quest examples, and `working-flashlight` is the result of the flashlight recipe.
+- Published compatibility item keys `flashlight`, `battery`, `chalk` and
+  `working-flashlight`, plus recipe `charged-flashlight`, are retained alongside
+  the newer story content. These keys may be referenced by existing saves; adding
+  story content must not implicitly remove them. Removal needs an explicit
+  saved-state migration, not an importer bypass or database reset.
 - The YAML files define content, but do not by themselves implement runtime features such as multiplayer synchronization, persistence/crash recovery, LLM integration, or backend validation.
+
+`AuthoredContentTest` validates the real supported authored slice and checks
+published item/recipe key retention (`E12-05`, `E11-01`). Backend regression
+scenarios use separate test-only fixtures under
+`Backend/src/test/resources/content/gameplay/`; those files are excluded from the
+runtime JAR and are never a production content fallback. Production still imports
+only the explicitly configured `Story/content-yaml` source.
 
 ## Recommended import checks
 

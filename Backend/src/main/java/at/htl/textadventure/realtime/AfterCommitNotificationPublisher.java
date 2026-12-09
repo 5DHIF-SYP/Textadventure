@@ -7,6 +7,8 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.util.Set;
 import java.util.UUID;
+import at.htl.textadventure.logging.SafeLog;
+import at.htl.textadventure.logging.LogContext;
 
 /** Publication boundary for future authoritative gameplay transactions; no production producer exists yet. */
 @Component
@@ -23,6 +25,7 @@ public class AfterCommitNotificationPublisher {
             throw new IllegalStateException("State-change publication requires an active writable Spring transaction.");
         }
         var notification = new CommittedNotification(UUID.randomUUID(), affectedPlayerIds);
+        var context = LogContext.snapshot();
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
             private boolean cancelled;
 
@@ -34,10 +37,17 @@ public class AfterCommitNotificationPublisher {
 
             @Override public void afterCommit() {
                 if (!cancelled) {
-                    try { sink.enqueue(notification); }
+                    try (var ignored = LogContext.restore(context)) {
+                        sink.enqueue(notification);
+                        LOG.debug("realtime.invalidation_queued notificationId={} audienceSize={}",
+                                notification.notificationId(), notification.affectedPlayerIds().size());
+                    }
                     catch (RuntimeException failure) {
                         // The database has committed. Never report a transport failure as a rolled-back action.
-                        LOG.warn("A committed invalidation could not be queued; clients must resynchronize.");
+                        try (var ignored = LogContext.restore(context)) {
+                            LOG.warn("realtime.invalidation_failed notificationId={} resyncRequired=true committed=true",
+                                    notification.notificationId(), SafeLog.exception(failure));
+                        }
                     }
                 }
             }

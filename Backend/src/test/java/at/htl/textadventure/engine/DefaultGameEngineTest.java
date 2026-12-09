@@ -103,8 +103,8 @@ class DefaultGameEngineTest {
     }
 
     @Test
-    @DisplayName("E02-04 / E10-04: a tile occupied by another player is rejected as TILE_OCCUPIED")
-    void rejectsOccupiedDestination() {
+    @DisplayName("E02-04: explicit non-player collision obstacles remain TILE_OCCUPIED")
+    void rejectsNonPlayerCollisionObstacle() {
         var state = start().withWorld(new WorldState(Map.of(), Map.of(), Set.of("classroom")));
 
         assertRejected(run(state, new GameCommand.Move(Direction.EAST)), RejectionCode.TILE_OCCUPIED);

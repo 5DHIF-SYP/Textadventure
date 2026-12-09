@@ -1,0 +1,36 @@
+---
+// The core idea in three steps: type, interpret, decide.
+import { Icon } from '@astrojs/starlight/components';
+const steps = [
+  { icon: 'pencil', title: 'Eingabe', text: 'Ein kurzer Befehl wie look oder ein freier Satz in eigenen Worten.' },
+  { icon: 'puzzle', title: 'Deutung durch die KI', text: 'Was der Parser nicht kennt, übersetzt die Schul-KI in einen Vorschlag.' },
+  { icon: 'approve-check', title: 'Prüfung durch den Server', text: 'Er prüft Regeln und Spielstand, speichert und meldet allen die Änderung.' },
+] as const;
+---
+<ol class="ak-how not-content">
+  {steps.map((s, i) => (
+    <li>
+      <span class="ak-how-icon"><Icon name={s.icon} size="1.25rem" /></span>
+      <span class="ak-how-n">{String(i + 1).padStart(2, '0')}</span>
+      <strong>{s.title}</strong>
+      <span class="ak-how-text">{s.text}</span>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .ak-how { display: grid; gap: 1rem; margin: 1rem 0 0; padding: 0; list-style: none; counter-reset: none; }
+  @media (min-width: 50rem) { .ak-how { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ak-how li {
+    display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'icon n' 'title title' 'text text';
+    align-items: center; gap: 0.35rem 0.75rem;
+    margin: 0; padding: 1.25rem; border: 1px solid var(--sl-color-hairline); border-radius: 0.75rem;
+  }
+  .ak-how-icon {
+    grid-area: icon; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-bottom: 0.5rem;
+    border-radius: 0.6rem; background: var(--sl-color-accent-low); color: var(--sl-color-text-accent);
+  }
+  .ak-how-n { grid-area: n; justify-self: end; align-self: start; font-family: var(--sl-font-mono); font-size: 0.75rem; color: var(--sl-color-gray-4); }
+  .ak-how strong { grid-area: title; font-weight: 600; color: var(--sl-color-white); }
+  .ak-how-text { grid-area: text; font-size: var(--sl-text-sm); line-height: 1.6; color: var(--sl-color-gray-3); }
+</style>

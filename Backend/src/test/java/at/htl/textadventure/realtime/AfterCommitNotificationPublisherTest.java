@@ -58,7 +58,11 @@ class AfterCommitNotificationPublisherTest {
     }
     @Test void transportFailureDoesNotMisreportAnAlreadyCommittedTransaction() {
         var failing = new AfterCommitNotificationPublisher(notification -> { throw new IllegalStateException("fixture overload"); });
-        assertThatCode(() -> transaction.executeWithoutResult(status -> failing.publishAfterCommit(Set.of(player)))).doesNotThrowAnyException();
+        try (var logs = new at.htl.textadventure.logging.RecordedLogs()) {
+            assertThatCode(() -> transaction.executeWithoutResult(status -> failing.publishAfterCommit(Set.of(player)))).doesNotThrowAnyException();
+            assertThat(logs.text()).contains("realtime.invalidation_failed notificationId=", "committed=true", "IllegalStateException")
+                    .doesNotContain("fixture overload");
+        }
         assertThat(manager.commits).isEqualTo(1);
     }
     static class FixtureTransactionManager extends AbstractPlatformTransactionManager {

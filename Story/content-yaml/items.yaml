@@ -1,5 +1,63 @@
 schemaVersion: 1
 items:
+- key: musical-tickets
+  name: Musical Tickets "Maria Theresia"
+  description: Tickets for the musical that Loibner loves. Available from Rosie in exchange for DS/LS.
+  weight: 0.02
+  itemType: QUEST
+  stackable: true
+  maxStack: 2
+  tags: [quest, musical]
+- key: bunker-key
+  name: Bunker Key
+  description: The key to the bunker. Loibner owns it and will lend it to you if you give him the musical tickets and promise to return the key.
+  weight: 0.1
+  itemType: QUEST
+  stackable: false
+  maxStack: 1
+  tags: [quest, key]
+- key: ladder-parts
+  name: Ladder Parts
+  description: There are parts lying in the bunker that can be used to repair the damaged ladder.
+  weight: 0.5
+  itemType: COMPONENT
+  stackable: true
+  maxStack: 10
+  tags: [quest, ladder, component]
+- key: repaired-ladder
+  name: Repaired Ladder
+  description: The ladder repaired in the bunker. With it, you can reach the top shelf in the teachers' lounge.
+  weight: 4.0
+  itemType: QUEST
+  stackable: false
+  maxStack: 1
+  tags: [quest, tool]
+- key: answer-key
+  name: Answer Key
+  description: The answer key for the math exam. It is lying on top of a shelf in the teachers' lounge.
+  weight: 0.05
+  itemType: QUEST
+  stackable: false
+  maxStack: 1
+  tags: [quest, math]
+- key: dixi-sticker
+  name: Dixi Sticker
+  description: One of the two currencies used at Rosie's (DS).
+  weight: 0.0
+  itemType: CURRENCY
+  stackable: true
+  maxStack: 999
+  tags: [currency, rosie]
+- key: lumbus-sticker
+  name: Lumbus Sticker
+  description: One of the two currencies used at Rosie's (LS).
+  weight: 0.0
+  itemType: CURRENCY
+  stackable: true
+  maxStack: 999
+  tags: [currency, rosie]
+
+# Published compatibility keys: retain these for existing saves and references.
 - key: flashlight
   name: Flashlight
   description: 'TODO: story team'
