@@ -1,6 +1,9 @@
 # Sequence of one input, including the AI fallback
 ...@_theme
 shape: sequence_diagram
+# labels on a chip, so lifelines never run through the text
+(** -> **)[*].style.fill: "#F6F8FA"
+(** -> **)[*].style.font-size: 13
 
 spieler: Spieler {shape: person}
 frontend: Frontend

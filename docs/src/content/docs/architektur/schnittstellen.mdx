@@ -80,7 +80,7 @@ Nur das Backend greift auf PostgreSQL zu (<Req id="E12-04" />). Der Zugriff läu
 
 Im Backend trennen Java-Schnittstellen die Pakete. Die Game Logic kennt zum Beispiel weder HTTP noch die Datenbank, sondern nur die Schnittstelle `GameRuntime`, über die sie Spielstände lädt und speichert. Versiegelte Schnittstellen (`sealed`) legen fest, welche Varianten es geben darf, etwa die zwölf Befehlsarten von `GameCommand`.
 
-Das Klassendiagramm zeigt die Schnittstellen mit Methoden, gruppiert nach Paketen. Gestrichelte Pfeile mit offener Spitze führen von einer Implementierung zu ihrer Schnittstelle, Pfeile mit der Beschriftung „nutzt“ zu einer Schnittstelle, die in einer Methode vorkommt.
+Das Klassendiagramm zeigt die Schnittstellen mit Methoden, gruppiert nach Paketen. Gestrichelte Pfeile mit offener Spitze führen von einer Implementierung zu ihrer Schnittstelle. Liegt die Implementierung in einem anderen Paket, steht dessen Name in Klammern darunter.
 
 <Diagram name="uml-interfaces" alt="UML-Klassendiagramm der internen Java-Schnittstellen nach Paketen: AiClient, CommandInterpreter, GameRuntime, GameEngine, PlayerSessionStore, GameClockStore, RealtimeClient und CommittedNotificationSink mit ihren Implementierungen." caption="Interne Schnittstellen des Backends, bei jedem Build aus dem Quellcode erzeugt" />
 

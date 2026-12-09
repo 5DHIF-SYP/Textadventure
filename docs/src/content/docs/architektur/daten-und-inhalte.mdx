@@ -43,9 +43,9 @@ Neue Räume, Gegenstände oder Quests sind damit reine Inhalte und brauchen kein
 
 ## Datenbank (ER-Diagramm)
 
-Die Datenbank gliedert sich in drei Bereiche: Definitionen aus YAML, die gemeinsame Welt zur Laufzeit sowie Spieler und Spielstand. Diagramm und Tabelle werden bei jedem Build aus den Flyway-Migrationen erzeugt.
+Die Datenbank gliedert sich in drei Bereiche: räumliche Definitionen aus YAML, die gemeinsame Welt mit ihren Inhalten, ihrer Uhr und ihrem Zustand sowie Spieler und Spielstand. Diagramm und Tabelle werden bei jedem Build aus den Flyway-Migrationen erzeugt.
 
-<Diagram name="db-schema" alt="ER-Diagramm der PostgreSQL-Tabellen, generiert aus den Flyway-Migrationen: Welt-, Raum-, Kachel- und Verbindungsdefinitionen, gemeinsame Welt, Spielerzustand, Identität, Sitzung und Spieluhr." caption="Das Schema nach allen Migrationen in drei Bereichen. Die Krähenfüße zeigen, wie viele Zeilen einander zugeordnet sind; PK und FK markieren Primär- und Fremdschlüssel." />
+<Diagram name="db-schema" alt="ER-Diagramm der PostgreSQL-Tabellen, generiert aus den Flyway-Migrationen: Welt-, Raum-, Kachel- und Verbindungsdefinitionen, gemeinsame Welt, Spielerzustand, Identität, Sitzung und Spieluhr." caption="Das Schema nach allen Migrationen. Schwarze Köpfe zeigen räumliche Definitionen, grüne die gemeinsame Welt und graue Spieler und Spielstand. Die Krähenfüße geben an, wie viele Zeilen einander zugeordnet sind." />
 
 <DataTable rows={tables} columns={[
   { key: 'name', label: 'Tabelle', mono: true },

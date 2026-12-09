@@ -52,7 +52,9 @@ classes = [
     cls("trigger", shape="oval", fill="#FFFFFF", stroke=SLATE, font_color=INK, font_size=12, stroke_width=1.5),
     cls("job", fill="#FFFFFF", stroke=MUTED, font_color=INK, font_size=12, stroke_width=1, border_radius=6),
     cls("artifact", fill=a["tint"], stroke=a["accent"], font_color=INK, font_size=12, stroke_width=1.5, border_radius=6),
-    cls("optional", stroke=MUTED, stroke_dash=4, font_color=SLATE, font_size=11),
+    # edges: every edge without its own class gets "edge" (render_diagrams.py adds the globs)
+    cls("edge", stroke=SLATE, stroke_width=2, font_color=SLATE, font_size=12),
+    cls("optional", stroke=MUTED, stroke_width=2, stroke_dash=4, font_color=SLATE, font_size=12),
     cls("seq", fill="#FFFFFF", stroke="#FFFFFF", font_color=INK, font_size=12),
     # state machines
     cls("initial", shape="circle", width=16, height=16, label='""', fill=INK, stroke=INK),
@@ -103,10 +105,4 @@ print(f"""vars: {{
 print("classes: {")
 print("\n".join(classes))
 print("}")
-# default look for all edges
-print(f"""
-(** -> **)[*].style.stroke: "{SLATE}"
-(** -> **)[*].style.font-color: "{SLATE}"
-(** -> **)[*].style.font-size: 11
-(** -> **)[*].style.stroke-width: 1.2
-""")
+

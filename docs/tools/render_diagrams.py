@@ -36,12 +36,37 @@ DARK = {
 }
 
 
+def to_dark(text: str) -> str:
+    return re.sub(r"#[0-9A-Fa-f]{6}", lambda m: DARK.get(m.group(0).upper(), m.group(0)), text)
+
+
 def theme(dark: bool) -> str:
     light = subprocess.run([sys.executable, str(DOCS / "tools" / "d2theme.py")],
                            check=True, capture_output=True, text=True).stdout
-    if not dark:
-        return light
-    return re.sub(r"#[0-9A-Fa-f]{6}", lambda m: DARK.get(m.group(0).upper(), m.group(0)), light)
+    return to_dark(light) if dark else light
+
+
+# Globs in an imported file do not reach the importing diagram, so they are
+# inserted into every source right after the theme import. An explicit class wins.
+EDGE_GLOBS = "\n".join(f"(** {op} **)[*].class: edge" for op in ("->", "<-", "<->", "--")) + """
+**: {
+  &shape: sql_table
+  style.font-size: 13
+  style.stroke-width: 1
+}
+**: {
+  &class: boundary
+  label.near: top-left
+}
+**: {
+  &shape: class
+  style.font-size: 13
+  style.stroke-width: 1
+}"""
+
+
+def with_edge_globs(text: str) -> str:
+    return text.replace("...@_theme\n", "...@_theme\n" + EDGE_GLOBS + "\n", 1)
 
 
 def set_size(svg: Path) -> None:
@@ -51,7 +76,7 @@ def set_size(svg: Path) -> None:
     if m and 'width=' not in text[:m.end()]:
         text = text.replace(m.group(0), f'{m.group(0)} width="{m.group(1)}" height="{m.group(2)}"', 1)
     # transparent canvas, so the diagram sits on the page background in every theme
-    text = re.sub(r'(<rect x="-1" y="-1" [^>]*?)fill="#[0-9A-Fa-f]{6}" class=" fill-N7"', r'\1fill="none"', text, count=1)
+    text = re.sub(r'(<rect x="-?[\d.]+" y="-?[\d.]+" [^>]*?rx="0" )fill="#[0-9A-Fa-f]{6}" class=" fill-N7"', r'\1fill="none"', text, count=1)
     svg.write_text(text, encoding="utf-8")
 
 
@@ -65,7 +90,9 @@ def main() -> None:
             (tmp / "_theme.d2").write_text(theme(scheme == "dark"), encoding="utf-8")
             name = json.loads((DOCS / "project.json").read_text(encoding="utf-8"))["name"]
             for src in sources:
-                (tmp / src.name).write_text(src.read_text(encoding="utf-8").replace("{{NAME}}", name), encoding="utf-8")
+                text = with_edge_globs(src.read_text(encoding="utf-8").replace("{{NAME}}", name))
+                # colours written into a diagram follow the palette swap as well
+                (tmp / src.name).write_text(to_dark(text) if scheme == "dark" else text, encoding="utf-8")
             for src in sources:
                 target = OUT / f"{src.stem}.{scheme}.svg"
                 result = subprocess.run(

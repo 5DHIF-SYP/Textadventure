@@ -76,55 +76,55 @@ Ereignis: {
   +eingetreten: boolean
 }
 
-Welt -> Raum: {
-  source-arrowhead: {shape: diamond; style.filled: true; label: "1"}
-  target-arrowhead: {shape: none; label: "1..*"}
+Raum -> Welt: {
+  source-arrowhead.label: "1..*"
+  target-arrowhead: {shape: diamond; style.filled: true; label: "1"}
 }
-Raum -> Kachel: {
-  source-arrowhead: {shape: diamond; style.filled: true; label: "1"}
-  target-arrowhead: {shape: none; label: "1..*"}
+Kachel -> Raum: {
+  source-arrowhead.label: "1..*"
+  target-arrowhead: {shape: diamond; style.filled: true; label: "1"}
 }
 Kachel -> Verbindung: "von" {
-  source-arrowhead: {shape: none; label: "1"}
-  target-arrowhead: {shape: none; label: "0..4"}
+  source-arrowhead: {label: "1"}
+  target-arrowhead: {label: "0..4"}
 }
 Spieler -> Kachel: "steht auf" {
-  source-arrowhead: {shape: none; label: "0..1"}
+  source-arrowhead: {label: "0..1"}
   target-arrowhead: {label: "1"}
 }
 Spieler -> Gegenstand: "trägt" {
-  source-arrowhead: {shape: none; label: "0..1"}
+  source-arrowhead: {label: "0..1"}
   target-arrowhead: {label: "0..*"}
 }
 Gegenstand -> Kachel: "liegt auf" {
-  source-arrowhead: {shape: none; label: "0..*"}
+  source-arrowhead: {label: "0..*"}
   target-arrowhead: {label: "0..1"}
 }
 Objekt -> Kachel: "steht auf" {
-  source-arrowhead: {shape: none; label: "0..*"}
+  source-arrowhead: {label: "0..*"}
   target-arrowhead: {label: "1"}
 }
 Figur -> Kachel: "steht auf" {
-  source-arrowhead: {shape: none; label: "0..*"}
+  source-arrowhead: {label: "0..*"}
   target-arrowhead: {label: "1"}
 }
 Figur -> Quest: "vergibt" {
-  source-arrowhead: {shape: none; label: "1"}
+  source-arrowhead: {label: "1"}
   target-arrowhead: {label: "0..*"}
 }
-Quest -> Ziel: {
-  source-arrowhead: {shape: diamond; style.filled: true; label: "1"}
-  target-arrowhead: {shape: none; label: "1..*"}
+Ziel -> Quest: {
+  source-arrowhead.label: "1..*"
+  target-arrowhead: {shape: diamond; style.filled: true; label: "1"}
 }
 Spieler -> Quest: "verfolgt" {
-  source-arrowhead: {shape: none; label: "0..*"}
+  source-arrowhead: {label: "0..*"}
   target-arrowhead: {label: "0..*"}
 }
 Rezept -> Gegenstand: "kombiniert" {
-  source-arrowhead: {shape: none; label: "0..*"}
+  source-arrowhead: {label: "0..*"}
   target-arrowhead: {label: "2..*"}
 }
 Ereignis -> Raum: "betrifft" {
-  source-arrowhead: {shape: none; label: "0..*"}
+  source-arrowhead: {label: "0..*"}
   target-arrowhead: {label: "0..1"}
 }

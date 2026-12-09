@@ -1,6 +1,9 @@
 # Session, game start and live updates via Server-Sent Events
 ...@_theme
 shape: sequence_diagram
+# labels on a chip, so lifelines never run through the text
+(** -> **)[*].style.fill: "#F6F8FA"
+(** -> **)[*].style.font-size: 13
 
 browser: Browser
 api: Backend {class: core; style.font-size: 16}

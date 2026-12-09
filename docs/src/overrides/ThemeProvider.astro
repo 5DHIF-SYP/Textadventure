@@ -1,6 +1,9 @@
 ---
 // Light by default; dark only when the reader chose it (stored by the theme button).
+// Also hosts the image popup, because this component is rendered on every page.
+import Lightbox from '../components/Lightbox.astro';
 ---
+<Lightbox />
 <script is:inline>
 	(() => {
 		const stored = typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
