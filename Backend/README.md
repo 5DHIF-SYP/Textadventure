@@ -89,6 +89,27 @@ the real `Story/content-yaml` supported slice and checks references and publishe
 item/recipe keys. Run full `-B verify` with Docker, or target the loader/presentation
 unit checks with `-Dtest=GameplayYamlLoaderTest,RuntimeVisibilityTest,GameplayActionsTest,WorldContentConfigurationTest,WorldYamlLoaderTest`.
 
+`AuthoredContentUpgradeIntegrationTest` uses real PostgreSQL and the production
+importer/runtime to save progress with the published fixture, then restart with
+current authored content. The new import must preserve the player row/version,
+session, inventory, completed quest and clock anchor, update allowed definition
+text, and never respawn a collected item. Run
+`.\mvnw.cmd -B '-Dtest=AuthoredContentTest,AuthoredContentUpgradeIntegrationTest,WorldContentStartupIntegrationTest' test`
+for the authored-source and startup/upgrade regression subset (`E11-01`, `E11-05`,
+`E12-05`, `E17-03`). These tests require Docker; simulated AI tests use only a local
+HTTP fixture, and the opt-in live-provider test remains disabled without a key.
+
+After switching branches, run `.\mvnw.cmd -B clean verify` (`./mvnw -B clean verify`
+on Linux/macOS). Plain incremental `verify` can execute a stale compiled test whose
+source existed on the previous branch. Cleaning removes `target/` build artifacts,
+including those class files; it does not reset databases or container volumes.
+
+Verification on 2026-12-09: `.\mvnw.cmd -B clean verify` succeeded with 584 reported
+tests, 583 passed, zero failures/errors and one opt-in live-provider skip. All
+PostgreSQL tests ran; provider integration used simulated HTTP responses. The
+packaged `target/app.jar` contains production V5, with no gameplay regression YAML,
+`TestContent` helper or test-only SQL migrations.
+
 Authenticated SSE at `GET /api/realtime` and an after-commit publication boundary now provide delivery infrastructure. See [real-time delivery](#real-time-delivery) for the protocol and integration status. Clients refresh the existing authorized `/api/game/view`; production gameplay notification producers remain deferred.
 
 ## Console logging
