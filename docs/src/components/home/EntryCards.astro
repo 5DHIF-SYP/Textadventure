@@ -1,0 +1,55 @@
+---
+// Four entry points by goal, each with its most important pages.
+import { Icon } from '@astrojs/starlight/components';
+const entries = [
+  { icon: 'star', title: 'Spielen', text: 'Wie man spielt, welche Befehle es gibt und worum die Geschichte geht.',
+    links: [['Spielanleitung', '/ueberblick/spielanleitung/'], ['Befehle', '/referenz/befehle/'], ['Spielkonzept', '/ueberblick/spielkonzept/']] },
+  { icon: 'open-book', title: 'Verstehen', text: 'Ziele, Aufbau des Systems und der Weg einer Eingabe bis zur Antwort.',
+    links: [['Projekt und Ziele', '/ueberblick/projekt/'], ['System und Bausteine', '/architektur/system/'], ['Befehle und KI', '/architektur/befehle-und-ki/']] },
+  { icon: 'rocket', title: 'Betreiben', text: 'Das System starten, automatisch aktualisieren und sichern.',
+    links: [['Kubernetes', '/betrieb/kubernetes/'], ['Docker Compose', '/betrieb/docker-compose/'], ['Build-Pipeline', '/betrieb/build-pipeline/']] },
+  { icon: 'laptop', title: 'Entwickeln', text: 'Lokal arbeiten, neue Befehle und Inhalte ergänzen, sauber testen.',
+    links: [['Lokal entwickeln', '/entwicklung/lokal/'], ['Neuen Befehl hinzufügen', '/entwicklung/neuer-befehl/'], ['Inhalte schreiben', '/entwicklung/inhalte-schreiben/']] },
+] as const;
+---
+<div class="ak-entries not-content">
+  {entries.map((e) => (
+    <section>
+      <span class="ak-entry-icon"><Icon name={e.icon} size="1.25rem" /></span>
+      <h3><a href={e.links[0][1]}>{e.title}</a></h3>
+      <p>{e.text}</p>
+      <ul>
+        {e.links.map(([label, href]) => (
+          <li><a href={href}>{label}<Icon name="right-arrow" size="1rem" /></a></li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</div>
+
+<style>
+  .ak-entries { display: grid; gap: 1rem; margin-top: 1rem; }
+  @media (min-width: 50rem) { .ak-entries { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .ak-entries section {
+    position: relative; display: flex; flex-direction: column; gap: 0.5rem;
+    padding: 1.5rem; border: 1px solid var(--sl-color-hairline); border-radius: 0.75rem;
+    transition: border-color 120ms;
+  }
+  .ak-entries section:hover { border-color: var(--sl-color-gray-5); }
+  .ak-entry-icon {
+    display: grid; place-items: center; width: 2.25rem; height: 2.25rem; margin-bottom: 0.25rem;
+    border-radius: 0.6rem; border: 1px solid var(--sl-color-hairline); color: var(--sl-color-white);
+  }
+  h3 { margin: 0; font-size: 1.125rem; font-weight: 600; }
+  h3 a { color: var(--sl-color-white); text-decoration: none; }
+  h3 a:hover { color: var(--sl-color-text-accent); }
+  p { margin: 0; font-size: var(--sl-text-sm); line-height: 1.6; color: var(--sl-color-gray-3); }
+  ul { margin: 0.5rem 0 0; padding: 0.5rem 0 0; list-style: none; border-top: 1px solid var(--sl-color-hairline); }
+  li a {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    padding: 0.4rem 0; font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); text-decoration: none;
+  }
+  li a :global(svg) { color: var(--sl-color-gray-4); transition: transform 120ms, color 120ms; }
+  li a:hover { color: var(--sl-color-white); }
+  li a:hover :global(svg) { color: var(--sl-color-text-accent); transform: translateX(2px); }
+</style>

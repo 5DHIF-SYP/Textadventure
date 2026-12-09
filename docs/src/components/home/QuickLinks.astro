@@ -1,0 +1,21 @@
+---
+// One row of reference pages for readers who look something up.
+const links = [
+  ['HTTP-API', '/referenz/http-api/'], ['Datenbank-Schema', '/referenz/datenbank/'], ['Konfiguration', '/referenz/konfiguration/'],
+  ['Content-Format', '/referenz/content-format/'], ['Anforderungen', '/referenz/anforderungen/'], ['Umsetzungsstand', '/referenz/umsetzungsstand/'],
+  ['Roadmap', '/roadmap/'], ['Glossar', '/referenz/glossar/'],
+];
+---
+<nav class="ak-quick not-content" aria-label="Nachschlagen">
+  {links.map(([label, href]) => <a href={href}>{label}</a>)}
+</nav>
+
+<style>
+  .ak-quick { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  .ak-quick a {
+    padding: 0.35rem 0.8rem; border-radius: 999rem; border: 1px solid var(--sl-color-hairline);
+    font-size: var(--sl-text-sm); color: var(--sl-color-gray-2); text-decoration: none;
+    transition: border-color 120ms, color 120ms;
+  }
+  .ak-quick a:hover { border-color: var(--sl-color-gray-4); color: var(--sl-color-white); }
+</style>

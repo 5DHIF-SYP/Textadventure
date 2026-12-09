@@ -1,0 +1,46 @@
+{
+  "start": {
+    "location": {
+      "name": "Entrance Hall",
+      "description": "You are standing inside the school entrance."
+    },
+    "directions": {
+      "north": "A corridor stretches ahead.",
+      "east": "You see a classroom door.",
+      "south": "The entrance doors are closed.",
+      "west": "A noticeboard hangs on the wall."
+    },
+    "gameTime": { "day": 1, "time": "08:15" },
+    "objects": [
+      {
+        "name": "Noticeboard",
+        "description": "A board covered in school announcements.",
+        "ascii": " +-----------+\n | NOTICES   |\n +-----------+"
+      }
+    ],
+    "npcs": [
+      { "name": "Hall Monitor", "description": "They are watching the entrance hall." }
+    ],
+    "interactions": ["Talk to the Hall Monitor", "Read the Noticeboard"],
+    "players": [
+      { "name": "Alex", "description": "Looking for the main office." }
+    ]
+  },
+  "corridor": {
+    "location": {
+      "name": "Main Corridor",
+      "description": "Classroom doors line the corridor."
+    },
+    "directions": {
+      "north": "The corridor continues.",
+      "east": "You see a classroom door.",
+      "south": "The entrance hall is behind you.",
+      "west": "There is a wall."
+    },
+    "gameTime": { "day": 1, "time": "08:17" },
+    "objects": [],
+    "npcs": [],
+    "interactions": [],
+    "players": []
+  }
+}

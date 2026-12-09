@@ -1,0 +1,125 @@
+---
+title: Daten und Inhalte
+description: Entity-Modell, Datenbank und wie YAML-Inhalte sicher importiert werden.
+sidebar:
+  order: 6
+---
+import { Aside, Steps } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import StatusLine from '../../../components/StatusLine.astro';
+import Diagram from '../../../components/Diagram.astro';
+import DataTable from '../../../components/DataTable.astro';
+import Summary from '../../../components/Summary.astro';
+import schema from '../../../../generated/db-schema.json';
+import stats from '../../../../generated/stats.json';
+
+export const tables = schema.map((t) => ({ ...t, refs: t.references.length ? t.references.join(', ') : '–' }));
+
+Die Spielwelt ist vollständig in YAML-Dateien beschrieben. Stabile Schlüssel verbinden die Dateien untereinander. Beim Start gleicht das Backend diese Inhalte mit der Datenbank ab, ohne dabei einen Spielstand zu verändern.
+
+<StatusLine areas={['E12']} />
+
+## UML-Domänenmodell
+
+Das Domänenmodell beschreibt die Begriffe des Spiels unabhängig davon, wie sie gespeichert werden. Eine Welt besteht aus Räumen, und jeder Raum aus mindestens einer Kachel. Spielfiguren, Objekte und Figuren stehen auf genau einer Kachel; Gegenstände liegen entweder auf einer Kachel oder werden getragen. Die Zahlen an den Linien geben die Multiplizitäten an.
+
+<Diagram name="uml-domain" alt="UML-Klassendiagramm mit Welt, Raum, Kachel, Verbindung, Spieler, Gegenstand, Objekt, Figur, Quest, Ziel, Rezept und Ereignis sowie ihren Multiplizitäten." caption="Das Domänenmodell des Spiels; ausgefüllte Rauten stehen für Komposition." />
+
+Ein Generator liest die YAML-Dateien bei jedem Build und erzeugt daraus die beiden folgenden Diagramme. Sie zeigen deshalb immer genau die Felder, die tatsächlich im Content stehen. Felder mit `→ ref` verweisen über einen Schlüssel auf eine andere Entität.
+
+<Diagram name="entity-world" alt="Entity-Diagramm der Welt: World, Room, Tile, Connection, Item und Object mit ihren Feldern. Fast alle Beziehungen zeigen auf Tile." caption="Alles Räumliche hängt an der Kachel: der Startpunkt, Gegenstände, Objekte und Verbindungen." />
+
+<Diagram name="entity-story" alt="Entity-Diagramm der Geschichte: NPC mit Dialog und Schedule, Dialog mit DialogNode, Quest mit Objective, Event und Recipe mit Verweisen auf Item und Room." caption="Figuren, Dialoge, Zeitpläne, Quests, Ereignisse und Rezepte verweisen auf Gegenstände und Räume." />
+
+## Vom UML-Modell zum ER-Diagramm
+
+Das relationale Schema leitet sich aus diesem Modell ab und wird als ER-Diagramm dokumentiert (<Req id="E12-03" />). Dabei gelten die folgenden Grundsätze:
+
+1. Die räumliche Struktur aus Welt, Räumen, Kacheln und Verbindungen bildet eigene Definitionstabellen, deren Primärschlüssel die stabilen Schlüssel aus YAML sind.
+2. Gegenstände, Objekte, Figuren, Dialoge, Rezepte und Quests speichert die Tabelle `gameplay_content` als geprüftes JSON-Dokument je Welt. So lassen sich neue Inhaltsarten ergänzen, ohne für jede ein eigenes Tabellenschema anzulegen.
+3. Laufzeitdaten wie Position, Inventar und Quest-Fortschritt liegen in eigenen Tabellen, getrennt von den Definitionen.
+
+Neue Räume, Gegenstände oder Quests sind damit reine Inhalte und brauchen keine Schemaänderung (<Req id="E12-02" />).
+
+## Datenbank (ER-Diagramm)
+
+Die Datenbank gliedert sich in drei Bereiche: räumliche Definitionen aus YAML, die gemeinsame Welt mit ihren Inhalten, ihrer Uhr und ihrem Zustand sowie Spieler und Spielstand. Diagramm und Tabelle werden bei jedem Build aus den Flyway-Migrationen erzeugt.
+
+<Diagram name="db-schema" alt="ER-Diagramm der PostgreSQL-Tabellen, generiert aus den Flyway-Migrationen: Welt-, Raum-, Kachel- und Verbindungsdefinitionen, gemeinsame Welt, Spielerzustand, Identität, Sitzung und Spieluhr." caption="Das Schema nach allen Migrationen. Schwarze Köpfe zeigen räumliche Definitionen, grüne die gemeinsame Welt und graue Spieler und Spielstand. Die Krähenfüße geben an, wie viele Zeilen einander zugeordnet sind." />
+
+<DataTable rows={tables} columns={[
+  { key: 'name', label: 'Tabelle', mono: true },
+  { key: 'migration', label: 'Migration', mono: true },
+  { key: 'refs', label: 'Verweist auf', mono: true },
+]} caption="Tabellen der Datenbank mit der Migration, die sie anlegt" />
+
+Die Spalten jeder Tabelle beschreibt die Seite [Datenbank-Schema](/referenz/datenbank/).
+
+## Migrationen
+
+Flyway legt das Schema in versionierten Migrationen unter `Backend/src/main/resources/db/migration/` an und prüft beim Start, dass keine veröffentlichte Migration verändert wurde. Erweiterungen kommen immer als neue Version hinzu.
+
+| Version | Inhalt |
+|---|---|
+| V1 | Die erste Migration legt Welt-, Raum- und Kacheldefinitionen sowie die gemeinsame Welt und die Spielerposition an. |
+| V2 | Die zweite Migration ergänzt Spieleridentitäten und gehashte Sitzungen. |
+| V3 | Die dritte Migration fügt die dauerhafte Spieluhr hinzu. |
+| V4 | Die vierte Migration speichert Verbindungen zwischen Kacheln und die im Content hinterlegten Zeitangaben. |
+| V5 | Die fünfte Migration ergänzt die übrigen Inhaltsdefinitionen, den Zustand der Welt, den Spielstand jeder Spielfigur und den Quest-Fortschritt. |
+
+<Aside type="caution" title="Keine Rücksetzung">
+Migrationen und Import setzen nie Daten zurück und löschen keine Tabellen. Das automatische Bereinigen der Datenbank ist in Flyway abgeschaltet.
+</Aside>
+
+## Content-Dateien
+
+Die Inhalte liegen in {stats.content.files} Dateien unter `Story/content-yaml/`. Jede Datei beginnt mit einer `schemaVersion`, die der Import prüft, bevor er Inhalte übernimmt.
+
+| Datei | Inhalt |
+|---|---|
+| `world.yaml` | Die Datei legt den Weltnamen, die Startkachel und die Zeitangaben fest. |
+| `rooms.yaml` | Die Datei beschreibt Räume, ihre Kacheln und die Verbindungen je Richtung. |
+| `items.yaml` | Die Datei definiert Gegenstände mit Gewicht, Typ und Startort. |
+| `objects.yaml` | Die Datei beschreibt feste Objekte in Räumen und ihren Untersuchungstext. |
+| `npcs.yaml` | Die Datei definiert Figuren mit Verweisen auf Dialog und Zeitplan. |
+| `dialogs.yaml` | Die Datei enthält Dialogknoten und Antwortmöglichkeiten. |
+| `quests.yaml` | Die Datei beschreibt Quests, ihre Ziele und die vergebende Figur. |
+| `recipes.yaml` | Die Datei legt fest, welche Gegenstände sich zu welchem Ergebnis kombinieren lassen. |
+| `events.yaml` | Die Datei beschreibt Auslöser, Bedingungen und Aktionen von Ereignissen. |
+| `schedules.yaml` | Die Datei enthält Tagesabläufe mit Wochentag, Uhrzeit und Aufenthaltsort. |
+| `actions.yaml` | Die Datei bildet den Vertrag mit der KI und legt die erlaubten Aktionen fest. |
+
+Das genaue Format jeder Datei mit Beispielen beschreibt die Seite [Content-Format](/referenz/content-format/). Ereignisse und Tagesabläufe sind bereits als Inhalte beschrieben und werden in einem späteren Release importiert.
+
+<Aside type="note" title="Daten, nicht Zustand">
+Die YAML-Dateien sind weder Datenbankschema noch Spielstand. Sie beschreiben Inhalte und Regeln; den Spielstand führt ausschließlich PostgreSQL.
+</Aside>
+
+## Import und Validierung
+
+Der Import wird über die Umgebungsvariable `APP_WORLD_CONTENT_PATH` eingeschaltet, die auf den Ordner mit den YAML-Dateien zeigt. Beim Start läuft er nach den Flyway-Migrationen und vor der ersten Anfrage.
+
+<Steps>
+
+1. Der Import liest alle unterstützten Dateien und prüft Format, Pflichtfelder und Wertebereiche.
+2. Er prüft, dass alle Schlüssel eindeutig sind und alle Verweise auf existierende Inhalte zeigen.
+3. Er vergleicht die Inhalte mit der Datenbank und lehnt das Entfernen oder Umbenennen bestehender Schlüssel ab.
+4. In einer einzigen Transaktion aktualisiert er alle Definitionen und legt die gemeinsame Welt an, falls sie noch fehlt.
+
+</Steps>
+
+Findet der Import einen Fehler, meldet er Datei und Schlüssel und bricht den Start ab, statt teilweise zu importieren (<Req id="E12-05" />). Die bisher gespeicherten Daten bleiben in diesem Fall unverändert. Ein zweiter Start mit denselben Dateien ändert nichts, denn der Abgleich ist idempotent.
+
+<Aside type="caution" title="Schlüssel sind dauerhaft">
+Ein Schlüssel ist eine dauerhafte ID. Nach dem ersten Release sollte er nicht mehr umbenannt werden, denn der Import würde die Änderung ablehnen. Eine notwendige Umbenennung erfordert eine eigene Migration.
+</Aside>
+
+Wie das Story-Team neue Inhalte anlegt, beschreibt die Seite [Inhalte schreiben](/entwicklung/inhalte-schreiben/).
+
+<Summary>
+- Die Welt ist in YAML beschrieben, und stabile Schlüssel verbinden die Dateien untereinander.
+- Die Entity- und ER-Diagramme entstehen bei jedem Build automatisch aus Content und Migrationen.
+- Definitionen und Laufzeitdaten liegen in getrennten Tabellen; neue Inhalte brauchen keine Schemaänderung.
+- Der Import prüft alle Inhalte vollständig und bricht bei Fehlern ab, ohne etwas zu verändern.
+- Laufzeitdaten wie Position, Inventar und Fortschritt überschreibt der Import nie.
+</Summary>

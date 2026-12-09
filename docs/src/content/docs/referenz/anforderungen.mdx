@@ -1,0 +1,40 @@
+---
+title: Anforderungen
+description: Alle Anforderungen aus functional-requirements.md mit ID, Priorität und Teams.
+sidebar:
+  order: 7
+---
+import requirements from '../../../../generated/requirements.json';
+import stats from '../../../../generated/stats.json';
+
+export const sections = [...new Set(requirements.map((r) => r.section))];
+export const p = stats.requirements.by_priority;
+
+Diese Liste enthält alle {stats.requirements.total} Anforderungen aus der Datei `functional-requirements.md` und wird bei jedem Build daraus erzeugt. Davon haben {p.Must} die Priorität Must, {p.Should} die Priorität Should, {p.Could} die Priorität Could und {p["Won't"]} die Priorität Won't. Jede ID auf dieser Webseite verlinkt direkt auf die passende Zeile.
+
+Die Anforderungen stehen im englischen Wortlaut der Liste, damit Formulierungen und Prioritäten eindeutig bleiben. Die Spalte „Teams“ übernimmt die Kürzel der Anforderungsliste unverändert, etwa FE für Frontend, BE für Backend, GL für Game Logic und DB für Datenbank. Wie weit die Bereiche umgesetzt sind, zeigt der [Umsetzungsstand](/referenz/umsetzungsstand/).
+
+<table class="ak-req-table">
+  <thead><tr><th>ID</th><th>Anforderung</th><th>Priorität</th><th>Teams</th></tr></thead>
+  <tbody>
+    {sections.map((sec) => (
+      <>
+        <tr class="sec"><th colspan="4">{sec.replace(' — ', ' · ')}</th></tr>
+        {requirements.filter((r) => r.section === sec).map((r) => (
+          <tr id={r.id.toLowerCase()}>
+            <td><code>{r.id}</code></td>
+            <td lang="en">{r.text}</td>
+            <td>{r.priority}</td>
+            <td>{(r.teams ?? []).join(', ')}</td>
+          </tr>
+        ))}
+      </>
+    ))}
+  </tbody>
+</table>
+
+<style>{`
+  .ak-req-table td:first-child code { white-space: nowrap; }
+  .ak-req-table tr.sec th { background: var(--sl-color-gray-6); font-weight: 600; font-size: var(--sl-text-sm); }
+  .ak-req-table tr:target td { background: var(--sl-color-accent-low); }
+`}</style>

@@ -1,0 +1,250 @@
+---
+title: HTTP-API
+description: Jeder Endpunkt mit Anmeldung, Anfrage, Antwort und Statuscodes.
+sidebar:
+  order: 2
+---
+import { Aside } from '@astrojs/starlight/components';
+import Req from '../../../components/Req.astro';
+import Endpoint from '../../../components/Endpoint.astro';
+import Summary from '../../../components/Summary.astro';
+import endpoints from '../../../../generated/endpoints.json';
+
+Das Backend stellt {endpoints.length} Endpunkte unter dem Pfad `/api` bereit. Das Frontend nutzt ausschließlich diese Schnittstelle; Spielregeln und Spielstand bleiben vollständig auf dem Server (<Req id="E13-09" />, <Req id="NFR-05" />). Alle Anfragen und Antworten verwenden JSON, mit Ausnahme des Echtzeit-Kanals, der Server-Sent Events liefert.
+
+Die Angaben zu Feldern, Typen und Statuscodes werden bei jedem Build aus den Controllern und DTOs des Backends erzeugt. Die Erklärungen und Beispiele darunter beschreiben, wie ein Client die Endpunkte verwendet. Wie die Schnittstellen im Gesamtsystem zusammenwirken, zeigt die Seite [Schnittstellen](/architektur/schnittstellen/).
+
+## Anmeldung mit Sitzungs-Token
+
+Spielende melden sich ohne Passwort an. Beim Anlegen einer Sitzung erhält der Client ein zufälliges, geheimes Token und schickt es bei jeder weiteren Anfrage im Header `Authorization` mit:
+
+```http
+Authorization: Bearer <token>
+```
+
+Das Token identifiziert die Spielfigur eindeutig (<Req id="E10-05" />). Der Server speichert nur einen SHA-256-Hash davon und nie das Token selbst. Eine Sitzung ist standardmäßig 30 Tage gültig; die Dauer lässt sich über `APP_SESSIONS_TTL` einstellen. Der Spielername dient nur zur Anzeige und berechtigt zu nichts. Fehlt ein gültiges Token, antwortet der Server mit `401` und dem Header `WWW-Authenticate: Bearer`.
+
+<Aside type="caution" title="Token schützen">
+Das Token gehört nur in den Header `Authorization`, niemals in eine URL, ein Log oder eine Datei im Repository. Wer das Token besitzt, kann bis zum Ablauf mit dieser Spielfigur spielen.
+</Aside>
+
+Alle API-Antworten tragen die Header `Cache-Control: no-store` und `X-Content-Type-Options: nosniff`. Zugriffe von fremden Ursprüngen (CORS) sind nicht freigegeben.
+
+## Sitzungen
+
+<Endpoint method="POST" path="/api/sessions">
+Dieser Endpunkt legt eine neue Spielfigur und ihre Sitzung in einem Schritt an. Der Name muss 1 bis 64 Zeichen lang sein und darf keine Steuerzeichen enthalten; Leerzeichen am Anfang und Ende entfernt der Server. Ein Spitzname genügt, persönliche Daten sind nicht nötig (<Req id="NFR-07" />). Jeder Aufruf erzeugt eine neue Spielfigur, auch wenn der Name bereits vergeben ist.
+
+```http title="Anfrage"
+POST /api/sessions
+Content-Type: application/json
+
+{ "playerName": "Explorer" }
+```
+
+```json title="Antwort 201"
+{
+  "player": { "id": "8dd332fb-8826-4491-96c2-76ca8420d001", "playerName": "Explorer" },
+  "token": "<geheimes Token, nur in dieser Antwort enthalten>",
+  "expiresAt": "2026-12-25T12:00:00Z"
+}
+```
+</Endpoint>
+
+<Endpoint method="GET" path="/api/sessions/current">
+Mit diesem Endpunkt setzt ein Client eine bestehende Sitzung fort, etwa nach dem Neuladen der Seite oder einem Neustart des Servers (<Req id="E10-07" />). Die Antwort enthält dieselben Angaben wie beim Anlegen, aber nie das Token.
+
+```json title="Antwort 200"
+{
+  "player": { "id": "8dd332fb-8826-4491-96c2-76ca8420d001", "playerName": "Explorer" },
+  "expiresAt": "2026-12-25T12:00:00Z"
+}
+```
+</Endpoint>
+
+<Endpoint method="DELETE" path="/api/sessions/current">
+Dieser Endpunkt beendet die aktuelle Sitzung. Danach ist das Token ungültig; die Spielfigur und ihr Spielstand bleiben in der Datenbank erhalten.
+</Endpoint>
+
+## Spiel starten
+
+<Endpoint method="POST" path="/api/game/start">
+Nach dem Anlegen oder Fortsetzen einer Sitzung ruft das Frontend diesen Endpunkt auf. Beim ersten Aufruf setzt der Server die Spielfigur auf die Startkachel der Welt und legt einen leeren Rucksack an (<Req id="E02-06" />). Jeder weitere Aufruf lässt Position, Inventar, Gespräche und Quests unverändert. Der Aufruf ist dadurch gefahrlos wiederholbar.
+
+Erst nach diesem Schritt liefern `GET /api/game/view` und `POST /api/game/commands` eine Antwort mit Spielinhalt. Das Lesen der Ansicht legt bewusst keine Spielfigur an.
+</Endpoint>
+
+## Befehle senden
+
+<Endpoint method="POST" path="/api/game/commands">
+Dieser Endpunkt nimmt jede Eingabe der Spielenden als Text entgegen (<Req id="E01-01" />). Der Text muss mindestens ein sichtbares Zeichen enthalten und darf höchstens 1000 Zeichen lang sein (<Req id="NFR-06" />). Der Server reicht ihn unverändert an den Parser weiter und fragt bei Bedarf die Schul-KI. Den genauen Ablauf beschreibt die Seite [Befehle und KI](/architektur/befehle-und-ki/).
+
+Das Feld `status` zeigt das Ergebnis: `ok` bedeutet, dass die Aktion ausgeführt und gespeichert wurde. `rejected` bedeutet, dass die Spielregeln die Aktion nicht erlauben; der Spielstand bleibt dann unverändert. Beide Fälle liefern den HTTP-Status 200, weil die Anfrage technisch korrekt verarbeitet wurde.
+
+```http title="Anfrage"
+POST /api/game/commands
+Authorization: Bearer <token>
+Content-Type: application/json
+
+{ "text": "look" }
+```
+
+```json title="Antwort 200 – ausgeführt"
+{
+  "status": "ok",
+  "message": "You look around.",
+  "view": {
+    "location": { "name": "Main Hall", "description": "You are standing inside the school." },
+    "directions": {
+      "east": "A long hallway.",
+      "north": "There is no visible passage that way.",
+      "south": "There is no visible passage that way.",
+      "west": "There is no visible passage that way."
+    },
+    "gameTime": { "day": 1, "date": "2000-09-01", "time": "08:40" },
+    "objects": [{ "name": "Blackboard", "description": "An old blackboard." }],
+    "npcs": [{ "name": "The Teacher", "description": "A tired teacher." }],
+    "players": [{ "name": "Explorer" }]
+  }
+}
+```
+
+```json title="Antwort 200 – abgelehnt"
+{ "status": "rejected", "code": "MOVE_BLOCKED", "message": "You cannot go that way." }
+```
+
+Einige Befehle liefern zusätzliche Felder. `inventory` liefert das Feld `inventory` mit allen getragenen Gegenständen, dem Gesamtgewicht und der Tragkraft. `time` und `show quests` liefern das Feld `result`, dessen Feld `kind` die Art der Daten angibt:
+
+```json title="Zusatzfelder"
+{
+  "inventory": {
+    "items": [{ "key": "flashlight", "name": "Flashlight", "amount": 1, "weightKg": 0.5 }],
+    "weightKg": 0.5,
+    "capacityKg": 20
+  },
+  "result": { "kind": "game-time", "gameTime": { "date": "2000-09-01", "time": "08:40" } }
+}
+```
+
+Bei `show quests` hat `result` die Form `{ "kind": "active-quests", "quests": [{ "title": "…", "objectives": ["…"] }] }`. Die möglichen Werte von `code` bei einer Ablehnung stehen im Abschnitt [Fehlerantworten](#fehlerantworten).
+</Endpoint>
+
+## Spielansicht
+
+<Endpoint method="GET" path="/api/game/view">
+Dieser Endpunkt liefert den Ausschnitt der Welt, den die eigene Spielfigur gerade sieht (<Req id="E04-01" />). Er hat dieselbe Form wie das Feld `view` einer Befehlsantwort: Ort, Beschreibung der vier Richtungen, Spielzeit sowie sichtbare Objekte, Figuren und Mitspielende auf der aktuellen Kachel. Die Spielzeit berechnet ausschließlich der Server (<Req id="E08-01" />).
+
+Interne Schlüssel, Koordinaten, verborgene Inhalte und die Inventare anderer Spielender sind nie enthalten. Der Aufruf ändert nichts am Spielstand. Hat die Spielfigur das Spiel noch nicht über `POST /api/game/start` betreten, antwortet der Server mit `409` und dem Code `PLAYER_NOT_READY`.
+</Endpoint>
+
+## Echtzeit-Ereignisse
+
+<Endpoint method="GET" path="/api/realtime">
+Über diesen Kanal erfährt der Client sofort, wenn sich in seiner Welt etwas geändert hat (<Req id="E10-02" />, <Req id="E13-08" />). Der Server sendet Server-Sent Events und benachrichtigt alle Spielenden derselben Welt, sobald eine Änderung gespeichert ist. Die Ereignisse enthalten keine Spielinhalte; der Client lädt daraufhin seine Ansicht über `GET /api/game/view` neu. So sieht jede Person nur, was sie sehen darf.
+
+Jede Verbindung beginnt mit dem Ereignis `resync-required`. Danach folgen `state-changed`-Ereignisse bei jeder gespeicherten Änderung und alle 15 Sekunden ein Kommentar `:keepalive`, der die Verbindung offen hält.
+
+```txt title="Ereignisstrom"
+id: 36ce059c-d2d7-4490-915c-46a036da9420:1
+event: resync-required
+data: {"protocolVersion":1,"streamId":"36ce059c-d2d7-4490-915c-46a036da9420","sequence":1,"type":"resync-required","notificationId":"51e92138-dc6d-43d6-929a-82fe19222fd5","emittedAt":"2026-11-25T12:00:00Z"}
+
+:keepalive
+
+id: 36ce059c-d2d7-4490-915c-46a036da9420:2
+event: state-changed
+data: {"protocolVersion":1,"streamId":"36ce059c-d2d7-4490-915c-46a036da9420","sequence":2,"type":"state-changed","notificationId":"0b7d6c1e-3f0e-4a5e-9a51-6b1f2c0e9d77","emittedAt":"2026-11-25T12:00:04Z"}
+```
+
+| Feld | Bedeutung |
+|---|---|
+| `protocolVersion` | Version des Ereignisformats, derzeit `1`. |
+| `streamId` | Kennung der Verbindung; sie ändert sich bei jedem Neuaufbau. |
+| `sequence` | Laufende Nummer auf dieser Verbindung, beginnend bei 1. |
+| `type` | Art des Ereignisses, `resync-required` oder `state-changed`. |
+| `notificationId` | Kennung einer Benachrichtigung, die mehrere Empfänger gemeinsam haben. |
+| `emittedAt` | Zeitpunkt des Versands in UTC. |
+
+Eine Verbindung endet spätestens nach 60 Sekunden; der Client baut sie dann neu auf und lädt die Ansicht erneut. Weil der Browser-Typ `EventSource` keinen `Authorization`-Header senden kann, liest das Frontend den Strom mit `fetch`. Ist die Höchstzahl gleichzeitiger Verbindungen erreicht, antwortet der Server mit `429` und dem Header `Retry-After: 5`.
+</Endpoint>
+
+## Hilfe und Verbindungstest
+
+<Endpoint method="GET" path="/api/help">
+Dieser Endpunkt liefert einen englischen Hilfetext mit allen verfügbaren Anfragen. Der Text liegt in `Backend/src/main/resources/help/en.txt` und lässt sich ohne Codeänderung anpassen. Die Spielhilfe für Spielende zeigt das Frontend mit dem Befehl `help` an.
+
+```json title="Antwort 200 (gekürzt)"
+{ "message": "Welcome to Textadventure.\n\nAvailable requests:\nGET /api/hello - Check the backend connection.\n…" }
+```
+</Endpoint>
+
+<Endpoint method="GET" path="/api/hello">
+Dieser Endpunkt prüft, ob das Backend erreichbar ist. Er benötigt weder eine Anmeldung noch eine Datenbankabfrage.
+
+```json title="Antwort 200"
+{ "message": "You are standing in an empty repository. Exits: north." }
+```
+</Endpoint>
+
+## Health-Checks
+
+Für den Betrieb stellt Spring Boot Actuator drei Prüfpfade bereit. Kubernetes nutzt sie, um abgestürzte Container neu zu starten und Anfragen erst dann weiterzuleiten, wenn das Backend bereit ist (<Req id="E15-05" />).
+
+| Pfad | Bedeutung |
+|---|---|
+| `/actuator/health` | Gesamtzustand des Backends. |
+| `/actuator/health/liveness` | Der Prozess läuft. Diese Prüfung hängt bewusst nicht von der Datenbank ab. |
+| `/actuator/health/readiness` | Das Backend ist bereit und erreicht die Datenbank. |
+
+```json title="Antwort 200 von /actuator/health/readiness"
+{ "status": "UP" }
+```
+
+Weitere Actuator-Endpunkte sind nicht freigegeben. Die Einbindung in Kubernetes beschreibt die Seite [Kubernetes](/betrieb/kubernetes/).
+
+## Fehlerantworten
+
+Technische Fehler haben unter `/api/game` immer dieselbe Form. Die Meldung ist englisch, für Spielende verständlich und enthält keine technischen Details wie Stacktraces (<Req id="NFR-10" />).
+
+```json
+{ "status": "error", "code": "CONFLICT", "message": "The world changed while processing your command. Check your current view before trying again." }
+```
+
+| HTTP | Code | Bedeutung |
+|---|---|---|
+| 400 | `INVALID_REQUEST` | Der Text fehlt, ist leer, zu lang oder kein gültiges JSON. Es wird nichts ausgeführt. |
+| 401 | – | Das Token fehlt, ist unbekannt, abgelaufen oder widerrufen. Die Antwort enthält nur `message`. |
+| 409 | `PLAYER_NOT_READY` | Die Spielfigur hat das Spiel noch nicht über `POST /api/game/start` betreten. |
+| 409 | `CONFLICT` | Die Welt hat sich während der Verarbeitung geändert. Der Client lädt die Ansicht neu, bevor er erneut sendet. |
+| 415 | – | Die Anfrage verwendet ein anderes Format als JSON. |
+| 501 | `UNAVAILABLE` | Das Backend läuft ohne Spielinhalte, weil `APP_WORLD_CONTENT_PATH` nicht gesetzt ist. |
+| 503 | `WORLD_UNAVAILABLE` | Die Spielwelt ist vorübergehend nicht erreichbar. Es wurde nichts gespeichert. |
+| 500 | `INTERNAL_ERROR` | Ein unerwarteter Fehler ist aufgetreten. Es wurde nichts gespeichert. |
+
+Lehnen die Spielregeln eine Aktion ab, antwortet der Server dagegen mit HTTP 200 und `"status": "rejected"`. Der Code nennt den Grund:
+
+| Code | Bedeutung |
+|---|---|
+| `UNKNOWN_COMMAND` | Die Eingabe ließ sich keinem Befehl zuordnen. |
+| `MOVE_BLOCKED` | In dieser Richtung gibt es keinen Weg. |
+| `TILE_OCCUPIED` | Auf der Zielkachel steht bereits jemand. |
+| `LOCKED` | Der Weg ist verschlossen; die Spielfigur trägt den passenden Gegenstand nicht. |
+| `NOT_HERE` | Etwas mit diesem Namen ist hier nicht sichtbar. |
+| `NOT_CARRIED` | Die Spielfigur trägt keinen Gegenstand mit diesem Namen. |
+| `AMBIGUOUS` | Der Name passt auf mehrere Dinge; die Meldung nennt sie. |
+| `CANNOT_TAKE` | Der Gegenstand lässt sich nicht aufheben. |
+| `TOO_HEAVY` | Der Gegenstand ist für den Rucksack zu schwer. |
+| `STACK_FULL` | Von diesem Gegenstand trägt die Spielfigur bereits die Höchstmenge. |
+| `NO_EFFECT` | Die Aktion bewirkt nichts. |
+| `WORLD_ERROR` | Die Inhalte an diesem Ort sind unvollständig. |
+| `AI_UNAVAILABLE` | Die Schul-KI ist gerade nicht erreichbar; feste Befehle funktionieren weiterhin. |
+
+Clients wiederholen einen Befehl nie automatisch. Bei einem unklaren Ergebnis laden sie die Ansicht neu und überlassen die nächste Eingabe den Spielenden.
+
+<Summary>
+- Spielende melden sich mit einem Sitzungs-Token an, das im Header `Authorization` mitgeschickt wird.
+- `POST /api/game/start` setzt die Spielfigur einmalig in die Welt; danach folgen Ansicht und Befehle.
+- Jede Eingabe geht als Text an `POST /api/game/commands` und endet als `ok`, `rejected` oder `error`.
+- Der Echtzeit-Kanal meldet nur, dass sich etwas geändert hat; die Inhalte holt der Client über die Ansicht.
+- Fehlermeldungen sind verständlich, einheitlich aufgebaut und enthalten keine technischen Details.
+</Summary>

@@ -1,0 +1,86 @@
+---
+// A short scene from the game. Inputs type themselves once; with reduced motion the scene is shown complete.
+const lines = [
+  { kind: 'in', text: 'look' },
+  { kind: 'out', text: 'You look around.' },
+  { kind: 'in', text: 'I want to walk to the right' },
+  { kind: 'note', text: 'Schul-KI: MOVE EAST, Server prüft' },
+  { kind: 'out', text: 'You walk east.' },
+  { kind: 'in', text: 'take flashlight' },
+  { kind: 'out', text: 'You pick up the flashlight.' },
+];
+---
+<figure class="ak-term not-content" aria-label="Beispiel einer Spielsitzung">
+  <div class="ak-term-bar" aria-hidden="true"><span></span><span></span><span></span><em>Spiel</em></div>
+  <div class="ak-term-body">
+    {lines.map((l) => (
+      <p class={`is-${l.kind}`} data-kind={l.kind}>
+        {l.kind === 'in' && <span class="p" aria-hidden="true">&gt; </span>}
+        {l.kind === 'note' && <span class="p" aria-hidden="true">↳ </span>}
+        <span class="t" data-text={l.text}>{l.text}</span>
+      </p>
+    ))}
+    <p class="is-in ak-term-cursor"><span class="p" aria-hidden="true">&gt; </span><span class="c" aria-hidden="true"></span></p>
+  </div>
+</figure>
+
+<script>
+  const term = document.querySelector<HTMLElement>('.ak-term');
+  if (term && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const lines = [...term.querySelectorAll<HTMLElement>('.ak-term-body > p[data-kind]')];
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+    lines.forEach((l) => l.classList.add('is-hidden'));
+    term.classList.add('is-playing');
+    (async () => {
+      await wait(400);
+      for (const line of lines) {
+        const t = line.querySelector<HTMLElement>('.t')!;
+        line.classList.remove('is-hidden');
+        if (line.dataset.kind === 'in') {
+          const full = t.dataset.text ?? '';
+          t.textContent = '';
+          for (const ch of full) { t.textContent += ch; await wait(45); }
+          await wait(350);
+        } else {
+          await wait(line.dataset.kind === 'note' ? 500 : 250);
+        }
+      }
+      term.classList.remove('is-playing');
+    })();
+  }
+</script>
+
+<style>
+  .ak-term {
+    margin: 0;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: #16181d;
+    border: 1px solid color-mix(in srgb, var(--sl-color-white) 12%, transparent);
+    font-family: var(--sl-font-mono);
+    font-size: 0.875rem;
+    line-height: 1.7;
+    min-width: 0;
+  }
+  .ak-term-bar {
+    display: flex; align-items: center; gap: 0.4rem;
+    padding: 0.6rem 0.9rem;
+    border-bottom: 1px solid #262a31;
+  }
+  .ak-term-bar span { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #3a3f48; }
+  .ak-term-bar em { margin-inline-start: auto; font-style: normal; font-size: 0.75rem; color: #8b929c; font-family: var(--sl-font); }
+  .ak-term-body { padding: 1rem 1.1rem 1.1rem; }
+  .ak-term-body p { margin: 0; white-space: pre; overflow: hidden; text-overflow: ellipsis; min-height: 1.7em; }
+  .ak-term-body p.is-hidden { visibility: hidden; }
+  .is-in { color: #f0f3f6; }
+  .is-in .p { color: #4cc283; }
+  .is-out { color: #aab2bd; }
+  .is-note { color: #4cc283; font-size: 0.8rem; opacity: 0.85; }
+  .ak-term-cursor .c {
+    display: inline-block; width: 0.55em; height: 1.1em; vertical-align: -0.2em;
+    background: #4cc283; animation: ak-blink 1.1s steps(1) infinite;
+  }
+  .ak-term.is-playing .ak-term-cursor { visibility: hidden; }
+  @keyframes ak-blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .ak-term-cursor .c { animation: none; } }
+</style>

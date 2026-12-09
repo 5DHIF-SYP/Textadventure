@@ -3683,6 +3683,10 @@ rooms:
     direction: SOUTH
     toTileKey: main-hall-29-24
     doorKey: null
+  - fromTileKey: main-hall-1-0
+    direction: WEST
+    toTileKey: main-hall-0-0
+    doorKey: null
   objectKeys: []
   npcKeys: []
   eventKeys: []

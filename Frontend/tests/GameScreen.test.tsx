@@ -1,0 +1,372 @@
+// @vitest-environment jsdom
+
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { maxCommandLength } from '../src/api/types';
+import { GameScreen } from '../src/components/GameScreen';
+import { uiText } from '../src/components/uiText';
+import type { HistoryEntry } from '../src/game/useGame';
+
+afterEach(cleanup);
+
+describe('GameScreen command form (E13-01)', () => {
+    it('accepts a composed command only after the input method commits the text', () => {
+        const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(true);
+        render(
+            <GameScreen
+                entries={[{ id: 1, kind: 'command', text: 'look' }]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={onCommand}
+                onRetry={vi.fn()}
+            />,
+        );
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        const send = screen.getByRole<HTMLButtonElement>('button', { name: uiText.send });
+
+        fireEvent.compositionStart(input);
+        fireEvent.change(input, { target: { value: 'go to 東京' } });
+        expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(true);
+        expect(fireEvent.keyDown(input, { key: 'Enter', isComposing: true })).toBe(true);
+        expect(send.disabled).toBe(true);
+        fireEvent.submit(input.form!);
+        expect(onCommand).not.toHaveBeenCalled();
+        expect(input.value).toBe('go to 東京');
+
+        fireEvent.change(input, { target: { value: 'go to 東京駅' } });
+        fireEvent.compositionEnd(input, { data: '東京駅' });
+        expect(send.disabled).toBe(false);
+        fireEvent.submit(input.form!);
+        expect(onCommand).toHaveBeenCalledExactlyOnceWith('go to 東京駅');
+    });
+
+    it('shows the history and submits a free-text command using the form', () => {
+        const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(true);
+        render(
+            <GameScreen
+                entries={[{ id: 1, kind: 'message', text: 'You look around.' }]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={onCommand}
+                onRetry={vi.fn()}
+            />,
+        );
+
+        const log = screen.getByRole('log', { name: uiText.history });
+        expect(within(log).getByText('You look around.').textContent).toBe('You look around.');
+
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        const send = screen.getByRole<HTMLButtonElement>('button', { name: uiText.send });
+        expect(send.disabled).toBe(true);
+
+        fireEvent.change(input, { target: { value: 'Could I look around?' } });
+        expect(send.disabled).toBe(false);
+        fireEvent.click(send);
+
+        expect(onCommand).toHaveBeenCalledOnce();
+        expect(onCommand).toHaveBeenCalledWith('Could I look around?');
+        expect(input.value).toBe('');
+        expect(document.activeElement).toBe(input);
+    });
+
+    it('keeps a draft when the console declines to send it', () => {
+        const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(false);
+        render(
+            <GameScreen
+                entries={[]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={onCommand}
+                onRetry={vi.fn()}
+            />,
+        );
+
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        fireEvent.change(input, { target: { value: 'look' } });
+        fireEvent.click(screen.getByRole('button', { name: uiText.send }));
+
+        expect(onCommand).toHaveBeenCalledOnce();
+        expect(input.value).toBe('look');
+    });
+
+    it('describes the help command next to the input (E13-11)', () => {
+        render(
+            <GameScreen
+                entries={[]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={vi.fn()}
+                onRetry={vi.fn()}
+            />,
+        );
+
+        expect(screen.getByRole('textbox', {
+            name: uiText.command,
+            description: uiText.commandHint,
+        })).toBeTruthy();
+        expect(screen.getByText(uiText.commandHint)).toBeTruthy();
+    });
+
+    it('gives mobile keyboards a Send action without automatic capitalization', () => {
+        render(<GameScreen entries={[]} phase="ready" fixtureMode={false} onCommand={vi.fn()} onRetry={vi.fn()} />);
+
+        const input = screen.getByRole('textbox', { name: uiText.command });
+        expect(input.getAttribute('enterkeyhint')).toBe('send');
+        expect(input.getAttribute('autocapitalize')).toBe('none');
+    });
+
+    it.each(['loading', 'offline'] as const)('hides command prompts when the input is locked (%s)', (phase) => {
+        render(<GameScreen entries={[]} phase={phase} fixtureMode={false} onCommand={vi.fn()} onRetry={vi.fn()} />);
+
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        expect(input.readOnly).toBe(true);
+        expect(input.getAttribute('placeholder')).toBeNull();
+        expect(input.getAttribute('aria-describedby')).toBeNull();
+        expect(screen.queryByText(uiText.commandHint)).toBeNull();
+    });
+
+    it('recalls earlier commands in order and restores the draft with ArrowDown (E13-01)', () => {
+        const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(true);
+        render(
+            <GameScreen
+                entries={[
+                    { id: 1, kind: 'command', text: 'look' },
+                    { id: 2, kind: 'message', text: 'You look around.' },
+                    { id: 3, kind: 'command', text: '  go north  ' },
+                ]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={onCommand}
+                onRetry={vi.fn()}
+            />,
+        );
+
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        fireEvent.change(input, { target: { value: 'Can I open the ' } });
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input.value).toBe('  go north  ');
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input.value).toBe('look');
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input.value).toBe('look');
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        expect(input.value).toBe('  go north  ');
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        expect(input.value).toBe('Can I open the ');
+        expect(onCommand).not.toHaveBeenCalled();
+
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        fireEvent.click(screen.getByRole('button', { name: uiText.send }));
+        expect(onCommand).toHaveBeenCalledExactlyOnceWith('  go north  ');
+        expect(input.value).toBe('');
+    });
+
+    it('treats edits to a recalled command as a new draft', () => {
+        render(
+            <GameScreen
+                entries={[{ id: 1, kind: 'command', text: 'go north' }]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={vi.fn()}
+                onRetry={vi.fn()}
+            />,
+        );
+
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        fireEvent.change(input, { target: { value: 'go south' } });
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input.value).toBe('go north');
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        expect(input.value).toBe('go south');
+    });
+
+    it('restores a draft with Escape only during history recall (E13-01)', () => {
+        render(
+            <GameScreen
+                entries={[{ id: 1, kind: 'command', text: 'look' }]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={vi.fn()}
+                onRetry={vi.fn()}
+            />,
+        );
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        fireEvent.change(input, { target: { value: 'my draft' } });
+        expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(true);
+        expect(input.value).toBe('my draft');
+
+        fireEvent.keyDown(input, { key: 'ArrowUp' });
+        expect(input.value).toBe('look');
+        expect(fireEvent.keyDown(input, { key: 'Escape', isComposing: true })).toBe(true);
+        expect(input.value).toBe('look');
+        expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(false);
+        expect(input.value).toBe('my draft');
+    });
+
+    it('locks the form while the game view loads', () => {
+        render(
+            <GameScreen
+                entries={[]}
+                phase="loading"
+                fixtureMode={false}
+                onCommand={vi.fn()}
+                onRetry={vi.fn()}
+            />,
+        );
+
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        const send = screen.getByRole<HTMLButtonElement>('button', { name: uiText.send });
+        expect(input.readOnly).toBe(true);
+        expect(send.disabled).toBe(true);
+        expect(screen.getByRole('status').textContent).toContain(uiText.loading);
+    });
+
+    it('retains oversized text, describes the limit beside the field, and sends the corrected draft (NFR-10)', () => {
+        const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(true);
+        render(
+            <GameScreen
+                entries={[]}
+                phase="ready"
+                fixtureMode={false}
+                onCommand={onCommand}
+                onRetry={vi.fn()}
+            />,
+        );
+        const input = screen.getByRole<HTMLInputElement>('textbox', { name: uiText.command });
+        const send = screen.getByRole<HTMLButtonElement>('button', { name: uiText.send });
+        const validDraft = '🎒'.repeat(maxCommandLength / 2);
+        const oversizedDraft = validDraft + '!';
+
+        fireEvent.change(input, { target: { value: oversizedDraft } });
+        expect(input.value).toBe(oversizedDraft);
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(screen.getByRole('textbox', {
+            name: uiText.command,
+            description: `${uiText.commandHint} ${uiText.tooLong(maxCommandLength)}`,
+        })).toBe(input);
+        expect(send.disabled).toBe(true);
+        fireEvent.submit(input.form!);
+        expect(onCommand).not.toHaveBeenCalled();
+
+        fireEvent.change(input, { target: { value: validDraft } });
+        expect(input.hasAttribute('aria-invalid')).toBe(false);
+        expect(screen.queryByText(uiText.tooLong(maxCommandLength))).toBeNull();
+        expect(send.disabled).toBe(false);
+        fireEvent.click(send);
+        expect(onCommand).toHaveBeenCalledExactlyOnceWith(validDraft);
+    });
+});
+
+describe('GameScreen history scrolling (E13-01)', () => {
+    const initial: HistoryEntry[] = [{ id: 1, kind: 'message', text: 'Old message' }];
+    const updated: HistoryEntry[] = [...initial, { id: 2, kind: 'message', text: 'New message' }];
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    function mockHistoryResize() {
+        let notifyResize: (() => void) | undefined;
+        const observe = vi.fn();
+        const disconnect = vi.fn(() => { notifyResize = undefined; });
+        vi.stubGlobal('ResizeObserver', class {
+            constructor(callback: () => void) { notifyResize = callback; }
+            observe = observe;
+            disconnect = disconnect;
+        });
+        return { observe, disconnect, resize: () => notifyResize?.() };
+    }
+
+    function setHistoryHeight(log: HTMLElement, height: number) {
+        Object.defineProperty(log, 'scrollHeight', { value: height, configurable: true });
+    }
+
+    function renderHistory() {
+        const props = { phase: 'ready' as const, fixtureMode: false, onCommand: vi.fn(), onRetry: vi.fn() };
+        const { rerender, unmount } = render(<GameScreen {...props} entries={initial} />);
+        const history = screen.getByRole('log', { name: uiText.history });
+        Object.defineProperty(history, 'clientHeight', { value: 100, configurable: true });
+        setHistoryHeight(history, 300);
+        return {
+            history,
+            unmount,
+            appendMessage() {
+                setHistoryHeight(history, 400);
+                rerender(<GameScreen {...props} entries={updated} />);
+            },
+        };
+    }
+
+    it('keeps the latest output visible when the history viewport shrinks', () => {
+        const { observe, disconnect, resize } = mockHistoryResize();
+        const { history, unmount } = renderHistory();
+        history.scrollTop = 200;
+        expect(observe).toHaveBeenCalledWith(history);
+
+        Object.defineProperty(history, 'clientHeight', { value: 50, configurable: true });
+        resize();
+
+        expect(history.scrollTop).toBeGreaterThanOrEqual(250);
+        unmount();
+        expect(disconnect).toHaveBeenCalledOnce();
+    });
+
+    it('keeps the reading position when the history viewport shrinks after scrolling up', () => {
+        const { disconnect, resize } = mockHistoryResize();
+        const { history } = renderHistory();
+        history.scrollTop = 50;
+        fireEvent.scroll(history);
+
+        Object.defineProperty(history, 'clientHeight', { value: 50, configurable: true });
+        resize();
+
+        expect(disconnect).toHaveBeenCalledOnce();
+        expect(history.scrollTop).toBe(50);
+    });
+
+    it('follows new output from near the bottom without moving focus', () => {
+        const { history, appendMessage } = renderHistory();
+        const command = screen.getByRole('textbox', { name: uiText.command });
+        command.focus();
+        history.scrollTop = 190;
+        fireEvent.scroll(history);
+
+        appendMessage();
+
+        expect(history.scrollTop).toBeGreaterThanOrEqual(300);
+        expect(document.activeElement).toBe(command);
+        expect(screen.queryByRole('button', { name: uiText.jumpToLatest })).toBeNull();
+    });
+
+    it('preserves the reading position and lets the player jump to the latest output', () => {
+        const { history, appendMessage } = renderHistory();
+        expect(history.tabIndex).toBe(0);
+        history.scrollTop = 50;
+        fireEvent.scroll(history);
+
+        appendMessage();
+
+        expect(history.scrollTop).toBe(50);
+        expect(within(history).getByText('New message')).toBeTruthy();
+
+        const jump = screen.getByRole('button', { name: uiText.jumpToLatest });
+        jump.focus();
+        fireEvent.click(jump);
+
+        expect(history.scrollTop).toBeGreaterThanOrEqual(300);
+        expect(screen.queryByRole('button', { name: uiText.jumpToLatest })).toBeNull();
+        expect(document.activeElement).toBe(history);
+    });
+
+    it('resumes following when the player scrolls back near the bottom', () => {
+        const { history, appendMessage } = renderHistory();
+        history.scrollTop = 20;
+        fireEvent.scroll(history);
+        history.scrollTop = 195;
+        fireEvent.scroll(history);
+
+        appendMessage();
+
+        expect(history.scrollTop).toBeGreaterThanOrEqual(300);
+        expect(screen.queryByRole('button', { name: uiText.jumpToLatest })).toBeNull();
+    });
+});
