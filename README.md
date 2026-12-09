@@ -120,9 +120,12 @@ The suite includes production PostgreSQL migrations, live gameplay, restart,
 rollback, concurrency, clock, session and content tests. No database tests are
 silently skipped.
 
-Fixed regression YAML is provided under `Backend/src/test/resources/content/gameplay/`
-through the test-only `TestContent` helper. It uses stable keys and a deliberately
-independent world name, and is excluded from the runtime JAR (`E17-01`, `E17-03`).
+Gameplay, AI-orchestration, view, configuration and startup regression tests use
+fixed YAML under `Backend/src/test/resources/content/gameplay/` through the
+test-only `TestContent` helper. It uses stable keys and a deliberately independent
+world name, and is excluded from the runtime JAR (`E17-01`, `E17-03`). Startup tests
+edit parsed YAML fields, so a story title change cannot silently disable an update
+scenario. Separate authored-content tests still validate the production source.
 
 From `Frontend/`: `npm test`, `npm run test:person3`, `npm run lint`, and
 `npm run build`. With nginx available, set `NGINX_BINARY` and run

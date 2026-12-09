@@ -72,6 +72,23 @@ rollback and full-context restart. `RuntimeVisibilityTest`, `GameplayActionsTest
 `GameplayYamlLoaderTest` cover projection, publication decisions, rules, input and
 contracts. Run `.\mvnw.cmd -B verify` from Backend/ with Docker (Linux: `./mvnw`).
 
+## Content regression fixtures
+
+Gameplay scenarios, view/quest presentation, AI orchestration, loader contracts,
+configuration and restart tests load fixed test-only YAML through
+`support/TestContent`. The fixture lives under `src/test/resources/content/gameplay/`
+and uses `Regression School` as its display name. Tests may assert that fixture's
+counts and example names without constraining authored story additions. The
+production content path and importer are unchanged; test resources are excluded
+from `target/app.jar`.
+
+`WorldContentStartupIntegrationTest` copies the fixed world/rooms slice and edits
+parsed YAML mappings for the name and authored clock metadata. Its update check
+does not search for an old display name. `AuthoredContentTest` separately loads
+the real `Story/content-yaml` supported slice and checks references and published
+item/recipe keys. Run full `-B verify` with Docker, or target the loader/presentation
+unit checks with `-Dtest=GameplayYamlLoaderTest,RuntimeVisibilityTest,GameplayActionsTest,WorldContentConfigurationTest,WorldYamlLoaderTest`.
+
 Authenticated SSE at `GET /api/realtime` and an after-commit publication boundary now provide delivery infrastructure. See [real-time delivery](#real-time-delivery) for the protocol and integration status. Clients refresh the existing authorized `/api/game/view`; production gameplay notification producers remain deferred.
 
 ## Console logging

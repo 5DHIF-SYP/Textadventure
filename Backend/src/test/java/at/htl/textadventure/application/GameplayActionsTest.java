@@ -7,14 +7,13 @@ import at.htl.textadventure.persistence.GameplayStore;
 import at.htl.textadventure.realtime.AfterCommitNotificationPublisher;
 import at.htl.textadventure.worlddefinition.importer.*;
 import org.junit.jupiter.api.Test;
-import java.nio.file.Path;
 import java.util.*;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class GameplayActionsTest {
     @Test void e0906E0806ReadCommandsDoNotSaveOrPublishAndTalkAssignsOnlyOwnQuest() {
-        var source=Path.of("../Story/content-yaml");
+        var source=at.htl.textadventure.support.TestContent.gameplay();
         var world=new WorldYamlLoader().load(source);
         var defs=new GameplayYamlLoader().load(source,world);
         var store=mock(GameplayStore.class); var publisher=mock(AfterCommitNotificationPublisher.class);
