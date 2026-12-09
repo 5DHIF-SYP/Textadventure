@@ -119,6 +119,10 @@ From `Frontend/`: `npm test`, `npm run test:person3`, `npm run lint`, and
 `npm run test:proxy` to check streaming/authentication/cancellation for both Docker
 proxy paths. CI runs backend verification and frontend tests/lint/build.
 
+## Backend console logs
+
+SafeLog bounds and escapes diagnostic text, redacts common credential patterns, and retains exception types/source frames without arbitrary exception messages. SafeLogTest covers redaction, injection, size limits and cause cycles.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
