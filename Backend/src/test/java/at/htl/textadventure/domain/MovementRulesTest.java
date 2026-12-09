@@ -77,8 +77,8 @@ class MovementRulesTest {
     }
 
     @Test
-    @DisplayName("E02-04 / E10-04: rejects a destination occupied by another player")
-    void rejectsCollisionWithoutChangingOccupancy() {
+    @DisplayName("E02-04: rejects an explicit non-player collision obstacle")
+    void rejectsNonPlayerCollisionWithoutChangingObstacles() {
         Tile destination = tile("destination", true, false);
         WorldMap world = world(destination, new TileConnection("start", Direction.EAST, destination.key()));
         Set<String> occupied = Set.of("destination");

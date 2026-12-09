@@ -9,6 +9,15 @@ explicit; without that path the production runtime is absent and commands return
 501. With the path, the live engine restores and persists its complete supported
 state through PersistentGameRuntime and GameplayStore.
 
+Players may share an accessible tile. `GameplayStore.load` does not use any other
+player's saved position as a collision obstacle, regardless of session/connection
+status. Player names still appear in the permitted current-tile view. Existing
+connections, walkability, blocked-tile and access checks remain in the engine;
+`WorldState.occupiedTileKeys` is reserved for explicit non-player obstacles and is
+currently empty in production. World locking and optimistic player versions still
+protect concurrent writes and unique-item ownership. No migration or saved-state
+reset is needed (`E02-04`, `E10-01`, `E10-04`, approved shared-tile policy).
+
 - Create/resume a bearer session, then POST `/api/game/start` (204). This explicit,
   trusted-identity operation initializes absent player/backpack records only.
   Repeating it preserves saved position, inventory, dialogue, quests and version.

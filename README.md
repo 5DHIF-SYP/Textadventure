@@ -7,6 +7,12 @@ recipes, NPC dialogue, a small quest lifecycle, authoritative time and SSE view
 refreshes. This is a working integration slice, not completion of every product
 requirement.
 
+Players may share any otherwise accessible tile, including entering one another's
+saved positions. Connected, disconnected and logged-out players never block
+movement. Player visibility and shared-item concurrency remain server-controlled;
+tile connections, walkability, environmental blocking and access checks still apply
+(`E02-04`, `E10-01`, `E10-04`, user-approved multiplayer movement policy).
+
 ## Run locally
 
 For the released container stack, start Docker, copy `example.env` to a private

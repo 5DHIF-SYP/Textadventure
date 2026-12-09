@@ -60,7 +60,9 @@ class LiveGameplayIntegrationTest {
             }
             commands.submit(alice.player(),"go east");
             assertThat(app.getBean(GameViewService.class).view(alice.player()).npcs()).isEmpty();
-            assertThat(commands.submit(bob.player(),"go east").code()).isEqualTo(at.htl.textadventure.engine.RejectionCode.TILE_OCCUPIED);
+            assertThat(commands.submit(bob.player(),"go east").outcome()).isEqualTo(GameCommandResult.Outcome.OK);
+            assertThat(app.getBean(GameViewService.class).view(bob.player()).players())
+                    .contains(new at.htl.textadventure.application.game.GameView.VisiblePlayer("Alice"));
             assertThat(commands.submit(bob.player(),"show quests").details()).isEqualTo(new CommandDetails.ActiveQuests(java.util.List.of()));
             // A failure after a real save must roll back position, backpack and shared item changes.
             var jdbc=app.getBean(JdbcTemplate.class);

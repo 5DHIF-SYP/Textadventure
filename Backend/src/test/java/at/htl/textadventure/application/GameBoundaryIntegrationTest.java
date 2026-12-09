@@ -335,11 +335,8 @@ class GameBoundaryIntegrationTest {
         public GameState load(at.htl.textadventure.persistence.PlayerState player) {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
             lastLoadReadOnly = TransactionSynchronizationManager.isCurrentTransactionReadOnly();
-            var occupied = Set.copyOf(jdbc.queryForList("""
-                    SELECT current_tile_key FROM player_state WHERE world_key = ? AND player_id <> ?
-                    """, String.class, player.worldKey(), player.playerId()));
             return new GameState(at.htl.textadventure.engine.PlayerState.startingAt(wrongSnapshot ? "secret" : player.currentTileKey()),
-                    new WorldState(Map.of(), Map.of(), occupied));
+                    new WorldState(Map.of(), Map.of(), Set.of()));
         }
 
         @Override
