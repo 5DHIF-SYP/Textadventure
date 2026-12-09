@@ -2,1118 +2,1118 @@ schemaVersion: 1
 rooms:
 - key: eg-hallway
   name: Hallway EG
-  description: 'TODO: story team'
+  description: '-: story team'
   tiles:
   - key: eg-hallway-36-0
     x: 36
     y: 0
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-37-0
     x: 37
     y: 0
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-38-0
     x: 38
     y: 0
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-39-0
     x: 39
     y: 0
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-40-0
     x: 40
     y: 0
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-41-0
     x: 41
     y: 0
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-42-0
     x: 42
     y: 0
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-35-1
     x: 35
     y: 1
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-1
     x: 36
     y: 1
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-37-1
     x: 37
     y: 1
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-38-1
     x: 38
     y: 1
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-39-1
     x: 39
     y: 1
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-40-1
     x: 40
     y: 1
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-41-1
     x: 41
     y: 1
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-2
     x: 33
     y: 2
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-35-2
     x: 35
     y: 2
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-3
     x: 33
     y: 3
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-4
     x: 33
     y: 4
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-5
     x: 33
     y: 5
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-6
     x: 33
     y: 6
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-7
     x: 33
     y: 7
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-8
     x: 33
     y: 8
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-39-8
     x: 39
     y: 8
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-40-8
     x: 40
     y: 8
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-41-8
     x: 41
     y: 8
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-42-8
     x: 42
     y: 8
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-43-8
     x: 43
     y: 8
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-44-8
     x: 44
     y: 8
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-13-9
     x: 13
     y: 9
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-27-9
     x: 27
     y: 9
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-9
     x: 33
     y: 9
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-43-9
     x: 43
     y: 9
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-3-10
     x: 3
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-13-10
     x: 13
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-14-10
     x: 14
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-10
     x: 15
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-10
     x: 25
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-26-10
     x: 26
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-27-10
     x: 27
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-28-10
     x: 28
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-10
     x: 33
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-34-10
     x: 34
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-35-10
     x: 35
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-10
     x: 36
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-37-10
     x: 37
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-38-10
     x: 38
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-39-10
     x: 39
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-40-10
     x: 40
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-41-10
     x: 41
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-42-10
     x: 42
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-43-10
     x: 43
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-44-10
     x: 44
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-45-10
     x: 45
     y: 10
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-3-11
     x: 3
     y: 11
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-4-11
     x: 4
     y: 11
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-5-11
     x: 5
     y: 11
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-11
     x: 15
     y: 11
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-11
     x: 25
     y: 11
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-11
     x: 36
     y: 11
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-37-11
     x: 37
     y: 11
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-5-12
     x: 5
     y: 12
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-12
     x: 15
     y: 12
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-12
     x: 25
     y: 12
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-12
     x: 36
     y: 12
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-37-12
     x: 37
     y: 12
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-5-13
     x: 5
     y: 13
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-13
     x: 15
     y: 13
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-13
     x: 25
     y: 13
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-13
     x: 36
     y: 13
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-5-14
     x: 5
     y: 14
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-14
     x: 15
     y: 14
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-14
     x: 25
     y: 14
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-14
     x: 36
     y: 14
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-5-15
     x: 5
     y: 15
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-15
     x: 15
     y: 15
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-15
     x: 25
     y: 15
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-15
     x: 36
     y: 15
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-5-16
     x: 5
     y: 16
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-16
     x: 15
     y: 16
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-16
     x: 25
     y: 16
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-16
     x: 36
     y: 16
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-5-17
     x: 5
     y: 17
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-17
     x: 15
     y: 17
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-17
     x: 25
     y: 17
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-17
     x: 36
     y: 17
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-5-18
     x: 5
     y: 18
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-18
     x: 15
     y: 18
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-18
     x: 25
     y: 18
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-28-18
     x: 28
     y: 18
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-32-18
     x: 32
     y: 18
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-35-18
     x: 35
     y: 18
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-18
     x: 36
     y: 18
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-2-19
     x: 2
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-5-19
     x: 5
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-6-19
     x: 6
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-7-19
     x: 7
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-8-19
     x: 8
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-19
     x: 15
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-16-19
     x: 16
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-17-19
     x: 17
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-18-19
     x: 18
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-19
     x: 25
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-26-19
     x: 26
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-27-19
     x: 27
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-28-19
     x: 28
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-32-19
     x: 32
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-19
     x: 33
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-34-19
     x: 34
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-35-19
     x: 35
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-19
     x: 36
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-37-19
     x: 37
     y: 19
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-1-20
     x: 1
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-2-20
     x: 2
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-3-20
     x: 3
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-4-20
     x: 4
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-5-20
     x: 5
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-6-20
     x: 6
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-7-20
     x: 7
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-8-20
     x: 8
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-9-20
     x: 9
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-10-20
     x: 10
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-11-20
     x: 11
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-12-20
     x: 12
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-13-20
     x: 13
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-14-20
     x: 14
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-20
     x: 15
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-16-20
     x: 16
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-17-20
     x: 17
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-18-20
     x: 18
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-19-20
     x: 19
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-20-20
     x: 20
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-21-20
     x: 21
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-22-20
     x: 22
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-23-20
     x: 23
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-24-20
     x: 24
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-20
     x: 25
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-26-20
     x: 26
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-27-20
     x: 27
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-28-20
     x: 28
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-29-20
     x: 29
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-30-20
     x: 30
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-31-20
     x: 31
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-32-20
     x: 32
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-33-20
     x: 33
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-34-20
     x: 34
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-35-20
     x: 35
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-36-20
     x: 36
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-37-20
     x: 37
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-38-20
     x: 38
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-39-20
     x: 39
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-40-20
     x: 40
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-41-20
     x: 41
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-42-20
     x: 42
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-43-20
     x: 43
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-44-20
     x: 44
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-45-20
     x: 45
     y: 20
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-6-21
     x: 6
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-16-21
     x: 16
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-23-21
     x: 23
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-24-21
     x: 24
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-21
     x: 25
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-26-21
     x: 26
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-27-21
     x: 27
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-28-21
     x: 28
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-29-21
     x: 29
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-30-21
     x: 30
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-31-21
     x: 31
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-37-21
     x: 37
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-38-21
     x: 38
     y: 21
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-6-22
     x: 6
     y: 22
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-16-22
     x: 16
     y: 22
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-26-22
     x: 26
     y: 22
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-27-22
     x: 27
     y: 22
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-28-22
     x: 28
     y: 22
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-29-22
     x: 29
     y: 22
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-30-22
     x: 30
     y: 22
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-37-22
     x: 37
     y: 22
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-38-22
     x: 38
     y: 22
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-23
     x: 25
     y: 23
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-26-23
     x: 26
     y: 23
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-27-23
     x: 27
     y: 23
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-28-23
     x: 28
     y: 23
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-29-23
     x: 29
     y: 23
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-24
     x: 25
     y: 24
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-23-25
     x: 23
     y: 25
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-24-25
     x: 24
     y: 25
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-25
     x: 25
     y: 25
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-22-26
     x: 22
     y: 26
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-23-26
     x: 23
     y: 26
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-24-26
     x: 24
     y: 26
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-14-27
     x: 14
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-27
     x: 15
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-16-27
     x: 16
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-17-27
     x: 17
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-18-27
     x: 18
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-19-27
     x: 19
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-20-27
     x: 20
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-21-27
     x: 21
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-22-27
     x: 22
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-24-27
     x: 24
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-27
     x: 25
     y: 27
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-28
     x: 15
     y: 28
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-25-28
     x: 25
     y: 28
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-26-28
     x: 26
     y: 28
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-29
     x: 15
     y: 29
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-26-29
     x: 26
     y: 29
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-27-29
     x: 27
     y: 29
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-30
     x: 15
     y: 30
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-27-30
     x: 27
     y: 30
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-28-30
     x: 28
     y: 30
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-31
     x: 15
     y: 31
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-28-31
     x: 28
     y: 31
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-29-31
     x: 29
     y: 31
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-32
     x: 15
     y: 32
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-29-32
     x: 29
     y: 32
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-30-32
     x: 30
     y: 32
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-33
     x: 15
     y: 33
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-34
     x: 15
     y: 34
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-35
     x: 15
     y: 35
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-14-36
     x: 14
     y: 36
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-15-36
     x: 15
     y: 36
     z: 0
-    description: TODO
+    description: -
   - key: eg-hallway-14-37
     x: 14
     y: 37
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-hallway-36-0
     direction: EAST
@@ -3679,353 +3679,357 @@ rooms:
     direction: WEST
     toTileKey: eg-u41-13-37
     doorKey: null
+  - fromTileKey: eg-hallway-29-23
+    direction: SOUTH
+    toTileKey: main-hall-29-24
+    doorKey: null
   objectKeys: []
   npcKeys: []
   eventKeys: []
 - key: og-hallway
   name: Hallway OG
-  description: 'TODO: story team'
+  description: '-: story team'
   tiles:
   - key: og-hallway-6-0
     x: 6
     y: 0
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-15-0
     x: 15
     y: 0
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-16-0
     x: 16
     y: 0
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-26-0
     x: 26
     y: 0
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-27-0
     x: 27
     y: 0
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-6-1
     x: 6
     y: 1
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-15-1
     x: 15
     y: 1
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-16-1
     x: 16
     y: 1
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-26-1
     x: 26
     y: 1
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-27-1
     x: 27
     y: 1
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-1-2
     x: 1
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-2-2
     x: 2
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-3-2
     x: 3
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-4-2
     x: 4
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-5-2
     x: 5
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-6-2
     x: 6
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-7-2
     x: 7
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-8-2
     x: 8
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-9-2
     x: 9
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-10-2
     x: 10
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-11-2
     x: 11
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-12-2
     x: 12
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-13-2
     x: 13
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-14-2
     x: 14
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-15-2
     x: 15
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-16-2
     x: 16
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-17-2
     x: 17
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-18-2
     x: 18
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-19-2
     x: 19
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-20-2
     x: 20
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-21-2
     x: 21
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-22-2
     x: 22
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-23-2
     x: 23
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-24-2
     x: 24
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-25-2
     x: 25
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-26-2
     x: 26
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-27-2
     x: 27
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-28-2
     x: 28
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-29-2
     x: 29
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-30-2
     x: 30
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-31-2
     x: 31
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-32-2
     x: 32
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-33-2
     x: 33
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-34-2
     x: 34
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-35-2
     x: 35
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-36-2
     x: 36
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-37-2
     x: 37
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-38-2
     x: 38
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-39-2
     x: 39
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-40-2
     x: 40
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-41-2
     x: 41
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-42-2
     x: 42
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-43-2
     x: 43
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-44-2
     x: 44
     y: 2
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-4-3
     x: 4
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-5-3
     x: 5
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-6-3
     x: 6
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-14-3
     x: 14
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-15-3
     x: 15
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-16-3
     x: 16
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-23-3
     x: 23
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-24-3
     x: 24
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-25-3
     x: 25
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-26-3
     x: 26
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-27-3
     x: 27
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-37-3
     x: 37
     y: 3
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-26-4
     x: 26
     y: 4
     z: 1
-    description: TODO
+    description: -
   - key: og-hallway-37-4
     x: 37
     y: 4
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og-hallway-6-0
     direction: SOUTH
@@ -4589,7 +4593,7 @@ rooms:
     doorKey: null
   - fromTileKey: og-hallway-38-2
     direction: SOUTH
-    toTileKey: og-u01-38-3
+    toTileKey: l-wl-38-3
     doorKey: null
   - fromTileKey: og-hallway-38-2
     direction: WEST
@@ -4801,7 +4805,7 @@ rooms:
     doorKey: null
   - fromTileKey: og-hallway-37-3
     direction: EAST
-    toTileKey: og-u01-38-3
+    toTileKey: l-wl-38-3
     doorKey: null
   - fromTileKey: og-hallway-37-3
     direction: SOUTH
@@ -4834,7 +4838,7 @@ rooms:
     x: 39
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: admin-39-21
     direction: WEST
@@ -4851,7 +4855,7 @@ rooms:
     x: 41
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: archiv-41-21
     direction: NORTH
@@ -4868,7 +4872,7 @@ rooms:
     x: 34
     y: 9
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: arzt-34-9
     direction: SOUTH
@@ -4885,7 +4889,7 @@ rooms:
     x: 44
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: besprechung-44-19
     direction: SOUTH
@@ -4902,7 +4906,7 @@ rooms:
     x: 34
     y: 18
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: cad-34-18
     direction: EAST
@@ -4919,7 +4923,7 @@ rooms:
     x: 31
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: cafe-31-19
     direction: SOUTH
@@ -4929,8 +4933,10 @@ rooms:
     direction: WEST
     toTileKey: eg-hallway-28-18
     doorKey: null
-  objectKeys: []
-  npcKeys: []
+  objectKeys:
+  - coffee-machine
+  npcKeys:
+  - rosie
   eventKeys: []
 - key: edv1
   name: EDV1
@@ -4940,7 +4946,7 @@ rooms:
     x: 20
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: edv1-20-21
     direction: NORTH
@@ -4957,7 +4963,7 @@ rooms:
     x: 18
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: edv2-18-21
     direction: NORTH
@@ -4974,7 +4980,7 @@ rooms:
     x: 10
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg29-10-21
     direction: NORTH
@@ -4991,7 +4997,7 @@ rooms:
     x: 3
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg37-3-21
     direction: NORTH
@@ -5008,7 +5014,7 @@ rooms:
     x: 1
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-x1-1-21
     direction: NORTH
@@ -5025,7 +5031,7 @@ rooms:
     x: 24
     y: 17
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep11-24-17
     direction: EAST
@@ -5042,7 +5048,7 @@ rooms:
     x: 26
     y: 17
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep12-26-17
     direction: WEST
@@ -5059,7 +5065,7 @@ rooms:
     x: 24
     y: 16
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep13-24-16
     direction: EAST
@@ -5076,7 +5082,7 @@ rooms:
     x: 26
     y: 14
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep14-26-14
     direction: WEST
@@ -5093,7 +5099,7 @@ rooms:
     x: 24
     y: 12
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep15-24-12
     direction: EAST
@@ -5110,7 +5116,7 @@ rooms:
     x: 26
     y: 11
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep16-26-11
     direction: WEST
@@ -5127,7 +5133,7 @@ rooms:
     x: 24
     y: 10
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep17-24-10
     direction: EAST
@@ -5144,7 +5150,7 @@ rooms:
     x: 14
     y: 18
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep21-14-18
     direction: EAST
@@ -5161,7 +5167,7 @@ rooms:
     x: 16
     y: 18
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep22-16-18
     direction: WEST
@@ -5178,7 +5184,7 @@ rooms:
     x: 14
     y: 15
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep23-14-15
     direction: EAST
@@ -5195,7 +5201,7 @@ rooms:
     x: 16
     y: 14
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep24-16-14
     direction: WEST
@@ -5212,7 +5218,7 @@ rooms:
     x: 13
     y: 11
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep25-13-11
     direction: NORTH
@@ -5229,7 +5235,7 @@ rooms:
     x: 16
     y: 12
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep26-16-12
     direction: WEST
@@ -5246,7 +5252,7 @@ rooms:
     x: 16
     y: 10
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep28-16-10
     direction: WEST
@@ -5263,7 +5269,7 @@ rooms:
     x: 4
     y: 16
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep31-4-16
     direction: EAST
@@ -5280,7 +5286,7 @@ rooms:
     x: 6
     y: 17
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep32-6-17
     direction: WEST
@@ -5297,7 +5303,7 @@ rooms:
     x: 4
     y: 14
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep33-4-14
     direction: EAST
@@ -5314,7 +5320,7 @@ rooms:
     x: 6
     y: 15
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep34-6-15
     direction: WEST
@@ -5331,7 +5337,7 @@ rooms:
     x: 3
     y: 12
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep35-3-12
     direction: NORTH
@@ -5352,7 +5358,7 @@ rooms:
     x: 6
     y: 13
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: ep36-6-13
     direction: WEST
@@ -5369,14 +5375,15 @@ rooms:
     x: 45
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: gg-45-19
     direction: SOUTH
     toTileKey: eg-hallway-45-20
     doorKey: null
   objectKeys: []
-  npcKeys: []
+  npcKeys:
+  - gg
   eventKeys: []
 - key: konferenzsaal
   name: Konferenzsaal
@@ -5386,7 +5393,7 @@ rooms:
     x: 31
     y: 22
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: konferenzsaal-31-22
     direction: NORTH
@@ -5407,7 +5414,7 @@ rooms:
     x: 42
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: kopier-42-19
     direction: SOUTH
@@ -5424,7 +5431,7 @@ rooms:
     x: 42
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: lb-42-21
     direction: NORTH
@@ -5441,7 +5448,7 @@ rooms:
     x: 39
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-e1-39-19
     direction: SOUTH
@@ -5458,7 +5465,7 @@ rooms:
     x: 40
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-e2-40-19
     direction: SOUTH
@@ -5475,7 +5482,7 @@ rooms:
     x: 40
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-e3-40-21
     direction: NORTH
@@ -5492,14 +5499,15 @@ rooms:
     x: 21
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-hu-21-19
     direction: SOUTH
     toTileKey: eg-hallway-21-20
     doorKey: null
   objectKeys: []
-  npcKeys: []
+  npcKeys:
+  - hu
   eventKeys: []
 - key: l-ku
   name: Teacher office KU
@@ -5509,14 +5517,15 @@ rooms:
     x: 5
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-ku-5-21
     direction: EAST
     toTileKey: eg-hallway-6-21
     doorKey: null
   objectKeys: []
-  npcKeys: []
+  npcKeys:
+  - ku
   eventKeys: []
 - key: l-lr
   name: Teacher office LR
@@ -5526,14 +5535,15 @@ rooms:
     x: 19
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-lr-19-19
     direction: WEST
     toTileKey: eg-hallway-18-19
     doorKey: null
   objectKeys: []
-  npcKeys: []
+  npcKeys:
+  - lr
   eventKeys: []
 - key: l-s1
   name: Teacher office S1
@@ -5543,7 +5553,7 @@ rooms:
     x: 4
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-s1-4-21
     direction: NORTH
@@ -5560,7 +5570,7 @@ rooms:
     x: 36
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-s2-36-21
     direction: NORTH
@@ -5581,7 +5591,7 @@ rooms:
     x: 9
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-w3a-9-19
     direction: SOUTH
@@ -5602,7 +5612,7 @@ rooms:
     x: 11
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-w3b-11-19
     direction: SOUTH
@@ -5619,7 +5629,7 @@ rooms:
     x: 37
     y: 15
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: lager-37-15
     direction: WEST
@@ -5636,7 +5646,7 @@ rooms:
     x: 11
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: mt-lab-11-21
     direction: NORTH
@@ -5653,7 +5663,7 @@ rooms:
     x: 7
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: prr-7-21
     direction: WEST
@@ -5670,7 +5680,7 @@ rooms:
     x: 23
     y: 22
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: psychologin-23-22
     direction: NORTH
@@ -5687,7 +5697,7 @@ rooms:
     x: 14
     y: 21
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: rob-14-21
     direction: NORTH
@@ -5704,7 +5714,7 @@ rooms:
     x: 41
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: sekretariat-41-19
     direction: SOUTH
@@ -5721,7 +5731,7 @@ rooms:
     x: 35
     y: 3
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: turnsaal-35-3
     direction: NORTH
@@ -5746,7 +5756,7 @@ rooms:
     x: 35
     y: 9
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: v1-35-9
     direction: SOUTH
@@ -5763,7 +5773,7 @@ rooms:
     x: 36
     y: 9
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: v2-36-9
     direction: SOUTH
@@ -5780,7 +5790,7 @@ rooms:
     x: 37
     y: 9
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: v3-37-9
     direction: SOUTH
@@ -5797,7 +5807,7 @@ rooms:
     x: 38
     y: 9
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: v4-38-9
     direction: SOUTH
@@ -5814,7 +5824,7 @@ rooms:
     x: 38
     y: 8
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: v5-38-8
     direction: EAST
@@ -5831,7 +5841,7 @@ rooms:
     x: 39
     y: 9
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: v6-39-9
     direction: SOUTH
@@ -5848,7 +5858,7 @@ rooms:
     x: 37
     y: 18
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: wc-e1-37-18
     direction: WEST
@@ -5865,7 +5875,7 @@ rooms:
     x: 38
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: wc-e2-38-19
     direction: WEST
@@ -5882,7 +5892,7 @@ rooms:
     x: 41
     y: 9
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: wc-gym-41-9
     direction: SOUTH
@@ -5899,7 +5909,7 @@ rooms:
     x: 24
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: wc-w1-24-19
     direction: SOUTH
@@ -5916,7 +5926,7 @@ rooms:
     x: 14
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: wc-w2-14-19
     direction: EAST
@@ -5937,7 +5947,7 @@ rooms:
     x: 4
     y: 19
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: wc-w3-4-19
     direction: EAST
@@ -5958,7 +5968,7 @@ rooms:
     x: 39
     y: 22
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: wv-39-22
     direction: WEST
@@ -5975,7 +5985,7 @@ rooms:
     x: 37
     y: 13
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: wasser-37-13
     direction: NORTH
@@ -5996,7 +6006,7 @@ rooms:
     x: 34
     y: 2
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u01-34-2
     direction: EAST
@@ -6021,7 +6031,7 @@ rooms:
     x: 42
     y: 1
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u03-42-1
     direction: NORTH
@@ -6046,13 +6056,18 @@ rooms:
     x: 44
     y: 2
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u04-44-2
     direction: SOUTH
     toTileKey: turnsaal-35-3
     doorKey: null
-  objectKeys: []
+  - fromTileKey: eg-u04-44-2
+    direction: NORTH
+    toTileKey: bunker-44-2
+    doorKey: bunker-door
+  objectKeys:
+  - bunker-door
   npcKeys: []
   eventKeys: []
 - key: eg-u05
@@ -6063,7 +6078,7 @@ rooms:
     x: 37
     y: 2
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u05-37-2
     direction: NORTH
@@ -6080,7 +6095,7 @@ rooms:
     x: 38
     y: 2
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u06-38-2
     direction: NORTH
@@ -6097,7 +6112,7 @@ rooms:
     x: 39
     y: 2
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u07-39-2
     direction: NORTH
@@ -6114,7 +6129,7 @@ rooms:
     x: 41
     y: 2
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u08-41-2
     direction: NORTH
@@ -6131,7 +6146,7 @@ rooms:
     x: 42
     y: 2
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u09-42-2
     direction: NORTH
@@ -6148,7 +6163,7 @@ rooms:
     x: 43
     y: 11
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u10-43-11
     direction: NORTH
@@ -6165,7 +6180,7 @@ rooms:
     x: 39
     y: 11
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u11-39-11
     direction: NORTH
@@ -6182,7 +6197,7 @@ rooms:
     x: 24
     y: 22
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u12-24-22
     direction: NORTH
@@ -6199,7 +6214,7 @@ rooms:
     x: 27
     y: 24
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u13-27-24
     direction: NORTH
@@ -6220,7 +6235,7 @@ rooms:
     x: 14
     y: 26
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u14-14-26
     direction: SOUTH
@@ -6237,7 +6252,7 @@ rooms:
     x: 15
     y: 26
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u15-15-26
     direction: SOUTH
@@ -6254,7 +6269,7 @@ rooms:
     x: 17
     y: 26
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u16-17-26
     direction: SOUTH
@@ -6271,7 +6286,7 @@ rooms:
     x: 19
     y: 26
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u17-19-26
     direction: SOUTH
@@ -6288,7 +6303,7 @@ rooms:
     x: 21
     y: 26
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u18-21-26
     direction: SOUTH
@@ -6305,7 +6320,7 @@ rooms:
     x: 20
     y: 26
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u19-20-26
     direction: SOUTH
@@ -6322,7 +6337,7 @@ rooms:
     x: 25
     y: 26
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u20-25-26
     direction: NORTH
@@ -6347,7 +6362,7 @@ rooms:
     x: 22
     y: 28
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u21-22-28
     direction: NORTH
@@ -6368,7 +6383,7 @@ rooms:
     x: 21
     y: 28
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u22-21-28
     direction: NORTH
@@ -6385,7 +6400,7 @@ rooms:
     x: 27
     y: 27
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u23-27-27
     direction: WEST
@@ -6402,7 +6417,7 @@ rooms:
     x: 27
     y: 28
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u24-27-28
     direction: SOUTH
@@ -6419,7 +6434,7 @@ rooms:
     x: 14
     y: 29
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u25-14-29
     direction: EAST
@@ -6436,7 +6451,7 @@ rooms:
     x: 16
     y: 28
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u26-16-28
     direction: NORTH
@@ -6457,7 +6472,7 @@ rooms:
     x: 24
     y: 28
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u27-24-28
     direction: NORTH
@@ -6474,7 +6489,7 @@ rooms:
     x: 28
     y: 29
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u28-28-29
     direction: SOUTH
@@ -6495,7 +6510,7 @@ rooms:
     x: 16
     y: 29
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u29-16-29
     direction: WEST
@@ -6512,7 +6527,7 @@ rooms:
     x: 25
     y: 29
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u30-25-29
     direction: NORTH
@@ -6529,7 +6544,7 @@ rooms:
     x: 14
     y: 31
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u31-14-31
     direction: EAST
@@ -6546,7 +6561,7 @@ rooms:
     x: 29
     y: 30
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u32-29-30
     direction: SOUTH
@@ -6563,7 +6578,7 @@ rooms:
     x: 16
     y: 31
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u33-16-31
     direction: WEST
@@ -6580,7 +6595,7 @@ rooms:
     x: 26
     y: 30
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u34-26-30
     direction: NORTH
@@ -6597,7 +6612,7 @@ rooms:
     x: 27
     y: 31
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u35-27-31
     direction: NORTH
@@ -6618,7 +6633,7 @@ rooms:
     x: 16
     y: 34
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u36-16-34
     direction: WEST
@@ -6635,7 +6650,7 @@ rooms:
     x: 29
     y: 33
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u37-29-33
     direction: NORTH
@@ -6652,7 +6667,7 @@ rooms:
     x: 14
     y: 33
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u38-14-33
     direction: EAST
@@ -6669,7 +6684,7 @@ rooms:
     x: 16
     y: 36
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u39-16-36
     direction: WEST
@@ -6686,7 +6701,7 @@ rooms:
     x: 15
     y: 37
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u40-15-37
     direction: NORTH
@@ -6703,7 +6718,7 @@ rooms:
     x: 13
     y: 37
     z: 0
-    description: TODO
+    description: -
   connections:
   - fromTileKey: eg-u41-13-37
     direction: EAST
@@ -6720,7 +6735,7 @@ rooms:
     x: 34
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: bib-34-3
     direction: NORTH
@@ -6737,7 +6752,7 @@ rooms:
     x: 7
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: cabs-7-3
     direction: NORTH
@@ -6758,7 +6773,7 @@ rooms:
     x: 40
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: chem-lab-40-1
     direction: SOUTH
@@ -6779,7 +6794,7 @@ rooms:
     x: 38
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: chem-saal-38-1
     direction: SOUTH
@@ -6796,7 +6811,7 @@ rooms:
     x: 20
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: edv3-20-3
     direction: NORTH
@@ -6813,7 +6828,7 @@ rooms:
     x: 17
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: edv4-17-3
     direction: NORTH
@@ -6830,7 +6845,7 @@ rooms:
     x: 18
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: edv5-18-1
     direction: SOUTH
@@ -6847,14 +6862,15 @@ rooms:
     x: 41
     y: 0
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-cl-41-0
     direction: SOUTH
     toTileKey: chem-lab-40-1
     doorKey: null
   objectKeys: []
-  npcKeys: []
+  npcKeys:
+  - cl
   eventKeys: []
 - key: l-gusc
   name: Teacher office GU/SC
@@ -6864,14 +6880,16 @@ rooms:
     x: 23
     y: 4
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-gusc-23-4
     direction: NORTH
     toTileKey: og-hallway-23-3
     doorKey: null
   objectKeys: []
-  npcKeys: []
+  npcKeys:
+  - sc
+  - gu
   eventKeys: []
 - key: l-n1
   name: Teacher office N1
@@ -6881,7 +6899,7 @@ rooms:
     x: 36
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-n1-36-1
     direction: SOUTH
@@ -6898,7 +6916,7 @@ rooms:
     x: 1
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-s3-1-3
     direction: NORTH
@@ -6915,7 +6933,7 @@ rooms:
     x: 3
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: l-s4-3-3
     direction: NORTH
@@ -6932,7 +6950,7 @@ rooms:
     x: 44
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: nscs-lab-44-1
     direction: SOUTH
@@ -6949,7 +6967,7 @@ rooms:
     x: 33
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og12-33-1
     direction: SOUTH
@@ -6966,14 +6984,16 @@ rooms:
     x: 30
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og14-30-1
     direction: SOUTH
     toTileKey: og-hallway-30-2
     doorKey: null
-  objectKeys: []
-  npcKeys: []
+  objectKeys:
+  - blackboard
+  npcKeys:
+  - wl
   eventKeys: []
 - key: og16
   name: OG16
@@ -6983,7 +7003,7 @@ rooms:
     x: 29
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og16-29-1
     direction: SOUTH
@@ -7004,7 +7024,7 @@ rooms:
     x: 25
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og20-25-1
     direction: EAST
@@ -7025,7 +7045,7 @@ rooms:
     x: 20
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og22-20-1
     direction: SOUTH
@@ -7042,7 +7062,7 @@ rooms:
     x: 14
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og28-14-1
     direction: EAST
@@ -7063,7 +7083,7 @@ rooms:
     x: 10
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og29-10-3
     direction: NORTH
@@ -7080,7 +7100,7 @@ rooms:
     x: 10
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og30-10-1
     direction: SOUTH
@@ -7097,7 +7117,7 @@ rooms:
     x: 7
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og32-7-1
     direction: SOUTH
@@ -7114,7 +7134,7 @@ rooms:
     x: 4
     y: 4
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og35-4-4
     direction: NORTH
@@ -7131,7 +7151,7 @@ rooms:
     x: 3
     y: 1
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og36-3-1
     direction: SOUTH
@@ -7148,7 +7168,7 @@ rooms:
     x: 40
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: physik-40-3
     direction: NORTH
@@ -7165,7 +7185,7 @@ rooms:
     x: 13
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: server-13-3
     direction: NORTH
@@ -7186,7 +7206,7 @@ rooms:
     x: 35
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: wc-o1-35-3
     direction: NORTH
@@ -7203,7 +7223,7 @@ rooms:
     x: 36
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: wc-o2-36-3
     direction: NORTH
@@ -7216,25 +7236,27 @@ rooms:
   objectKeys: []
   npcKeys: []
   eventKeys: []
-- key: og-u01
-  name: Unlabeled room OG 01
-  description: Unlabeled room OG 01 - 01
+- key: l-wl
+  name: Teacher office WL
+  description: Teacher office WL. The shelf with the answer key is here.
   tiles:
-  - key: og-u01-38-3
+  - key: l-wl-38-3
     x: 38
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
-  - fromTileKey: og-u01-38-3
+  - fromTileKey: l-wl-38-3
     direction: NORTH
     toTileKey: og-hallway-38-2
     doorKey: null
-  - fromTileKey: og-u01-38-3
+  - fromTileKey: l-wl-38-3
     direction: WEST
     toTileKey: og-hallway-37-3
     doorKey: null
-  objectKeys: []
+  objectKeys:
+  - wl-office-lock
+  - top-shelf
   npcKeys: []
   eventKeys: []
 - key: og-u02
@@ -7245,7 +7267,7 @@ rooms:
     x: 15
     y: 4
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og-u02-15-4
     direction: NORTH
@@ -7262,7 +7284,7 @@ rooms:
     x: 24
     y: 4
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og-u03-24-4
     direction: NORTH
@@ -7279,7 +7301,7 @@ rooms:
     x: 14
     y: 4
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og-u04-14-4
     direction: NORTH
@@ -7296,7 +7318,7 @@ rooms:
     x: 16
     y: 4
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og-u05-16-4
     direction: NORTH
@@ -7313,7 +7335,7 @@ rooms:
     x: 38
     y: 4
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og-u06-38-4
     direction: WEST
@@ -7330,12 +7352,48 @@ rooms:
     x: 29
     y: 3
     z: 1
-    description: TODO
+    description: -
   connections:
   - fromTileKey: og-u07-29-3
     direction: NORTH
     toTileKey: og-hallway-29-2
     doorKey: null
   objectKeys: []
+  npcKeys: []
+  eventKeys: []
+- key: main-hall
+  name: Main Hall
+  description: Entrance area of the school, used as the lobby. A cat sits here.
+  tiles:
+  - key: main-hall-29-24
+    x: 29
+    y: 24
+    z: 0
+    description: -
+  connections:
+  - fromTileKey: main-hall-29-24
+    direction: NORTH
+    toTileKey: eg-hallway-29-23
+    doorKey: null
+  objectKeys:
+  - cat
+  npcKeys: []
+  eventKeys: []
+- key: bunker
+  name: Bunker
+  description: The bunker below the ground floor. Inside are a broken ladder and parts to repair it. In one corner something looks out of place.
+  tiles:
+  - key: bunker-44-2
+    x: 44
+    y: 2
+    z: -1
+    description: -
+  connections:
+  - fromTileKey: bunker-44-2
+    direction: SOUTH
+    toTileKey: eg-u04-44-2
+    doorKey: bunker-door
+  objectKeys:
+  - bunker-odd-corner
   npcKeys: []
   eventKeys: []
