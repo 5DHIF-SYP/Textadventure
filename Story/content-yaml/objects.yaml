@@ -6,8 +6,67 @@ objects:
   objectType: SCENERY
   movable: false
   interactable: true
+  roomKey: og14
+  tileKey: og14-30-1
+  properties:
+    lookText: The blackboard can provide clues about the homeroom teacher's status. A missing cross or a strange symbol is a possible indicator of the cult.
+    asciiArtKey: null
+- key: coffee-machine
+  name: Coffee Machine
+  description: The coffee machine. Coins spawn here at regular intervals.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: cafe
+  tileKey: cafe-31-19
+  properties:
+    lookText: A coffee machine. Every so often a coin turns up at it.
+    spawnsItemKey: coin
+    asciiArtKey: null
+- key: cat
+  name: Cat
+  description: A cat sits in the main hall. If you pet it often enough, it gives you a hint on where to go next.
+  objectType: SCENERY
+  movable: false
+  interactable: true
   roomKey: main-hall
   tileKey: main-hall-0-0
   properties:
-    lookText: The blackboard can provide clues about the homeroom teacher's status. A missing cross or a strange symbol is a possible indicator of the cult.
+    lookText: A cat sits here in the main hall.
+    interaction: PET
+    asciiArtKey: null
+- key: answer-key-room-lock
+  name: Lock of the Teachers' Room
+  description: The lock of the teachers' room that holds the answer key. If you manipulate it, the door no longer closes perfectly.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: answer-key-room
+  tileKey: answer-key-room-0-0
+  properties:
+    lookText: The lock can be manipulated so the door does not close perfectly. Afterwards you can enter any time, but if you are caught inside you are reset.
+    asciiArtKey: null
+- key: top-shelf
+  name: Top Shelf
+  description: A shelf in the teachers' room. The answer key lies on top of it, out of reach.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: answer-key-room
+  tileKey: answer-key-room-0-0
+  properties:
+    lookText: The answer key lies on top of the shelf. You cannot reach it without a ladder.
+    requiresItemKey: repaired-ladder
+    containsItemKey: answer-key
+    asciiArtKey: null
+- key: bunker-odd-corner
+  name: Odd Corner
+  description: A corner of the bunker where something looks out of place.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: bunker
+  tileKey: bunker-0-0
+  properties:
+    lookText: Something in this corner is out of place. It hints that something at this school is very off.
     asciiArtKey: null
