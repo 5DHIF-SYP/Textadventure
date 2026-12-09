@@ -1,12 +1,14 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { maxCommandLength, type GameView } from '../api/types';
-import type { GamePhase, HistoryEntry } from '../game/useGame';
+import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
 import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
 import { uiText } from './uiText';
 import HistoryReply from '../game/HistoryReply';
+import { buildTerminalPages } from '../game/terminalPages';
 import { RoomContents } from './RoomContents';
+import { DebugWindow } from './DebugWindow';
 import './GameScreen.css';
 
 interface Props {
@@ -17,13 +19,14 @@ interface Props {
     session?: PlayerSession | null;
     sessionRequired?: boolean;
     connected?: boolean;
+    diagnosticIssue?: DiagnosticIssue;
     onStartSession?(playerName: string): Promise<boolean>;
+    onLogout?(): void;
     onCommand(text: string): boolean;
     onRetry(): void;
 }
 
 const directionOrder = ['north', 'east', 'south', 'west'] as const;
-const latestScrollThreshold = 24;
 
 interface CommandRecall {
     index: number;
@@ -48,14 +51,38 @@ function LocationEntry({ view }: { view: GameView }) {
     );
 }
 
-export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, onStartSession, onCommand, onRetry }: Props) {
+export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, onStartSession, onLogout, onCommand, onRetry }: Props) {
     const [command, setCommand] = useState('');
     const [playerName, setPlayerName] = useState('');
     const [recall, setRecall] = useState<CommandRecall>();
-    const [followHistory, setFollowHistory] = useState(true);
+    const [selectedPage, setSelectedPage] = useState<{ id: number; entryCount: number } | null>(null);
     const [composing, setComposing] = useState(false);
-    const log = useRef<HTMLDivElement | null>(null);
+    const [debugOpen, setDebugOpen] = useState(false);
+    useEffect(() => {
+        function toggleDebug(event: globalThis.KeyboardEvent) {
+            if (event.repeat || event.isComposing || !event.altKey || !event.shiftKey ||
+                event.ctrlKey || event.metaKey || event.code !== 'KeyD') return;
+            event.preventDefault();
+            setDebugOpen((open) => !open);
+        }
+        window.addEventListener('keydown', toggleDebug);
+        return () => window.removeEventListener('keydown', toggleDebug);
+    }, []);
     const input = useRef<HTMLInputElement | null>(null);
+    const logoutDialog = useRef<HTMLDialogElement>(null);
+    const cancelLogout = useRef<HTMLButtonElement>(null);
+    const pages = buildTerminalPages(entries);
+    const selectedIndex = selectedPage?.entryCount === entries.length
+        ? pages.findIndex((page) => page.id === selectedPage.id)
+        : -1;
+    const currentPageIndex = selectedIndex >= 0 ? selectedIndex : pages.length - 1;
+    const currentPage = pages[currentPageIndex];
+    const pageEntries = currentPage?.entries ?? [];
+    const pageHasView = pageEntries.some((entry) => entry.kind === 'view');
+    const pageHasLiveMessage = pageEntries.some((entry) => entry.kind === 'event' && entry.eventType === 'message');
+    const pageStartsWithCommand = pageEntries[0]?.kind === 'command';
+    const appendCurrentView = currentPageIndex === pages.length - 1 && view && !pageHasView &&
+        !pageHasLiveMessage && pageStartsWithCommand;
     const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
     const ready = phase === 'ready';
     const canEdit = ready || phase === 'sending';
@@ -64,29 +91,27 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const commandDescription = [canEdit && 'ta-command-hint', tooLong && 'ta-command-error']
         .filter(Boolean).join(' ') || undefined;
 
-    useLayoutEffect(() => {
-        if (followHistory && log.current) log.current.scrollTop = log.current.scrollHeight;
-    }, [entries, followHistory]);
-
-    useLayoutEffect(() => {
-        const history = log.current;
-        if (!followHistory || !history || typeof ResizeObserver === 'undefined') return;
-
-        const observer = new ResizeObserver(() => {
-            history.scrollTop = history.scrollHeight;
-        });
-        observer.observe(history);
-        return () => observer.disconnect();
-    }, [followHistory]);
-
-    function trackHistoryScroll(history: HTMLDivElement) {
-        const distanceToEnd = history.scrollHeight - history.clientHeight - history.scrollTop;
-        setFollowHistory(distanceToEnd <= latestScrollThreshold);
+    function selectPage(index: number) {
+        if (index >= pages.length - 1) {
+            setSelectedPage(null);
+            return;
+        }
+        const page = pages[index];
+        if (page) setSelectedPage({ id: page.id, entryCount: entries.length });
     }
 
-    function jumpToLatest() {
-        log.current?.focus({ preventScroll: true });
-        setFollowHistory(true);
+    function navigatePages(event: KeyboardEvent<HTMLElement>) {
+        if (composing || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const target = event.target;
+        if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))) return;
+
+        const key = event.key.toLowerCase();
+        const direction = key === 'arrowleft' || key === 'a' ? -1 : key === 'arrowright' || key === 'b' ? 1 : 0;
+        const nextIndex = currentPageIndex + direction;
+        if (!direction || nextIndex < 0 || nextIndex >= pages.length) return;
+
+        event.preventDefault();
+        selectPage(nextIndex);
     }
 
     function retry() {
@@ -124,6 +149,11 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (canEdit && !composing && command.trim().toLowerCase() === 'debug') {
+            setDebugOpen((open) => !open);
+            updateCommand('');
+            return;
+        }
         if (canSubmit && onCommand(command)) {
             updateCommand('');
             input.current?.focus();
@@ -131,27 +161,89 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     }
 
     return (
-        <main className="ta-screen">
+        <div className={debugOpen ? 'ta-workspace ta-workspace-debug' : 'ta-workspace'}>
+        <main className="ta-screen" onKeyDown={navigatePages}>
             <header className="ta-header">
                 <h1>{uiText.title}</h1>
                 <div className="ta-meta">
-                    {fixtureMode && <span>{uiText.fixtureMode}</span>}
-                    {session && <span>{session.playerName}</span>}
-                    {session && <span>{connected ? uiText.liveConnected : uiText.liveReconnecting}</span>}
-                    {view?.gameTime && <span>{uiText.gameTime(view.gameTime.day, view.gameTime.time)}</span>}
-                    <span>{buildVersion ? uiText.appVersion(buildVersion) : uiText.developmentBuild}</span>
+                    <span className="ta-build">{buildVersion ? uiText.appVersion(buildVersion) : uiText.developmentBuild}</span>
                 </div>
+                {(view?.gameTime || session || fixtureMode) && (
+                    <div className="ta-statusbar">
+                        <div className="ta-game-meta">
+                            {view?.gameTime && (
+                                <span className="ta-game-clock">
+                                    <span className="ta-clock-icon" aria-hidden="true" />
+                                    {uiText.gameTime(view.gameTime.day, view.gameTime.time)}
+                                </span>
+                            )}
+                            {fixtureMode ? <span>{uiText.fixtureMode}</span> : session && (
+                                <span className="ta-live-indicator" data-connected={connected || undefined}>
+                                    {connected ? uiText.liveConnected : uiText.liveReconnecting}
+                                </span>
+                            )}
+                        </div>
+                        {session && (
+                            <div className="ta-profile">
+                                <span className="ta-player">
+                                    <span className="ta-user-icon" aria-hidden="true" />
+                                    {session.playerName}
+                                </span>
+                                {onLogout && (
+                                    <button className="ta-logout" type="button" onClick={() => {
+                                        logoutDialog.current?.showModal();
+                                        cancelLogout.current?.focus();
+                                    }}>{uiText.logout}</button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
             </header>
+
+            {session && onLogout && (
+                <dialog ref={logoutDialog} className="ta-logout-dialog"
+                    aria-labelledby="ta-logout-title" aria-describedby="ta-logout-message">
+                    <h2 id="ta-logout-title">{uiText.logoutConfirmation.title}</h2>
+                    <p id="ta-logout-message">{uiText.logoutConfirmation.message}</p>
+                    <div className="ta-dialog-actions">
+                        <button ref={cancelLogout} type="button" onClick={() => logoutDialog.current?.close()}>
+                            {uiText.logoutConfirmation.cancel}
+                        </button>
+                        <button type="button" onClick={() => {
+                            logoutDialog.current?.close();
+                            onLogout();
+                            updateCommand('');
+                            setPlayerName('');
+                            setSelectedPage(null);
+                        }}>{uiText.logout}</button>
+                    </div>
+                </dialog>
+            )}
 
             <div
                 className="ta-log"
-                ref={log}
                 role="log"
                 aria-label={uiText.history}
+                aria-keyshortcuts="ArrowLeft ArrowRight A B"
                 tabIndex={0}
-                onScroll={(event) => trackHistoryScroll(event.currentTarget)}
+                onClick={(event) => event.currentTarget.focus()}
             >
-                {entries.map((entry) => (
+                {sessionRequired && phase !== 'offline' && (
+                    <section className="ta-welcome" aria-labelledby="ta-welcome-title">
+                        <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
+                        <p>{uiText.welcome.intro}</p>
+                        <p>{uiText.welcome.start}</p>
+                        <p>{uiText.welcome.instructions}</p>
+                        <h3>{uiText.welcome.examplesTitle}</h3>
+                        <ul>
+                            {uiText.welcome.examples.map(({ command, description }) => (
+                                <li key={command}><code>{command}</code> — {description}</li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+                {pageEntries.map((entry) => (
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
                         entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={entry.reply} /> :
                         <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : entry.kind === 'event' ? `ta-event ta-event-${entry.eventType}` : undefined}>
@@ -159,7 +251,23 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                             {entry.text}
                         </p>
                 ))}
+                {appendCurrentView && currentPage && <LocationEntry key={`current-view-${currentPage.id}`} view={view} />}
             </div>
+
+            {currentPage && (
+                <>
+                    <nav className="ta-pagination" aria-label={uiText.historyPages}>
+                        <button type="button" disabled={currentPageIndex <= 0} onClick={() => selectPage(currentPageIndex - 1)}>
+                            {uiText.previousPage}
+                        </button>
+                        <span>{uiText.pageCounter(currentPageIndex + 1, pages.length)}</span>
+                        <button type="button" disabled={currentPageIndex >= pages.length - 1} onClick={() => selectPage(currentPageIndex + 1)}>
+                            {uiText.nextPage}
+                        </button>
+                    </nav>
+                    <p className="ta-page-keyboard-hint">{uiText.pageKeyboardHint}</p>
+                </>
+            )}
 
             <div className="ta-console-status">
                 <div className="ta-status" role="status">
@@ -172,9 +280,6 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     )}
                     {phase === 'offline' && uiText.offline}
                 </div>
-                {!followHistory && (
-                    <button className="ta-jump" type="button" onClick={jumpToLatest}>{uiText.jumpToLatest}</button>
-                )}
             </div>
 
             {phase === 'offline' && (
@@ -225,8 +330,21 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 <p className="ta-command-error" id="ta-command-error" aria-live="polite">
                     {tooLong && uiText.tooLong(maxCommandLength)}
                 </p>
+                <p className="ta-debug-hint">{uiText.debug.hint}</p>
             </form>
             )}
         </main>
+        {debugOpen && (
+            <DebugWindow
+                phase={phase}
+                fixtureMode={fixtureMode}
+                sessionActive={Boolean(session)}
+                connected={Boolean(connected)}
+                entryCount={entries.length}
+                location={view?.location.name}
+                issue={diagnosticIssue}
+            />
+        )}
+        </div>
     );
 }

@@ -39,6 +39,12 @@ Both session endpoints return the backend shape
 on creation); a response without `player.playerName` is rejected and no token is
 stored. `tests/session.test.ts` pins this contract.
 
+In Vite development, API calls also log their endpoint, HTTP status and an
+available backend error code to the browser console under `[Text Adventure API]`.
+Network failures log only the error type. Request bodies, player names, tokens
+and response text are never logged; production logging is disabled. The debug
+panel shows the latest request issue and its status/code when available.
+
 `POST /api/game/commands` sends `{ "text": "go east" }` unchanged, with the current
 bearer token. The backend interprets commands and owns all rules and persistence.
 `GET /api/game/view` returns the authorized location, optional directions, and
@@ -70,10 +76,12 @@ It cancels readers on unmount, reconnects with backoff and fresh credentials, an
 stops retrying denied credentials. There is no replay cursor or Last-Event-ID.
 
 The backend sends metadata-only `resync-required` and `state-changed` notices.
-Both trigger an authorized view refresh. Changes appear in history with the
-refreshed location. Notifications during command processing are coalesced and
-refreshed afterward; older refreshes are cancelled so they cannot overwrite a
-newer command response. No gameplay payload is trusted from the event stream.
+Both trigger an authorized view refresh. A refresh updates the latest room
+entry instead of adding another room block. If visible players, objects or NPCs
+changed in the current room, the history adds one concise line; unchanged views
+stay silent. Notifications during command processing are coalesced and
+refreshed afterward, so the player's own command response is not duplicated.
+Older refreshes are cancelled so they cannot overwrite a newer command response.
 Quest details arrive through command replies, not a second event protocol.
 
 Both `nginx/default.conf.template` (component image) and `Docker/nginx.conf`
@@ -83,12 +91,25 @@ allow streaming and timeouts above the backend heartbeat interval.
 
 ## Konsolenverlauf
 
-The history follows new output while scrolled to the bottom. While reading older
-entries it holds position; `Jump to latest` resumes following. Up/Down recalls
-commands, and Escape restores the draft. The input keeps over-limit drafts for
-correction and waits for text composition before sending.
+The terminal shows one context page at a time. A command and its response stay
+together, including the updated room view when available. Use Previous page and
+Next page to review earlier contexts; click the history window to focus it, then
+use Left/Right or A/B to change pages. New output always returns the terminal to
+the newest page. In the command field, Up/Down recalls commands, and Escape
+restores the draft. The input keeps over-limit drafts for correction and waits
+for text composition before sending.
+
+## Abmelden
+
+Über **Log out** neben dem Spielernamen kannst du zur Begrüßung und
+Namenseingabe zurückkehren. Erst nach der Bestätigung werden der lokale
+Spielverlauf und die Sitzungsdaten geleert. **Cancel** lässt das Spiel offen.
 
 ## Hilfe im Spiel
+
+Vor dem Spielstart erklärt der Verlauf das Spiel, die Anmeldung per
+Spielername und zeigt Beispiele für Befehle. Nach dem Anlegen einer Sitzung steht vor der ersten Raumansicht
+der Hinweis auf `help`. Die englischen Texte liegen in `src/content/en.ts`.
 
 Type `help` (case-insensitive, with surrounding whitespace allowed) for the local
 English player guide: exploration, one-tile movement, examining and using items,
@@ -109,6 +130,23 @@ submissions are blocked; reduced-motion settings disable the loading animation.
 Client labels, placeholders, error fallbacks and formatting live in
 `src/content/en.ts`; help is in `src/content/help.en.ts`. Game narrative comes from
 the backend. The UI is text/ASCII without a permanent map.
+
+## Laufzeitdiagnose
+
+Mit **Alt+Shift+D** oder dem lokalen Textbefehl `debug` lässt sich die Diagnose
+ein- und ausblenden. Sie steht neben der Konsole und auf schmalen Bildschirmen
+darunter. Sie zeigt den aktuellen Konsolenzustand sowie Fehler mit Vorgang,
+Meldung, Fehlercode und verfügbarem HTTP-Status. Ein erfolgreicher Serverbefehl
+markiert den letzten Befehlsfehler als behoben. Zugangsdaten, rohe HTTP-Antworten
+und Stacktraces werden dort nicht angezeigt.
+
+## Laufende Spieluhr
+
+Bei bereiter Konsole aktualisiert das Frontend den Spieltag und die Uhrzeit
+alle fünf Sekunden aus der Spielansicht. Die Abfrage fügt keinen
+Verlaufseintrag hinzu. Während eines Befehls pausiert sie und bei einem Fehler
+bleibt die letzte bekannte Uhrzeit sichtbar. Die lokale Demo hat eine eigene
+Beispieluhr mit 20 realen Minuten pro Spieltag.
 
 ## Tests, lint and build
 

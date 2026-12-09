@@ -1,6 +1,7 @@
 import { commandDeadlineMs, viewDeadlineMs, withinRequestDeadline } from './requestDeadline.ts';
 import type { CommandDetails, CommandResult, GameApi, GameView } from './types';
 import type { InventoryView } from '../game/inventory';
+import { ApiRequestError, logApiFailure, logApiResponse } from './diagnostics';
 
 const commandRejectionsWithoutBody = new Map([
   [401, 'AUTHENTICATION_REQUIRED'],
@@ -8,13 +9,16 @@ const commandRejectionsWithoutBody = new Map([
   [429, 'RATE_LIMITED'],
 ]);
 
-export class GameRequestError extends Error {
+export class GameRequestError extends ApiRequestError {
   readonly status: number;
 
-  constructor(status: number) {
-    super('Game request failed.');
+  constructor(status: number, statusText = '', code?: string, endpoint = 'GET /api/game/view') {
+    super({ endpoint, status, ...(code ? { code } : {}) }, statusText || 'Game request failed.');
+    this.name = 'GameRequestError';
     this.status = status;
   }
+
+  get code(): string | undefined { return this.details.code; }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -102,30 +106,49 @@ function isCommandDetails(value: unknown): value is CommandDetails {
 async function decode<T>(
     response: Response,
     isExpected: (value: unknown) => value is T,
+    endpoint: string,
 ): Promise<T> {
-  if (!response.ok) throw new GameRequestError(response.status);
+  if (!response.ok) {
+    const failure: unknown = await response.clone().json().catch(() => undefined);
+    const code = isRecord(failure) && typeof failure.code === 'string' ? failure.code : undefined;
+    logApiResponse(endpoint, response.status, code);
+    throw new GameRequestError(response.status, response.statusText, code, endpoint);
+  }
 
-  const payload: unknown = await response.json();
-  if (!isExpected(payload)) throw new Error('Unexpected game response.');
+  const payload: unknown = await response.json().catch(() => undefined);
+  if (!isExpected(payload)) {
+    logApiResponse(endpoint, response.status, 'INVALID_RESPONSE');
+    throw new Error('Unexpected game response.');
+  }
+  logApiResponse(endpoint, response.status);
   return payload;
 }
 
 async function decodeCommand(response: Response): Promise<CommandResult> {
   const rejectionCode = commandRejectionsWithoutBody.get(response.status);
   if (rejectionCode) {
+    logApiResponse('POST /api/game/commands', response.status, rejectionCode);
     return { status: 'rejected', code: rejectionCode, message: '' };
   }
 
   if ([400, 409, 500, 501, 503].includes(response.status)) {
     const payload: unknown = await response.json().catch(() => undefined);
-    if (isCommandResult(payload) && payload.status === 'rejected') return payload;
+    if (isCommandResult(payload) && payload.status === 'rejected') {
+      logApiResponse('POST /api/game/commands', response.status, payload.code);
+      return payload;
+    }
 
     if (isRecord(payload) && payload.status === 'error' && typeof payload.code === 'string' &&
       typeof payload.message === 'string') {
+      logApiResponse('POST /api/game/commands', response.status, payload.code);
       return { status: 'rejected', code: payload.code, message: payload.message };
     }
 
-    if (response.status !== 400 && response.status !== 501) throw new GameRequestError(response.status);
+    const fallbackCode = response.status === 400 ? 'INVALID_REQUEST' : response.status === 501 ? 'COMMANDS_UNAVAILABLE' : undefined;
+    logApiResponse('POST /api/game/commands', response.status, fallbackCode);
+    if (response.status !== 400 && response.status !== 501) {
+      throw new GameRequestError(response.status, response.statusText, undefined, 'POST /api/game/commands');
+    }
 
     return {
       status: 'rejected',
@@ -134,7 +157,7 @@ async function decodeCommand(response: Response): Promise<CommandResult> {
     };
   }
 
-  return decode(response, isCommandResult);
+  return decode(response, isCommandResult, 'POST /api/game/commands');
 }
 
 export function createHttpGameApi(
@@ -149,22 +172,34 @@ export function createHttpGameApi(
   return {
     getView(callerSignal) {
       return withinRequestDeadline(callerSignal, viewDeadlineMs, async (signal) => {
-        const response = await request('/api/game/view', {
-          headers: requestHeaders(),
-          cache: 'no-store',
-          signal,
-        });
-        return decode(response, isGameView);
+        let response: Response;
+        try {
+          response = await request('/api/game/view', {
+            headers: requestHeaders(),
+            cache: 'no-store',
+            signal,
+          });
+        } catch (error) {
+          logApiFailure('GET /api/game/view', error);
+          throw error;
+        }
+        return decode(response, isGameView, 'GET /api/game/view');
       });
     },
     sendCommand(command, callerSignal) {
       return withinRequestDeadline(callerSignal, commandDeadlineMs, async (signal) => {
-        const response = await request('/api/game/commands', {
-          method: 'POST',
-          headers: { ...requestHeaders(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: command.text }),
-          signal,
-        });
+        let response: Response;
+        try {
+          response = await request('/api/game/commands', {
+            method: 'POST',
+            headers: { ...requestHeaders(), 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: command.text }),
+            signal,
+          });
+        } catch (error) {
+          logApiFailure('POST /api/game/commands', error);
+          throw error;
+        }
         return decodeCommand(response);
       });
     },

@@ -12,7 +12,7 @@ function App({
     sessionApi?: PlayerSessionApi;
 }) {
     const activeSessionApi = sessionApi ?? (resolveApi ? undefined : getPlayerSessionsApi());
-    const { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected } =
+    const { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected, diagnosticIssue, logout } =
         useGame(resolveApi, activeSessionApi, !resolveApi && !sessionApi);
 
     return (
@@ -24,7 +24,9 @@ function App({
             session={session}
             sessionRequired={sessionRequired}
             connected={connected}
+            diagnosticIssue={diagnosticIssue}
             onStartSession={startSession}
+            onLogout={logout}
             onCommand={submit}
             onRetry={() => void loadView()}
         />
