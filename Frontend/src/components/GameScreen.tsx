@@ -63,7 +63,10 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const currentPage = pages[currentPageIndex];
     const pageEntries = currentPage?.entries ?? [];
     const pageHasView = pageEntries.some((entry) => entry.kind === 'view');
-    const appendCurrentView = currentPageIndex === pages.length - 1 && view && !pageHasView;
+    const pageHasLiveMessage = pageEntries.some((entry) => entry.kind === 'event' && entry.eventType === 'message');
+    const pageStartsWithCommand = pageEntries[0]?.kind === 'command';
+    const appendCurrentView = currentPageIndex === pages.length - 1 && view && !pageHasView &&
+        !pageHasLiveMessage && pageStartsWithCommand;
     const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
     const ready = phase === 'ready';
     const canEdit = ready || phase === 'sending';

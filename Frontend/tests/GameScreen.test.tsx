@@ -313,7 +313,27 @@ describe('GameScreen terminal paging', () => {
         const terminal = screen.getByRole('log', { name: uiText.history });
         expect(within(terminal).getByText('A player joined.')).toBeTruthy();
         expect(within(terminal).queryByText('go north')).toBeNull();
-        expect(screen.getByText('Page 4 of 4')).toBeTruthy();
+        expect(screen.getByText('Page 3 of 3')).toBeTruthy();
+    });
+
+    it('does not append a full room view to a live message page', () => {
+        const eventEntry: HistoryEntry = { id: 1, kind: 'event', eventType: 'message', text: 'probe2 picked up the Chalk' };
+        render(<GameScreen {...props} entries={[eventEntry]} />);
+
+        const terminal = screen.getByRole('log', { name: uiText.history });
+        expect(within(terminal).getByText('probe2 picked up the Chalk')).toBeTruthy();
+        expect(within(terminal).queryByRole('heading', { name: 'Hall' })).toBeNull();
+    });
+
+    it('keeps a short live message with the existing room view instead of adding another room block', () => {
+        const viewEntry: HistoryEntry = { id: 1, kind: 'view', view: hall };
+        const eventEntry: HistoryEntry = { id: 2, kind: 'event', eventType: 'message', text: 'Chalk is no longer here.' };
+        render(<GameScreen {...props} entries={[viewEntry, eventEntry]} />);
+        const terminal = screen.getByRole('log', { name: uiText.history });
+
+        expect(within(terminal).getByRole('heading', { name: 'Hall' })).toBeTruthy();
+        expect(within(terminal).getByText('Chalk is no longer here.')).toBeTruthy();
+        expect(within(terminal).getAllByRole('heading', { name: 'Hall' })).toHaveLength(1);
     });
 
     it.each([

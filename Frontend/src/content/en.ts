@@ -25,7 +25,6 @@ export const uiText = {
     commandRateLimited: 'Too many commands. Wait a moment and try again.',
     viewUnavailable: 'The game world is currently unavailable.',
     directionUnavailable: 'No direction information is available.',
-    worldUpdated: 'The world has changed. Your view has been refreshed.',
     playerNotReady: 'Your player could not be placed in the world. Try reloading the game view.',
     retry: 'Reload game view',
     fixtureMode: 'Local demo',

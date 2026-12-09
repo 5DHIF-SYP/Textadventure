@@ -6,10 +6,14 @@ export interface TerminalPage {
 }
 
 function canAppendToPage(page: TerminalPage, entry: HistoryEntry): boolean {
-    if (entry.kind === 'command' || entry.kind === 'event') return false;
+    if (entry.kind === 'command') return false;
 
     const firstEntry = page.entries[0];
     const alreadyHasView = page.entries.some((pageEntry) => pageEntry.kind === 'view');
+
+    if (entry.kind === 'event') {
+        return entry.eventType === 'message' && (alreadyHasView || firstEntry.kind === 'command');
+    }
 
     if (entry.kind === 'view') {
         return (firstEntry.kind === 'command' || firstEntry.kind === 'event') && !alreadyHasView;

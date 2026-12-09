@@ -7,6 +7,8 @@ export interface GameEvent {
     type: 'resync-required' | 'state-changed';
     notificationId: string;
     emittedAt: string;
+    roomKey?: string;
+    message?: string;
 }
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,7 +21,10 @@ function isGameEvent(value: unknown): value is GameEvent {
         typeof event.sequence === 'number' && Number.isSafeInteger(event.sequence) && event.sequence >= 1 &&
         (event.type === 'resync-required' || event.type === 'state-changed') &&
         typeof event.notificationId === 'string' && uuid.test(event.notificationId) &&
-        typeof event.emittedAt === 'string' && Number.isFinite(Date.parse(event.emittedAt));
+        typeof event.emittedAt === 'string' && Number.isFinite(Date.parse(event.emittedAt)) &&
+        (event.roomKey === undefined || (typeof event.roomKey === 'string' && event.roomKey.length > 0 && event.roomKey.length <= 128)) &&
+        (event.message === undefined || (typeof event.message === 'string' && event.message.length > 0 && event.message.length <= 512)) &&
+        ((event.roomKey === undefined) === (event.message === undefined));
 }
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {

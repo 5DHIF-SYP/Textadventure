@@ -3,7 +3,7 @@ import type { InventoryView } from '../game/inventory';
 import type { Quest } from '../game/quests';
 
 export interface GameView {
-    location: { name: string; description: string };
+    location: { name: string; description: string; roomKey?: string };
     directions?: Partial<Record<'north' | 'east' | 'south' | 'west', string>>;
     gameTime?: { day: number; date?: string; time: string };
     /** Optional view extensions; the current server contract may send visible items in command text instead. */

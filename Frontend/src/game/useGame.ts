@@ -3,6 +3,7 @@ import { GameRequestError } from '../api/client';
 import { getGameApi, useLocalFixtures } from '../api/gameApi';
 import type { PlayerSession, PlayerSessionApi } from '../api/session';
 import { subscribeToGameEvents } from '../api/events';
+import type { GameEvent } from '../api/events';
 import { readHelp } from '../api/help';
 import { maxCommandLength, type GameView } from '../api/types';
 import { uiText } from '../components/uiText';
@@ -17,6 +18,45 @@ type NewEntry =
 
 export type HistoryEntry = NewEntry & { id: number };
 export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
+
+function sameRoom(left: GameView, right: GameView): boolean {
+    const leftKey = left.location.roomKey?.trim();
+    const rightKey = right.location.roomKey?.trim();
+    if (leftKey && rightKey) return leftKey === rightKey;
+    return left.location.name === right.location.name && left.location.description === right.location.description;
+}
+
+function describeVisibleChange(previous: GameView, current: GameView): string | undefined {
+    if (!sameRoom(previous, current)) return undefined;
+
+    const departedPlayer = previous.players && current.players
+        ? previous.players.find((player) => !current.players?.some((visible) => visible.name === player.name))
+        : undefined;
+    if (departedPlayer) return `${departedPlayer.name} left the room.`;
+    const arrivedPlayer = previous.players && current.players
+        ? current.players.find((player) => !previous.players?.some((visible) => visible.name === player.name))
+        : undefined;
+    if (arrivedPlayer) return `${arrivedPlayer.name} entered the room.`;
+
+    const removedObject = previous.objects && current.objects
+        ? previous.objects.find((object) => !current.objects?.some((visible) => visible.name === object.name))
+        : undefined;
+    if (removedObject) return `${removedObject.name} is no longer here.`;
+    const addedObject = previous.objects && current.objects
+        ? current.objects.find((object) => !previous.objects?.some((visible) => visible.name === object.name))
+        : undefined;
+    if (addedObject) return `${addedObject.name} appeared in the room.`;
+
+    const removedNpc = previous.npcs && current.npcs
+        ? previous.npcs.find((npc) => !current.npcs?.some((visible) => visible.name === npc.name))
+        : undefined;
+    if (removedNpc) return `${removedNpc.name} is no longer here.`;
+    const addedNpc = previous.npcs && current.npcs
+        ? current.npcs.find((npc) => !previous.npcs?.some((visible) => visible.name === npc.name))
+        : undefined;
+    if (addedNpc) return `${addedNpc.name} appeared in the room.`;
+    return undefined;
+}
 
 const requestRejectionMessages = new Map<string, string>([
     ['INVALID_REQUEST', uiText.invalid],
@@ -42,7 +82,7 @@ export function useGame(
     const [connected, setConnected] = useState(false);
     const activeRequest = useRef<AbortController | null>(null);
     const nextId = useRef(1);
-    const [pendingRealtime, setPendingRealtime] = useState<{ revision: number; changed: boolean; session: PlayerSession }>();
+    const [pendingRealtime, setPendingRealtime] = useState<{ revision: number; events: GameEvent[]; session: PlayerSession }>();
     const handledRealtime = useRef(0);
 
     const append = useCallback((entry: NewEntry) => {
@@ -157,7 +197,9 @@ export function useGame(
             setPendingRealtime((previous) => ({
                 revision: (previous?.revision ?? 0) + 1,
                 session,
-                changed: event.type === 'state-changed' || Boolean(previous?.session === session && previous.changed && previous.revision > handledRealtime.current),
+                events: previous?.session === session
+                    ? [...previous.events, event]
+                    : [event],
             }));
         }, setConnected);
         return () => { unsubscribe(); setConnected(false); };
@@ -172,15 +214,39 @@ export function useGame(
             if (controller.signal.aborted) return;
             handledRealtime.current = pendingRealtime.revision;
             setView(current);
-            if (pendingRealtime.changed) {
-                append({ kind: 'event', eventType: 'world', text: uiText.worldUpdated });
-                append({ kind: 'view', view: current });
+            if (view && sameRoom(view, current)) {
+                setEntries((previous) => {
+                    let latestViewIndex = -1;
+                    previous.forEach((entry, index) => {
+                        if (entry.kind === 'view' && sameRoom(entry.view, current)) latestViewIndex = index;
+                    });
+                    if (latestViewIndex < 0) return previous;
+                    const next = [...previous];
+                    const latest = next[latestViewIndex];
+                    if (latest?.kind === 'view') next[latestViewIndex] = { ...latest, view: current };
+                    return next;
+                });
+            }
+            const events = pendingRealtime.events.filter((item) => item.type === 'state-changed');
+            if (!events.length) return;
+            const displayed = new Set<string>();
+            let needsViewDiff = false;
+            for (const event of events) {
+                if (displayed.has(event.notificationId)) continue;
+                displayed.add(event.notificationId);
+                if (event.roomKey && event.roomKey !== current.location.roomKey) continue;
+                if (event.message) append({ kind: 'event', eventType: 'message', text: event.message });
+                else needsViewDiff = true;
+            }
+            if (needsViewDiff && view) {
+                const message = describeVisibleChange(view, current);
+                if (message) append({ kind: 'event', eventType: 'message', text: message });
             }
         }).catch(() => {
             if (!controller.signal.aborted) setPhase('offline');
         });
         return () => controller.abort();
-    }, [append, pendingRealtime, phase, resolveApi, sessionRequired, session]);
+    }, [append, pendingRealtime, phase, resolveApi, sessionRequired, session, view]);
 
     const submit = useCallback((command: string) => {
         if (!command.trim() || phase !== 'ready' || activeRequest.current) return false;
