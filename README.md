@@ -147,6 +147,8 @@ Startup logs whether content import is disabled, import start and successful cou
 
 Clock startup reports the number of initialized worlds without dumping anchors or world definitions. Existing clock configuration and persistence tests cover initialization and preservation.
 
+After-commit invalidation logs correlate notification UUID and audience count. Transport failure explicitly records committed=true and resyncRequired=true without reporting a rollback; publisher tests check safe failure diagnostics.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
