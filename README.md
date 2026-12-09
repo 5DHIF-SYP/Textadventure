@@ -137,6 +137,8 @@ Each command logs a command UUID, sanitized input, typed parser/AI action, final
 
 Mapped game errors log their reason and HTTP status; unexpected application/database failures include credential-safe source stack traces. Existing boundary and console tests exercise HTTP error mapping.
 
+World-lock wait and actual transaction completion are diagnosed at DEBUG; rollback is WARN. Prepared saves/service results are not commit guarantees inside an outer transaction. PostgreSQL tests check commit/outer-transaction rollback logs and preserved state.
+
 ## Remaining product scope
 
 Extensive NPC schedules, timed events, handing over quest
