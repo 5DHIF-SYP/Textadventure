@@ -1,0 +1,199 @@
+# Umsetzungsstand je Anforderungsbereich (functional-requirements.md).
+#
+# status:   done | partial | planned
+# chapters: Kapitel, deren Einstieg den Bereich in der Zeile „Umsetzungsstand“ zeigt
+# label:    Kurzname in dieser Zeile
+# evidence: Dateien im Repository, die den Stand belegen. make docs bricht ab,
+#           wenn eine dieser Dateien fehlt.
+# note:     ein Satz zum Stand
+#
+# Die Datei wird von Hand gepflegt: bei jeder Änderung, die einen Bereich
+# weiterbringt, im selben Pull Request anpassen.
+
+- id: E01
+  title: KI-Eingabe
+  label: Freie Eingabe
+  status: partial
+  chapters: [4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/command/CommandParser.java
+    - Backend/src/main/java/at/htl/textadventure/ai/ParserFirstInterpreter.java
+  note: Ein fester Parser versteht Bewegungen und Grundverben; ein KI-Interpreter für alle übrigen Eingaben ist im Backend vorbereitet.
+
+- id: E02
+  title: Spielwelt und Bewegung
+  label: Bewegung
+  status: done
+  chapters: [4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/domain/MovementRules.java
+    - Backend/src/main/java/at/htl/textadventure/application/game/PersistentGameRuntime.java
+    - Backend/src/main/java/at/htl/textadventure/api/GameStartController.java
+  note: Neue Spielfiguren starten auf der Startkachel und bewegen sich über die HTTP-Schnittstelle um je eine Kachel; jede Position wird gespeichert.
+
+- id: E03
+  title: Räume und Schlüssel
+  label: Räume
+  status: partial
+  chapters: [2, 5]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/worlddefinition/ExitLock.java
+    - Backend/src/main/java/at/htl/textadventure/application/WorldDefinitionSync.java
+  note: Räume werden aus YAML geladen; verschlossene Ausgänge prüft die Spiellogik.
+
+- id: E04
+  title: Umsehen und Objekte
+  label: Umsehen
+  status: partial
+  chapters: [2, 4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/domain/TileLookRules.java
+    - Backend/src/main/java/at/htl/textadventure/api/GameViewController.java
+  note: look und look at sind spielbar; die Ansicht zeigt Ort, Richtungen sowie sichtbare Objekte, Items, Figuren und Mitspielende.
+
+- id: E05
+  title: Items und Inventar
+  label: Inventar
+  status: partial
+  chapters: [2]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/engine/InventoryView.java
+    - Backend/src/main/resources/db/migration/V5__gameplay_snapshots_and_quests.sql
+    - Frontend/src/game/inventory.ts
+  note: Aufnehmen, Ablegen, Gewichtsgrenze und Kombinieren sind spielbar; das Inventar wird gespeichert.
+
+- id: E06
+  title: NPCs
+  label: Figuren
+  status: partial
+  chapters: [2]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/worlddefinition/DialogDefinition.java
+  note: Gespräche mit Dialogknoten sind spielbar; Figuren vergeben Quests. Tagesabläufe folgen.
+
+- id: E07
+  title: Events
+  label: Events
+  status: planned
+  chapters: [2]
+  note: Das Inhaltsformat ist in events.yaml beschrieben.
+
+- id: E08
+  title: Spielzeit
+  label: Spielzeit
+  status: partial
+  chapters: [4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/time/GameClockService.java
+    - Backend/src/main/resources/db/migration/V3__create_world_clock.sql
+  note: Die beschleunigte Uhr läuft persistent über Neustarts; Datum und Uhrzeit stehen in jeder Ansicht und über den Befehl time.
+
+- id: E09
+  title: Quests
+  label: Quests
+  status: partial
+  chapters: [2]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/domain/QuestProgressRules.java
+    - Frontend/src/game/quests.ts
+  note: Figuren vergeben Quests mit geordneten Zielen; der Fortschritt wird je Spieler gespeichert. Übergaben und Belohnungen folgen.
+
+- id: E10
+  title: Mehrspieler
+  label: Mehrspieler
+  status: partial
+  chapters: [4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/api/SessionController.java
+    - Backend/src/main/java/at/htl/textadventure/realtime/RealtimeHub.java
+  note: Mehrere Spielende teilen eine Welt; Änderungen erreichen alle per Server-Sent Events, einmalige Items vergibt der Server nur einmal.
+
+- id: E11
+  title: Persistenz
+  label: Spielstand
+  status: partial
+  chapters: [4, 5]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/persistence/GameplayStore.java
+    - Backend/src/main/java/at/htl/textadventure/persistence/JdbcPlayerSessionStore.java
+  note: Position, Inventar, Quest-Fortschritt, Sitzungen und Spieluhr werden transaktional gespeichert und überstehen Neustarts.
+
+- id: E12
+  title: Datenbank
+  label: Datenbank
+  status: partial
+  chapters: [5]
+  evidence:
+    - Backend/src/main/resources/db/migration/V5__gameplay_snapshots_and_quests.sql
+    - Backend/src/main/java/at/htl/textadventure/worlddefinition/importer/GameplayYamlLoader.java
+  note: Versionierte Migrationen V1–V5; der Import übernimmt Welt, Räume, Items, Objekte, Figuren, Dialoge, Rezepte und Quests.
+
+- id: E13
+  title: Frontend
+  label: Oberfläche
+  status: partial
+  chapters: [3]
+  evidence:
+    - Frontend/src/components/GameScreen.tsx
+    - Frontend/src/content/en.ts
+  note: Eingabe, Verlauf, Spielhilfe, Inventar-, Quest- und Zeitanzeige sind an die Spiel-API angebunden; die Kopfzeile zeigt die Release-Version.
+
+- id: E14
+  title: KI und MCP
+  label: KI-Adapter
+  status: partial
+  chapters: [3, 4]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/ai/AiCommandInterpreter.java
+    - Backend/src/main/java/at/htl/textadventure/ai/HttpAiClient.java
+  note: Der Adapter für die Schul-KI prüft jede Antwort gegen actions.yaml und wiederholt höchstens einmal; die Anbindung an die Befehlsausführung folgt.
+
+- id: E15
+  title: Docker
+  label: Container
+  status: done
+  chapters: [6]
+  evidence:
+    - k8s/textadventure.yaml
+    - compose.yaml
+    - Docker/backend.Dockerfile
+    - Docker/frontend.Dockerfile
+    - .github/workflows/release.yml
+  note: Drei getrennte Container auf Kubernetes mit Volume, Secrets und automatischen Updates; alternativ mit Docker Compose.
+
+- id: E16
+  title: Humor und Story
+  label: Story
+  status: partial
+  chapters: [2]
+  evidence:
+    - Story/Main_Plot/Notes.md
+  note: Handlung und Figuren sind ausgearbeitet; die Spieltexte in den YAML-Dateien entstehen.
+
+- id: E17
+  title: Qualität und Tests
+  label: Tests
+  status: partial
+  chapters: [7]
+  evidence:
+    - Backend/src/test/java/at/htl/textadventure/engine/DefaultGameEngineTest.java
+    - Frontend/tests/GameScreen.test.tsx
+    - Backend/src/test/java/at/htl/textadventure/ai/AiCommandInterpreterTest.java
+  note: Automatisierte Tests für Backend, Frontend und den KI-Interpreter mit simulierter KI; die Testmenge mit echten Sätzen folgt.
+
+- id: E18
+  title: Spätere Releases
+  label: Spätere Releases
+  status: planned
+  chapters: [8]
+  note: Bewusst nicht Teil der ersten Version.
+
+- id: NFR
+  title: Nicht-funktionale Anforderungen
+  label: Qualitätsziele
+  status: partial
+  chapters: [7]
+  evidence:
+    - Backend/src/main/java/at/htl/textadventure/command/CommandText.java
+    - Backend/src/main/java/at/htl/textadventure/ai/AiActionMapper.java
+  note: Serverhoheit, Eingabegrenzen, Schutz vor Prompt-Injection, Protokolle ohne Geheimnisse und austauschbare Uhr sind umgesetzt; Messungen folgen.
