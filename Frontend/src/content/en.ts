@@ -43,6 +43,7 @@ export const uiText = {
     command: 'Command',
     commandHint: 'Type “help” for instructions. Use ↑ and ↓ to recall commands or Esc to restore your draft.',
     placeholder: 'Try “look” or “go north”',
+    showMap: 'Show map',
     send: 'Send',
     sending: 'Processing command…',
     loading: 'Loading the game…',

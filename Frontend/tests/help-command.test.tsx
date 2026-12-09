@@ -32,6 +32,19 @@ it.each(['map', ' Map ', 'MAP'])('shows the schematic ASCII map for "%s" without
     expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view']);
 });
 
+it('shows the ASCII map when the visible Show map button is pressed', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(views.start));
+    vi.stubGlobal('fetch', request);
+    const api = createHttpGameApi(request);
+    render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
+    await screen.findByText(views.start.location.name);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show map' }));
+
+    expect(await within(screen.getByRole('log')).findByText((_, element) => element?.tagName === 'P' && element.textContent === asciiMap)).toBeTruthy();
+    expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view']);
+});
+
 it.each(['help', ' Help ', 'HELP'])('shows player instructions for "%s" without requesting API help or submitting an action (E13-11)', async (command) => {
     const request = vi.fn<typeof fetch>()
         .mockResolvedValueOnce(Response.json(views.start))

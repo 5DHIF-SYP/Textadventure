@@ -243,7 +243,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     <label htmlFor="ta-command">{uiText.command}</label>
                     {canEdit && <span className="ta-command-hint" id="ta-command-hint">{uiText.commandHint}</span>}
                 </div>
-                <div className="ta-command-row">
+                <div className="ta-command-row ta-command-row-game">
                     <input
                         id="ta-command"
                         ref={input}
@@ -260,6 +260,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                         autoCapitalize="none"
                         enterKeyHint="send"
                     />
+                    <button disabled={!ready} type="button" onClick={() => onCommand('map')}>{uiText.showMap}</button>
                     <button disabled={!canSubmit} type="submit">{uiText.send}</button>
                 </div>
                 <p className="ta-command-error" id="ta-command-error" aria-live="polite">

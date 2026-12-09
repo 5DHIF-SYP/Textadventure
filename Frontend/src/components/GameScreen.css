@@ -90,6 +90,7 @@ body { margin: 0; }
 .ta-command-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .7rem; margin-bottom: .4rem; }
 .ta-command-hint { color: #a7bcb3; font-size: .875rem; }
 .ta-command-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
+.ta-command-row-game { grid-template-columns: minmax(0, 1fr) auto auto; }
 .ta-command-error { margin: 0; color: #f2cd95; font-size: .875rem; }
 .ta-command-error:not(:empty) { margin-block-start: .4rem; }
 .ta-screen input, .ta-screen button {
