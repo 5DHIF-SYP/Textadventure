@@ -1,6 +1,7 @@
 package at.htl.textadventure.realtime;
 
 import at.htl.textadventure.application.session.*;
+import at.htl.textadventure.application.PlayerPresence;
 import at.htl.textadventure.config.PlayerSessionProperties;
 import at.htl.textadventure.config.RealtimeProperties;
 import at.htl.textadventure.domain.player.PlayerIdentity;
@@ -23,12 +24,13 @@ class RealtimeHubTest {
     private final MutableClock clock = new MutableClock();
     private final PlayerSessionService sessions = new PlayerSessionService(store, clock, new PlayerSessionProperties(Duration.ofDays(1)));
     private final ManualExecutor executor = new ManualExecutor();
+    private final PlayerPresence presence = new PlayerPresence();
     private RealtimeHub hub;
     private PlayerSessionHandle alice;
     private PlayerSessionHandle bob;
 
     @BeforeEach void prepare() {
-        hub = new RealtimeHub(sessions, clock, props(32), executor, executor);
+        hub = new RealtimeHub(sessions, presence, clock, props(32), executor, executor);
         alice = sessions.openHandle(sessions.create("Same name").token());
         bob = sessions.openHandle(sessions.create("Same name").token());
     }
@@ -100,7 +102,7 @@ class RealtimeHubTest {
         var previous = new Client(); UUID oldStream = hub.subscribe(alice, previous); executor.runAll();
         hub.enqueue(new CommittedNotification(UUID.randomUUID(), Set.of(alice.playerId())));
         hub.close();
-        hub = new RealtimeHub(sessions, clock, props(32), executor, executor);
+        hub = new RealtimeHub(sessions, presence, clock, props(32), executor, executor);
         var returning = new Client(); hub.subscribe(alice, returning); executor.runAll();
         assertThat(previous.closed).isTrue();
         assertThat(returning.messages).hasSize(1);
@@ -121,7 +123,7 @@ class RealtimeHubTest {
         assertThat(b.closed).isTrue(); assertThat(b.messages).hasSize(1);
     }
     @Test void boundedQueuesDisconnectSlowConsumersAndReleaseCapacity() {
-        hub = new RealtimeHub(sessions, clock, props(2), executor, executor);
+        hub = new RealtimeHub(sessions, presence, clock, props(2), executor, executor);
         var client = new Client(); hub.subscribe(alice, client);
         executor.runAll();
         hub.enqueue(new CommittedNotification(UUID.randomUUID(), Set.of(alice.playerId())));
@@ -137,12 +139,12 @@ class RealtimeHubTest {
     @Test void connectionLimitsAndRejectedExecutorsFailClosed() {
         hub.subscribe(alice, new Client()); hub.subscribe(alice, new Client());
         assertThatThrownBy(() -> hub.subscribe(alice, new Client())).isInstanceOf(RealtimeCapacityException.class);
-        var rejected = new RealtimeHub(sessions, clock, props(2), runnable -> { throw new RejectedExecutionException(); }, executor);
+        var rejected = new RealtimeHub(sessions, new PlayerPresence(), clock, props(2), runnable -> { throw new RejectedExecutionException(); }, executor);
         var client = new Client();
         assertThatThrownBy(() -> rejected.subscribe(bob, client)).isInstanceOf(RealtimeCapacityException.class);
         executor.runAll();
         assertThat(client.closed).isTrue(); assertThat(rejected.connectionCount()).isZero();
-        var one = new RealtimeHub(sessions, clock,
+        var one = new RealtimeHub(sessions, new PlayerPresence(), clock,
                 new RealtimeProperties(Duration.ofSeconds(15), Duration.ofSeconds(60), 1, 1, 2), executor, executor);
         one.subscribe(alice, new Client());
         assertThatThrownBy(() -> one.subscribe(bob, new Client())).isInstanceOf(RealtimeCapacityException.class);
@@ -151,15 +153,25 @@ class RealtimeHubTest {
         var client = new Client(); client.fail = true;
         hub.subscribe(alice, client); executor.runAll();
         assertThat(client.closed).isTrue(); assertThat(hub.connectionCount()).isZero();
+        assertThat(presence.activePlayerIds()).isEmpty();
         var b = new Client(); hub.subscribe(bob, b); executor.runAll(); hub.close(); executor.runAll();
         assertThat(b.closed).isTrue();
         assertThatThrownBy(() -> hub.subscribe(alice, new Client())).isInstanceOf(RealtimeCapacityException.class);
+    }
+    @Test void presenceCountsStreamsAndDropsPlayerOnlyAfterLastDisconnect() {
+        UUID first = hub.subscribe(alice, new Client());
+        UUID second = hub.subscribe(alice, new Client());
+        assertThat(presence.activePlayerIds()).containsExactly(alice.playerId());
+        hub.unsubscribe(first);
+        assertThat(presence.activePlayerIds()).containsExactly(alice.playerId());
+        hub.unsubscribe(second);
+        assertThat(presence.activePlayerIds()).isEmpty();
     }
     @Test void blockedSocketCompletionCannotBlockMaintenanceOrReleaseGlobalCapacityEarly() throws Exception {
         var started = new CountDownLatch(1); var release = new CountDownLatch(1);
         try (var closer = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().factory());
              var maintenance = Executors.newSingleThreadExecutor(Thread.ofPlatform().daemon().factory())) {
-            hub = new RealtimeHub(sessions, clock,
+            hub = new RealtimeHub(sessions, new PlayerPresence(), clock,
                     new RealtimeProperties(Duration.ofSeconds(15), Duration.ofSeconds(60), 2, 1, 32), executor, closer);
             class BlockingClient extends Client {
                 @Override public void close() {

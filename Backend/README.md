@@ -28,11 +28,19 @@ state through PersistentGameRuntime and GameplayStore.
   have no row and are omitted. HAND_OVER_ITEM, item rewards, command/time events
   and simple daily schedules are now supported as described below. Currency
   rewards remain rejected (E18-02).
+- The sample `find-chalk` quest obtains chalk through the teacher's help dialogue.
+  The once-per-player dialogue grant lets every player complete this quest while
+  shared world pickups remain unique and non-respawning (E09-01, E09-02, E10-04).
 - Changed engine state or quest progress publishes through the existing
   AfterCommitNotificationPublisher for all enrolled players in the same world.
   Rejected/unchanged commands do not publish; rollback cancels notices. The
   metadata-only `/api/realtime` stream always starts with resync-required. The
   frontend refetches an authorized view; there is no gameplay payload or replay.
+- Tile collisions and visible-player names include only players with at least one
+  active authenticated `/api/realtime` stream on this server instance. Players
+  who disconnect, expire, or have their stream closed stop blocking their saved
+  tile; their persisted position remains intact for reconnect. Presence is
+  instance-local, matching the current single-process realtime delivery contract.
 - Boundary failures retain `{status:"error",code,message}` with appropriate HTTP
   status. Gameplay rejection is HTTP 200 with `{status:"rejected",code,message}`.
   A player who has not used the explicit start operation receives 409 from GET.

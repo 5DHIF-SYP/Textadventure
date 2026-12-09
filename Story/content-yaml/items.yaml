@@ -29,8 +29,6 @@ items:
   maxStack: 1
   tags:
   - writing
-  initialRoomKey: main-hall
-  initialTileKey: main-hall-1-0
 - key: working-flashlight
   name: Working Flashlight
   description: 'TODO: story team'

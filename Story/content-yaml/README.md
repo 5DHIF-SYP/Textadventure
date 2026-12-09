@@ -116,6 +116,11 @@ reset its gift marker. A full backpack rejects the conversation without advancin
 or losing its gifts. NPCs can assign quests through `assignedByNpcKey`; players/AI
 cannot start arbitrary quests directly.
 
+Quest-critical items that every player must obtain can be granted by an NPC dialog
+node. Such grants are private to each player's backpack and happen once per player;
+they do not respawn or duplicate a shared world item. Keep an authored initial tile
+for items that are intentionally unique shared-world pickups.
+
 ## Quests (schema 1)
 
 Quests need `key`, `name`, `assignedByNpcKey`, ordered nonempty `objectives` and a
