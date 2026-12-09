@@ -14,6 +14,28 @@ public final class QuestProgressRules {
     }
     public static Map<String,Progress> advance(List<QuestDefinition> quests, Map<String,Progress> previous,
             Map<String,Integer> inventory, String roomKey, Optional<String> talkedNpc) {
+        return advance(quests, previous, inventory, roomKey, talkedNpc, Optional.empty());
+    }
+    public record Delivery(String questKey, String objectiveKey, String itemKey, String npcKey, int amount) { }
+
+    /** One delivery satisfies one current objective of one already assigned quest. */
+    public static Optional<Delivery> delivery(List<QuestDefinition> quests, Map<String,Progress> previous,
+            String itemKey, String npcKey, Map<String,Integer> inventory) {
+        for (var quest : quests) {
+            var progress = previous.get(quest.key());
+            if (progress == null || !progress.status().equals("ACTIVE")) continue;
+            var current = quest.objectives().stream().filter(o -> !progress.completedObjectives().contains(o.key())).findFirst();
+            if (current.isPresent() && current.get().objectiveType().equals("HAND_OVER_ITEM")
+                    && current.get().recipientNpcKey().orElse(quest.assignedByNpcKey()).equals(npcKey)
+                    && current.get().targetKey().equals(itemKey) && inventory.getOrDefault(itemKey,0) >= current.get().requiredAmount()) {
+                var objective = current.get();
+                return Optional.of(new Delivery(quest.key(), objective.key(), itemKey, npcKey, objective.requiredAmount()));
+            }
+        }
+        return Optional.empty();
+    }
+    public static Map<String,Progress> advance(List<QuestDefinition> quests, Map<String,Progress> previous,
+            Map<String,Integer> inventory, String roomKey, Optional<String> talkedNpc, Optional<Delivery> handedOver) {
         var result=new TreeMap<>(previous);
         for(var q:quests) {
             var old=previous.get(q.key());
@@ -26,6 +48,7 @@ public final class QuestProgressRules {
                     case "HAVE_ITEM" -> inventory.getOrDefault(objective.targetKey(),0)>=objective.requiredAmount();
                     case "ENTER_ROOM" -> objective.targetKey().equals(roomKey);
                     case "INTERACT_WITH_NPC" -> talkedNpc.filter(objective.targetKey()::equals).isPresent();
+                    case "HAND_OVER_ITEM" -> handedOver.filter(d -> d.questKey().equals(q.key()) && d.objectiveKey().equals(objective.key())).isPresent();
                     default -> false;
                 };
                 if(!met) break;
