@@ -195,6 +195,11 @@ body { margin: 0; }
 .ta-command-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .7rem; margin-bottom: .4rem; }
 .ta-command-hint { color: #a7bcb3; font-size: .875rem; }
 .ta-command-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
+.ta-session-form { display: grid; gap: .5rem; width: min(100%, 28rem); }
+.ta-session-form p { margin: .25rem 0; }
+.ta-session-form button { justify-self: start; }
+.ta-session-modes { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .35rem; }
+.ta-session-modes [aria-pressed="true"] { border-color: #9de5bf; }
 .ta-command-error { margin: 0; color: #f2cd95; font-size: .875rem; }
 .ta-command-error:not(:empty) { margin-block-start: .4rem; }
 .ta-screen input, .ta-screen button {
