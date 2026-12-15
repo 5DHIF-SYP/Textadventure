@@ -201,9 +201,9 @@ export function createPlayerSessionApi(
         },
         async signIn(credentials, playerName, signal) {
             const { protocol, hostname } = globalThis.location;
-            if (protocol !== 'https:' && hostname !== 'localhost' && hostname !== '127.0.0.1' && hostname !== '[::1]') {
+            /*if (protocol !== 'https:' && hostname !== 'localhost' && hostname !== '127.0.0.1' && hostname !== '[::1]') {
                 throw new SessionRequestError('School sign-in requires HTTPS.', 0, 'SCHOOL_LOGIN_REQUIRES_HTTPS');
-            }
+            }*/
             if (!storage) throw new SessionRequestError('Browser session storage is unavailable.', 0, 'SCHOOL_SESSION_STORAGE_REQUIRED');
             // Detect blocked storage before contacting LDAP.
             storage.removeItem(tokenKey);

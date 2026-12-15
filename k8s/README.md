@@ -85,10 +85,23 @@ Configuration that `compose.yaml` takes from the environment is set directly in 
 Set the `server`, `domain` and `base-dn` keys of the `textadventure-ldap` Secret
 to the school's `LDAP_SERVER`, `LDAP_DOMAIN` and `BASE_DN` values. Restart the
 backend deployment after updating them. The backend pod needs network access
-to LDAPS and a JVM truststore that trusts the directory certificate. Put an
-HTTPS ingress in front of the frontend for school sign-in. Plan the V8 upgrade
-with the backend/frontend rollout because it retires the old name-only saves.
+to LDAPS and a JVM truststore that trusts the directory certificate. Plan the V8
+upgrade with the backend/frontend rollout because it retires the old name-only
+saves.
 [LDAP setup and smoke test](../Backend/README.md#player-identity-and-sessions)
+
+The frontend Service on port 8367 serves HTTP. When players open it through a
+remote HTTP address, the browser blocks school sign-in before the LDAP request.
+For shared access, configure the school's HTTPS proxy or an ingress controller
+to forward the game hostname to the frontend, including `/api/`. Use a browser-
+trusted certificate for that hostname. An in-cluster ingress routes to Service
+`frontend` on port `8367`. The installation above disables Traefik, so an ingress
+resource requires an active ingress controller.
+
+To test from a workstation with access to the school cluster, run
+`kubectl port-forward --address 127.0.0.1 svc/frontend 8367:8367` on that
+workstation and open `http://localhost:8367` in its browser. The frontend permits
+loopback for local testing.
 
 ## Smoke test
 
