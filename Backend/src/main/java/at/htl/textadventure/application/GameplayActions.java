@@ -86,7 +86,10 @@ public class GameplayActions {
         else if(command instanceof GameCommand.Quests || changed) details=new CommandDetails.ActiveQuests(definitions.quests().stream()
                 .filter(q -> progress.containsKey(q.key()) && progress.get(q.key()).status().equals("ACTIVE"))
                 .map(q -> new CommandDetails.Quest(q.name(),q.objectives().stream().filter(o -> !progress.get(q.key()).completedObjectives().contains(o.key())).map(Objective::description).toList())).toList());
-        if(changed || !before.equals(effects.state)) notifications.publishAfterCommit(store.audience(player.worldKey()));
+        if (changed || !before.equals(effects.state)) {
+            var audience = store.audience(player.worldKey());
+            if (!audience.isEmpty()) notifications.publishAfterCommit(audience);
+        }
         return new Presentation(details,effects.messages,effects.state);
     }
     private boolean completed(String key,Map<String,QuestProgressRules.Progress> before,Map<String,QuestProgressRules.Progress> after) {

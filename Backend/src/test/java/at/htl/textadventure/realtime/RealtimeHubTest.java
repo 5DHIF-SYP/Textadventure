@@ -239,6 +239,9 @@ class RealtimeHubTest {
     static class MemoryStore implements PlayerSessionStore {
         final Map<String, StoredPlayerSession> rows = new java.util.concurrent.ConcurrentHashMap<>();
         public void create(PlayerIdentity player, String hash, Instant created, Instant expiry) { rows.put(hash, new StoredPlayerSession(player, expiry)); }
+        public PlayerIdentity signIn(String account, PlayerIdentity candidate, String hash, Instant created, Instant expiry) {
+            throw new UnsupportedOperationException();
+        }
         public Optional<StoredPlayerSession> findByTokenHash(String hash) { return Optional.ofNullable(rows.get(hash)); }
         public void revoke(String hash) { rows.remove(hash); }
     }

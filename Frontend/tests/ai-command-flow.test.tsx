@@ -47,7 +47,7 @@ it('E10-05: accepts the real session envelope before enrollment and the initial 
     const api = createHttpGameApi(request, () => values.get('textadventure-player-session-token'));
     render(<App resolveApi={async () => api} sessionApi={sessions} />);
     fireEvent.change(await screen.findByLabelText('Player name'), { target: { value: 'Ari' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Start or resume game' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Join as a guest' }));
     expect(await within(screen.getByRole('log')).findByText(views.start.location.name)).toBeTruthy();
     expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/sessions', '/api/game/start', '/api/game/view']);
     expect(new Headers(request.mock.calls[1]?.[1]?.headers).get('Authorization')).toBe('Bearer test-secret');

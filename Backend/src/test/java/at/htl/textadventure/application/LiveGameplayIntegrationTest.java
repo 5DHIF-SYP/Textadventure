@@ -3,6 +3,7 @@ package at.htl.textadventure.application;
 import at.htl.textadventure.TextadventureApplication;
 import at.htl.textadventure.application.game.GameCommandResult;
 import at.htl.textadventure.application.session.PlayerSessionService;
+import at.htl.textadventure.application.session.SchoolDirectory;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
@@ -19,17 +20,22 @@ import static org.assertj.core.api.Assertions.*;
 @Testcontainers
 class LiveGameplayIntegrationTest {
     @Container static final PostgreSQLContainer<?> POSTGRES=new PostgreSQLContainer<>("postgres:17-alpine");
+    private static final SchoolDirectory SCHOOL = (username, password) -> "1".repeat(64);
     private ConfigurableApplicationContext boot() {
+        return boot(POSTGRES.getJdbcUrl());
+    }
+
+    private ConfigurableApplicationContext boot(String jdbcUrl) {
         return new SpringApplicationBuilder(TextadventureApplication.class).web(WebApplicationType.NONE)
-                .run("--spring.datasource.url="+POSTGRES.getJdbcUrl(),"--spring.datasource.username="+POSTGRES.getUsername(),
+                .run("--spring.datasource.url="+jdbcUrl,"--spring.datasource.username="+POSTGRES.getUsername(),
                         "--spring.datasource.password="+POSTGRES.getPassword(),
                         "--app.world-content.path="+Path.of("src/test/resources/legacy-content").toAbsolutePath().normalize());
     }
     @Test void e0205E0504E0905E1004E1105ExecutesAndRestoresRealGameplay() throws Exception {
-        String token;
+        java.util.UUID aliceId;
         try(var app=boot()) {
             var sessions=app.getBean(PlayerSessionService.class);
-            var alice=sessions.create("Alice"); token=alice.token();
+            var alice=sessions.signIn(SCHOOL, "student", "test", "Alice"); aliceId=alice.player().id();
             var start=app.getBean(GameStartService.class); start.start(alice.player());
             var commands=app.getBean(GameCommandService.class);
             var view=app.getBean(GameViewService.class).view(alice.player());
@@ -80,7 +86,8 @@ class LiveGameplayIntegrationTest {
         }
         // Full Spring context restart replays definitions, never runtime resets or item respawns.
         try(var app=boot()) {
-            var alice=app.getBean(PlayerSessionService.class).authenticate(token).player();
+            var alice=app.getBean(PlayerSessionService.class).signIn(SCHOOL, "student", "test", null).player();
+            assertThat(alice.id()).isEqualTo(aliceId);
             app.getBean(GameStartService.class).start(alice);
             var commands=app.getBean(GameCommandService.class);
             var inventory=commands.submit(alice,"inventory").inventory();
@@ -88,6 +95,41 @@ class LiveGameplayIntegrationTest {
             assertThat(app.getBean(JdbcTemplate.class).queryForObject("SELECT status FROM player_quest_progress WHERE player_id=? AND quest_key='find-chalk'",String.class,alice.id())).isEqualTo("COMPLETED");
             assertThat(commands.submit(alice,"take chalk").outcome()).isEqualTo(GameCommandResult.Outcome.REJECTED);
             assertThat(app.getBean(GameViewService.class).view(alice).location().description()).isNotBlank();
+        }
+    }
+
+    @Test void retiredGuestsLosePersonalProgressAndReturnHeldItemsToTheSharedWorld() throws Exception {
+        try (var connection = java.sql.DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             var statement = connection.createStatement()) {
+            statement.execute("CREATE DATABASE guest_game");
+        }
+        try (var app = boot(POSTGRES.getJdbcUrl().replace("/" + POSTGRES.getDatabaseName(), "/guest_game"))) {
+            var sessions = app.getBean(PlayerSessionService.class);
+            var start = app.getBean(GameStartService.class);
+            var commands = app.getBean(GameCommandService.class);
+            var guest = sessions.create("Temporary explorer");
+            start.start(guest.player());
+            assertThat(commands.submit(guest.player(), "take flashlight").outcome()).isEqualTo(GameCommandResult.Outcome.OK);
+            assertThat(commands.submit(guest.player(), "go east").outcome()).isEqualTo(GameCommandResult.Outcome.OK);
+            sessions.revoke(guest.token());
+
+            var nextGuest = sessions.create("temporary explorer");
+            start.start(nextGuest.player());
+            assertThat(nextGuest.player().id()).isNotEqualTo(guest.player().id());
+            assertThat(commands.submit(nextGuest.player(), "inventory").inventory().items()).isEmpty();
+            assertThat(commands.submit(nextGuest.player(), "go east").outcome()).isEqualTo(GameCommandResult.Outcome.OK);
+            app.getBean(GuestSessionCleanup.class).cleanup();
+            assertThat(commands.submit(nextGuest.player(), "take flashlight").outcome()).isEqualTo(GameCommandResult.Outcome.OK);
+            var jdbc = app.getBean(JdbcTemplate.class);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_state WHERE player_id = ?",
+                    Integer.class, guest.player().id())).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_identity WHERE id = ?",
+                    Integer.class, guest.player().id())).isZero();
+            // Return the shared fixture item to its original tile.
+            assertThat(commands.submit(nextGuest.player(), "go west").outcome()).isEqualTo(GameCommandResult.Outcome.OK);
+            assertThat(commands.submit(nextGuest.player(), "drop flashlight").outcome()).isEqualTo(GameCommandResult.Outcome.OK);
+            sessions.revoke(nextGuest.token());
+            app.getBean(GuestSessionCleanup.class).cleanup();
         }
     }
 }

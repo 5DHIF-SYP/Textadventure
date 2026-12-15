@@ -181,6 +181,15 @@ spec:
             # world.yaml and rooms.yaml are baked into the image (Docker/backend.Dockerfile)
             - name: APP_WORLD_CONTENT_PATH
               value: /app/content
+            - name: LDAP_SERVER
+              valueFrom:
+                secretKeyRef: { name: textadventure-ldap, key: server, optional: true }
+            - name: LDAP_DOMAIN
+              valueFrom:
+                secretKeyRef: { name: textadventure-ldap, key: domain, optional: true }
+            - name: BASE_DN
+              valueFrom:
+                secretKeyRef: { name: textadventure-ldap, key: base-dn, optional: true }
             # Secret API key for the future AI interpreter (E14-02/E14-03). The value lives
             # only in the cluster secret textadventure-ai (see k8s/README.md, step 6), never
             # in the repository. optional: the backend also starts while the secret is absent.

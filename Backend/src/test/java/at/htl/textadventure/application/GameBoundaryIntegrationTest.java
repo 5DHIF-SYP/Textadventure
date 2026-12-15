@@ -76,8 +76,8 @@ class GameBoundaryIntegrationTest {
 
     @BeforeEach
     void fixture() {
-        session = sessions.create("Explorer");
-        otherSession = sessions.create("Explorer");
+        session = sessions.create("Explorer " + UUID.randomUUID());
+        otherSession = sessions.create("Explorer " + UUID.randomUUID());
         worldKey = "boundary-" + UUID.randomUUID();
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             definitions.upsertWorld(new WorldDefinition(worldKey, "School", "PRIVATE WORLD DESCRIPTION", "start"));

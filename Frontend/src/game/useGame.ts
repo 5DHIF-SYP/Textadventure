@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GameRequestError } from '../api/client';
 import { getGameApi, useLocalFixtures } from '../api/gameApi';
-import { SessionRequestError, type PlayerSession, type PlayerSessionApi } from '../api/session';
+import { SessionRequestError, type PlayerSession, type PlayerSessionApi, type SchoolCredentials } from '../api/session';
 import { subscribeToGameEvents } from '../api/events';
 import type { GameEvent } from '../api/events';
 import { readHelp } from '../api/help';
@@ -189,14 +189,17 @@ export function useGame(
         return requestView();
     }, [loadSession, requestView, sessionApi, session]);
 
-    const startSession = useCallback(async (playerName: string) => {
+    const startSession = useCallback(async (playerName: string, school?: SchoolCredentials) => {
         const name = playerName.trim();
-        if (!sessionApi || !name || activeRequest.current) return false;
+        if (!sessionApi || (!school && !name) || (school && !sessionApi.signIn) || activeRequest.current) return false;
         const controller = new AbortController();
         activeRequest.current = controller;
         setPhase('loading');
+        setDiagnosticIssue(undefined);
         try {
-            const created = await sessionApi.create(name, controller.signal);
+            const created = school && sessionApi.signIn
+                ? await sessionApi.signIn(school, name || undefined, controller.signal)
+                : await sessionApi.create(name, controller.signal);
             if (controller.signal.aborted) return false;
             setSession(created);
             setSessionRequired(false);
@@ -206,14 +209,27 @@ export function useGame(
             return true;
         } catch (error) {
             if (!controller.signal.aborted) {
+                if (error instanceof SessionRequestError && error.code === 'PLAYER_NAME_REQUIRED') {
+                    setPhase('ready');
+                    return 'name-required' as const;
+                }
                 setDiagnosticIssue(requestIssue('startSession', error));
-                setPhase('offline');
+                setPhase('ready');
             }
             return false;
         } finally {
             if (activeRequest.current === controller) activeRequest.current = null;
         }
     }, [append, requestView, sessionApi]);
+
+    useEffect(() => {
+        if (!session?.guest || !sessionApi?.logout) return;
+        function releaseGuest(event: PageTransitionEvent) {
+            if (!event.persisted) void sessionApi?.logout?.();
+        }
+        window.addEventListener('pagehide', releaseGuest);
+        return () => window.removeEventListener('pagehide', releaseGuest);
+    }, [session, sessionApi]);
 
     useEffect(() => {
         if (sessionApi) loadSession();

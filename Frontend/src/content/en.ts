@@ -9,7 +9,8 @@ export const uiText = {
     welcome: {
         title: 'Welcome to Text Adventure',
         intro: 'Explore the school, discover items, and solve quests. The game describes what you can see and what happens after each action.',
-        start: 'Enter a player name below and select Start game to begin.',
+        start: 'Sign in with your school account to save your progress, or join as a guest.',
+        demoStart: 'Enter a player name below and select Start game to begin.',
         instructions: 'Once you are in, type a command and press Enter. Start with look to find out where you are and which way you can go.',
         examplesTitle: 'Commands to try',
         examples: [
@@ -109,6 +110,28 @@ export const uiText = {
     gameTimeReply: (date: string, time: string) => `Game time: ${date}, ${time}`,
     playerName: 'Player name',
     startGame: 'Start or resume game',
+    signIn: {
+        schoolMode: 'School account',
+        guestMode: 'Guest',
+        username: 'School username',
+        password: 'School password',
+        submit: 'Sign in',
+        finish: 'Start game',
+        guest: 'Join as a guest',
+        guestNote: 'Guest progress ends when you reload or close this tab.',
+        chooseName: 'Choose your in-game name to finish signing in.',
+        genericError: 'The game could not start your session. Try again.',
+        errors: {
+            INVALID_CREDENTIALS: 'The school username or password was not accepted.',
+            INVALID_LOGIN_REQUEST: 'Enter your school username and password.',
+            SCHOOL_LOGIN_UNAVAILABLE: 'School sign-in is unavailable. Try again later or join as a guest.',
+            SCHOOL_LOGIN_REQUIRES_HTTPS: 'Open the game over HTTPS to sign in with your school account.',
+            SCHOOL_SESSION_STORAGE_REQUIRED: 'Allow session storage in your browser to sign in.',
+            PLAYER_NAME_TAKEN: 'That player name is already in use. Choose another.',
+            INVALID_PLAYER_NAME: 'Use a player name of 1 to 64 characters without control characters.',
+            TOO_MANY_LOGIN_ATTEMPTS: 'School sign-in is busy. Wait a moment and try again.',
+        },
+    },
     liveConnected: 'Live updates connected',
     liveReconnecting: 'Live updates reconnecting…',
 } as const;

@@ -64,7 +64,8 @@ class SharedTileMovementIntegrationTest {
             assertThat(app.getBean(GameViewService.class).view(bob.player()).players())
                     .containsExactly(new GameView.VisiblePlayer("Alice"));
 
-            var offline = sessions.create("Offline"); start.start(offline.player());
+            var offline = sessions.signIn((username, password) -> "b".repeat(64), "offline", "test", "Offline");
+            start.start(offline.player());
             assertOk(commands.submit(offline.player(), "go east"));
             sessions.revoke(offline.token());
             assertOk(commands.submit(bob.player(), "go west"));

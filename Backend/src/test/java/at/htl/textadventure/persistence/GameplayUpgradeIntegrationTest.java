@@ -21,6 +21,7 @@ class GameplayUpgradeIntegrationTest {
         var source=new DriverManagerDataSource(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword());
         var jdbc=new JdbcTemplate(source); var transaction=new TransactionTemplate(new DataSourceTransactionManager(source));
         var player=UUID.randomUUID();
+        var retired=UUID.randomUUID();
         String oldDefinitions="""
                 {"items":[{"key":"chalk","name":"Chalk","description":"Old chalk","weight":0.1,"maxStack":1,"initialTileKey":null}],
                  "objects":[{"key":"board","name":"Board","description":"Old board","tileKey":"start","lookText":null}],
@@ -39,12 +40,21 @@ class GameplayUpgradeIntegrationTest {
             jdbc.update("INSERT INTO world_game_state VALUES ('old',?::jsonb)","{\"itemsByTile\":{},\"npcTileKeys\":{\"teacher\":\"start\"},\"seededItems\":[\"chalk\"],\"seededNpcs\":[\"teacher\"]}");
             jdbc.update("INSERT INTO player_game_state VALUES (?,?::jsonb)",player,"{\"inventory\":{\"chalk\":1},\"dialogNodes\":{}}");
             jdbc.update("INSERT INTO player_quest_progress VALUES (?,'old-quest','ACTIVE','[\"find\"]'::jsonb)",player);
+            jdbc.update("INSERT INTO player_identity (id, player_name) VALUES (?, 'Retired')", retired);
+            jdbc.update("INSERT INTO player_session VALUES (?, ?, now(), now() + interval '1 day')", "e".repeat(64), retired);
+            jdbc.update("INSERT INTO player_state VALUES (?, 'old', 'Retired', 'start', 1)", retired);
+            jdbc.update("INSERT INTO player_game_state VALUES (?, '{\"inventory\":{\"chalk\":1},\"dialogNodes\":{}}'::jsonb)", retired);
         });
-        String oldSnapshot=jdbc.queryForObject("SELECT snapshot::text FROM player_game_state",String.class);
+        String oldSnapshot=jdbc.queryForObject("SELECT snapshot::text FROM player_game_state WHERE player_id=?",String.class,player);
         try(var app=new SpringApplicationBuilder(TextadventureApplication.class).web(WebApplicationType.NONE)
                 .run("--spring.datasource.url="+POSTGRES.getJdbcUrl(),"--spring.datasource.username="+POSTGRES.getUsername(),
                         "--spring.datasource.password="+POSTGRES.getPassword(),"--logging.level.root=WARN")) {
-            assertThat(app.getBean(Flyway.class).info().applied()).hasSize(7);
+            assertThat(app.getBean(Flyway.class).info().applied()).hasSize(8);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_session WHERE player_id = ?", Integer.class, retired)).isZero();
+            var replacement = app.getBean(at.htl.textadventure.application.session.PlayerSessionService.class).create("Retired");
+            assertThat(replacement.player().id()).isNotEqualTo(retired);
+            app.getBean(at.htl.textadventure.application.GuestSessionCleanup.class).cleanup();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM player_identity WHERE id = ?", Integer.class, retired)).isZero();
             var store=app.getBean(GameplayStore.class); var players=app.getBean(PlayerStateRepository.class);
             app.getBean(TransactionTemplate.class).executeWithoutResult(status -> {
                 var previous=players.findById(player).orElseThrow();
@@ -56,11 +66,12 @@ class GameplayUpgradeIntegrationTest {
                 assertThat(state.player().story()).isEqualTo(at.htl.textadventure.engine.StoryProgress.empty());
                 assertThat(state.world().openedObjects()).isEmpty();
                 assertThat(state.world().claimedObjects()).isEmpty();
+                assertThat(state.world().itemsOn("start")).containsEntry("chalk", 1);
                 assertThat(store.content("old").events()).isEmpty();
                 assertThat(store.content("old").objects().getFirst().allowedInteractions()).containsExactlyInAnyOrder("EXAMINE","USE");
                 assertThat(store.quests(player).get("old-quest").completedObjectives()).containsExactly("find");
             });
-            assertThat(jdbc.queryForObject("SELECT snapshot::text FROM player_game_state",String.class)).isEqualTo(oldSnapshot);
+            assertThat(jdbc.queryForObject("SELECT snapshot::text FROM player_game_state WHERE player_id=?",String.class,player)).isEqualTo(oldSnapshot);
         }
     }
 }
