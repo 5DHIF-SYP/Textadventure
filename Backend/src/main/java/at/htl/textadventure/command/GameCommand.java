@@ -15,7 +15,31 @@ import java.util.Optional;
  */
 public sealed interface GameCommand permits GameCommand.Look, GameCommand.Move, GameCommand.LookAt,
         GameCommand.PickUp, GameCommand.Drop, GameCommand.Inventory, GameCommand.UseItem,
-        GameCommand.CombineItems, GameCommand.Talk, GameCommand.Help, GameCommand.Time, GameCommand.Quests {
+        GameCommand.CombineItems, GameCommand.Talk, GameCommand.Choose, GameCommand.Give, GameCommand.Open,
+        GameCommand.Help, GameCommand.Time, GameCommand.Quests, GameCommand.Interact, GameCommand.Buy, GameCommand.Exchange {
+
+    record Interact(String target,String interaction) implements GameCommand {
+        public Interact { requireText(target,"target"); if(!java.util.Set.of("PET","INTERACT").contains(interaction)) throw new IllegalArgumentException("Invalid interaction"); }
+    }
+    record Buy(String item,String npc,int amount) implements GameCommand {
+        public Buy { requireText(item,"item");requireText(npc,"npc");if(amount<1)throw new IllegalArgumentException("Amount must be positive"); }
+    }
+    record Exchange(String item,String target,String npc,int amount) implements GameCommand {
+        public Exchange { requireText(item,"item");requireText(target,"target");requireText(npc,"npc");if(amount<1)throw new IllegalArgumentException("Amount must be positive"); }
+    }
+    record Open(String target) implements GameCommand {
+        public Open { requireText(target, "target"); }
+    }
+    record Choose(String npc, int choice) implements GameCommand {
+        public Choose {
+            requireText(npc,"npc");
+            if(choice<1) throw new IllegalArgumentException("Choice number must be positive");
+        }
+    }
+    /** A delivery of the amount requested by the current quest objective, never an arbitrary gift. */
+    record Give(String item, String npc) implements GameCommand {
+        public Give { requireText(item, "item"); requireText(npc, "npc"); }
+    }
 
     record Time() implements GameCommand { }
     record Quests() implements GameCommand { }
@@ -35,10 +59,11 @@ public sealed interface GameCommand permits GameCommand.Look, GameCommand.Move, 
     }
 
     /** {@code PICK_UP} in actions.yaml. */
-    record PickUp(String item) implements GameCommand {
+    record PickUp(String item,int amount) implements GameCommand {
+        public PickUp(String item) { this(item,1); }
 
         public PickUp {
-            requireText(item, "item");
+            requireText(item, "item"); if(amount<1) throw new IllegalArgumentException("Amount must be positive");
         }
     }
 

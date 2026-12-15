@@ -66,7 +66,14 @@ public class WorldYamlLoader {
         List<RoomDefinition> rooms = new ArrayList<>();
         List<TileDefinition> tiles = new ArrayList<>();
         List<ConnectionDefinition> edges = new ArrayList<>();
-        for (Object entry : list(roomFile.get("rooms"), "rooms.yaml: rooms")) {
+        var entityRefs=new java.util.TreeMap<String,List<String>>();
+        var roomEntries=list(roomFile.get("rooms"),"rooms.yaml: rooms");
+        var authoredTiles=roomEntries.stream().map(raw -> map(raw,"room"))
+                .flatMap(r -> list(r.get("tiles"),"room.tiles").stream()).map(raw -> map(raw,"tile").get("key"))
+                .collect(java.util.stream.Collectors.toSet());
+        boolean retiredDemo=key.equals("main-world") && authoredTiles.contains("main-hall-29-24")
+                && !authoredTiles.contains("main-hall-0-0") && !authoredTiles.contains("main-hall-1-0");
+        for (Object entry : roomEntries) {
             var room = map(entry, "rooms.yaml: room");
             fields(room, "rooms.yaml: room", Set.of("key", "name", "description", "tiles", "connections", "objectKeys", "npcKeys", "eventKeys"));
             String roomKey = text(room, "key", "rooms.yaml: room", true);
@@ -89,24 +96,37 @@ public class WorldYamlLoader {
                 var edge = map(edgeEntry, path + ".connection");
                 fields(edge, path + ".connection", Set.of("fromTileKey", "direction", "toTileKey", "doorKey"));
                 String from = text(edge, "fromTileKey", path + ".connection", true);
-                require(localTiles.contains(from), path + ": connection fromTileKey '" + from + "' is not in this room");
-                require(edge.get("doorKey") == null, path + ": non-null doorKey is unsupported until door/key references are agreed");
+                var door = edge.get("doorKey") == null ? Optional.<String>empty()
+                        : Optional.of(text(edge, "doorKey", path + ".connection", true));
                 Direction direction;
                 try {
                     direction = Direction.valueOf(text(edge, "direction", path + ".connection", true));
                 } catch (IllegalArgumentException invalid) {
                     throw new ContentValidationException(path + ": direction must be NORTH, EAST, SOUTH or WEST", invalid);
                 }
-                edges.add(new ConnectionDefinition(from, direction, text(edge, "toTileKey", path + ".connection", true)));
+                // The merged campus source retains precisely this orphaned demo exit. Its two
+                // IDs survive in the archived upgrade, not as a playable campus connection.
+                if(retiredDemo && roomKey.equals("eg-hallway") && from.equals("main-hall-1-0")
+                        && direction==Direction.WEST && "main-hall-0-0".equals(edge.get("toTileKey")) && door.isEmpty()) continue;
+                require(localTiles.contains(from), path + ": connection fromTileKey '" + from + "' is not in this room");
+                edges.add(new ConnectionDefinition(from, direction, text(edge, "toTileKey", path + ".connection", true), door));
             }
             for (String reserved : List.of("objectKeys", "npcKeys", "eventKeys")) {
                 if (room.containsKey(reserved)) {
-                    require(list(room.get(reserved), path + "." + reserved).isEmpty(),
-                            path + ": non-empty " + reserved + " is unsupported by the world/rooms importer");
+                    var refs=list(room.get(reserved),path+"."+reserved).stream().map(v -> { require(v instanceof String && !((String)v).isBlank(),path+": "+reserved+" entries must be keys");return (String)v; }).toList();
+                    require(new java.util.HashSet<>(refs).size()==refs.size(),path+": duplicate entity references");
+                    entityRefs.put(roomKey+"\n"+reserved,refs);
                 }
             }
         }
-        var result = new ImportedWorld(definition, rooms, tiles, edges, time);
+        String authoredSpawn=definition.startTileKey();
+        if(tiles.stream().noneMatch(t -> t.tileKey().equals(authoredSpawn)) && rooms.stream().anyMatch(r -> authoredSpawn.equals(r.roomKey()+"-0-0"))) {
+            var matches=rooms.stream().filter(r -> authoredSpawn.equals(r.roomKey()+"-0-0"))
+                    .flatMap(r -> tiles.stream().filter(t -> t.roomKey().equals(r.roomKey()))).toList();
+            require(matches.size()==1,"world.yaml: startTileKey legacy alias must identify one authored room tile");
+            definition=new WorldDefinition(key,definition.name(),definition.description(),matches.getFirst().tileKey());
+        }
+        var result = new ImportedWorld(definition, rooms, tiles, edges, time,entityRefs);
         WorldContentValidator.validate(result);
         return result;
     }
@@ -116,6 +136,9 @@ public class WorldYamlLoader {
             byte[] bytes = input.readNBytes(MAX_FILE_BYTES + 1);
             require(bytes.length <= MAX_FILE_BYTES, file.getFileName() + ": file exceeds 1 MiB limit");
             String source = StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
+            // Story schema 1 uses a bare '-' as an intentional description placeholder.
+            // Treat only that exact scalar as text in memory; never rewrite the source file.
+            source=source.replaceAll("(?m)^([\\t ]*description:)[\\t ]+-[\\t ]*(?=\\r?$)","$1 '-'");
             var options = new LoaderOptions();
             options.setAllowDuplicateKeys(false);
             options.setMaxAliasesForCollections(0);

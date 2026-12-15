@@ -48,7 +48,7 @@ Door = which side of the room the door is on (N / O / S / W), i.e. the direction
 | EG    | L_HU          | `HU`            | HU    | S    | 21  | 20  | 0   |                           |
 | EG    | L_KU          | `KU`            | KU    | O    | 6   | 21  | 0   |                           |
 | EG    | L_LR          | `L_LR`          | LR    | W    | 18  | 19  | 0   |                           |
-| EG    | L_MA          | `L`             | MA?   | N    | 40  | 20  | 0   |                           |
+| EG    | L_E3          | `L`             |       | N    | 40  | 20  | 0   |                           |
 | EG    | L_S1          | `S1`            |       | N    | 4   | 20  | 0   |                           |
 | EG    | L_S2          | `S2`            |       | N    | 36  | 20  | 0   |                           |
 | EG    | L_S2          | `S2`            |       | O    | 37  | 21  | 0   |                           |

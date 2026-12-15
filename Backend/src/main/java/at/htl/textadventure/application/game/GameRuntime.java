@@ -23,6 +23,8 @@ public interface GameRuntime {
      */
     void save(PlayerState previous, GameState before, GameState after);
 
+    default java.util.Map<String,at.htl.textadventure.domain.QuestProgressRules.Progress> quests(PlayerState player) { return java.util.Map.of(); }
+
     /** Add only current-tile visible entities; test/limited adapters may retain the basic projection. */
     default GameView enrich(GameView view, PlayerState player, GameState state) { return view; }
 

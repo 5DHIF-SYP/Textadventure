@@ -8,8 +8,8 @@ import java.util.Objects;
  * A locked passage (E03-03): leaving {@code fromTileKey} in {@code direction} needs
  * {@code requiredItemKey} in the inventory (E03-04).
  *
- * <p>Comes from {@code connections[].doorKey} in {@code rooms.yaml}. What exactly {@code doorKey}
- * points to still has to be confirmed with the story team; see {@code Backend/API.md}.
+ * <p>Legacy direct-key condition for pure adapters. Production {@code connections[].doorKey}
+ * references an OPEN object, with its own required item and persisted shared open state.
  */
 public record ExitLock(String fromTileKey, Direction direction, String requiredItemKey) {
 

@@ -1,0 +1,15 @@
+schemaVersion: 1
+schedules:
+- key: teacher-weekday
+  npcKey: teacher-01
+  entries:
+  - dayOfWeek:
+    - MONDAY
+    - TUESDAY
+    - WEDNESDAY
+    - THURSDAY
+    - FRIDAY
+    startTime: 08:00
+    endTime: '12:00'
+    roomKey: main-hall
+    tileKey: main-hall-0-0

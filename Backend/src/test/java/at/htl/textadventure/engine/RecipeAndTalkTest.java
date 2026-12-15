@@ -79,7 +79,7 @@ class RecipeAndTalkTest {
         var first = accepted(run(at("classroom"), new GameCommand.Talk("teacher")));
 
         assertEquals(List.of(EngineMessage.of("engine.talk", "The Teacher", "Good morning."),
-                EngineMessage.of("engine.talk.choices", "Ask for help / Leave")), first.messages());
+                EngineMessage.of("engine.talk.choices", "1: Ask for help / 2: Leave")), first.messages());
         assertEquals(Map.of("teacher-01", "help"), first.updatedState().player().dialogNodes());
 
         var second = accepted(run(first.updatedState(), new GameCommand.Talk("the teacher")));

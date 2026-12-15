@@ -1,6 +1,7 @@
 package at.htl.textadventure.config;
 
 import at.htl.textadventure.application.session.PlayerSessionService;
+import at.htl.textadventure.application.PlayerPresence;
 import at.htl.textadventure.realtime.RealtimeHub;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -31,10 +32,10 @@ public class RealtimeConfiguration {
     }
 
     @Bean(destroyMethod = "close")
-    public RealtimeHub realtimeHub(PlayerSessionService sessions, Clock clock, RealtimeProperties properties,
+    public RealtimeHub realtimeHub(PlayerSessionService sessions, PlayerPresence presence, Clock clock, RealtimeProperties properties,
                                    @Qualifier("realtimeDeliveryExecutor") ExecutorService executor,
                                    @Qualifier("realtimeCloseExecutor") ExecutorService closeExecutor) {
-        return new RealtimeHub(sessions, clock, properties, executor, closeExecutor);
+        return new RealtimeHub(sessions, presence, clock, properties, executor, closeExecutor);
     }
 
     @Bean(destroyMethod = "shutdownNow")

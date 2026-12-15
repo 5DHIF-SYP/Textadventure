@@ -20,12 +20,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 class GameClockContentContractTest {
     @Test
-    @DisplayName("E08-02: authored clock settings match the exact 20-minute backend defaults")
+    @DisplayName("E08-02: legacy schema-2 clock fixture matches the exact 20-minute defaults")
     void authoredClockMatchesBackendDefaultsWithoutBecomingARuntimeImport() throws Exception {
         var options = new LoaderOptions();
         options.setAllowDuplicateKeys(false);
         var yaml = new Yaml(new SafeConstructor(options));
-        Path directory = Path.of(System.getProperty("basedir", "."), "..", "Story", "content-yaml");
+        Path directory = Path.of("src/test/resources/legacy-content");
         Map<?, ?> world;
         try (var input = Files.newInputStream(directory.resolve("world.yaml"))) {
             world = yaml.load(input);

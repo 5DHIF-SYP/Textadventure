@@ -11,10 +11,13 @@ import java.util.Objects;
  * by the {@code CommandParser} (and later by the AI interpreter, E01/E14-01) before it
  * reaches the engine.
  */
-public record EngineRequest(GameState gameState, GameCommand command) {
+public record EngineRequest(GameState gameState, GameCommand command,
+        java.util.Map<String,at.htl.textadventure.domain.QuestProgressRules.Progress> quests) {
+    public EngineRequest(GameState state, GameCommand command) { this(state, command, java.util.Map.of()); }
 
     public EngineRequest {
         Objects.requireNonNull(gameState, "gameState must not be null");
         Objects.requireNonNull(command, "command must not be null");
+        quests = java.util.Map.copyOf(quests);
     }
 }

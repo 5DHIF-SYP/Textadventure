@@ -45,7 +45,8 @@ class RealtimeHttpTest {
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class, FlywayAutoConfiguration.class})
     @Import({RealtimeController.class, SessionController.class, GameViewController.class, GameBoundaryExceptionHandler.class,
             CurrentPlayerResolver.class, SessionExceptionHandler.class,
-            SessionResponseProtection.class, PlayerSessionService.class, PlayerSessionConfiguration.class, RealtimeConfiguration.class})
+            SessionResponseProtection.class, PlayerSessionService.class, PlayerSessionConfiguration.class, RealtimeConfiguration.class,
+            at.htl.textadventure.application.PlayerPresence.class})
     static class Fixture {
         @Bean PlayerSessionStore sessionStore() { return new RealtimeHubTest.MemoryStore(); }
         @Bean GameViewService views() { return mock(GameViewService.class); }
