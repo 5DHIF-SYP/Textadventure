@@ -7,6 +7,8 @@ import at.htl.textadventure.application.game.GameViewProjector;
 import at.htl.textadventure.persistence.PlayerStateRepository;
 import at.htl.textadventure.application.session.PlayerSessionService;
 import at.htl.textadventure.application.session.PlayerSessionStore;
+import at.htl.textadventure.application.session.SchoolDirectory;
+import at.htl.textadventure.application.session.SessionLoginException;
 import at.htl.textadventure.application.session.StoredPlayerSession;
 import at.htl.textadventure.config.PlayerSessionConfiguration;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -60,6 +62,7 @@ class SessionControllerTest {
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper json;
     @MockitoBean private PlayerSessionStore store;
+    @MockitoBean private SchoolDirectory directory;
     @MockitoBean private Clock clock;
     @MockitoSpyBean private GameCommandService commands;
     private final Instant now = Instant.parse("2026-11-25T12:00:00Z");
@@ -84,7 +87,7 @@ class SessionControllerTest {
                 .andExpect(header().doesNotExist("Set-Cookie"))
                 .andExpect(jsonPath("$.token").isString())
                 .andExpect(jsonPath("$.player.playerName").value(name.strip()))
-                .andExpect(jsonPath("$.expiresAt").value(now.plus(Duration.ofDays(30)).toString()))
+                .andExpect(jsonPath("$.expiresAt").value(now.plus(Duration.ofHours(4)).toString()))
                 .andReturn().getResponse().getContentAsString();
         return json.readTree(body);
     }
@@ -96,6 +99,43 @@ class SessionControllerTest {
                 .andExpect(jsonPath("$.message").value("A valid player session is required. Reconnect with your saved session token or create a new player."))
                 .andExpect(jsonPath("$.token").doesNotExist())
                 .andExpect(jsonPath("$.player").doesNotExist());
+    }
+
+    @Test
+    void schoolLoginVerifiesCredentialsBeforeOfferingANameAndKeepsCredentialsOutOfResponses() throws Exception {
+        var accountKey = "a".repeat(64);
+        when(directory.authenticate("student", "example-password")).thenReturn(accountKey);
+        when(store.signIn(eq(accountKey), org.mockito.ArgumentMatchers.isNull(), anyString(), any(), any()))
+                .thenThrow(new SessionLoginException(SessionLoginException.Reason.PLAYER_NAME_REQUIRED));
+        when(store.signIn(eq(accountKey), any(at.htl.textadventure.domain.player.PlayerIdentity.class), anyString(), any(), any()))
+                .thenAnswer(call -> call.getArgument(1));
+        var credentials = Map.of("username", "student", "password", "example-password");
+        mvc.perform(post("/api/sessions/school").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(credentials)))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PLAYER_NAME_REQUIRED"))
+                .andExpect(jsonPath("$.token").doesNotExist());
+        var enrollment = new HashMap<>(credentials);
+        enrollment.put("playerName", "Explorer");
+        var response = mvc.perform(post("/api/sessions/school").contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(enrollment)))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.player.playerName").value("Explorer")).andExpect(jsonPath("$.token").isString())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(response).doesNotContain("student", "example-password", accountKey);
+    }
+
+    @Test
+    void rejectsBlankOrInvalidSchoolCredentialsWithoutCreatingSessions() throws Exception {
+        mvc.perform(post("/api/sessions/school").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"student\",\"password\":\"\"}"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+        verifyNoInteractions(directory);
+        when(directory.authenticate("student", "incorrect"))
+                .thenThrow(new SessionLoginException(SessionLoginException.Reason.INVALID_CREDENTIALS));
+        mvc.perform(post("/api/sessions/school").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"student\",\"password\":\"incorrect\"}"))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.token").doesNotExist());
+        verifyNoInteractions(store);
     }
 
     @Test

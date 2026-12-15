@@ -3,7 +3,8 @@ Welcome to Textadventure.
 Available requests:
 GET /api/hello - Check the backend connection.
 GET /api/help - Read this help.
-POST /api/sessions - Create a new player and receive a private session token.
+POST /api/sessions - Join as a guest with a chosen player name.
+POST /api/sessions/school - Sign in with a school account and resume or choose a player name.
 GET /api/sessions/current - Resume your player identity with your session token.
 DELETE /api/sessions/current - Revoke your session token.
 GET /api/realtime - Receive private resync/state-change notices with your session token.
@@ -11,7 +12,7 @@ POST /api/game/commands (alias: /api/commands) - Submit command text with your s
 GET /api/game/view - Read your saved location with your session token (requires an existing world association).
 
 Send your token in the Authorization: Bearer <token> header. Keep it private.
-A name alone cannot recover a player. Lost, expired or revoked tokens cannot resume an identity.
+A school account can sign in again to recover saved progress. Guest progress ends with the guest session.
 
 Gameplay commands require an imported world and an initialized player.
 
