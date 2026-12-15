@@ -200,7 +200,7 @@ export function createPlayerSessionApi(
             return open('/api/sessions', { playerName }, signal, true);
         },
         async signIn(credentials, playerName, signal) {
-            const { protocol, hostname } = globalThis.location;
+            //const { protocol, hostname } = globalThis.location;
             /*if (protocol !== 'https:' && hostname !== 'localhost' && hostname !== '127.0.0.1' && hostname !== '[::1]') {
                 throw new SessionRequestError('School sign-in requires HTTPS.', 0, 'SCHOOL_LOGIN_REQUIRES_HTTPS');
             }*/
