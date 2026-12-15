@@ -10,6 +10,7 @@ import HistoryReply from '../game/HistoryReply';
 import { buildTerminalPages } from '../game/terminalPages';
 import { RoomContents } from './RoomContents';
 import { DebugWindow } from './DebugWindow';
+import { GameClock } from './GameClock';
 import './GameScreen.css';
 
 interface Props {
@@ -231,12 +232,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 {(view?.gameTime || session || fixtureMode) && (
                     <div className="ta-statusbar">
                         <div className="ta-game-meta">
-                            {view?.gameTime && (
-                                <span className="ta-game-clock">
-                                    <span className="ta-clock-icon" aria-hidden="true" />
-                                    {uiText.gameTime(view.gameTime.day, view.gameTime.time)}
-                                </span>
-                            )}
+                            {view?.gameTime && <GameClock snapshot={view.gameTime} />}
                             {fixtureMode ? <span>{uiText.fixtureMode}</span> : session && (
                                 <span className="ta-live-indicator" data-connected={connected || undefined}>
                                     {connected ? uiText.liveConnected : uiText.liveReconnecting}
