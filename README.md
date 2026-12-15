@@ -78,7 +78,7 @@ frozen `Backend/src/test/resources/legacy-content` fixture.
 | `Backend/.../command`, `ai` | Deterministic parsing and bounded AI proposals for the same typed commands |
 | `Backend/.../engine`, `domain`, `worlddefinition` | Pure gameplay rules, immutable state, validated content models |
 | `Backend/.../application` | Sessions, world-locked commands, quest/event effects and the independent world timeline |
-| `Backend/.../persistence`, `src/main/resources/db/migration` | PostgreSQL state, additive Flyway migrations; published V1–V6 remain unchanged |
+| `Backend/.../persistence`, `src/main/resources/db/migration` | PostgreSQL state and additive Flyway migrations through V8 |
 | `Frontend/src/api`, `game`, `components`, `content` | Authenticated API/SSE, console history, rendering and English UI text; no authoritative rules |
 | `Docker/`, `compose.yaml`, `.github/workflows/` | Separate release images, persistent database stack and verification/release CI |
 | `docs/` | Technical documentation and diagrams; historical proposals can differ from the current contracts below |
@@ -86,7 +86,8 @@ frozen `Backend/src/test/resources/legacy-content` fixture.
 The `...` backend paths above start at `Backend/src/main/java/at/htl/textadventure/`.
 
 From `Frontend/` run `npm ci` and `npm run dev`, then open http://localhost:5173.
-Create a named session to start. An isolated UI demo remains available at
+Choose **School account** to sign in and save progress, or **Join as a guest**
+to play in the shared world with a temporary player. An isolated UI demo remains available at
 http://localhost:5173/?mock=1; it does not use or change the shared backend world.
 
 For Maven/IDE/JAR startup set `SPRING_DATASOURCE_URL`,
@@ -118,9 +119,21 @@ Requirements: Node.js 22+, Python 3.12+ and D2 0.9.0 (or only Docker for `make d
 
 ## Play and API
 
-The frontend stores the issued bearer token in sessionStorage. Session creation
-and authentication never spawn or reset a player. After signup or reconnect the
-client calls idempotent `POST /api/game/start`, which enrolls that trusted identity
+The first school sign-in asks for a player name. Returning players use the same
+school account to resume their save. Player names are unique across school
+accounts and active guests, so `Explorer` and `explorer` claim the same name.
+Guest progress ends when the tab closes or reloads. A guest has up to four hours
+to play, and any shared world changes still apply.
+The V8 upgrade retires the previous name-only saves and frees their names.
+
+Set `LDAP_SERVER`, `LDAP_DOMAIN`, and `BASE_DN` in the backend environment to
+enable school sign-in. Use the school directory's certificate hostname and a
+CA trusted by the backend JVM, and serve the game over HTTPS outside loopback
+development. [LDAP configuration and verification](Backend/README.md#player-identity-and-sessions)
+
+School sessions use browser session storage. Guest credentials live in page
+memory. After sign-in, joining as a guest, or reconnecting, the client calls
+idempotent `POST /api/game/start`, which enrolls that trusted identity
 at the authored starting tile only when absent. Existing position, inventory,
 dialogue and quests are preserved. `GET /api/game/view` remains read-only.
 

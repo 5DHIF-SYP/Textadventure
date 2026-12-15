@@ -80,6 +80,16 @@ For local Docker Compose runs, put the key into the ignored `.env` file, never i
 
 Configuration that `compose.yaml` takes from the environment is set directly in the backend's `env` section (`GAME_CLOCK_REAL_DAY_DURATION`, `GAME_CLOCK_START_DATE_TIME`, `GAME_CLOCK_SCALE_VERSION`). A changed day duration also needs a higher `GAME_CLOCK_SCALE_VERSION`; see the backend README.
 
+### School sign-in (optional)
+
+Set the `server`, `domain` and `base-dn` keys of the `textadventure-ldap` Secret
+to the school's `LDAP_SERVER`, `LDAP_DOMAIN` and `BASE_DN` values. Restart the
+backend deployment after updating them. The backend pod needs network access
+to LDAPS and a JVM truststore that trusts the directory certificate. Put an
+HTTPS ingress in front of the frontend for school sign-in. Plan the V8 upgrade
+with the backend/frontend rollout because it retires the old name-only saves.
+[LDAP setup and smoke test](../Backend/README.md#player-identity-and-sessions)
+
 ## Smoke test
 
 `smoke-test.sh` checks a running deployment from the repository root. It needs only `kubectl` and `curl`, and it writes nothing to the database:

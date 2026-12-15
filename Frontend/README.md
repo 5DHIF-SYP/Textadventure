@@ -31,7 +31,8 @@ http://localhost:5173/?mock=1 for the isolated local UI demo. Vite proxies `/api
 to port 8080. Live gameplay requires PostgreSQL and the backend configured with
 `APP_WORLD_CONTENT_PATH`; see [backend setup](../Backend/README.md).
 The demo preserves its location in session storage when available and remains
-usable when storage is blocked. Live sessions require session storage.
+usable when storage is blocked. Live school sign-in uses session storage.
+Live guest play keeps its credential in page memory.
 
 ## Build version
 
@@ -44,15 +45,23 @@ For a manual frontend image build, use `--build-arg VITE_APP_VERSION=v0.2.0`.
 
 ## Session and command API
 
-The client creates/resumes a bearer session with `/api/sessions` and
-`/api/sessions/current`. Tokens are kept in sessionStorage and sent only in the
+The client creates a guest session with `POST /api/sessions` or signs in with
+`POST /api/sessions/school`. First-time school players choose a name after
+successful credential verification. Existing school players resume with their
+chosen name. When a name is taken, the form lets the player try another.
+`GET /api/sessions/current` checks the current bearer credential. Tokens are sent only in the
 Authorization header. Names never authorize access. Before loading the view after
 signup, reconnect or retry, it calls idempotent `POST /api/game/start`. Enrollment
 failure retains the token for a safe retry and does not create another identity.
-Both session endpoints return the backend shape
+The session endpoints return the backend shape
 `{ "player": { "id": "…", "playerName": "…" }, "expiresAt": "…" }` (plus `token`
 on creation); a response without `player.playerName` is rejected and no token is
 stored. `tests/session.test.ts` pins this contract.
+
+The browser sends a best-effort guest logout when the page closes. Reloading
+or reopening starts a fresh guest session. A school player can sign in again
+to recover the saved position and inventory. Outside localhost, the client
+requires HTTPS before submitting school credentials.
 
 In Vite development, API calls also log their endpoint, HTTP status and an
 available backend error code to the browser console under `[Text Adventure API]`.
