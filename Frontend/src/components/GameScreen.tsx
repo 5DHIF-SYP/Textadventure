@@ -120,6 +120,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const pageHasView = pageEntries.some((entry) => entry.kind === 'view');
     const pageHasLiveMessage = pageEntries.some((entry) => entry.kind === 'event' && entry.eventType === 'message');
     const pageStartsWithCommand = pageEntries[0]?.kind === 'command';
+    const showWelcome = entries.some((entry) => entry.kind === 'welcome') &&
+        !entries.some((entry) => entry.kind === 'command');
     const appendCurrentView = currentPageIndex === pages.length - 1 && view && !pageHasView &&
         !pageHasLiveMessage && pageStartsWithCommand;
     const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
@@ -287,7 +289,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 tabIndex={0}
                 onClick={(event) => event.currentTarget.focus()}
             >
-                {sessionRequired && phase !== 'offline' && (
+                {showWelcome && (
                     <section className="ta-welcome" aria-labelledby="ta-welcome-title">
                         <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
                         <p>{uiText.welcome.intro}</p>
@@ -302,6 +304,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     </section>
                 )}
                 {pageEntries.map((entry) => (
+                    entry.kind === 'welcome' ? null :
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
                         entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={entry.reply} /> :
                         <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : entry.kind === 'event' ? `ta-event ta-event-${entry.eventType}` : undefined}>
