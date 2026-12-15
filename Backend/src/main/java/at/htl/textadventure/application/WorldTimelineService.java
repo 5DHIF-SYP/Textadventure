@@ -5,6 +5,7 @@ import at.htl.textadventure.persistence.GameplayStore;
 import at.htl.textadventure.realtime.AfterCommitNotificationPublisher;
 import at.htl.textadventure.time.GameClockService;
 import at.htl.textadventure.time.GameClockStore;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -23,17 +24,20 @@ public class WorldTimelineService {
     private final GameClockStore clocks;
     private final RandomGenerator random;
     private final AfterCommitNotificationPublisher notifications;
+    private final boolean automaticTimeline;
     private volatile boolean ready;
     @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
     public void ready() { ready=true; }
     public WorldTimelineService(GameplayStore store,WorldTransactions transactions,GameClockService clock,
-            GameClockStore clocks,RandomGenerator random,AfterCommitNotificationPublisher notifications) {
+            GameClockStore clocks,RandomGenerator random,AfterCommitNotificationPublisher notifications,
+            @Value("${game.timeline.enabled:true}") boolean automaticTimeline) {
         this.store=store; this.transactions=transactions; this.clock=clock; this.clocks=clocks;
         this.random=random; this.notifications=notifications;
+        this.automaticTimeline=automaticTimeline;
     }
     @Scheduled(fixedDelayString="${game.timeline.tick-ms:1000}",initialDelayString="${game.timeline.initial-delay-ms:5000}")
     public void tick() {
-        if(!ready) return;
+        if(!ready || !automaticTimeline) return;
         for(var world:clocks.findWorldKeys()) {
             if(clocks.find(world).isEmpty()) continue; // Startup clock initialization has not completed.
             try { refresh(world); }
@@ -82,7 +86,10 @@ public class WorldTimelineService {
                 store.recordWorldEvent(world,event.key(),fires);
             }
             if(!before.equals(after)) store.saveWorld(world,after);
-            if(announcement || !before.equals(after)) notifications.publishAfterCommit(store.audience(world));
+            if (announcement || !before.equals(after)) {
+                var audience = store.audience(world);
+                if (!audience.isEmpty()) notifications.publishAfterCommit(audience);
+            }
             return null;
         });
     }

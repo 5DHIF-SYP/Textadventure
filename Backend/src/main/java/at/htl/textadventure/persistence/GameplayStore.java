@@ -9,6 +9,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.*;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -17,6 +19,10 @@ import java.util.stream.Collectors;
 @Repository
 @Transactional(propagation = Propagation.MANDATORY)
 public class GameplayStore {
+    private static final String VISIBLE_IDENTITY = """
+            LEFT JOIN player_identity i ON i.id = p.player_id
+            WHERE (i.id IS NULL OR (i.account_kind <> 'LEGACY' AND i.guest_retired_at IS NULL))
+            """;
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final PlayerStateRepository players;
@@ -95,10 +101,74 @@ public class GameplayStore {
         jdbc.update("UPDATE world_game_state SET snapshot = ?::jsonb WHERE world_key = ?",write(new WorldSnapshot(after.world().itemsByTile(),after.world().npcTileKeys(),old.seededItems(),old.seededNpcs(),after.world().openedObjects(),after.world().claimedObjects())),previous.worldKey());
     }
     public Set<UUID> audience(String world) {
-        return Set.copyOf(jdbc.queryForList("SELECT player_id FROM player_state WHERE world_key = ?",UUID.class,world));
+        return Set.copyOf(jdbc.queryForList("SELECT p.player_id FROM player_state p " + VISIBLE_IDENTITY
+                + " AND p.world_key = ?", UUID.class, world));
     }
     public List<String> visiblePlayerNames(String world,String tile,UUID current) {
-        return jdbc.queryForList("SELECT display_name FROM player_state WHERE world_key=? AND current_tile_key=? AND player_id<>? ORDER BY display_name,player_id",String.class,world,tile,current);
+        return jdbc.queryForList("SELECT p.display_name FROM player_state p " + VISIBLE_IDENTITY
+                + " AND p.world_key=? AND p.current_tile_key=? AND p.player_id<>? ORDER BY p.display_name,p.player_id",
+                String.class, world, tile, current);
+    }
+
+    public boolean lockActiveIdentity(UUID player) {
+        return !jdbc.queryForList("""
+                SELECT id FROM player_identity WHERE id = ? AND account_kind <> 'LEGACY' AND guest_retired_at IS NULL
+                FOR SHARE
+                """, UUID.class, player).isEmpty();
+    }
+
+    public List<String> retireGuests(Instant now) {
+        jdbc.update("""
+                UPDATE player_identity SET guest_retired_at = guest_expires_at
+                WHERE guest_expires_at <= ? AND guest_retired_at IS NULL
+                """, Timestamp.from(now));
+        jdbc.update("""
+                DELETE FROM player_session s USING player_identity i
+                WHERE s.player_id = i.id AND i.guest_retired_at IS NOT NULL
+                """);
+        jdbc.update("""
+                DELETE FROM player_identity i WHERE (i.guest_retired_at IS NOT NULL OR i.account_kind = 'LEGACY')
+                AND NOT EXISTS (SELECT 1 FROM player_state p WHERE p.player_id = i.id)
+                """);
+        return jdbc.queryForList("""
+                SELECT DISTINCT p.world_key FROM player_state p JOIN player_identity i ON i.id = p.player_id
+                WHERE i.guest_retired_at IS NOT NULL OR i.account_kind = 'LEGACY' ORDER BY p.world_key
+                """, String.class);
+    }
+
+    public boolean removeRetiredGuests(String world) {
+        // A guest may have picked up the only copy of a shared item. Return the backpack to the room
+        // before removing personal progress, in the same world transaction as the removal.
+        record RetiredGuest(UUID id, String tile, String backpack) { }
+        var guests = jdbc.query("""
+                SELECT p.player_id, p.current_tile_key, g.snapshot::text
+                FROM player_state p JOIN player_identity i ON i.id = p.player_id
+                LEFT JOIN player_game_state g ON g.player_id = p.player_id
+                WHERE p.world_key = ? AND (i.guest_retired_at IS NOT NULL OR i.account_kind = 'LEGACY')
+                """, (rs, row) -> new RetiredGuest(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3)), world);
+        if (guests.isEmpty()) return false;
+        if (guests.stream().anyMatch(guest -> guest.backpack() != null)) {
+            var before = worldState(world);
+            var after = before;
+            for (var guest : guests) {
+                if (guest.backpack() == null) continue;
+                var inventory = read(guest.backpack(), Backpack.class).inventory();
+                if (inventory.isEmpty()) continue;
+                var items = new TreeMap<>(after.itemsOn(guest.tile()));
+                inventory.forEach((key, count) -> items.merge(key, count, Math::addExact));
+                after = after.withItemsOn(guest.tile(), items);
+            }
+            if (!after.equals(before)) saveWorld(world, after);
+        }
+        for (var guest : guests) {
+            jdbc.update("DELETE FROM player_event_inbox WHERE player_id = ?", guest.id());
+            jdbc.update("DELETE FROM player_event_progress WHERE player_id = ?", guest.id());
+            jdbc.update("DELETE FROM player_quest_progress WHERE player_id = ?", guest.id());
+            jdbc.update("DELETE FROM player_game_state WHERE player_id = ?", guest.id());
+            jdbc.update("DELETE FROM player_state WHERE player_id = ?", guest.id());
+            jdbc.update("DELETE FROM player_identity WHERE id = ?", guest.id());
+        }
+        return true;
     }
     public Map<String,at.htl.textadventure.domain.QuestProgressRules.Progress> quests(UUID player) {
         var result=new TreeMap<String,at.htl.textadventure.domain.QuestProgressRules.Progress>();
@@ -139,7 +209,9 @@ public class GameplayStore {
         jdbc.update("INSERT INTO world_event_progress(world_key,event_key,fired) VALUES (?,?,?)",world,event,fired);
     }
     public void announce(String world,String event,String message) {
-        jdbc.update("INSERT INTO player_event_inbox(player_id,event_key,message) SELECT p.player_id,?,? FROM player_state p JOIN player_game_state s ON s.player_id=p.player_id WHERE p.world_key=?",event,message,world);
+        jdbc.update("INSERT INTO player_event_inbox(player_id,event_key,message) "
+                + "SELECT p.player_id,?,? FROM player_state p JOIN player_game_state s ON s.player_id=p.player_id "
+                + VISIBLE_IDENTITY + " AND p.world_key=?", event, message, world);
     }
     public List<String> pendingMessages(UUID player) {
         return jdbc.queryForList("SELECT message FROM player_event_inbox WHERE player_id=? ORDER BY message_id",String.class,player);
