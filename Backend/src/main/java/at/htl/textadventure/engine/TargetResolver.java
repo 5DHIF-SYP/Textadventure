@@ -94,6 +94,6 @@ public final class TargetResolver {
                 result = result.substring(article.length());
             }
         }
-        return result;
+        return java.util.Arrays.stream(result.split(" ")).map(w -> w.length()>3 && w.endsWith("s") && !w.endsWith("ss") ? w.substring(0,w.length()-1) : w).collect(java.util.stream.Collectors.joining(" "));
     }
 }

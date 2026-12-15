@@ -10,7 +10,7 @@ import java.util.UUID;
 import at.htl.textadventure.logging.SafeLog;
 import at.htl.textadventure.logging.LogContext;
 
-/** Publication boundary for future authoritative gameplay transactions; no production producer exists yet. */
+/** Publishes authorized invalidations only after the surrounding gameplay transaction commits. */
 @Component
 public class AfterCommitNotificationPublisher {
     private static final Logger LOG = LoggerFactory.getLogger(AfterCommitNotificationPublisher.class);

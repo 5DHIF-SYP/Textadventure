@@ -1,15 +1,146 @@
 schemaVersion: 1
 dialogs:
-- key: teacher-intro
-  npcKey: teacher-01
+- key: wl-math-class
+  npcKey: wl
   nodes:
   - key: start
-    text: 'TODO: story team'
+    text: 'WL: Listen up. A normed math test is coming up, and I have no control over it. It is far beyond what you have been taught.'
     choices:
-    - text: Ask for help
-      nextNodeKey: help
+    - text: Look around the class
+      nextNodeKey: sc-drops-key
+  - key: sc-drops-key
+    text: 'SC: Oh, by the way - there is an answer key for that test.'
+    choices:
+    - text: Ask where it could be
+      nextNodeKey: bottle
+    - text: Suggest finding it
+      nextNodeKey: bottle
+  - key: bottle
+    text: The class decides somebody has to find the answer key and spins a bottle. It stops pointing at you.
+    choices:
+    - text: Go and find the answer key
+      nextNodeKey: null
+- key: sc-chat
+  npcKey: sc
+  nodes:
+  - key: start
+    text: Hm? Oh, hello. Tea? Honestly, I am practically a god around here - hahaha!
+    choices:
     - text: Leave
       nextNodeKey: null
-  - key: help
-    text: 'TODO: story team'
-    choices: []
+- key: ku-chat
+  npcKey: ku
+  nodes:
+  - key: start
+    text: Want a coffee?
+    choices:
+    - text: Leave
+      nextNodeKey: null
+- key: gu-chat
+  npcKey: gu
+  nodes:
+  - key: start
+    text: Did you know the cafeteria coffee... anyway, routers are fascinating. And, oh, there is a ladder in the bunker. Where was I?
+    choices:
+    - text: Leave
+      nextNodeKey: null
+- key: hu-chat
+  npcKey: hu
+  nodes:
+  - key: start
+    text: Here's a new proj- uh, challenge! ...Wait, what did you want?
+    choices:
+    - text: Ask about the bunker key
+      nextNodeKey: bunker-key
+    - text: Leave
+      nextNodeKey: null
+  - key: bunker-key
+    text: The bunker key? I think Mr. Loibner has it.
+    choices:
+    - text: Thanks
+      nextNodeKey: null
+- key: lr-chat
+  npcKey: lr
+  nodes:
+  - key: start
+    text: Hello. What can I do for you?
+    choices:
+    - text: Ask about the bunker key
+      nextNodeKey: key-ask
+    - text: Return the bunker key
+      nextNodeKey: key-return
+      requires:
+        hasItem: bunker-key
+    - text: Leave
+      nextNodeKey: null
+  - key: key-ask
+    text: The bunker key? I could lend it to you. You know, I love the musical "Maria Theresia". If only I had tickets...
+    choices:
+    - text: Give him the musical tickets
+      nextNodeKey: tickets-given
+      requires:
+        hasItem: musical-tickets
+    - text: Leave
+      nextNodeKey: null
+  - key: tickets-given
+    text: Tickets for "Maria Theresia"! I could lend you the key, if you promise to bring it back.
+    choices:
+    - text: Promise to bring it back
+      nextNodeKey: key-given
+    - text: Leave
+      nextNodeKey: null
+  - key: key-given
+    text: Here you go. Please bring it back.
+    choices:
+    - text: Leave
+      nextNodeKey: null
+  - key: key-return
+    text: You went down there... and saw what is in the corner, hm? Better not to think about it too much.
+    choices:
+    - text: Leave
+      nextNodeKey: null
+- key: cl-chat
+  npcKey: cl
+  nodes:
+  - key: start
+    text: I might have a tiny task for you. Very easy, and the reward is generous.
+    choices:
+    - text: Leave
+      nextNodeKey: null
+- key: gg-chat
+  npcKey: gg
+  nodes:
+  - key: start
+    text: You will address me as Dipl.-Ing.in Dr.in Graßmugg.
+    choices:
+    - text: Leave
+      nextNodeKey: null
+- key: rosie-chat
+  npcKey: rosie
+  nodes:
+  - key: start
+    text: Quick, quick, what will it be? I have no time!
+    choices:
+    - text: Trade coins for DS/LS
+      nextNodeKey: trade
+    - text: Buy something
+      nextNodeKey: buy
+    - text: Pay later
+      nextNodeKey: later
+    - text: Leave
+      nextNodeKey: null
+  - key: trade
+    text: Coins for DS or LS. Hurry up.
+    choices:
+    - text: Back
+      nextNodeKey: start
+  - key: buy
+    text: The listed prices do not include the sticker tax, so you pay 20% more.
+    choices:
+    - text: Back
+      nextNodeKey: start
+  - key: later
+    text: I will write it down. After three days your debt grows by 10% every day.
+    choices:
+    - text: Back
+      nextNodeKey: start

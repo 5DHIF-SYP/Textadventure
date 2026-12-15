@@ -25,6 +25,10 @@ describe('player help (E13-02, E13-11)', () => {
             'look', 'go north', 'go east', 'go south', 'go west', 'look at <object>',
             'take <item>', 'drop <item>', 'inventory', 'carrying limit', 'use <item>',
             'combine <item> with <item>', 'talk to <character>', 'show quests', 'time',
+            'open <object>', 'give <item> to <character>',
+            'answer <number> to <character>',
+            'pet <animal>', 'interact with <object>', 'take <amount> <item>',
+            'buy <amount> <item> from <character>', 'exchange <amount> <item> for <currency> with <character>',
             'Up/Down', 'Escape', 'Jump to latest',
         ]) {
             expect(guide).toContain(instruction);

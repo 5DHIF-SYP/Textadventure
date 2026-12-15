@@ -1,5 +1,97 @@
 # Textadventure Backend
 
+## Final story runtime (current contract)
+
+The user's approved scope includes the final story's sticker/coin trading and
+weekday schedules (`E06-07`, limited exceptions to `E18-02`, `E18-03`, `E18-07`).
+All files in Story/content-yaml remain identical to the latest story branch.
+Configure `APP_WORLD_CONTENT_PATH` as before; no additional content source exists.
+The root README describes the playable quest and remaining prose-only content.
+
+- Schema-1 room entity references, conditional `requires.hasItem` choices,
+  `DIALOG_NODE_REACHED` events with `START_QUEST`/`TAKE_ITEM`, `GIVE_ITEM` quest
+  objectives, `FIND_INFORMATION`, `INTERACT_OBJECT`, pet hints, contained items,
+  `requiresItemKey`, recipe quantities and weekly routines now execute.
+- Legacy `*-intro` dialogues resolve to a unique dialogue owned by the NPC;
+  abbreviated NPC references resolve uniquely. Missing `room-0-0` aliases resolve
+  only for a room with one tile. The answer-key room/lock aliases resolve through
+  the authored containing object. Other invalid references still fail startup.
+  A bare `description: -` is read as the literal placeholder in memory; `none` is
+  also a placeholder in the current story. Runtime
+  tile views use the room name for this placeholder. Source bytes are untouched.
+  The campus's exact orphaned `main-hall-1-0 WEST main-hall-0-0` exit in
+  `eg-hallway` is ignored only when both retired demo tiles are absent. Other
+  invalid exits still fail; archived demo saves retain their old definitions.
+- Weekly entries use the authoritative calendar date, half-open times and the
+  starting weekday for overnight entries. Null locations mean the NPC's home;
+  room-only locations choose the nearest walkable tile to home, with stable-key
+  tie-breaking. Free-text activity labels do not invent patrol/random movement.
+  Daily schema-2 entries continue to work. Restart/downtime derives the current
+  location directly, rather than replaying obsolete movements.
+- Examining relevant room objects and hearing spoken room/NPC clues records
+  knowledge per player. Matching uses the referenced room name or NPC surname
+  from the definitions. Ordered objectives reuse known facts/interactions but
+  never consume an item or complete a future handover early. The classroom's
+  authored event assigns the quest; merely talking to WL does not.
+- `pet <target>`, `interact with <target>`, `take <amount> <item>`,
+  `buy <amount> <item> from <npc>` and
+  `exchange <amount> <item> for <currency> with <npc>` use the normal parser,
+  engine, transaction and visibility checks. LS/DS abbreviations are accepted.
+  Conditional answers are filtered and revalidated when selected. Dialogue item
+  debits, grants and progress changes are atomic; once decisions persist.
+- Contained items are not seeded on the floor. A successful tool interaction
+  grants the item and persists a shared claim; failure cannot consume the claim.
+  The shelf's unique answer key cannot be duplicated by another player/restart.
+- AI receives visible shop offers alongside visible/carried entities, never shop
+  stock from an absent NPC or hidden container contents. BUY/EXCHANGE/INTERACT and
+  pickup quantities extend the loaded output schema in memory; `actions.yaml`
+  stays untouched. Missing OPEN/GIVE/CHOOSE schema entries are also supplied in
+  memory. Proposals still use current-state validation and the engine.
+  Provider verification uses simulated responses only.
+
+`game.story.*` settings bind defaults absent from the source YAML. Spring's normal
+environment-variable/property binding applies; for example
+`GAME_STORY_UNIT_PRICE=10` or `--game.story.coin-interval-seconds=300`.
+
+| Property | Default |
+|---|---|
+| `coin-item`, `base-item`, `large-item` | `coin`, `lumbus-sticker`, `dixi-sticker` |
+| `large-value` | 10 base stickers per large sticker; coin/base are both worth 1 |
+| `shop-npc`, `sale-item` | `staff-rosie`, `musical-tickets` |
+| `unit-price`, `tax-percent` | 10 LS per ticket, 20%; tax rounds up to whole LS |
+| `coin-interval-seconds` | 300 game seconds, independent of the real-time scale |
+| `lower-landing`, `upper-landing` | `eg-hallway-30-22`, `og-hallway-31-2` |
+
+Economy binding activates only when all referenced items/NPC and the authored coin
+machine exist. The two floor endpoints add reciprocal SOUTH/NORTH exits only when
+both exist; an authored conflicting exit fails rather than being overwritten.
+These are integration defaults, not changes to the story map. Denomination values
+cannot silently change on an existing save. Definition mechanics affecting saved
+quests/events still require explicit migrations.
+
+Additive **V7** adds `world_story_clock` (last processed recurring coin period) and
+`story_compatibility_archive` (original demo map/definitions). Published V1–V6
+remain unchanged. JSON snapshots add nullable-default player knowledge/pet counters
+and shared container claims; V5/V6 snapshots restore with empty defaults. The world
+lock protects coin catch-up and shared claims. Catch-up caps the ground coin stack
+at the authored maximum and records every elapsed period, including capped ones.
+
+An explicit, narrow compatibility upgrade recognizes only the original
+`main-world` two-tile demo when importing the final campus. It archives the old
+definitions, retains old stable IDs at reserved nonwalkable coordinates, preserves
+legacy definitions/quests, and moves players, ground items and NPCs from those two
+tiles to the new starting tile once. Backpacks, grants, completed objectives and
+clock anchors are preserved. This does not relax deletion checks for other maps.
+
+Run `.\mvnw.cmd -B verify` with JDK 21 and Docker (or `./mvnw -B verify`).
+`SchoolStoryIntegrationTest` walks the actual final quest through production
+services/PostgreSQL, rejects premature/underfunded trades and handovers, checks
+restart/coin idempotence, and upgrades an existing demo twice. Pure content/rule
+tests cover all map imports, quantities, rates, stack limits and weekday edges.
+Legacy examples live in `src/test/resources/legacy-content` and the team's
+`src/test/resources/content/gameplay` fixture; no test fixture
+is packaged as runtime content. Story source ownership stays with the story team.
+
 ## Live gameplay integration
 
 This current contract supersedes the older scaffold/deferred-runtime status notes
@@ -26,19 +118,6 @@ unique-item races and overlapping positions after application restart. Its YAML 
 test-only and does not replace `Story/content-yaml` in production. Run
 `.\mvnw.cmd -B '-Dtest=SharedTileMovementIntegrationTest' test` with Docker.
 
-Verification on 2026-12-09: `MovementRulesTest`, `DefaultGameEngineTest`,
-`EngineMessagesTest` and `GameBoundaryIntegrationTest` passed all 37 focused checks;
-`SharedTileMovementIntegrationTest` also passed against PostgreSQL. Full `-B verify`
-reported 582 tests: 574 passed, one failure, six errors and one opt-in live-provider
-skip. All database tests were attempted; no live AI requests were made. Full-suite
-failures come from inherited story/test inconsistencies: `quests.yaml` references
-the removed `chalk` item (six content/startup errors), and
-`WorldContentStartupIntegrationTest` still searches for `name: Main World` although
-the source now uses `name: Schulalltag` (one failed update assertion). The story
-source and that startup test are unchanged by the shared-tile work. These issues
-need separate content/test alignment before full verification or authored-content
-startup can succeed.
-
 - Create/resume a bearer session, then POST `/api/game/start` (204). This explicit,
   trusted-identity operation initializes absent player/backpack records only.
   Repeating it preserves saved position, inventory, dialogue, quests and version.
@@ -55,13 +134,21 @@ startup can succeed.
   authenticated player's active progress. NPC conversations assign authored
   quests. Ordered HAVE_ITEM, INTERACT_WITH_NPC and ENTER_ROOM objectives advance
   only from accepted state, and completed quests never restart. Unstarted quests
-  have no row and are omitted. HAND_OVER_ITEM, rewards/events and schedules remain
-  unsupported. Nonempty quest rewards fail, preserving E18-02's exclusion.
+  have no row and are omitted. HAND_OVER_ITEM, item rewards, command/time events
+  and simple daily schedules are now supported as described below. Currency
+  rewards remain rejected (E18-02).
+- The sample `find-chalk` quest obtains chalk through the teacher's help dialogue.
+  The once-per-player dialogue grant lets every player complete this quest while
+  shared world pickups remain unique and non-respawning (E09-01, E09-02, E10-04).
 - Changed engine state or quest progress publishes through the existing
   AfterCommitNotificationPublisher for all enrolled players in the same world.
   Rejected/unchanged commands do not publish; rollback cancels notices. The
   metadata-only `/api/realtime` stream always starts with resync-required. The
   frontend refetches an authorized view; there is no gameplay payload or replay.
+- Player names are projected from saved positions on the current tile, including
+  disconnected players. Player positions never block movement. Explicit non-player
+  obstacles and access conditions still do. Realtime connection presence remains
+  instance-local for stream management.
 - Boundary failures retain `{status:"error",code,message}` with appropriate HTTP
   status. Gameplay rejection is HTTP 200 with `{status:"rejected",code,message}`.
   A player who has not used the explicit start operation receives 409 from GET.
@@ -78,12 +165,12 @@ Stable keys cannot disappear and quest assignment/objective changes require an
 explicit progress migration. New definition keys seed once; replay preserves
 collected items, inventories, NPC state and clock references.
 
-The current story retains the published item keys `chalk`, `flashlight`, `battery`
-and `working-flashlight`, plus recipe `charged-flashlight`. New story definitions
-are additive. `AuthoredContentTest` validates supported files from the actual
-`Story/content-yaml` source and checks published item/recipe keys; it has no fixed
-item-count expectation. Do not remove those compatibility definitions to update
-story content without an explicit saved-state migration (`E11-01`, `E12-05`).
+The final story replaces the original demo's item and recipe definitions.
+The explicit archived compatibility upgrade retains those keys for existing saves
+without putting them back into story files. `AuthoredContentTest` validates the
+actual source independently of fixtures; `AuthoredContentUpgradeIntegrationTest`
+verifies preserved inventories/completed quests and the intentional spawn relocation
+(`E11-01`, `E12-05`). Other stable-key removals still require explicit migrations.
 
 ```mermaid
 erDiagram
@@ -96,6 +183,108 @@ erDiagram
 
 This extends the documented persistence model; the original UML artifact is still
 unavailable, so this is not a claim of full E12-03 source verification.
+
+## Game logic and evolving content
+
+The current implementation extends E03–E09 and supersedes earlier deferred-feature
+notes in the architectural history below. `engine/` remains pure; application
+services orchestrate all writes under `WorldTransactions`. Content is read from
+PostgreSQL definitions, with no mutable world cache or hard-coded storyline.
+The command boundary validates the engine view before attempting any save, then
+validates rewards/events before committing the combined transition. A bad view
+cannot cause even an attempted persistence call; failures after a write still roll
+back through the enclosing transaction.
+See [the YAML contract and examples](../Story/content-yaml/README.md) before authoring.
+
+- `open <object>` and `use <key> on <door>` validate visible targets, allowed verbs
+  and carried keys. Movement through a closed keyed passage checks possession
+  before unlocking. A collision/invalid move never unlocks it. Open state is shared
+  and persisted by object key. Both directed connections may reference one door;
+  reverse movement is never synthesized. Locked destinations do not leak their
+  descriptions in views. Recipes may set `opensTarget: true` atomically with inputs
+  and result items. Disallowed actions leave state unchanged.
+  An exact authored recipe takes precedence over generic key use, so its input
+  consumption and results cannot be bypassed by the key-opening shortcut.
+- Dialogue nodes may define `giveItems`, granted once per NPC/node/player. Grant
+  markers and the last shown node persist independently. `answer <number> to <npc>`
+  (alias `choose <number> with <npc>`) selects only an offered numbered answer from
+  that visible NPC's last shown node. A null nextNodeKey ends/resets the conversation;
+  grants remain claimed. For compatibility another `talk` still follows the first
+  continuing choice. Invalid answers leave all progress unchanged. Visible object
+  interactions are included in the optional view `interactions` list using resource
+  strings already supported by the frontend.
+  Grant markers survive drops and restarts. Quest `HAND_OVER_ITEM` accepts only the
+  current ordered objective of an active quest, consuming exactly its requested
+  amount through `give <item> to <npc>`. `recipientNpcKey` optionally overrides
+  the assigning NPC. Matching multiple quests chooses the first authored eligible
+  quest; one delivery never counts for two. Completion item rewards are once-only.
+- NPC interactions, pickup, actual room changes, object opening and quest completion
+  can trigger events. Each matching event rolls once; `chancePercent` is finite
+  0–100. `oncePerSession` is retained from the authored format and means once per
+  persistent player identity, including a failed roll, across reconnect/restart.
+  Non-once events evaluate on each matching action. Event decisions/counts and
+  effects commit atomically. Actions cannot recursively invoke events/quests.
+- `SHOW_MESSAGE`, `GIVE_ITEM`, `OPEN_OBJECT`, `SPAWN_ITEM` are explicit allowlisted
+  event actions. Dialogue/event/quest inventory grants all enforce weight and stack
+  limits; failure rejects the entire triggering command before writes. This also
+  preserves handover items/progress on reward failure. Make backpack room and retry.
+- Absolute `GAME_TIME` events evaluate once per world, in timestamp/key order,
+  including missed triggers after downtime. They can announce, open or spawn;
+  personal `GIVE_ITEM` and recurring time triggers are rejected. Announcements go
+  to a durable inbox for currently enrolled players and appear in their next
+  accepted non-query command. They are not SSE message payloads. A rolled-back
+  command does not acknowledge announcements. GET, look, inventory, time, quests
+  and help remain read-only and never start/advance a quest or event.
+- Daily NPC schedules use schema 2, quoted ISO local times, nonoverlapping
+  half-open intervals `[start,end)`, with overnight intervals allowed. Outside an
+  interval the NPC returns to its authored initial tile. Runtime loading derives
+  current NPC positions without writes, so reads/AI validation do not depend on
+  ticker lag. The world timeline persists current positions and publishes after
+  commit independently of player input. It derives the current interval after
+  downtime rather than replaying obsolete intermediate moves. Legacy schema-1
+  weekday schedules now execute under the explicit final-story approval (E06-07).
+
+`WorldTimelineService` starts ticking after application readiness, every 1000 ms
+by default. Configure `game.timeline.tick-ms` / `GAME_TIMELINE_TICK_MS` and
+`game.timeline.initial-delay-ms` / `GAME_TIMELINE_INITIAL_DELAY_MS` (default 5000).
+`game.timeline.enabled=false` / `GAME_TIMELINE_ENABLED=false` disables automatic
+ticks for deterministic tests; scheduled positions are still derived on reads.
+The production random generator is a replaceable Spring `RandomGenerator` bean;
+tests inject seeded or controlled generators. World locks and durable decisions
+prevent competing tickers from repeating committed world events. SSE delivery
+retains its documented single-process limitation.
+
+V6 adds nullable connection `door_key`, `player_event_progress`,
+`world_event_progress`, and `player_event_inbox`. Event progress references the
+existing player/world records, with stable definition keys validated by import.
+Player JSON adds `receivedDialogGrants` and `shownDialogNodes`; shared JSON adds `openedObjects`.
+These are additive optional fields: old V5 snapshots restore with empty markers
+without being rewritten by reads. No published migration or existing progress
+is reset. New content keys seed once, including definitions with no ground spawn.
+Names/descriptions, quest objective descriptions and event message text can change.
+Removing stable keys or changing quest mechanics/rewards, existing dialogue gifts/routes
+or event trigger/action mechanics requires an explicit progress migration.
+Append new node/event/quest keys for new story behavior. Appending choices to an
+existing node preserves earlier indexes/routes; removing/repointing earlier choices
+requires migration. A previously gift-free node can receive its first gift, but
+an existing claimed gift definition cannot be changed implicitly. Schedule times/locations
+are definition-owned and may change; runtime inventories and completed progress
+remain owned by persistence.
+
+```mermaid
+erDiagram
+    GAMEPLAY_CONTENT ||--o{ WORLD_EVENT_PROGRESS : records
+    PLAYER_GAME_STATE ||--o{ PLAYER_EVENT_PROGRESS : records
+    PLAYER_GAME_STATE ||--o{ PLAYER_EVENT_INBOX : receives
+```
+
+Run `.\mvnw.cmd -B verify` from `Backend/` with JDK 21 and Docker running.
+`ExtendedGameplayTest`, `ExtendedContentValidationTest`, `GameplayProbabilityTest`,
+`DailyScheduleRulesTest`, `ExtendedGameplayIntegrationTest` and
+`GameplayUpgradeIntegrationTest` cover commands, invalid input, RNG boundaries,
+shared unlocks, gifts/rewards, rollback, content additions/text updates, unsafe
+removals, downtime, full-context restart and upgrading genuine V5 snapshots.
+The original sample story remains unchanged apart from the expanded AI action schema.
 `LiveGameplayIntegrationTest` boots the real production importer/runtime, checks
 quest lifecycle, item-transfer concurrency, shared-tile movement, enrollment preservation,
 rollback and full-context restart. `RuntimeVisibilityTest`, `GameplayActionsTest`,
@@ -795,7 +984,9 @@ Run `.\mvnw.cmd -B verify` from `Backend/` with Docker running (`./mvnw` on Linu
 
 The parser now also recognizes examine, take/drop, use/combine, talk, inventory and help commands. Its existing 200-character parser limit is unchanged; the HTTP submission limit remains 1000 characters. No parser/engine execution is wired into the command endpoint yet. See the pure engine below for the added rule coverage.
 
-`command/CommandParser` übersetzt Eingaben bis 1000 UTF-16-Codeeinheiten in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. API und Parser verwenden denselben Grenzwert aus `CommandText`; Text wird nicht gekürzt. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left` sowie die unten dokumentierten Engine-Befehle. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Der Parser wird von der Anwendungsgrenze verwendet, sobald ein vollständiger Runtime-Adapter verfügbar ist; er führt selbst keine Bewegung aus.
+`command/CommandParser` übersetzt Eingaben bis 1000 UTF-16-Codeeinheiten in typisierte Befehle: `look` wird zu `GameCommand.Look`, erkannte Richtungen zu `GameCommand.Move`. API und Parser verwenden denselben Grenzwert aus `CommandText`; Text wird nicht gekürzt. Unterstützt werden englische Grundformen wie `go east`, `northward`, `up` und `to the left` sowie die unten dokumentierten Engine-Befehle. Ein Bewegungsverb (`go`, `move`, `walk`, `run`, `head`) und optional `to`/`to the` dürfen vor jedem Richtungswort stehen, auch vor Kurzformen: `go e`, `move n`, `walk to the north` und `go left` verhalten sich wie `e`, `n` und `west`. `open <object>` sowie `give <item> to <npc>` (auch `hand over …`) werden zu `GameCommand.Open` bzw. `GameCommand.Give`; die Spielregeln dazu liegen in der Engine. Unbekannte, leere oder zu lange Eingaben liefern `Optional.empty()` und ändern keinen Spielzustand. Der Parser wird von der Anwendungsgrenze verwendet, sobald ein vollständiger Runtime-Adapter verfügbar ist; er führt selbst keine Bewegung aus.
+
+Versteht der Parser einen Text nicht und ist keine KI eingerichtet (oder fragt die KI nicht zurück), sucht `command/CommandSuggester` einen Hinweis, ohne etwas auszuführen: Tippfehler im Verb oder in der Richtung ergeben `I do not understand that. Did you mean "take chalk"?` (für `tkae chalk`, `go nrth`, `opne door`), ein bekanntes Verb in falscher Form ergibt die Verwendung (`give chalk` → `Try: give <item> to <person>`). Ohne passenden Hinweis (`I fly to the moon`) kommt ein freundlicher Standardtext mit Beispielen. Der Code bleibt `UNKNOWN_COMMAND`; alle Texte stehen in `messages.properties` (`command.unknown.*`, `command.usage.*`). Tests: `CommandParserTest`, `CommandParserGameplayTest`, `CommandSuggesterTest`, `GameBoundaryIntegrationTest`.
 
 Der Baustein adressiert den Parser-Anteil von `E01-02`, Richtungsformen aus `E01-03`, die Richtungsmenge aus `E02-03` sowie die Eingabelängenbegrenzung aus `NFR-06`. KI-Interpretation (`E01`) und Spielzustand bleiben offen.
 
@@ -945,4 +1136,8 @@ is 2 seconds and read timeout 8 seconds, with at most two attempts.
 The frontend uses the same command endpoint/loading/history and never contacts
 Carla directly. Provider testing for this integration uses simulated responses;
 a real Carla request is deliberately not run without an explicitly configured key.
+Accuracy measurement: a versioned AI test set (movement, items, combinations, NPCs,
+invalid input, prompt injection) reports per-category accuracy against the real AI and
+fails on any injection-caused state change. It is opt-in (AI_API_KEY plus -Dai.eval=true)
+and never runs in CI; see [AI-EVAL.md](AI-EVAL.md).
 The visible context request is also capped at 16,384 UTF-16 code units before calling Carla. The simulated-provider integration test checks changes to both player versions and shared visible state while interpretation is in flight.

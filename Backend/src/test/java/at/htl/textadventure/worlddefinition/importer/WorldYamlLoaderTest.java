@@ -61,9 +61,9 @@ class WorldYamlLoaderTest {
     }
 
     @Test
-    @DisplayName("E12-05/E02-06: load fixture world/rooms with valid spawn and directed exits, without inventing reverse exits")
-    void loadsFixtureContent() throws Exception {
-        var example = loader.load(at.htl.textadventure.support.TestContent.gameplay());
+    @DisplayName("E12-05/E02-06: load authored world/rooms with valid spawn and directed exits, without inventing reverse exits")
+    void loadsPublishedLegacyContent() throws Exception {
+        var example = loader.load(Path.of("src/test/resources/legacy-content"));
         assertThat(example.world().worldKey()).isEqualTo("main-world");
         assertThat(example.rooms()).hasSize(1);
         assertThat(example.tiles()).hasSize(2).allMatch(tile -> tile.walkable());
@@ -140,8 +140,8 @@ class WorldYamlLoaderTest {
             case "duplicate-exit" -> rooms = rooms.replace("  objectKeys:", "  objectKeys:"); // Appended below at the connection list.
             case "invalid-direction" -> rooms = rooms.replace("direction: EAST", "direction: UP");
             case "self-loop" -> rooms = rooms.replace("toTileKey: east", "toTileKey: start");
-            case "door" -> rooms = rooms.replace("doorKey: null", "doorKey: locked-door");
-            case "npc-reference" -> rooms = rooms.replace("npcKeys: []", "npcKeys: [teacher]");
+            case "door" -> rooms = rooms.replace("doorKey: null", "doorKey: 123");
+            case "npc-reference" -> rooms = rooms.replace("npcKeys: []", "npcKeys: [123]");
             case "empty-rooms" -> rooms = "schemaVersion: 1\nrooms: []\n";
             case "bad-date" -> { world = world.replace("2000-09-01T08:00:00", "not-a-date"); expected = "gameTime"; }
             case "bad-scale" -> { world = world.replace("realSecondsPerGameMinute: 5", "realSecondsPerGameMinute: 0"); expected = "gameTime"; }

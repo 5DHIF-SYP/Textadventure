@@ -1,0 +1,36 @@
+schemaVersion: 1
+events:
+- key: chalk-found
+  triggerType: ITEM_PICKED_UP
+  triggerConfig: {itemKey: chalk}
+  chancePercent: 100
+  oncePerSession: true
+  actions: [{type: SHOW_MESSAGE, config: {text: Chalk signal.}}]
+- key: never-fire
+  triggerType: INTERACT_WITH_NPC
+  triggerConfig: {npcKey: teacher}
+  chancePercent: 0
+  oncePerSession: true
+  actions: [{type: SHOW_MESSAGE, config: {text: Impossible signal.}}]
+- key: completed
+  triggerType: QUEST_COMPLETED
+  triggerConfig: {questKey: return-chalk}
+  chancePercent: 100
+  oncePerSession: true
+  actions:
+  - {type: SHOW_MESSAGE, config: {text: Quest event signal.}}
+  - {type: SPAWN_ITEM, config: {itemKey: token, amount: 1, tileKey: hall}}
+- key: locker-opened
+  triggerType: OBJECT_OPENED
+  triggerConfig: {objectKey: locker}
+  chancePercent: 100
+  oncePerSession: true
+  actions: [{type: SHOW_MESSAGE, config: {text: Locker signal.}}]
+- key: bell
+  triggerType: GAME_TIME
+  triggerConfig: {atDateTime: '2000-09-01T08:02:00'}
+  chancePercent: 100
+  oncePerSession: true
+  actions:
+  - {type: SHOW_MESSAGE, config: {text: Bell signal.}}
+  - {type: SPAWN_ITEM, config: {itemKey: battery, amount: 1, tileKey: yard}}

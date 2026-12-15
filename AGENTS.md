@@ -2,6 +2,25 @@
 
 ## Current approved live integration
 
+The latest explicit team approval includes the final story's sticker/coin trades
+and authored schema-1 weekday NPC schedules, overriding the older E18 deferrals
+for those mechanics only. Approved defaults: coin = 1 LS, DS = 10 LS, ticket =
+10 LS plus 20% tax, one coin per five game minutes. The user requires story files
+to remain unchanged; keep compatibility/configuration and documentation in the
+backend/root/frontend instead. Additive V7 stores recurring coin periods and a
+narrow archived demo-to-campus upgrade; published V1–V6 stay unchanged. Current
+root/backend READMEs supersede older unsupported-mechanics paragraphs below.
+
+The current game-logic-team task extends the integration below with data-driven
+object opening/shared doors, numbered dialogue choices/per-player gifts, handover quest objectives
+and item rewards, command/absolute-time events and schema-2 simple daily NPC
+routines. V6 is additive; published V1-V5 remain unchanged. V5 snapshots restore
+with empty defaults for new grant/open-state fields. Story TODO text stays owned
+by the story team. Stable keys allow new content and text updates without resets;
+mechanics changes affecting saved progress still require explicit migrations.
+Legacy schema-1 weekday schedules, currencies/shops/maps and other E18 exclusions
+remain deferred. See the current root/backend/content READMEs for contracts and tests.
+
 The user's approved integration task expands the earlier scaffold milestone. This
 status supersedes older incomplete-runtime/view/frontend status paragraphs below;
 architectural rules and functional-requirements.md still apply. With

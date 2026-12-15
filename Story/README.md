@@ -83,8 +83,8 @@ If there's changes in terminology, something is not possible, something is in pl
   - [ ] base story
   - [ ] objects
   - [ ] items / recipes
-  - [ ] teachers (npc's)
-  - [ ] schedule 
+  - [x] teachers (npcs)
+  - [x] schedule 
   - [ ] Quests
   - [ ] Dialog
     - [ ] content flow

@@ -7,6 +7,8 @@ package at.htl.textadventure.engine;
 public enum RejectionCode {
 
     /** The text could not be turned into a known command. Set by the backend when the parser finds nothing. */
+    INSUFFICIENT_FUNDS("engine.rejected.insufficient-funds",0),
+    QUEST_NOT_READY("engine.rejected.quest-not-ready",0),
     UNKNOWN_COMMAND("engine.rejected.unknown-command", 0),
 
     /** No connection in that direction, or the destination is not walkable or blocked (E02-04). */

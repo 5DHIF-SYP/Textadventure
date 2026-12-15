@@ -1,0 +1,9 @@
+schemaVersion: 1
+quests:
+- key: return-chalk
+  name: Return Chalk
+  assignedByNpcKey: teacher
+  objectives:
+  - {key: find, description: Find chalk., objectiveType: HAVE_ITEM, targetKey: chalk, requiredAmount: 1}
+  - {key: deliver, description: Hand the chalk to the teacher., objectiveType: HAND_OVER_ITEM, targetKey: chalk, requiredAmount: 1}
+  rewards: [{type: ITEM, itemKey: badge, amount: 1}]

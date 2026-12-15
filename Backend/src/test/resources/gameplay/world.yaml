@@ -1,0 +1,9 @@
+schemaVersion: 2
+worldKey: mechanics-world
+name: Mechanics fixture
+description: Test content only.
+startTileKey: hall
+gameTime:
+  startDateTime: '2000-09-01T08:00:00'
+  realSecondsPerGameDay: 1200
+  scaleVersion: 1

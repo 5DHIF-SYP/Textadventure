@@ -6,7 +6,16 @@ both command routes execute against production V5 snapshots, GET includes permit
 directions, visible entities and authoritative date/time, and authenticated POST
 `/api/game/start` safely initializes/resumes the player. The frontend consumes
 `/api/realtime` invalidations. Quest/time results and inventory are now supplied by
-production code; unsupported rewards/events/schedules remain deferred.
+production code. The [game logic extension](README.md#game-logic-and-evolving-content)
+adds `open <object>` and `give <item> to <npc>`, shared doors, per-player gifts,
+numbered dialogue answers (`answer <number> to <npc>`), optional visible `interactions`,
+handover quests/item rewards, persisted command/time events and schema-2 daily
+schedules. Existing request/response shapes are unchanged. AI actions `OPEN`
+(`targetKey`) and `GIVE` (`itemKey`, `npcKey`) use the same validation pipeline.
+`CHOOSE` accepts `npcKey` and a positive integer `choice`; the engine checks the
+last shown node and currently visible NPC before following that authored option.
+Inventory is still included only for an inventory command. Scheduled announcements
+appear as message lines on the next accepted gameplay action, not as SSE payloads.
 
 Current multiplayer movement policy: multiple players may share an accessible
 tile. Player positions are used for permitted view projection, never as movement
@@ -135,7 +144,7 @@ Bei einem erfolgreichen Inventarbefehl enthält die Antwort das Feld `inventory`
 
 | `code` | Bedeutung |
 |---|---|
-| `UNKNOWN_COMMAND` | Der Text ließ sich keinem Befehl zuordnen, auch wenn keine KI eingerichtet ist (E01-05). |
+| `UNKNOWN_COMMAND` | Der Text ließ sich keinem Befehl zuordnen, auch wenn keine KI eingerichtet ist (E01-05). `message` enthält wenn möglich einen Vorschlag: einen korrigierten Befehl (`Did you mean "take chalk"?`) oder die Verwendung eines bekannten Verbs (`Try: give <item> to <person>`), sonst Beispiele und den Hinweis auf `help`. Der Vorschlag wird nie ausgeführt. |
 | `MOVE_BLOCKED` | Keine Verbindung in diese Richtung, oder das Ziel ist nicht begehbar oder blockiert (E02-04). |
 | `TILE_OCCUPIED` | Explizites Nicht-Spieler-Hindernis auf der Zielkachel (E02-04). Spieler lösen diesen Code nicht aus; der Produktionsadapter liefert derzeit keine solchen dynamischen Hindernisse. |
 | `LOCKED` | Der Weg ist versperrt, und der Spieler hat das nötige Item nicht. Wo es liegt, wird nicht verraten (E03-03, E03-04, E03-07). |
@@ -233,6 +242,8 @@ docker compose up -d
 cd Backend
 AI_API_KEY=... ./mvnw test -Dtest=AiInterpreterLiveTest
 ```
+
+**Genauigkeitsmessung:** Ein versioniertes Testset mit Bewegungen, Items, Kombinationen, NPCs, ungültigen Eingaben und Prompt-Injection misst die Trefferquote pro Kategorie gegen die echte KI. Prompt-Injection darf den Spielzustand nie ändern. Opt-in mit `AI_API_KEY` und `-Dai.eval=true`; Anleitung, Regeln und Ergebnisse in [AI-EVAL.md](AI-EVAL.md).
 
 `AiCommandInterpreter` bekommt `llm.instructions` und `outputSchema` aus `Story/content-yaml/actions.yaml` als String im Konstruktor. AiPromptLoader lädt diese Daten beim Start aus dem konfigurierten externen Inhaltsverzeichnis, wenn die KI aktiviert ist.
 

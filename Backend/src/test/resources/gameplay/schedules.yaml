@@ -1,0 +1,6 @@
+schemaVersion: 2
+schedules:
+- key: daily
+  npcKey: teacher
+  entries:
+  - {startTime: '09:00', endTime: '10:00', tileKey: yard, roomKey: yard-room}

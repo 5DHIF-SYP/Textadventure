@@ -1,0 +1,8 @@
+schemaVersion: 1
+recipes:
+- key: power-locker
+  name: Power the locker
+  inputItemKeys: [battery]
+  targetObjectKey: locker
+  consumeInputs: true
+  opensTarget: true

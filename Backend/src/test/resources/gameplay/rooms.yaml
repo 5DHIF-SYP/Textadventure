@@ -1,0 +1,24 @@
+schemaVersion: 1
+rooms:
+- key: hall-room
+  name: Hall
+  description: Test hall.
+  tiles:
+  - {key: hall, x: 0, y: 0, z: 0, description: A hall.}
+  connections:
+  - {fromTileKey: hall, direction: EAST, toTileKey: store, doorKey: office-door}
+  - {fromTileKey: hall, direction: SOUTH, toTileKey: yard}
+- key: store-room
+  name: Storage
+  description: Test storage.
+  tiles:
+  - {key: store, x: 1, y: 0, z: 0, description: Secret storage description.}
+  connections:
+  - {fromTileKey: store, direction: WEST, toTileKey: hall, doorKey: office-door}
+- key: yard-room
+  name: Yard
+  description: Test yard.
+  tiles:
+  - {key: yard, x: 0, y: 1, z: 0, description: A yard.}
+  connections:
+  - {fromTileKey: yard, direction: NORTH, toTileKey: hall}

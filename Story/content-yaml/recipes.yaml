@@ -4,18 +4,19 @@ recipes:
   name: Repair Ladder in the Bunker
   inputItemKeys:
   - ladder-parts
+  - broken-ladder
   targetObjectKey: null
   resultItemKey: repaired-ladder
   consumeInputs: true
   description: Combine the repair materials found in the bunker with the damaged ladder.
-
-# Published compatibility keys: retain these for existing saves and references.
-- key: charged-flashlight
-  name: Charge flashlight
+- key: combine-lumbus-to-dixi
+  name: Combine Lumbus Stickers
   inputItemKeys:
-  - flashlight
-  - battery
+  - lumbus-sticker
+  inputQuantities:
+    lumbus-sticker: 10
   targetObjectKey: null
-  resultItemKey: working-flashlight
+  resultItemKey: dixi-sticker
+  resultQuantity: 1
   consumeInputs: true
-  description: 'TODO: story team'
+  description: 10 LS can be combined into 1 DS.

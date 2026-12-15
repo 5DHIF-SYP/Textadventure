@@ -3,7 +3,8 @@
 Java 21/Spring Boot backend, PostgreSQL, a React/TypeScript text console, and
 external YAML story content. The live slice supports authenticated player
 initialization, persistent tile movement, look/object/item/inventory commands,
-recipes, NPC dialogue, a small quest lifecycle, authoritative time and SSE view
+recipes, conditional NPC dialogue/gifts, information and item-delivery quests,
+persisted doors and events, weekday NPC routines, sticker trading, authoritative time and SSE view
 refreshes. This is a working integration slice, not completion of every product
 requirement.
 
@@ -18,14 +19,6 @@ logout, rollback, unique-item ownership and restart preservation.
 See [the backend API contract](Backend/API.md) for the distinction between player
 presence and explicit non-player collision obstacles.
 
-Shared-tile verification (2026-12-09): 37 focused movement/engine/API tests and the
-isolated PostgreSQL shared-tile regression passed. Full `-B verify` ran 582 tests:
-574 passed, one failed, six errored, and the opt-in live AI test was skipped.
-The current story merge removed `chalk` while the quest still references it;
-six tests fail loading that content. Another startup test still replaces the old
-`Main World` name, while the authored name is now `Schulalltag`. These inherited
-story/test inconsistencies remain unresolved; the full suite is not green.
-
 ## Run locally
 
 For the released container stack, start Docker, copy `example.env` to a private
@@ -37,7 +30,60 @@ The console header displays the release version built into the frontend image.
 For current-source development, use a reachable PostgreSQL 17 instance and run
 the backend with the datasource/content environment settings below.
 
-The YAML example currently represents 120 real minutes per game day, while the intended milestone default is 20 minutes (`E08-02`). AGENTS.md records this mismatch and the unresolved story/schedule scope differences (`E06-07`, `E18-02`–`E18-04`, `E18-07`). A documentation update does not implement or reprioritize those features.
+The backend and final story use 20 real minutes per game day (`E08-02`). Authored
+clock metadata never replaces an existing
+clock. The team explicitly approved sticker/coin trading and the authored weekday
+schedules for this integration (`E06-07`, limited override of `E18-02`, `E18-03`,
+`E18-07`).
+
+## Final story integration
+
+All files in `Story/content-yaml` are preserved verbatim from the latest story branch. The
+backend loads 145 rooms, 433 tiles, nine NPCs and their weekday routines, and the
+answer-key quest. Talk to WL and select the classroom answers to begin. The cat
+gives an objective-specific hint after every third pet; information, interactions,
+dialogue conditions, ticket handover, ladder repair, shelf access and key return
+advance through the same persisted command pipeline.
+
+Rosie exchanges coins/stickers and sells the authored tickets: 1 coin = 1 LS,
+1 DS = 10 LS; each ticket costs 10 LS plus 20% tax. The coffee machine produces
+one coin every five game minutes. Missed intervals are caught up transactionally,
+with at most the item's maximum ground stack. Shop payments, change, item grants
+and dialogue events either succeed together or leave state unchanged.
+
+Compatibility lives in backend code/configuration: legacy tile/dialog/NPC aliases,
+the answer-key container, and two otherwise disconnected floor grids are resolved
+without rewriting story files. The configurable floor connection runs south from
+`eg-hallway-30-22` to `og-hallway-31-2` and north back. See the backend README for
+`game.story.*` settings and migration safeguards. A recognized old two-tile demo
+is archived and its players/items relocated once; saved inventories, quest progress
+and clocks are preserved. Other removed stable keys still fail import.
+
+The YAML's prose about debt, haunting and being caught/reset has no executable
+triggers or rules yet. Those passages remain story text; this integration does not
+invent mechanics for them. NPC views show their public opening sentence, keeping
+private biographies out of player/AI projections.
+
+Verify the production story and upgrade using `SchoolStoryContentTest`,
+`SchoolStoryRulesTest` and `SchoolStoryIntegrationTest`; run the complete backend
+verification and frontend checks listed below. Historical sample tests now use the
+frozen `Backend/src/test/resources/legacy-content` fixture.
+
+## Where things live
+
+| Area | Responsibility |
+|---|---|
+| `functional-requirements.md`, `AGENTS.md` | Authoritative requirements and implementation policy |
+| `Story/` | Evolving plot/character notes; `content-yaml/` is the runtime content source |
+| `Backend/.../command`, `ai` | Deterministic parsing and bounded AI proposals for the same typed commands |
+| `Backend/.../engine`, `domain`, `worlddefinition` | Pure gameplay rules, immutable state, validated content models |
+| `Backend/.../application` | Sessions, world-locked commands, quest/event effects and the independent world timeline |
+| `Backend/.../persistence`, `src/main/resources/db/migration` | PostgreSQL state, additive Flyway migrations; published V1–V6 remain unchanged |
+| `Frontend/src/api`, `game`, `components`, `content` | Authenticated API/SSE, console history, rendering and English UI text; no authoritative rules |
+| `Docker/`, `compose.yaml`, `.github/workflows/` | Separate release images, persistent database stack and verification/release CI |
+| `docs/` | Technical documentation and diagrams; historical proposals can differ from the current contracts below |
+
+The `...` backend paths above start at `Backend/src/main/java/at/htl/textadventure/`.
 
 From `Frontend/` run `npm ci` and `npm run dev`, then open http://localhost:5173.
 Create a named session to start. An isolated UI demo remains available at
@@ -79,8 +125,8 @@ at the authored starting tile only when absent. Existing position, inventory,
 dialogue and quests are preserved. `GET /api/game/view` remains read-only.
 
 `POST /api/game/commands` (alias `/api/commands`) accepts unchanged JSON text with
-a bearer token. Try `look`, `go east`, `go west`, `inventory`, `take flashlight`,
-`drop flashlight`, `look at blackboard`, `talk to teacher`, `show quests`, `time`
+a bearer token. Try `look`, `go east`, `go west`, `inventory`, `pet cat`,
+`look at blackboard`, `talk to Birgit Walzl`, `show quests`, `time`
 and `help`. A command moves at most one cardinal tile. Invalid actions leave
 state unchanged. Inventory is displayed only on command with server-owned weight.
 
@@ -90,12 +136,32 @@ controls (`E13-02`, `E13-11`). It works without fetching server help and also ba
 the offline `Game help` panel. Demo mode provides instructions for its sample
 commands. Verify with the frontend tests, lint and build commands below.
 
-The authored sample quest starts by talking to the teacher, then finding chalk
-and speaking to the teacher again. Ordered HAVE_ITEM, INTERACT_WITH_NPC and
-ENTER_ROOM objectives support persisted ACTIVE/COMPLETED progress per player;
+The frontend's `map` command opens an ASCII school grid beside the console
+(`E13-03`, `E13-04`). Use `map eg` or `map og` to select a floor and `hide map` to
+close it. The panel closes when the client observes the player leave the first
+room it loaded for the session. See [the frontend guide](Frontend/README.md).
+
+The legacy test quest starts by talking to the teacher and returning chalk.
+Ordered HAVE_ITEM, INTERACT_WITH_NPC and ENTER_ROOM objectives support persisted ACTIVE/COMPLETED progress per player;
 absence means NOT_STARTED. There are no currency rewards. This covers the query
-and basic lifecycle; handing over items, quest-triggered events and rewards
-remain separate work (E09-02/E09-04 partial; E18-02 excluded).
+and basic lifecycle. Additional authored quests can use `HAND_OVER_ITEM` with
+`give <item> to <npc>`, item rewards and completion events. The existing example
+story source is preserved; the current integration contract is documented above
+and in [the backend README](Backend/README.md).
+
+Numbered dialogue answers can be selected with `answer <number> to <npc>`;
+conversation choices and once-only gifts persist separately per player.
+Views list authored interactions for visible objects/items/NPCs.
+Objects can explicitly allow examine/use/open. `open <object>` and using the
+required key persist shared unlocks; connections can reference the same door from
+both sides. NPC dialogue nodes can grant items once per player. Events support
+pickup, conversation, room entry, opening, quest completion and absolute game-time
+triggers, with validated message/item/open actions and injectable randomness.
+Daily routines use schedule schema 2; the approved schema-1 weekday schedules also execute.
+Timed events and NPC movement run on the server independently of commands, catch
+up after downtime and publish view invalidations after commit. Scheduled messages
+are persisted for enrolled players and delivered with their next accepted gameplay
+action; view/time/quest queries remain read-only.
 
 Views expose only current-tile visible objects/items/NPCs/other players, permitted
 directions and backend-derived day/date/time. The default is exactly 20 real
@@ -188,10 +254,10 @@ test skipped. PostgreSQL persistence, rollback and concurrency tests ran with Do
 
 ## Remaining product scope
 
-Extensive NPC schedules, timed events, handing over quest
-items/rewards, quest-triggered events, backups and complete crash/deployment
-acceptance remain outside this integration. Excluded currencies/maps/survival
-features remain excluded. Story text still contains intentional placeholders.
+Absolute dated appointments, recurring/random-event chains beyond coin spawning, time-gated
+rooms/quests, backups and complete crash/deployment acceptance remain outside
+this integration. Survival stats and currencies beyond the approved sticker/coin
+trades remain deferred. Story text still contains intentional placeholders.
 Carla interpretation is wired into unknown-command execution when AI_API_KEY is configured. Its validated typed proposals use the same authoritative engine; see [Backend/API.md](Backend/API.md).
 See [functional requirements](functional-requirements.md) for priorities and
 [AGENTS.md](AGENTS.md) for architectural rules and implementation policy.
@@ -200,6 +266,28 @@ This integration addresses E02-01–E02-06, E05-02/E05-04/E05-09, E06-08,
 E08-01–E08-03/E08-05/E08-06, E09-03/E09-05/E09-06, E10-02–E10-07,
 E11-01–E11-05, E12-04/E12-05 and E13-05–E13-09 as applicable to the implemented
 slice, without claiming every row or full product acceptance is complete.
+The game-logic extension additionally implements E03-03–E03-05/E03-07,
+E04-01/E04-05/E04-06, E05-08, E06-02–E06-06/E06-08, E07-01–E07-04,
+E08-04, E09-02/E09-04, and NFR-08/NFR-11 within the supported content formats.
+The final story integration adds E06-07 weekday routines and the explicitly approved
+sticker/shop portions of E18-02/E18-03/E18-07; the translated priority rows stay intact.
+Story placeholders and proposals are not treated as implementation TODOs or
+approval for excluded mechanics. New definitions/text are imported by stable key;
+existing inventories, collected items, grants, event decisions and quests survive.
+
+The latest merged story also contains one orphaned WEST exit between the retired
+demo tiles inside the EG hallway. The importer ignores only that exact known
+remnant when both old tiles are absent; other missing/misplaced exits still fail.
+
+Final-story verification (2026-12-09): Java 21 backend `verify` reported 693 tests,
+691 passed and two opt-in live-provider tests skipped. This includes real
+PostgreSQL quest, trade, shared-tile, rollback, migration and restart tests.
+All 130 frontend tests, lint and production build passed. V1–V6 migrations remain
+unchanged. All Story files match story commit `fb403b3` exactly. No live AI
+request, deployment, or database reset was performed. Production-content tests
+allow additive rooms/items/NPCs; frozen legacy fixtures keep regression scenarios
+independent of ongoing story edits.
+
 Integration verification (2026-12-02): the merged main passed 436 backend tests
 with real PostgreSQL containers and no skips, 123 frontend tests, frontend lint
 and production build, both real nginx proxy tests, and root Compose configuration
@@ -223,6 +311,10 @@ is 2 seconds and read timeout 8 seconds, with at most two attempts.
 The frontend uses the same command endpoint/loading/history and never contacts
 Carla directly. Provider testing for this integration uses simulated responses;
 a real Carla request is deliberately not run without an explicitly configured key.
+Accuracy measurement: a versioned AI test set (movement, items, combinations, NPCs,
+invalid input, prompt injection) reports per-category accuracy against the real AI and
+fails on any injection-caused state change. It is opt-in (AI_API_KEY plus -Dai.eval=true)
+and never runs in CI; see [Backend/AI-EVAL.md](Backend/AI-EVAL.md).
 Carla integration verification: full backend verify succeeded (553 reported,
 552 passed, one opt-in live-provider test skipped at the user's request), including
 real PostgreSQL and a simulated HTTP provider. All 130 frontend tests, lint and

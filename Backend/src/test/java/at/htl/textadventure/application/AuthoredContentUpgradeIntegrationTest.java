@@ -58,7 +58,10 @@ class AuthoredContentUpgradeIntegrationTest {
         try (var app = boot(authored)) {
             var player = app.getBean(PlayerSessionService.class).authenticate(token).player();
             app.getBean(GameStartService.class).start(player);
-            assertThat(app.getBean(PlayerStateRepository.class).findById(player.id())).contains(saved);
+            var relocated=app.getBean(PlayerStateRepository.class).findById(player.id()).orElseThrow();
+            assertThat(relocated.playerId()).isEqualTo(saved.playerId());
+            assertThat(relocated.currentTileKey()).isEqualTo("main-hall-29-24");
+            assertThat(relocated.version()).isEqualTo(saved.version()+1);
             assertThat(app.getBean(GameClockStore.class).find("main-world")).contains(anchor);
             assertThat(app.getBean(WorldDefinitionRepository.class).findWorld("main-world").orElseThrow().name())
                     .isEqualTo(new WorldYamlLoader().load(authored).world().name());
@@ -69,6 +72,7 @@ class AuthoredContentUpgradeIntegrationTest {
             assertThat(app.getBean(JdbcTemplate.class).queryForObject(
                     "SELECT status FROM player_quest_progress WHERE player_id=? AND quest_key='find-chalk'",
                     String.class, player.id())).isEqualTo("COMPLETED");
+            assertThat(app.getBean(JdbcTemplate.class).queryForObject("SELECT count(*) FROM story_compatibility_archive",Integer.class)).isEqualTo(1);
         }
     }
 }

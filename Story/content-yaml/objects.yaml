@@ -6,8 +6,108 @@ objects:
   objectType: SCENERY
   movable: false
   interactable: true
-  roomKey: main-hall
-  tileKey: main-hall-0-0
+  roomKey: og14
+  tileKey: og14-30-1
   properties:
     lookText: The blackboard can provide clues about the homeroom teacher's status. A missing cross or a strange symbol is a possible indicator of the cult.
+    asciiArtKey: null
+- key: coffee-machine
+  name: Coffee Machine
+  description: The coffee machine. Coins spawn here at regular intervals.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: cafe
+  tileKey: cafe-31-19
+  properties:
+    lookText: A coffee machine. Every so often a coin turns up at it.
+    spawnsItemKey: coin
+    asciiArtKey: null
+- key: cat
+  name: Cat
+  description: A cat sits in the main hall. If you pet it often enough, it gives you a hint on where to go next.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: main-hall
+  tileKey: main-hall-29-24
+  properties:
+    lookText: A cat sits here in the main hall.
+    interaction: PET
+    petsRequiredForHint: 3
+    hints:
+    - untilObjectiveKey: find-answer-key-room
+      text: Ask around. The teachers know more than they say.
+      targetRoomKey: null
+    - untilObjectiveKey: tamper-with-lock
+      text: The answer key is in WL's office. Its lock is the way in.
+      targetRoomKey: l-wl
+    - untilObjectiveKey: learn-ladder-location
+      text: Gerhard Gugerbauer talks a lot. Listen closely.
+      targetRoomKey: l-gusc
+    - untilObjectiveKey: learn-bunker-key-holder
+      text: Iris Hugeri might know who has the bunker key.
+      targetRoomKey: l-hu
+    - untilObjectiveKey: obtain-musical-tickets
+      text: Rosie sells musical tickets in the cafe.
+      targetRoomKey: cafe
+    - untilObjectiveKey: obtain-bunker-key
+      text: Johannes Loibner loves the musical.
+      targetRoomKey: l-lr
+    - untilObjectiveKey: repair-ladder
+      text: The bunker is behind U04, next to the gym.
+      targetRoomKey: bunker
+    - untilObjectiveKey: obtain-answer-key
+      text: Climb the shelf in WL's office.
+      targetRoomKey: l-wl
+    - untilObjectiveKey: return-bunker-key
+      text: Bring the key back to Johannes Loibner.
+      targetRoomKey: l-lr
+    asciiArtKey: null
+- key: wl-office-lock
+  name: Lock of WL's Office
+  description: The lock of WL's teacher office, where the answer key is. If you manipulate it, the door no longer closes perfectly.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: l-wl
+  tileKey: l-wl-38-3
+  properties:
+    lookText: The lock can be manipulated so the door does not close perfectly. Afterwards you can enter any time, but if you are caught inside you are reset.
+    asciiArtKey: null
+- key: top-shelf
+  name: Top Shelf
+  description: A shelf in WL's teacher office. The answer key lies on top of it, out of reach.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: l-wl
+  tileKey: l-wl-38-3
+  properties:
+    lookText: The answer key lies on top of the shelf. You cannot reach it without a ladder.
+    requiresItemKey: repaired-ladder
+    containsItemKey: answer-key
+    asciiArtKey: null
+- key: bunker-door
+  name: Bunker Door
+  description: The door to the bunker. It is locked and needs the bunker key.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: eg-u04
+  tileKey: eg-u04-44-2
+  properties:
+    lookText: The way down to the bunker. You need the bunker key to open it.
+    requiresItemKey: bunker-key
+    asciiArtKey: null
+- key: bunker-odd-corner
+  name: Odd Corner
+  description: A corner of the bunker where something looks out of place.
+  objectType: SCENERY
+  movable: false
+  interactable: true
+  roomKey: bunker
+  tileKey: bunker-44-2
+  properties:
+    lookText: Something in this corner is out of place. It hints that something at this school is very off.
     asciiArtKey: null
