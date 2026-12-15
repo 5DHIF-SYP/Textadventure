@@ -1,5 +1,6 @@
 import type { GameApi } from '../api/types';
 import { demoLocationKey } from '../api/session';
+import { advanceGameClock } from '../game/gameTime';
 import messages from './messages.en.json' with { type: 'json' };
 import views from './views.json' with { type: 'json' };
 export function createMockGameApi(
@@ -13,17 +14,9 @@ export function createMockGameApi(
     }
 
     const startedAt = Date.now();
-    const [hour, minute] = views.start.gameTime.time.split(':').map(Number);
-    const minutesPerDay = 24 * 60;
-    const realMillisecondsPerDemoDay = 20 * 60 * 1000;
 
     function currentView() {
-        const elapsed = Math.floor(Math.max(0, Date.now() - startedAt) * minutesPerDay / realMillisecondsPerDemoDay);
-        const total = hour * 60 + minute + elapsed;
-        const minuteOfDay = total % minutesPerDay;
-        const time = [Math.floor(minuteOfDay / 60), minuteOfDay % 60]
-            .map((part) => String(part).padStart(2, '0')).join(':');
-        return { ...views[location], gameTime: { day: views.start.gameTime.day + Math.floor(total / minutesPerDay), time } };
+        return { ...views[location], gameTime: advanceGameClock(views.start.gameTime, Date.now() - startedAt) };
     }
 
     return {
