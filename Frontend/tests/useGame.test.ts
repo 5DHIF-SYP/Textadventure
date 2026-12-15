@@ -106,6 +106,33 @@ describe('game console', () => {
         ]);
     });
 
+    it('lists players in the current location without sending the command to the backend', async () => {
+        const { api, resolveApi } = setup();
+        api.getView.mockResolvedValue({ ...entrance, players: [{ name: 'Alex' }, { name: 'Mina' }] });
+        const { result } = renderHook(() => useGame(resolveApi, undefined, false));
+        await waitFor(() => expect(result.current.phase).toBe('ready'));
+
+        act(() => { expect(result.current.submit(' Players? ')).toBe(true); });
+        await waitFor(() => expect(result.current.phase).toBe('ready'));
+
+        expect(api.sendCommand).not.toHaveBeenCalled();
+        expect(result.current.entries.at(-1)).toMatchObject({
+            kind: 'message', text: `${uiText.playerList.title}\n- Alex\n- Mina`,
+        });
+    });
+
+    it('reports an empty player list without contacting the backend', async () => {
+        const { api, resolveApi } = setup();
+        const { result } = renderHook(() => useGame(resolveApi, undefined, false));
+        await waitFor(() => expect(result.current.phase).toBe('ready'));
+
+        act(() => { expect(result.current.submit('players')).toBe(true); });
+        await waitFor(() => expect(result.current.phase).toBe('ready'));
+
+        expect(api.sendCommand).not.toHaveBeenCalled();
+        expect(result.current.entries.at(-1)).toMatchObject({ kind: 'message', text: uiText.playerList.empty });
+    });
+
     it.each([404, 501])('allows commands without a server view when it returns %i (E13-01)', async (status) => {
         const { api, resolveApi } = setup();
         api.getView.mockRejectedValue(new GameRequestError(status));

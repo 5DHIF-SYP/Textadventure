@@ -29,14 +29,6 @@ export function RoomContents({ view }: Props) {
         <>
             {view.objects && <EntityList title={uiText.room.visible} emptyText={uiText.room.noObjects} entities={view.objects} />}
             {view.npcs && <EntityList title={uiText.room.npcs} emptyText={uiText.room.noNpcs} entities={view.npcs} />}
-            {(view.players?.length ?? 0) > 0 && (
-                <section className="ta-room-section">
-                    <h3>{uiText.room.players}</h3>
-                    <ul>{view.players?.map((player) => <li key={player.name}>
-                        <strong>{player.name}</strong>{player.description && <span> — {player.description}</span>}
-                    </li>)}</ul>
-                </section>
-            )}
             {(view.interactions?.length ?? 0) > 0 && (
                 <section className="ta-room-section">
                     <h3>{uiText.room.interactions}</h3>

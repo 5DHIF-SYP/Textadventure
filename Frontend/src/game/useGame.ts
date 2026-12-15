@@ -333,6 +333,17 @@ export function useGame(
                     return;
                 }
 
+                const normalizedCommand = command.trim().toLowerCase().replace(/[.!?]+$/, '');
+                if (normalizedCommand === 'players') {
+                    const players = view?.players ?? [];
+                    const message = players.length > 0
+                        ? `${uiText.playerList.title}\n${players.map((player) => `- ${player.name}`).join('\n')}`
+                        : uiText.playerList.empty;
+                    append({ kind: 'message', text: message });
+                    setPhase('ready');
+                    return;
+                }
+
                 const api = await resolveApi();
                 controller.signal.throwIfAborted();
                 const result = await api.sendCommand({ text: command }, controller.signal);
@@ -370,7 +381,7 @@ export function useGame(
 
         void send();
         return true;
-    }, [append, loadView, phase, resolveApi, showView]);
+    }, [append, loadView, phase, resolveApi, showView, view]);
 
     function logout() {
         if (!sessionApi?.logout) return;

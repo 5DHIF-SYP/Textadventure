@@ -89,11 +89,14 @@ export const uiText = {
     directions: { north: 'North', east: 'East', south: 'South', west: 'West' },
     room: {
         npcs: 'People',
-        players: 'Players',
         interactions: 'Possible interactions',
         noObjects: 'No visible objects.',
         noNpcs: 'No one else is here.',
         visible: 'You can see',
+    },
+    playerList: {
+        title: 'Players in this location:',
+        empty: 'There are no other players in this location.',
     },
     inventory: {
         title: 'Inventory',

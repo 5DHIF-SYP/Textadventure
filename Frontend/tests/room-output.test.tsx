@@ -49,7 +49,7 @@ describe('room display (E02-05, E04-01, E04-04, E13-05)', () => {
         for (const text of ['A door.', 'A wall.', 'The entrance.', 'A window.', uiText.room.noObjects, uiText.room.noNpcs]) {
             expect(within(log).getByText(text)).toBeTruthy();
         }
-        expect(within(log).queryByRole('heading', { name: uiText.room.players })).toBeNull();
+        expect(within(log).queryByRole('heading', { name: 'Players' })).toBeNull();
     });
 
     it('does not claim lists are empty when the current API omits those optional fields', () => {
@@ -65,7 +65,7 @@ describe('room display (E02-05, E04-01, E04-04, E13-05)', () => {
         expect(within(log).queryByText(uiText.room.noNpcs)).toBeNull();
     });
 
-    it('shows visible objects, people, interactions, and other players when supplied', () => {
+    it('shows room objects, people, and interactions without automatically listing players', () => {
         renderRoom({
             ...emptyRoom,
             objects: [{ name: 'Blackboard', description: 'A large board.', ascii: '[BOARD]' }],
@@ -75,9 +75,11 @@ describe('room display (E02-05, E04-01, E04-04, E13-05)', () => {
         });
         const log = screen.getByRole('log', { name: uiText.history });
 
-        for (const text of ['Blackboard', /A large board\./, '[BOARD]', 'The Teacher', 'Alex', 'Look at the Blackboard', 'Talk to The Teacher']) {
+        for (const text of ['Blackboard', /A large board\./, '[BOARD]', 'The Teacher', 'Look at the Blackboard', 'Talk to The Teacher']) {
             expect(within(log).getByText(text)).toBeTruthy();
         }
+        expect(within(log).queryByText('Alex')).toBeNull();
+        expect(within(log).queryByRole('heading', { name: 'Players' })).toBeNull();
     });
 });
 
