@@ -4,6 +4,7 @@ import { maxCommandLength, type GameView } from '../api/types';
 import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
 import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
+import { asciiMapFloorLabels, asciiMapFloors, parseMapCommand, type MapFloor } from '../content/map.en';
 import { uiText } from './uiText';
 import HistoryReply from '../game/HistoryReply';
 import { buildTerminalPages } from '../game/terminalPages';
@@ -33,6 +34,20 @@ interface CommandRecall {
     draft: string;
 }
 
+function mapLockStorageKey(playerName: string | undefined): string {
+    return `textadventure-map-unavailable:${playerName?.trim().toLowerCase() || 'demo'}`;
+}
+
+function readMapLock(key: string): boolean {
+    try { return window.sessionStorage.getItem(key) === 'true'; }
+    catch { return false; }
+}
+
+function writeMapLock(key: string): void {
+    try { window.sessionStorage.setItem(key, 'true'); }
+    catch { /* The map still locks for the current render session. */ }
+}
+
 function LocationEntry({ view }: { view: GameView }) {
     return (
         <div className="ta-location">
@@ -58,6 +73,30 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const [selectedPage, setSelectedPage] = useState<{ id: number; entryCount: number } | null>(null);
     const [composing, setComposing] = useState(false);
     const [debugOpen, setDebugOpen] = useState(false);
+    const [mapOpen, setMapOpen] = useState(false);
+    const mapStorageKey = mapLockStorageKey(session?.playerName);
+    const [mapLockState, setMapLockState] = useState(() => ({ key: mapStorageKey, locked: readMapLock(mapStorageKey) }));
+    const mapAvailable = !(mapLockState.key === mapStorageKey ? mapLockState.locked : readMapLock(mapStorageKey));
+    const [mapNotice, setMapNotice] = useState<string>();
+    const [mapFloor, setMapFloor] = useState<MapFloor>('eg');
+    const previousRoom = useRef<string | null>(null);
+    const currentRoomKey = view?.location.roomKey;
+    const currentRoomName = view?.location.name;
+    useEffect(() => {
+        if (currentRoomName === undefined) return;
+        const room = currentRoomKey?.trim() || currentRoomName.trim().toLowerCase();
+        if (previousRoom.current === null) {
+            previousRoom.current = room;
+            return;
+        }
+        if (previousRoom.current !== room) {
+            setMapLockState({ key: mapStorageKey, locked: true });
+            writeMapLock(mapStorageKey);
+            setMapOpen(false);
+            setMapNotice(undefined);
+        }
+        previousRoom.current = room;
+    }, [currentRoomKey, currentRoomName, mapStorageKey]);
     useEffect(() => {
         function toggleDebug(event: globalThis.KeyboardEvent) {
             if (event.repeat || event.isComposing || !event.altKey || !event.shiftKey ||
@@ -122,6 +161,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     function updateCommand(text: string) {
         setCommand(text);
         setRecall(undefined);
+        setMapNotice(undefined);
     }
 
     function recallCommand(event: KeyboardEvent<HTMLInputElement>) {
@@ -149,6 +189,24 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        const mapCommand = parseMapCommand(command);
+        if (canEdit && !composing && !tooLong && mapCommand) {
+            if (mapCommand.action === 'hide') {
+                setMapOpen(false);
+                updateCommand('');
+                setMapNotice(undefined);
+            } else if (!mapAvailable) {
+                updateCommand('');
+                setMapNotice(uiText.mapUnavailable);
+            } else {
+                if (mapCommand.floor) setMapFloor(mapCommand.floor);
+                setMapOpen(true);
+                updateCommand('');
+                setMapNotice(undefined);
+            }
+            input.current?.focus();
+            return;
+        }
         if (canEdit && !composing && command.trim().toLowerCase() === 'debug') {
             setDebugOpen((open) => !open);
             updateCommand('');
@@ -161,7 +219,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     }
 
     return (
-        <div className={debugOpen ? 'ta-workspace ta-workspace-debug' : 'ta-workspace'}>
+        <div className={mapOpen || debugOpen ? 'ta-workspace ta-workspace-side-panel' : 'ta-workspace'}>
         <main className="ta-screen" onKeyDown={navigatePages}>
             <header className="ta-header">
                 <h1>{uiText.title}</h1>
@@ -308,7 +366,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     <label htmlFor="ta-command">{uiText.command}</label>
                     {canEdit && <span className="ta-command-hint" id="ta-command-hint">{uiText.commandHint}</span>}
                 </div>
-                <div className="ta-command-row">
+                <div className="ta-command-row ta-command-row-game">
                     <input
                         id="ta-command"
                         ref={input}
@@ -330,10 +388,20 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 <p className="ta-command-error" id="ta-command-error" aria-live="polite">
                     {tooLong && uiText.tooLong(maxCommandLength)}
                 </p>
+                {mapNotice && <p className="ta-map-notice" role="status">{mapNotice}</p>}
                 <p className="ta-debug-hint">{uiText.debug.hint}</p>
             </form>
             )}
         </main>
+        {(mapOpen || debugOpen) && (
+        <div className="ta-side-panel">
+        {mapOpen && (
+            <section id="ta-map-panel" className="ta-map-panel" aria-label={uiText.mapPanelTitle}>
+                <h2>{uiText.mapPanelTitle}</h2>
+                <p className="ta-map-floor-label">{uiText.mapFloors[mapFloor]}</p>
+                <pre aria-label={asciiMapFloorLabels[mapFloor]}>{asciiMapFloors[mapFloor]}</pre>
+            </section>
+        )}
         {debugOpen && (
             <DebugWindow
                 phase={phase}
@@ -344,6 +412,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 location={view?.location.name}
                 issue={diagnosticIssue}
             />
+        )}
+        </div>
         )}
         </div>
     );
