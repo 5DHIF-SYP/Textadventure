@@ -3,7 +3,9 @@ package at.htl.textadventure.persistence;
 import at.htl.textadventure.domain.Direction;
 import at.htl.textadventure.worlddefinition.importer.ConnectionDefinition;
 import at.htl.textadventure.worlddefinition.importer.GameTimeDefinition;
+import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,6 +18,13 @@ import java.util.Set;
 @Repository
 @Transactional(propagation = Propagation.MANDATORY)
 public class WorldImportRepository {
+    private static final String APPLICATION_TABLES = """
+            player_session, player_identity, player_state, player_game_state,
+            player_quest_progress, player_event_progress, player_event_inbox, world_event_progress,
+            world_clock, world_story_clock, story_compatibility_archive, world_game_state,
+            gameplay_content, shared_world, tile_connection_definition, world_time_definition,
+            tile_definition, room_definition, world_definition
+            """;
     private final JdbcTemplate jdbc;
 
     public WorldImportRepository(JdbcTemplate jdbc) {
@@ -30,6 +39,20 @@ public class WorldImportRepository {
 
     public Set<String> worldKeys() {
         return Set.copyOf(jdbc.queryForList("SELECT world_key FROM world_definition", String.class));
+    }
+
+    /** Clear application data in the import transaction. The schema and Flyway history are retained. */
+    public void clearApplicationData() {
+        // Fail promptly if gameplay is using the tables. The surrounding transaction releases acquired locks.
+        try {
+            jdbc.execute("LOCK TABLE " + APPLICATION_TABLES + " IN ACCESS EXCLUSIVE MODE NOWAIT");
+        } catch (UncategorizedSQLException failure) {
+            if ("55P03".equals(failure.getSQLException().getSQLState())) {
+                throw new CannotAcquireLockException("Game tables are in use.", failure);
+            }
+            throw failure;
+        }
+        jdbc.execute("TRUNCATE " + APPLICATION_TABLES + " RESTART IDENTITY");
     }
 
     public Set<String> roomKeys(String worldKey) {

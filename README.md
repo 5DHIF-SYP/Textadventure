@@ -78,7 +78,7 @@ frozen `Backend/src/test/resources/legacy-content` fixture.
 | `Backend/.../command`, `ai` | Deterministic parsing and bounded AI proposals for the same typed commands |
 | `Backend/.../engine`, `domain`, `worlddefinition` | Pure gameplay rules, immutable state, validated content models |
 | `Backend/.../application` | Sessions, world-locked commands, quest/event effects and the independent world timeline |
-| `Backend/.../persistence`, `src/main/resources/db/migration` | PostgreSQL state and additive Flyway migrations through V8 |
+| `Backend/.../persistence`, `src/main/resources/db/migration` | PostgreSQL state and additive Flyway migrations through V9 |
 | `Frontend/src/api`, `game`, `components`, `content` | Authenticated API/SSE, console history, rendering and English UI text; no authoritative rules |
 | `Docker/`, `compose.yaml`, `.github/workflows/` | Separate release images, persistent database stack and verification/release CI |
 | `docs/` | Technical documentation and diagrams; historical proposals can differ from the current contracts below |
@@ -125,6 +125,12 @@ accounts and active guests, so `Explorer` and `explorer` claim the same name.
 Guest progress ends when the tab closes or reloads. A guest has up to four hours
 to play, and any shared world changes still apply.
 The V8 upgrade retires the previous name-only saves and frees their names.
+
+The **World administration** panel appears after a fresh school sign-in for
+`sneeld22` and `trelud22`. **Reload YAML** imports the configured content and
+preserves progress. **Reset world** requires typing `RESET`, then clears the game
+data, player accounts and sessions and rebuilds the world from YAML. Everyone
+signs in again after a reset. [Admin API and verification](Backend/README.md#world-administration)
 
 Set `LDAP_SERVER`, `LDAP_DOMAIN`, and `BASE_DN` in the backend environment to
 enable school sign-in. Use the school directory's certificate hostname and a

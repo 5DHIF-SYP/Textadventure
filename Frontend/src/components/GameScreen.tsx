@@ -10,6 +10,7 @@ import HistoryReply from '../game/HistoryReply';
 import { buildTerminalPages } from '../game/terminalPages';
 import { RoomContents } from './RoomContents';
 import { DebugWindow } from './DebugWindow';
+import { AdminPanel } from './AdminPanel';
 import { SessionForm, type StartSession } from './SessionForm';
 import './GameScreen.css';
 
@@ -257,6 +258,13 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                             </div>
                         )}
                     </div>
+                )}
+                {session?.admin && onLogout && !fixtureMode && (
+                    <AdminPanel onReload={onRetry} onReset={() => {
+                        onLogout();
+                        updateCommand('');
+                        setSelectedPage(null);
+                    }} />
                 )}
             </header>
 

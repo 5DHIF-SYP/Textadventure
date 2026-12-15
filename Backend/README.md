@@ -820,6 +820,32 @@ network and sign in with an authorized school account. Choose a nickname,
 move a tile, sign out, then sign in again and check the location. Join as a
 guest, reload the tab, and verify that the next guest starts at the spawn tile.
 
+## World administration
+
+V9 adds an administrator flag to bearer sessions. A fresh successful school
+LDAP sign-in grants it to `sneeld22` and `trelud22` (case-insensitive).
+The game nickname does not grant privileges. The frontend reads the `admin`
+flag from the session response and the backend checks it for each request.
+
+| Request | Effect |
+|---|---|
+| `POST /api/admin/world/reload` | Read YAML from `APP_WORLD_CONTENT_PATH` and run the same validated import used on startup. Saved progress, sessions and the existing game clock carry forward. Stable key and migration checks apply. |
+| `POST /api/admin/world/reset` | With JSON `{"confirmation":"RESET"}`, clear the game's PostgreSQL data, including player profiles, sessions, world definitions and state, and reimport YAML with a new clock in one transaction. This preserves PostgreSQL's schema and Flyway history. |
+
+Send `Authorization: Bearer <token>` from a current admin session. Both calls
+return `204` on success, `401` for invalid sessions, `403` for players without
+admin access, `422` for rejected YAML or unsafe reloads, and `503` when the content
+path is unset. Reset returns `400` for missing confirmation and can return `409`
+while the tables are in use. A failed reset rolls the transaction back. A
+successful reset invalidates all existing sessions, including the caller's.
+The YAML source must be visible to the running backend. A deployment that
+bakes content into the image needs the updated image to make changed files available.
+
+From `Backend/`, run `./mvnw -B "-Dtest=AdminWorldIntegrationTest" test` with
+Docker running (use `.\mvnw.cmd` on Windows). The test exercises bearer
+authorization, progress retention, reset, and rollback on a disposable
+PostgreSQL database (`E11-01`, `E11-04`, `E12-05`, `NFR-05`).
+
 ## Real-time delivery
 
 This slice provides infrastructure for `E10-01`–`E10-04`, `E10-07`, `E13-07`/`E13-08` and server authority (`NFR-05`). The API/session integration owner agreed the envelope and resolver, the persistence owner approved the after-commit contract, and the deployment owner agreed the SSE proxy requirements. SSE uses Spring MVC `SseEmitter`, needs no broker, and fits one-way invalidation alongside existing HTTP commands. No WebSocket endpoint or second command channel is added. No production migration is required or modified.

@@ -166,7 +166,7 @@ class JdbcPlayerSessionStoreTest {
             // Startup never renews the expiry or replaces the player's UUID.
             assertThat(service.authenticate(issued.token()))
                     .isEqualTo(new StoredPlayerSession(issued.player(), EXPIRES));
-            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(8);
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(9);
             assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
             service.revoke(issued.token());
         }

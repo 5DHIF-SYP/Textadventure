@@ -4,6 +4,7 @@ import { ApiRequestError, logApiFailure, logApiResponse } from './diagnostics';
 export interface PlayerSession {
     playerName: string;
     guest?: boolean;
+    admin?: boolean;
 }
 
 export interface SchoolCredentials {
@@ -126,7 +127,7 @@ export function createPlayerSessionApi(
         }
         storage?.setItem(tokenKey, issued.token);
         storage?.setItem(nameKey, name);
-        return { playerName: name };
+        return { playerName: name, ...(issued.admin === true ? { admin: true } : {}) };
     }
 
     return {
@@ -188,11 +189,12 @@ export function createPlayerSessionApi(
             }
             if (!response.ok) throw new SessionRequestError('Unable to restore the player session.', response.status, code, 'GET /api/sessions/current');
 
-            const name = playerNameFrom(await readJson(response));
+            const current = await readJson(response);
+            const name = playerNameFrom(current);
             if (!name) throw new Error('Unexpected player session response.');
             if (token === guestToken(storage)) return { playerName: name, guest: true };
             storage?.setItem(nameKey, name);
-            return { playerName: name };
+            return { playerName: name, ...(isRecord(current) && current.admin === true ? { admin: true } : {}) };
         },
         create(playerName, signal) {
             return open('/api/sessions', { playerName }, signal, true);

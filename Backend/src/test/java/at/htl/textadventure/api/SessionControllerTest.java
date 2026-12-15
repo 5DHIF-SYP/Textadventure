@@ -105,9 +105,9 @@ class SessionControllerTest {
     void schoolLoginVerifiesCredentialsBeforeOfferingANameAndKeepsCredentialsOutOfResponses() throws Exception {
         var accountKey = "a".repeat(64);
         when(directory.authenticate("student", "example-password")).thenReturn(accountKey);
-        when(store.signIn(eq(accountKey), org.mockito.ArgumentMatchers.isNull(), anyString(), any(), any()))
+        when(store.signIn(eq(accountKey), org.mockito.ArgumentMatchers.isNull(), anyString(), any(), any(), eq(false)))
                 .thenThrow(new SessionLoginException(SessionLoginException.Reason.PLAYER_NAME_REQUIRED));
-        when(store.signIn(eq(accountKey), any(at.htl.textadventure.domain.player.PlayerIdentity.class), anyString(), any(), any()))
+        when(store.signIn(eq(accountKey), any(at.htl.textadventure.domain.player.PlayerIdentity.class), anyString(), any(), any(), eq(false)))
                 .thenAnswer(call -> call.getArgument(1));
         var credentials = Map.of("username", "student", "password", "example-password");
         mvc.perform(post("/api/sessions/school").contentType(MediaType.APPLICATION_JSON)

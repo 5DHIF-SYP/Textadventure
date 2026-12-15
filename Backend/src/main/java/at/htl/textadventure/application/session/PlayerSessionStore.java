@@ -10,7 +10,8 @@ public interface PlayerSessionStore {
     /** Atomically creates a guest identity and its only session. */
     void create(PlayerIdentity player, String tokenHash, Instant createdAt, Instant expiresAt);
 
-    PlayerIdentity signIn(String accountKey, PlayerIdentity candidate, String tokenHash, Instant createdAt, Instant expiresAt);
+    PlayerIdentity signIn(String accountKey, PlayerIdentity candidate, String tokenHash, Instant createdAt,
+                          Instant expiresAt, boolean admin);
 
     Optional<StoredPlayerSession> findByTokenHash(String tokenHash);
 

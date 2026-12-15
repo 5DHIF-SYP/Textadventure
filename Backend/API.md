@@ -262,6 +262,15 @@ Bei `400` zeigt das Frontend die `message` an. Bei allen anderen Fehlern meldet 
 
 `POST /api/sessions` erstellt mit `{ "playerName": "Explorer" }` ein temporäres Gastprofil. `POST /api/sessions/school` prüft `username` und `password` per LDAPS und stellt für ein bestehendes Schulprofil einen neuen Bearer-Token aus. Beim ersten Login verlangt `409 PLAYER_NAME_REQUIRED` zusätzlich `playerName`. Bereits vergebene Namen liefern unabhängig von Groß- und Kleinschreibung `409 PLAYER_NAME_TAKEN`. `GET /api/sessions/current` prüft den Token, und `DELETE /api/sessions/current` widerruft ihn. Persönlicher Spielfortschritt bleibt für Schulprofile erhalten. [Vollständiger Vertrag und Einrichtung](README.md#player-identity-and-sessions)
 
+### Weltadministration
+
+`POST /api/admin/world/reload` importiert den konfigurierten YAML-Inhalt und
+erhält den Spielfortschritt. `POST /api/admin/world/reset` mit
+`{"confirmation":"RESET"}` löscht Spieldaten und Sitzungen und baut die Welt
+aus YAML neu auf. Beide Endpunkte verlangen einen gültigen Bearer-Token mit
+Adminrechten und antworten bei Erfolg mit `204`.
+[Einrichtung und Statuscodes](README.md#world-administration)
+
 ## GameEngine ↔ Backend (Java)
 
 Paket: `at.htl.textadventure.engine`

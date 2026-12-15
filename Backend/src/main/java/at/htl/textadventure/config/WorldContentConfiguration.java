@@ -1,8 +1,6 @@
 package at.htl.textadventure.config;
 
 import at.htl.textadventure.application.WorldDefinitionSync;
-import at.htl.textadventure.worlddefinition.importer.WorldYamlLoader;
-import at.htl.textadventure.worlddefinition.importer.GameplayYamlLoader;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.ApplicationArguments;
@@ -15,12 +13,17 @@ import org.springframework.core.Ordered;
 @EnableConfigurationProperties({WorldContentProperties.class,StoryIntegrationProperties.class})
 public class WorldContentConfiguration {
     @Bean
-    public ApplicationRunner worldContentImport(WorldContentProperties properties, WorldDefinitionSync synchronization,StoryIntegrationProperties settings) {
-        return new ImportRunner(properties, synchronization,settings);
+    public WorldContentSource worldContentSource(WorldContentProperties properties, StoryIntegrationProperties settings) {
+        return new WorldContentSource(properties, settings);
+    }
+
+    @Bean
+    public ApplicationRunner worldContentImport(WorldContentSource source, WorldDefinitionSync synchronization) {
+        return new ImportRunner(source, synchronization);
     }
 
     /** Definitions must be committed before the clock runner enumerates shared worlds. */
-    private record ImportRunner(WorldContentProperties properties, WorldDefinitionSync synchronization,StoryIntegrationProperties settings)
+    private record ImportRunner(WorldContentSource source, WorldDefinitionSync synchronization)
             implements ApplicationRunner, Ordered {
         @Override
         public int getOrder() {
@@ -29,15 +32,16 @@ public class WorldContentConfiguration {
 
         @Override
         public void run(ApplicationArguments arguments) {
-            if (properties.path() == null) {
+            if (!source.configured()) {
                 LoggerFactory.getLogger(WorldContentConfiguration.class).info("content.import_disabled");
                 return;
             }
             long start = System.nanoTime();
             LoggerFactory.getLogger(WorldContentConfiguration.class).info("content.import_started");
             // Parse and validate the entire supported slice before beginning database writes.
-            var content = at.htl.textadventure.worlddefinition.importer.WorldStoryBindings.connectFloors(new WorldYamlLoader().load(properties.path()),settings);
-            var gameplay = new GameplayYamlLoader(settings).load(properties.path(), content);
+            var loaded = source.load();
+            var content = loaded.world();
+            var gameplay = loaded.gameplay();
             synchronization.synchronizeGameplay(content, gameplay);
             LoggerFactory.getLogger(WorldContentConfiguration.class).info(
                     "content.import_completed rooms={} tiles={} connections={} items={} objects={} npcs={} dialogs={} recipes={} quests={} durationMs={}",

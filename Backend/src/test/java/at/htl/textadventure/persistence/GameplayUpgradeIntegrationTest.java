@@ -49,7 +49,7 @@ class GameplayUpgradeIntegrationTest {
         try(var app=new SpringApplicationBuilder(TextadventureApplication.class).web(WebApplicationType.NONE)
                 .run("--spring.datasource.url="+POSTGRES.getJdbcUrl(),"--spring.datasource.username="+POSTGRES.getUsername(),
                         "--spring.datasource.password="+POSTGRES.getPassword(),"--logging.level.root=WARN")) {
-            assertThat(app.getBean(Flyway.class).info().applied()).hasSize(8);
+            assertThat(app.getBean(Flyway.class).info().applied()).hasSize(9);
             assertThat(jdbc.queryForObject("SELECT count(*) FROM player_session WHERE player_id = ?", Integer.class, retired)).isZero();
             var replacement = app.getBean(at.htl.textadventure.application.session.PlayerSessionService.class).create("Retired");
             assertThat(replacement.player().id()).isNotEqualTo(retired);

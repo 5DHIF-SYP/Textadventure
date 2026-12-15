@@ -39,12 +39,13 @@ public class JdbcPlayerSessionStore implements PlayerSessionStore {
                     VALUES (?, ?, 'GUEST', ?) ON CONFLICT DO NOTHING
                     """, player.id(), player.playerName(), Timestamp.from(expiresAt));
             if (inserted == 0) throw new SessionLoginException(PLAYER_NAME_TAKEN);
-            insertSession(player, tokenHash, createdAt, expiresAt);
+            insertSession(player, tokenHash, createdAt, expiresAt, false);
         });
     }
 
     @Override
-    public PlayerIdentity signIn(String accountKey, PlayerIdentity candidate, String tokenHash, Instant createdAt, Instant expiresAt) {
+    public PlayerIdentity signIn(String accountKey, PlayerIdentity candidate, String tokenHash, Instant createdAt,
+                                 Instant expiresAt, boolean admin) {
         return transactions.execute(status -> {
             var existing = schoolPlayer(accountKey);
             if (existing.isEmpty()) {
@@ -57,7 +58,7 @@ public class JdbcPlayerSessionStore implements PlayerSessionStore {
                 existing = inserted == 1 ? Optional.of(candidate) : schoolPlayer(accountKey);
             }
             var player = existing.orElseThrow(() -> new SessionLoginException(PLAYER_NAME_TAKEN));
-            insertSession(player, tokenHash, createdAt, expiresAt);
+            insertSession(player, tokenHash, createdAt, expiresAt, admin);
             return player;
         });
     }
@@ -76,23 +77,23 @@ public class JdbcPlayerSessionStore implements PlayerSessionStore {
                 accountKey).stream().findFirst();
     }
 
-    private void insertSession(PlayerIdentity player, String tokenHash, Instant createdAt, Instant expiresAt) {
+    private void insertSession(PlayerIdentity player, String tokenHash, Instant createdAt, Instant expiresAt, boolean admin) {
         jdbc.update("""
-                INSERT INTO player_session (token_hash, player_id, created_at, expires_at)
-                VALUES (?, ?, ?, ?)
-                """, tokenHash, player.id(), Timestamp.from(createdAt), Timestamp.from(expiresAt));
+                INSERT INTO player_session (token_hash, player_id, created_at, expires_at, admin)
+                VALUES (?, ?, ?, ?, ?)
+                """, tokenHash, player.id(), Timestamp.from(createdAt), Timestamp.from(expiresAt), admin);
     }
 
     @Override
     public Optional<StoredPlayerSession> findByTokenHash(String tokenHash) {
         // Expiry is checked by the application service with its injectable Clock.
         return jdbc.query("""
-                        SELECT p.id, p.player_name, s.expires_at
+                        SELECT p.id, p.player_name, s.expires_at, (s.admin AND p.account_kind = 'SCHOOL') AS admin
                         FROM player_session s JOIN player_identity p ON p.id = s.player_id
                         WHERE s.token_hash = ? AND p.account_kind <> 'LEGACY' AND p.guest_retired_at IS NULL
                         """, (result, rowNumber) -> new StoredPlayerSession(
                         new PlayerIdentity(result.getObject("id", UUID.class), result.getString("player_name")),
-                        result.getTimestamp("expires_at").toInstant()), tokenHash)
+                        result.getTimestamp("expires_at").toInstant(), result.getBoolean("admin")), tokenHash)
                 .stream().findFirst();
     }
 

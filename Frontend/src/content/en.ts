@@ -1,6 +1,21 @@
 export const uiText = {
     title: 'Text Adventure',
     logout: 'Log out',
+    admin: {
+        title: 'World administration',
+        reload: 'Reload YAML',
+        reset: 'Reset world',
+        confirm: 'Delete player profiles, saves and sessions, then rebuild the world from YAML. Type RESET to continue.',
+        confirmReset: 'Delete and rebuild',
+        cancel: 'Cancel',
+        working: 'Updating the world…',
+        reloaded: 'World content reloaded.',
+        denied: 'Sign in with an administrator account to continue.',
+        invalid: 'The current YAML could not be imported.',
+        busy: 'The database is busy. Try again.',
+        unavailable: 'World content is unavailable.',
+        error: 'Could not confirm the update. Check the game before retrying.',
+    },
     logoutConfirmation: {
         title: 'Log out?',
         message: 'You’ll return to the welcome screen and this console history will be cleared.',

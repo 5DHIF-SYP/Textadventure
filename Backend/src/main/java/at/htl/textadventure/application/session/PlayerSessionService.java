@@ -14,6 +14,8 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.concurrent.Semaphore;
@@ -27,6 +29,7 @@ public class PlayerSessionService {
     private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{42}[AEIMQUYcgkosw048]");
     private static final Pattern SCHOOL_USERNAME = Pattern.compile("[\\p{L}\\p{N}_.-]{1,64}");
     private static final Duration GUEST_TTL = Duration.ofHours(4);
+    private static final Set<String> SCHOOL_ADMINS = Set.of("sneeld22", "trelud22");
     private final SecureRandom random = new SecureRandom();
     private final PlayerSessionStore store;
     private final Clock clock;
@@ -43,7 +46,7 @@ public class PlayerSessionService {
         var player = newPlayer(playerName);
         var credential = issue(properties.ttl().compareTo(GUEST_TTL) < 0 ? properties.ttl() : GUEST_TTL);
         store.create(player, hash(credential.token()), credential.createdAt(), credential.expiresAt());
-        return issued(player, credential);
+        return issued(player, credential, false);
     }
 
     public IssuedPlayerSession signIn(SchoolDirectory directory, String username, String password, String playerName) {
@@ -60,8 +63,10 @@ public class PlayerSessionService {
             schoolBinds.release();
         }
         var credential = issue(properties.ttl());
-        var player = store.signIn(accountKey, candidate, hash(credential.token()), credential.createdAt(), credential.expiresAt());
-        return issued(player, credential);
+        boolean admin = SCHOOL_ADMINS.contains(username.strip().toLowerCase(Locale.ROOT));
+        var player = store.signIn(accountKey, candidate, hash(credential.token()), credential.createdAt(),
+                credential.expiresAt(), admin);
+        return issued(player, credential, admin);
     }
 
     private PlayerIdentity newPlayer(String playerName) {
@@ -83,9 +88,9 @@ public class PlayerSessionService {
         return new Credential(token, now, now.plus(ttl).truncatedTo(ChronoUnit.MICROS));
     }
 
-    private IssuedPlayerSession issued(PlayerIdentity player, Credential credential) {
+    private IssuedPlayerSession issued(PlayerIdentity player, Credential credential, boolean admin) {
         LOG.info("session.created playerId={} expiresAt={}", player.id(), credential.expiresAt());
-        return new IssuedPlayerSession(player, credential.token(), credential.expiresAt());
+        return new IssuedPlayerSession(player, credential.token(), credential.expiresAt(), admin);
     }
 
     /** Re-checks persistence and absolute expiry on every call, including reconnects. */

@@ -24,6 +24,11 @@ body { margin: 0; }
     gap: .55rem .8rem;
 }
 .ta-header h1 { margin: 0; font-size: clamp(1.4rem, 4vw, 2.1rem); }
+.ta-admin { grid-column: 1 / -1; padding: .5rem; border: 1px solid #416253; }
+.ta-admin summary { cursor: pointer; }
+.ta-admin form { display: grid; gap: .5rem; margin-block-start: .5rem; }
+.ta-admin-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .5rem; }
+.ta-admin p { margin: .5rem 0 0; }
 .ta-build { color: #a7bcb3; font-size: .75rem; text-align: end; }
 .ta-statusbar {
     grid-column: 1 / -1;

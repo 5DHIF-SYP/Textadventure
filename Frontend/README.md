@@ -63,6 +63,11 @@ or reopening starts a fresh guest session. A school player can sign in again
 to recover the saved position and inventory. Outside localhost, the client
 requires HTTPS before submitting school credentials.
 
+The **World administration** panel appears only for sessions marked as admin by
+the backend. It can reload YAML or reset game data. Reset requires entering
+`RESET` and returns the administrator to sign-in after it succeeds.
+[Admin API and reset behavior](../Backend/README.md#world-administration)
+
 In Vite development, API calls also log their endpoint, HTTP status and an
 available backend error code to the browser console under `[Text Adventure API]`.
 Network failures log only the error type. Request bodies, player names, tokens
