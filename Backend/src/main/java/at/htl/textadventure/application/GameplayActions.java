@@ -21,7 +21,9 @@ public class GameplayActions {
     private final GameplayStore store;
     private final AfterCommitNotificationPublisher notifications;
     private final RandomGenerator random;
-    public GameplayActions(GameplayStore store,AfterCommitNotificationPublisher notifications) { this(store,notifications,RandomGenerator.getDefault()); }
+    public GameplayActions(GameplayStore store, AfterCommitNotificationPublisher notifications) {
+        this(store, notifications, new Random());
+    }
     @org.springframework.beans.factory.annotation.Autowired
     public GameplayActions(GameplayStore store,AfterCommitNotificationPublisher notifications,RandomGenerator random) { this.store=store;this.notifications=notifications;this.random=random; }
     public record Presentation(CommandDetails details,List<EngineMessage> messages,GameState state) { }

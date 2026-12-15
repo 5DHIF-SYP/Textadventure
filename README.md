@@ -170,6 +170,8 @@ required key persist shared unlocks; connections can reference the same door fro
 both sides. NPC dialogue nodes can grant items once per player. Events support
 pickup, conversation, room entry, opening, quest completion and absolute game-time
 triggers, with validated message/item/open actions and injectable randomness.
+Gameplay rolls use a generator built into the release Java runtime so the
+backend can start in the Temurin 21 JRE container.
 Daily routines use schedule schema 2; the approved schema-1 weekday schedules also execute.
 Timed events and NPC movement run on the server independently of commands, catch
 up after downtime and publish view invalidations after commit. Scheduled messages

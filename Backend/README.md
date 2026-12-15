@@ -250,10 +250,15 @@ by default. Configure `game.timeline.tick-ms` / `GAME_TIMELINE_TICK_MS` and
 `game.timeline.enabled=false` / `GAME_TIMELINE_ENABLED=false` disables automatic
 world ticks for deterministic tests. Scheduled positions are still derived on
 reads and expired guest sessions are still cleaned up.
-The production random generator is a replaceable Spring `RandomGenerator` bean;
-tests inject seeded or controlled generators. World locks and durable decisions
-prevent competing tickers from repeating committed world events. SSE delivery
-retains its documented single-process limitation.
+The production random generator is a replaceable Spring `RandomGenerator` bean.
+It uses `java.util.Random` from `java.base` so gameplay starts in the Temurin 21
+release JRE, which omits the `jdk.random` provider. Tests can still inject seeded
+or controlled generators. Run
+`./mvnw -B "-Dtest=GameplayConfigurationTest,GameplayProbabilityTest" test` from
+`Backend/` (use `.\mvnw.cmd` on Windows) to verify the default, injection, and
+event probability boundaries. World locks and durable decisions prevent competing
+tickers from repeating committed world events. SSE delivery retains its
+documented single-process limitation.
 
 V6 adds nullable connection `door_key`, `player_event_progress`,
 `world_event_progress`, and `player_event_inbox`. Event progress references the
