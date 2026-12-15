@@ -73,6 +73,8 @@ is shown as an ASCII frame only when returned by a command, never on startup.
 Optional `result` carries `{kind:"active-quests",quests:[{title,objectives}]}` or
 `{kind:"game-time",gameTime:{date,time}}`. `show inventory`, `show quests`,
 `time`, `look`, `take/drop/use/combine` and `talk to` use the same command pipeline.
+The frontend-only `players` command lists the players already supplied in the
+current view; player names are no longer included automatically in room output.
 The authored backend sample starts its quest by talking to the teacher.
 
 Gameplay rejections use HTTP 200 with `{status:"rejected",code,message}`.

@@ -6,6 +6,7 @@ export const helpText = {
         '',
         'Explore',
         'look — describe your location, directions, and visible objects and characters.',
+        'players — list the other players in your current location.',
         'map / show map — open the school grid beside the console while you are in your starting room.',
         'map eg / map og — choose a floor. hide map — close the grid. The map becomes unavailable after you change rooms.',
         'go north / go east / go south / go west — move one tile in that direction. You can also use n, e, s, or w.',
