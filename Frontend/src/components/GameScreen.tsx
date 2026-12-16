@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { maxCommandLength, type GameView } from '../api/types';
 import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
@@ -31,6 +31,37 @@ function ActivityPopup({ entries }: { entries: HistoryEntry[] }) {
         <div className="ta-activity" aria-live="polite" aria-atomic="true" aria-label={uiText.panels.activity}>
             {current?.kind === 'event' && <div key={id}>{current.text}</div>}
         </div>
+    );
+}
+
+function PlayerName({ name }: { name: string }) {
+    const slot = useRef<HTMLSpanElement>(null);
+    const text = useRef<HTMLSpanElement>(null);
+
+    useLayoutEffect(() => {
+        const container = slot.current;
+        const label = text.current;
+        if (!container || !label) return;
+        function fit() {
+            if (!container || !label) return;
+            // Layout widths ignore transforms, so resizing can restore the original size.
+            const available = container.clientWidth;
+            const natural = label.offsetWidth;
+            label.style.transform = available > 0 && natural > available
+                ? `scale(${available / natural})` : 'none';
+        }
+        fit();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(fit);
+        observer.observe(container);
+        observer.observe(label);
+        return () => observer.disconnect();
+    }, [name]);
+
+    return (
+        <span className="ta-player-name" ref={slot} title={name}>
+            <span ref={text}>{name}</span>
+        </span>
     );
 }
 
@@ -281,7 +312,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                                 <div className="ta-profile">
                                 <span className="ta-player">
                                     <span className="ta-user-icon" aria-hidden="true" />
-                                    <span className="ta-player-name" title={session.playerName}>{session.playerName}</span>
+                                    <PlayerName name={session.playerName} />
                                 </span>
                                     {onLogout && (
                                         <button className="ta-logout" type="button" onClick={() => {

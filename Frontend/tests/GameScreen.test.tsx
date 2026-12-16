@@ -1,22 +1,61 @@
 // @vitest-environment jsdom
+/// <reference types="node" />
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { maxCommandLength } from '../src/api/types';
 import { GameScreen } from '../src/components/GameScreen';
+import { readFileSync } from 'node:fs';
 import { uiText } from '../src/components/uiText';
 import type { HistoryEntry } from '../src/game/useGame';
 
 afterEach(cleanup);
 
-it('keeps the full player name available when the profile label is truncated (E13-01)', () => {
+it('shows the full player name on one line without an ellipsis (E13-01)', () => {
     const playerName = 'Alexandra Maria Mustermann';
     render(<GameScreen entries={[]} phase="ready" fixtureMode={false} session={{ playerName }}
         onCommand={() => true} onRetry={vi.fn()} onLogout={vi.fn()} />);
     const label = screen.getByTitle(playerName);
     expect(label.textContent).toBe(playerName);
-    expect(label.classList.contains('ta-player-name')).toBe(true);
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/components/GameScreen.css', 'utf8');
+    document.head.append(style);
+    try {
+        const css = getComputedStyle(label);
+        expect(css.whiteSpace).toBe('nowrap');
+        expect(css.textOverflow).not.toBe('ellipsis');
+        expect(css.overflow).toBe('clip');
+        expect(css.overflowX).not.toMatch(/auto|scroll/);
+    } finally {
+        style.remove();
+    }
     expect(screen.getByRole('button', { name: uiText.logout })).toBeTruthy();
+});
+
+it('fits long names beside Logout and restores normal size when space returns', () => {
+    let resize!: () => void;
+    vi.stubGlobal('ResizeObserver', class {
+        constructor(callback: () => void) { resize = callback; }
+        observe() {}
+        disconnect() {}
+    });
+    try {
+        const playerName = 'Alexandra Maria Mustermann';
+        render(<GameScreen entries={[]} phase="ready" fixtureMode={false} session={{ playerName }}
+            onCommand={() => true} onRetry={vi.fn()} onLogout={vi.fn()} />);
+        const slot = screen.getByTitle(playerName);
+        const text = screen.getByText(playerName);
+        let width = 180;
+        Object.defineProperty(slot, 'clientWidth', { get: () => width });
+        Object.defineProperty(text, 'offsetWidth', { value: 240 });
+        resize();
+        expect(text.style.transform).toBe('scale(0.75)');
+        width = 300;
+        resize();
+        expect(text.style.transform).toBe('none');
+    } finally {
+        vi.unstubAllGlobals();
+    }
 });
 
 describe('GameScreen command form (E13-01)', () => {

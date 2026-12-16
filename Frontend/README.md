@@ -95,8 +95,10 @@ Optional `result` carries `{kind:"active-quests",quests:[{title,objectives}]}` o
 `{kind:"game-time",gameTime:{date,time}}`. `show inventory`, `show quests`,
 `time`, `look`, `take/drop/use/combine` and `talk to` use the same command pipeline.
 The player name and logout button stay together on one line (E13-01).
-To verify in Firefox, narrow the window with a long player name. The name
-should end in an ellipsis and reveal its full text on hover. Logout stays visible.
+To verify in Firefox, narrow the window with a long player name. The entire
+profile moves below the clock as needed. If the name and button exceed even
+that row, the name scales down beside Logout without wrapping, scrolling or
+adding an ellipsis. Widening the window restores its normal size.
 
 ### Room panels (E13-01, E13-05, E13-07, E13-08)
 
