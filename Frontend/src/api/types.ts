@@ -38,7 +38,19 @@ export type CommandResult =
     | { status: 'ok'; message: string; view: GameView; inventory?: InventoryView; result?: CommandDetails }
     | { status: 'rejected'; code: string; message: string };
 
+/** The session player's own saved tile, from GET /api/debug/location (diagnostics only). */
+export interface DebugLocation {
+    worldKey: string;
+    roomKey: string;
+    roomName?: string;
+    tileKey: string;
+    x: number;
+    y: number;
+    z: number;
+}
+
 export interface GameApi {
     getView(signal?: AbortSignal): Promise<GameView>;
     sendCommand(request: CommandRequest, signal?: AbortSignal): Promise<CommandResult>;
+    getDebugLocation?(signal?: AbortSignal): Promise<DebugLocation>;
 }

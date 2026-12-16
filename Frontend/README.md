@@ -202,7 +202,12 @@ the backend. The UI is text/ASCII without a permanent map.
 Mit **Alt+Shift+D** oder dem lokalen Textbefehl `debug` lässt sich die Diagnose
 ein- und ausblenden. Sie steht neben der Konsole und auf schmalen Bildschirmen
 darunter. Sie zeigt den aktuellen Konsolenzustand sowie Fehler mit Vorgang,
-Meldung, Fehlercode und verfügbarem HTTP-Status. Ein erfolgreicher Serverbefehl
+Meldung, Fehlercode und verfügbarem HTTP-Status. Unter „Current location“ stehen
+mit aktiver Session zusätzlich Raum, Kachel-Key und Koordinaten `x/y/z` aus
+`GET /api/debug/location`; sie werden nach jedem neuen Konsoleneintrag neu geladen,
+also auch bei Bewegungen innerhalb eines Raums. Im Demo-Modus oder bei einem Fehler
+bleibt nur der Raumname stehen. Tests: `tests/debug-location.test.tsx`.
+Ein erfolgreicher Serverbefehl
 markiert den letzten Befehlsfehler als behoben. Zugangsdaten, rohe HTTP-Antworten
 und Stacktraces werden dort nicht angezeigt.
 

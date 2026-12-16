@@ -160,6 +160,7 @@ body { margin: 0; }
 }
 .ta-debug-panel h2 { margin: 0 0 .75rem; font-size: 1.1rem; }
 .ta-debug-message { white-space: pre-wrap; }
+.ta-debug-position { display: block; color: #a8d9c5; font-size: .9em; }
 .ta-debug-panel dl { margin: 0; }
 .ta-debug-panel dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .5rem; }
 .ta-debug-panel dt { color: #a8d9c5; }

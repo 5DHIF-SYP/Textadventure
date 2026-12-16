@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { maxCommandLength, type GameView } from '../api/types';
+import { maxCommandLength, type DebugLocation, type GameView } from '../api/types';
 import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
 import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
@@ -78,6 +78,7 @@ interface Props {
     onStartSession?: StartSession;
     onLogout?(): void;
     onCommand(text: string): boolean;
+    onLoadDebugLocation?(signal: AbortSignal): Promise<DebugLocation>;
     onRetry(): void;
 }
 
@@ -120,7 +121,7 @@ function LocationEntry({ view }: { view: GameView }) {
     );
 }
 
-export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, schoolSignIn = false, onStartSession, onLogout, onCommand, onRetry }: Props) {
+export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, schoolSignIn = false, onStartSession, onLogout, onCommand, onRetry, onLoadDebugLocation }: Props) {
     const [command, setCommand] = useState('');
     const [recall, setRecall] = useState<CommandRecall>();
     const [selectedPage, setSelectedPage] = useState<{ id: number; entryCount: number } | null>(null);
@@ -492,6 +493,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                             entryCount={entries.length}
                             location={view?.location.name}
                             issue={diagnosticIssue}
+                            loadLocation={fixtureMode ? undefined : onLoadDebugLocation}
                         />
                     )}
                 </div>

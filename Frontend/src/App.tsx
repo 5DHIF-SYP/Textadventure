@@ -1,5 +1,6 @@
+import { useCallback } from 'react';
 import { GameScreen } from './components/GameScreen';
-import { getPlayerSessionsApi, useLocalFixtures } from './api/gameApi';
+import { getGameApi, getPlayerSessionsApi, useLocalFixtures } from './api/gameApi';
 import type { GameApi } from './api/types';
 import type { PlayerSessionApi } from './api/session';
 import { useGame } from './game/useGame';
@@ -14,6 +15,11 @@ function App({
     const activeSessionApi = sessionApi ?? (resolveApi ? undefined : getPlayerSessionsApi());
     const { view, entries, phase, submit, loadView, session, sessionRequired, startSession, connected, diagnosticIssue, logout } =
         useGame(resolveApi, activeSessionApi, !resolveApi && !sessionApi);
+    const loadDebugLocation = useCallback(async (signal: AbortSignal) => {
+        const api = await (resolveApi ?? getGameApi)();
+        if (!api.getDebugLocation) throw new Error('Debug location is unavailable.');
+        return api.getDebugLocation(signal);
+    }, [resolveApi]);
 
     return (
         <GameScreen
@@ -30,6 +36,7 @@ function App({
             onLogout={logout}
             onCommand={submit}
             onRetry={() => void loadView()}
+            onLoadDebugLocation={loadDebugLocation}
         />
     );
 }
