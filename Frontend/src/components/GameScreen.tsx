@@ -16,6 +16,24 @@ import { SessionForm, type StartSession } from './SessionForm';
 import './GameScreen.css';
 import { RoomPanels } from './RoomPanels';
 
+// History IDs increase across commands and events. Only queue new notifications.
+function ActivityPopup({ entries }: { entries: HistoryEntry[] }) {
+    const [seen, setSeen] = useState(() => entries.findLast((entry) => entry.kind !== 'event')?.id ?? -1);
+    const current = entries.find((entry) => entry.id > seen && entry.kind === 'event');
+    const id = current?.id;
+    useEffect(() => {
+        if (id === undefined) return;
+        const timer = window.setTimeout(() => setSeen(id), 4000);
+        return () => window.clearTimeout(timer);
+    }, [id]);
+
+    return (
+        <div className="ta-activity" aria-live="polite" aria-atomic="true" aria-label={uiText.panels.activity}>
+            {current?.kind === 'event' && <div key={id}>{current.text}</div>}
+        </div>
+    );
+}
+
 interface Props {
     view?: GameView;
     entries: HistoryEntry[];
@@ -133,8 +151,6 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     );
     const showRoom = !session?.guest ||
         (firstLookPage !== -1 && currentPageIndex >= firstLookPage);
-    const nextId = pages[currentPageIndex + 1]?.id ?? Infinity;
-    const activity = entries.filter((entry) => entry.kind === 'event' && entry.id < nextId);
     const latest = currentPageIndex === pages.length - 1;
     const saved = pageEntries.findLast((entry) => entry.kind === 'view' || entry.snapshot);
     const snapshot = saved?.kind === 'view' ? saved.view : saved?.snapshot;
@@ -142,7 +158,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const pageCommand = pageEntries[0]?.kind === 'command'
         ? pageEntries[0].text.trim().toLowerCase().replace(/[.!?]+$/, '') : '';
     const showPanels = !sessionRequired && !(session?.guest && showWelcome) &&
-        (showRoom || pageCommand === 'players') && Boolean(pageView || activity.length);
+        (showRoom || pageCommand === 'players') && pageView;
     const appendCurrentView = showRoom && pageView && !pageHasView && pageStartsWithCommand;
 
     const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
@@ -244,7 +260,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     return (
         <div className={['ta-workspace', (mapOpen || debugOpen) && 'ta-workspace-side-panel',
             showPanels && 'ta-with-panels'].filter(Boolean).join(' ')}>
-            {showPanels && <RoomPanels key={currentPage?.id} view={pageView} activity={activity} />}
+            {showPanels && <RoomPanels key={currentPage?.id} view={pageView} />}
             <main className="ta-screen" onKeyDown={navigatePages}>
                 <header className="ta-header">
                     <h1>{uiText.title}</h1>
@@ -306,53 +322,56 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     </dialog>
                 )}
 
-                <div
-                    className="ta-log"
-                    role="log"
-                    aria-label={uiText.history}
-                    aria-keyshortcuts="ArrowLeft ArrowRight A B"
-                    tabIndex={0}
-                    onClick={sessionRequired ? undefined : (event) => event.currentTarget.focus()}
-                >
-                    {sessionRequired && (
-                        <section className="ta-welcome ta-login" aria-labelledby="ta-login-title">
-                            <p className="ta-login-eyebrow">{uiText.login.eyebrow}</p>
-                            <h2 id="ta-login-title">{uiText.login.title}</h2>
-                            <p>{schoolSignIn ? uiText.welcome.start : uiText.login.intro}</p>
-                            {onStartSession && (
-                                <SessionForm schoolSignIn={schoolSignIn} busy={phase === 'loading'} start={onStartSession}
-                                             error={diagnosticIssue?.operation === 'startSession' ? diagnosticIssue.code ?? 'UNKNOWN' : undefined} />
-                            )}
-                        </section>
-                    )}
-                    {showWelcome && (
-                        <section className="ta-welcome" aria-labelledby="ta-welcome-title">
-                            <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
-                            <p>{uiText.welcome.intro}</p>
-                            <p>{uiText.welcome.instructions}</p>
-                            <h3>{uiText.welcome.examplesTitle}</h3>
-                            <ul>
-                                {uiText.welcome.examples.map(({ command, description }) => (
-                                    <li key={command}><code>{command}</code> — {description}</li>
-                                ))}
-                            </ul>
-                        </section>
-                    )}
-                    {pageEntries.map((entry) => (
-                        entry.kind === 'welcome' ||
-                        (entry.kind === 'message' && pageCommand === 'players' &&
-                            (entry.text === uiText.playerList.empty || entry.text.startsWith(uiText.playerList.title))) ? null :
-                            entry.kind === 'view' ? (showRoom && <LocationEntry key={entry.id} view={entry.view} />) :
-                                entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={pageCommand !== 'look' || entry.reply.rejected || !pageView?.objects || !pageView.npcs ? entry.reply : {
-                                    ...entry.reply,
-                                    message: entry.reply.message.replace(/(?:^|\s+)You can see:[^\r\n]*/i, '').trim(),
-                                }} /> :
-                                    <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : undefined}>
-                                        {entry.kind === 'command' && <span aria-hidden="true">&gt; </span>}
-                                        {entry.text}
-                                    </p>
-                    ))}
-                    {appendCurrentView && currentPage && <LocationEntry key={`current-view-${currentPage.id}`} view={pageView} />}
+                <div className="ta-terminal">
+                    <div
+                        className="ta-log"
+                        role="log"
+                        aria-label={uiText.history}
+                        aria-keyshortcuts="ArrowLeft ArrowRight A B"
+                        tabIndex={0}
+                        onClick={sessionRequired ? undefined : (event) => event.currentTarget.focus()}
+                    >
+                        {sessionRequired && (
+                            <section className="ta-welcome ta-login" aria-labelledby="ta-login-title">
+                                <p className="ta-login-eyebrow">{uiText.login.eyebrow}</p>
+                                <h2 id="ta-login-title">{uiText.login.title}</h2>
+                                <p>{schoolSignIn ? uiText.welcome.start : uiText.login.intro}</p>
+                                {onStartSession && (
+                                    <SessionForm schoolSignIn={schoolSignIn} busy={phase === 'loading'} start={onStartSession}
+                                                 error={diagnosticIssue?.operation === 'startSession' ? diagnosticIssue.code ?? 'UNKNOWN' : undefined} />
+                                )}
+                            </section>
+                        )}
+                        {showWelcome && (
+                            <section className="ta-welcome" aria-labelledby="ta-welcome-title">
+                                <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
+                                <p>{uiText.welcome.intro}</p>
+                                <p>{uiText.welcome.instructions}</p>
+                                <h3>{uiText.welcome.examplesTitle}</h3>
+                                <ul>
+                                    {uiText.welcome.examples.map(({ command, description }) => (
+                                        <li key={command}><code>{command}</code> — {description}</li>
+                                    ))}
+                                </ul>
+                            </section>
+                        )}
+                        {pageEntries.map((entry) => (
+                            entry.kind === 'welcome' ||
+                            (entry.kind === 'message' && pageCommand === 'players' &&
+                                (entry.text === uiText.playerList.empty || entry.text.startsWith(uiText.playerList.title))) ? null :
+                                entry.kind === 'view' ? (showRoom && <LocationEntry key={entry.id} view={entry.view} />) :
+                                    entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={pageCommand !== 'look' || entry.reply.rejected || !pageView?.objects || !pageView.npcs ? entry.reply : {
+                                        ...entry.reply,
+                                        message: entry.reply.message.replace(/(?:^|\s+)You can see:[^\r\n]*/i, '').trim(),
+                                    }} /> :
+                                        <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : undefined}>
+                                            {entry.kind === 'command' && <span aria-hidden="true">&gt; </span>}
+                                            {entry.text}
+                                        </p>
+                        ))}
+                        {appendCurrentView && currentPage && <LocationEntry key={`current-view-${currentPage.id}`} view={pageView} />}
+                    </div>
+                    {!sessionRequired && <ActivityPopup entries={entries} />}
                 </div>
 
                 {currentPage && (

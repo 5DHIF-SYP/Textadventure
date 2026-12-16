@@ -1,5 +1,4 @@
 import type { GameView, VisibleEntity } from '../api/types';
-import type { HistoryEntry } from '../game/useGame';
 import { uiText } from './uiText';
 import './RoomPanels.css';
 
@@ -26,18 +25,17 @@ function Roster({ title, members, empty }: {
     );
 }
 
-export function RoomPanels({ view, activity }: { view?: GameView; activity: HistoryEntry[] }) {
+export function RoomPanels({ view }: { view: GameView }) {
     return (
         <aside className="ta-room-panels">
-            <Roster title={uiText.panels.players} members={view?.players} empty={uiText.playerList.empty} />
-            <Roster title={uiText.room.npcs} members={view?.npcs} empty={uiText.room.noNpcs} />
-            <section aria-label={uiText.panels.activity}>
-                <h2>{uiText.panels.activity}</h2>
-                <div className="ta-panel-body" aria-live="polite" tabIndex={0}>
-                    {activity.length ? (
-                        <ol>{activity.toReversed().map((entry) => entry.kind === 'event' &&
-                            <li key={entry.id}>{entry.text}</li>)}</ol>
-                    ) : <p>{uiText.panels.quiet}</p>}
+            <Roster title={uiText.panels.players} members={view.players} empty={uiText.playerList.empty} />
+            <Roster title={uiText.room.npcs} members={view.npcs} empty={uiText.room.noNpcs} />
+            <section aria-label={uiText.room.interactions}>
+                <h2>{uiText.room.interactions}</h2>
+                <div className="ta-panel-body" tabIndex={0}>
+                    {view.interactions?.length ? (
+                        <ol>{view.interactions.map((action) => <li key={action}>{action}</li>)}</ol>
+                    ) : <p>{view.interactions ? uiText.panels.noActions : uiText.panels.unavailable}</p>}
                 </div>
             </section>
         </aside>

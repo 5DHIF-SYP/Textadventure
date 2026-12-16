@@ -73,6 +73,7 @@
         margin: .5rem 0 0;
     }
     .ta-room-panels h2, .ta-panel-body { padding: .45rem; font-size: .78rem; }
+    .ta-room-panels h2 { overflow-wrap: anywhere; }
     .ta-room-panels h2 span { padding: 0 .25rem; }
     .ta-with-panels .ta-screen { margin-top: 0; height: calc(100dvh - 11rem); }
 }

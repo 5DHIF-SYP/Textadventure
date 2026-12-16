@@ -3,7 +3,7 @@ export const uiText = {
     panels: {
         players: 'Players',
         activity: 'Activity',
-        quiet: 'No activity yet.',
+        noActions: 'No interactions available.',
         arrived: (name: string) => name + ' entered the room.',
         left: (name: string) => name + ' left the room.',
         unavailable: 'Not available.',
