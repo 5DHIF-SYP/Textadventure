@@ -13,10 +13,15 @@ import javax.naming.directory.DirContext;
 import javax.naming.directory.InitialDirContext;
 import javax.naming.directory.SearchControls;
 import javax.naming.ldap.LdapName;
+import javax.security.auth.Subject;
+import javax.security.auth.kerberos.KerberosPrincipal;
+import javax.security.auth.login.LoginException;
+import javax.security.sasl.Sasl;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Hashtable;
 import java.util.HexFormat;
+import java.util.concurrent.CompletionException;
 
 import static at.htl.textadventure.application.session.SessionLoginException.Reason.*;
 
@@ -35,29 +40,69 @@ public class ActiveDirectory implements SchoolDirectory {
         var settings = new Hashtable<String, String>();
         settings.put(Context.INITIAL_CONTEXT_FACTORY, "com.sun.jndi.ldap.LdapCtxFactory");
         settings.put(Context.PROVIDER_URL, properties.server());
-        settings.put(Context.SECURITY_AUTHENTICATION, "simple");
-        settings.put(Context.SECURITY_PRINCIPAL, properties.domain() + "\\" + username);
-        settings.put(Context.SECURITY_CREDENTIALS, password);
         settings.put(Context.REFERRAL, "ignore");
         settings.put("com.sun.jndi.ldap.connect.timeout", "3000");
         settings.put("com.sun.jndi.ldap.read.timeout", "3000");
         settings.put("java.naming.ldap.attributes.binary", "objectGUID");
 
         try {
-            DirContext connection = new InitialDirContext(settings);
-            try {
-                return lookupAccount(connection, username);
-            } finally {
-                connection.close();
+            if (properties.kerberosRealm().isEmpty()) {
+                settings.put(Context.SECURITY_AUTHENTICATION, "simple");
+                settings.put(Context.SECURITY_PRINCIPAL, properties.domain() + "\\" + username);
+                settings.put(Context.SECURITY_CREDENTIALS, password);
+                return bindAndLookup(settings, username);
             }
+            settings.put(Context.SECURITY_AUTHENTICATION, "GSSAPI");
+            settings.put(Sasl.QOP, "auth-conf");
+            settings.put(Sasl.SERVER_AUTH, "true");
+            return bindWithKerberos(settings, username, password);
         } catch (AuthenticationException exception) {
+            if (!properties.kerberosRealm().isEmpty()) throw unavailable(exception);
             throw new SessionLoginException(INVALID_CREDENTIALS);
         } catch (NamingException exception) {
-            var cause = exception.getRootCause();
-            LOG.warn("school_ldap.request_failed type={} causeType={}", exception.getClass().getSimpleName(),
-                    cause == null ? "none" : cause.getClass().getSimpleName());
-            throw new SessionLoginException(SCHOOL_LOGIN_UNAVAILABLE);
+            throw unavailable(exception);
+        } catch (LoginException exception) {
+            if (KerberosSchoolLogin.isCredentialRejection(exception)) {
+                throw new SessionLoginException(INVALID_CREDENTIALS);
+            }
+            throw unavailable(exception);
         }
+    }
+
+    private String bindWithKerberos(Hashtable<String, String> settings, String username, String password)
+            throws LoginException, NamingException {
+        var login = KerberosSchoolLogin.login(username, properties.kerberosRealm(), password);
+        try {
+            var subject = login.getSubject();
+            String expectedPrincipal = username + "@" + properties.kerberosRealm();
+            if (subject.getPrincipals(KerberosPrincipal.class).stream()
+                    .noneMatch(principal -> principal.getName().equalsIgnoreCase(expectedPrincipal))) {
+                throw new LoginException("Kerberos principal does not match the school account.");
+            }
+            return Subject.callAs(subject, () -> bindAndLookup(settings, username));
+        } catch (CompletionException exception) {
+            if (exception.getCause() instanceof NamingException naming) throw naming;
+            if (exception.getCause() instanceof RuntimeException runtime) throw runtime;
+            throw exception;
+        } finally {
+            login.logout();
+        }
+    }
+
+    private String bindAndLookup(Hashtable<String, String> settings, String username) throws NamingException {
+        DirContext connection = new InitialDirContext(settings);
+        try {
+            return lookupAccount(connection, username);
+        } finally {
+            connection.close();
+        }
+    }
+
+    private SessionLoginException unavailable(Exception exception) {
+        var cause = exception.getCause();
+        LOG.warn("school_ldap.request_failed type={} causeType={}", exception.getClass().getSimpleName(),
+                cause == null ? "none" : cause.getClass().getSimpleName());
+        return new SessionLoginException(SCHOOL_LOGIN_UNAVAILABLE);
     }
 
     private String lookupAccount(DirContext connection, String username) throws NamingException {

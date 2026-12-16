@@ -33,6 +33,7 @@ services:
       LDAP_SERVER: ${LDAP_SERVER:-}
       LDAP_DOMAIN: ${LDAP_DOMAIN:-}
       BASE_DN: ${BASE_DN:-}
+      LDAP_KERBEROS_REALM: ${LDAP_KERBEROS_REALM:-}
       # School AI; only AI_API_KEY has to be set in .env. Empty key = no AI.
       AI_BASE_URL: ${AI_BASE_URL:-https://carla.htl-kaindorf.at/api}
       AI_MODEL: ${AI_MODEL:-kaindorf/Qwen3.5-9B}

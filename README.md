@@ -133,9 +133,10 @@ data, player accounts and sessions and rebuilds the world from YAML. Everyone
 signs in again after a reset. [Admin API and verification](Backend/README.md#world-administration)
 
 Set `LDAP_SERVER`, `LDAP_DOMAIN`, and `BASE_DN` in the backend environment to
-enable school sign-in. Use the school directory's certificate hostname and a
-CA trusted by the backend JVM, and serve the game over HTTPS outside loopback
-development. [LDAP configuration and verification](Backend/README.md#player-identity-and-sessions)
+enable school sign-in. Set `LDAP_KERBEROS_REALM` to use Kerberos with encrypted
+LDAP in an Active Directory domain. LDAPS is the default.
+Serve the game over HTTPS outside loopback development.
+[LDAP configuration and verification](Backend/README.md#configure-school-sign-in)
 
 School sessions use browser session storage. Guest credentials live in page
 memory. After sign-in, joining as a guest, or reconnecting, the client calls

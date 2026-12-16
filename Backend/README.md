@@ -734,23 +734,37 @@ lowercase name. The chosen display spelling is preserved. Names must contain
 
 ### Configure school sign-in
 
-Set all three variables on the backend, or leave all three empty for guest-only
+Set the three base variables on the backend, or leave all settings empty for guest-only
 operation. Root Compose forwards them from the ignored `.env`. Maven and the
 JAR read them from the process environment. The Kubernetes deployment can read
 them from its optional LDAP Secret.
 
 | Variable | Value |
 |---|---|
-| `LDAP_SERVER` | DNS name on the directory server's certificate, or an `ldaps://` URL with that hostname and optional port. The default LDAPS port is 636. |
-| `LDAP_DOMAIN` | NetBIOS domain from the school's uploader configuration. |
+| `LDAP_SERVER` | Directory server hostname. Use an optional `ldaps://` URL in default mode (port 636) or an optional `ldap://` URL with the server's fully qualified DNS name in Kerberos mode (port 389). |
+| `LDAP_DOMAIN` | NetBIOS domain, for example `SCHOOL`. |
 | `BASE_DN` | LDAP search base containing the school user accounts, in the same AD domain as the bind. |
+| `LDAP_KERBEROS_REALM` | Optional Active Directory Kerberos realm, for example `EXAMPLE.EDU`. Leave empty for LDAPS. |
 
 The backend binds as `DOMAIN\username` over LDAPS using the standard Java TLS
 trust store and host verification. If the school uses a private CA, add its
 approved certificate chain to a truststore available to the backend JVM, and
 set `-Djavax.net.ssl.trustStore` through the deployment configuration.
-The uploader's NTLM configuration can use a raw IP. For this integration,
-use the certificate DNS name or an IP that appears on the certificate.
+Use the directory certificate's DNS name or an IP listed on the certificate.
+
+With `LDAP_KERBEROS_REALM` set, the backend obtains a Kerberos ticket for
+`username@REALM` from the KDC and binds using GSSAPI. It requires server
+authentication and SASL encryption (`auth-conf`) for LDAP. This mode needs
+working Kerberos DNS discovery or a JVM Kerberos configuration, access to the
+KDC (port 88) and LDAP (port 389 by default), synchronized clocks, and an
+`ldap/<server hostname>` service principal in Active Directory. Configure
+explicit discovery through the JVM's `krb5.conf` when needed. For a single
+realm, you can also set both JVM options
+`-Djava.security.krb5.realm=EXAMPLE.EDU` and
+`-Djava.security.krb5.kdc=kdc.example.edu`. Both modes look up the same account
+GUID, so existing school players keep their saves when switching modes within
+the same directory.
+
 The backend reads only the authenticated account's `objectGUID` and stores
 its SHA-256 digest. Only the authentication endpoint handles the school
 username and password. Expose school sign-in over
@@ -769,11 +783,16 @@ proxy logs. The frontend permits HTTP for loopback development only.
 
 `player` contains only `id` and `playerName`. Either creation endpoint returns
 `409 PLAYER_NAME_TAKEN` on a name conflict. Invalid school credentials return
-`401 INVALID_CREDENTIALS`. Missing or unavailable LDAP and TLS failures return
+`401 INVALID_CREDENTIALS`. Missing or unavailable directory configuration, TLS
+failures, and Kerberos infrastructure failures return
 `503 SCHOOL_LOGIN_UNAVAILABLE`. When the concurrent LDAP bind limit is reached, the endpoint returns
 `429 TOO_MANY_LOGIN_ATTEMPTS`. Malformed requests and invalid nicknames return
 `400`. Use a single Authorization header for authenticated requests. Missing
 or invalid bearer tokens return `401` with `WWW-Authenticate: Bearer`.
+
+Run `./mvnw -B -Dtest=ActiveDirectoryTest,SchoolLdapPropertiesTest,SessionControllerTest test`
+for simulated bind and API tests. After deployment, test through HTTPS with a
+school account to verify the directory's Kerberos or LDAPS configuration.
 
 Session tokens come from 32 random bytes, and PostgreSQL stores only the
 SHA-256 hashes. Expiry is absolute. School tokens default to 30 days

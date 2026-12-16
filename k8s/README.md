@@ -84,8 +84,11 @@ Configuration that `compose.yaml` takes from the environment is set directly in 
 
 Set the `server`, `domain` and `base-dn` keys of the `textadventure-ldap` Secret
 to the school's `LDAP_SERVER`, `LDAP_DOMAIN` and `BASE_DN` values. Restart the
-backend deployment after updating them. The backend pod needs network access
-to LDAPS and a JVM truststore that trusts the directory certificate. Plan the V8
+backend deployment after updating them. For LDAPS, the pod needs access to the
+directory and a JVM truststore that trusts its certificate. To use encrypted
+Kerberos LDAP, also set the `kerberos-realm` key and use the directory server's
+fully qualified DNS hostname for `server`. The pod needs KDC and LDAP network
+access and the JVM must be able to locate the KDC. Plan the V8
 upgrade with the backend/frontend rollout because it retires the old name-only
 saves.
 [LDAP setup and smoke test](../Backend/README.md#player-identity-and-sessions)
