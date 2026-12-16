@@ -102,7 +102,11 @@ adding an ellipsis. Widening the window restores its normal size.
 
 ### Room panels (E13-01, E13-05, E13-07, E13-08)
 
-Guests see the welcome page until they enter `look`. Players and People show
+Guests start with the welcome page alone. Any first command opens all three
+panels, including a rejected command or a local map or debug command. Rejected
+commands keep the current room data. Only the guest welcome page hides the
+room overview. A first move such as `go north` immediately shows the destination,
+directions and visible objects (E02-05, E13-05). Players and People show
 the visible players and NPCs beside the terminal. The local `players` command
 uses the same panel. Possible interactions lists the actions for the selected page.
 Activity messages fade in and out at the bottom of the terminal, one every
