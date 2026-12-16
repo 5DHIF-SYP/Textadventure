@@ -12,7 +12,7 @@ public record WorldContentSource(WorldContentProperties properties, StoryIntegra
     }
 
     public Content load() {
-        var world = WorldStoryBindings.connectFloors(new WorldYamlLoader().load(properties.path()), settings);
+        var world = WorldStoryBindings.apply(new WorldYamlLoader().load(properties.path()), settings);
         return new Content(world, new GameplayYamlLoader(settings).load(properties.path(), world));
     }
 

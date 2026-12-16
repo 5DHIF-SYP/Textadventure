@@ -32,6 +32,8 @@ it.each(['map', ' Map ', 'MAP', 'show map', 'open map'])('opens the map for "%s"
 
     const map = await screen.findByRole('region', { name: 'School map' });
     expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.eg);
+    expect(map.querySelector('pre')?.textContent).toContain('#WU');
+    expect(map.querySelector('pre')?.textContent).not.toContain('#WV');
     expect(screen.queryByRole('button', { name: 'Show map' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Hide map' })).toBeNull();
     expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view']);

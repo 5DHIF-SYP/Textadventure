@@ -100,7 +100,7 @@ class SchoolStoryIntegrationTest {
             game.ok("take 24 coins");game.goNpc("staff-rosie");
             game.ok("exchange 10 coins for DS with staff-rosie");game.ok("exchange 1 DS for LS with staff-rosie");
             game.ok("buy 2 musical-tickets from staff-rosie");assertThat(game.inventory()).containsEntry("musical-tickets",2).doesNotContainKeys("coin","dixi-sticker","lumbus-sticker");
-            game.goNpc("teacher-lr");game.ok("talk to teacher-lr");game.ok("answer 1 to teacher-lr");game.ok("answer 1 to teacher-lr");
+            game.goNpc("teacher-lr");game.ok("talk to Mr. Loibner");game.ok("answer 1 to Mr. Loibner");game.ok("answer 1 to teacher-lr");
             game.ok("drop musical-tickets");game.rejects("answer 1 to teacher-lr",RejectionCode.NOT_CARRIED);
             assertThat(game.inventory()).doesNotContainKey("bunker-key");game.ok("take musical-tickets");game.ok("answer 1 to teacher-lr");
             assertThat(game.inventory()).containsEntry("bunker-key",1).doesNotContainKey("musical-tickets");
@@ -111,14 +111,19 @@ class SchoolStoryIntegrationTest {
             game.go("l-wl-38-3");game.rejects("take answer-key",RejectionCode.NOT_HERE);
             game.ok("use repaired-ladder on top-shelf");assertThat(game.inventory()).containsEntry("answer-key",1);
             assertThat(game.command("use repaired-ladder on top-shelf").outcome()).isEqualTo(GameCommandResult.Outcome.REJECTED);
-            game.goNpc("teacher-lr");game.ok("answer 2 to teacher-lr");assertThat(game.inventory()).doesNotContainKey("bunker-key");
+            game.goNpc("teacher-lr");game.ok("answer 2 to Mr. Loibner");assertThat(game.inventory()).doesNotContainKey("bunker-key");
             assertThat(app.getBean(JdbcTemplate.class).queryForObject("SELECT status FROM player_quest_progress WHERE player_id=? AND quest_key='steal-math-answer-key'",String.class,player.id())).isEqualTo("COMPLETED");
             assertThat(game.state().world().claimedObjects()).contains("top-shelf");
+            game.go("eg-hallway-38-22");
+            assertThat(game.ok("look").view().directions()).containsEntry(Direction.EAST, "WU");
+            assertThat(game.ok("go east").view().location().name()).isEqualTo("WU");
         }
         try(var app=boot("story",STORY)) {
             var game=new Game(app,app.getBean(PlayerSessionService.class).authenticate(token).player());
             assertThat(game.inventory()).containsEntry("answer-key",1).doesNotContainKeys("bunker-key","broken-ladder","ladder-parts");
             assertThat(game.state().world().claimedObjects()).contains("top-shelf");
+            assertThat(game.state().player().tileKey()).isEqualTo("wv-39-22");
+            assertThat(game.ok("look").view().location().name()).isEqualTo("WU");
             clock.advance(5);app.getBean(WorldTimelineService.class).refresh(WORLD);app.getBean(WorldTimelineService.class).refresh(WORLD);
             assertThat(game.state().world().itemsOn("cafe-31-19")).containsEntry("coin",1);
         }

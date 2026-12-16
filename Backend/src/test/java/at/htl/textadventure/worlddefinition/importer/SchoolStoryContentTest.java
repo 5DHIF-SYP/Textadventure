@@ -39,10 +39,16 @@ class SchoolStoryContentTest {
     @Test void e1205FinalAuthoredContentLoadsWithoutChangingAnySource() throws Exception {
         var path=Path.of("../Story/content-yaml"); var source=new TreeMap<String,String>();
         try(var files=Files.list(path)) { for(var file:files.filter(p -> p.toString().endsWith(".yaml")).toList()) source.put(file.getFileName().toString(),Files.readString(file)); }
-        var world=WorldStoryBindings.connectFloors(new WorldYamlLoader().load(path),at.htl.textadventure.config.StoryIntegrationProperties.defaults());
+        var world=WorldStoryBindings.apply(new WorldYamlLoader().load(path),at.htl.textadventure.config.StoryIntegrationProperties.defaults());
         var definitions=new GameplayYamlLoader().load(path,world);
         assertThat(world.tiles()).hasSizeGreaterThanOrEqualTo(433);assertThat(world.rooms()).hasSizeGreaterThanOrEqualTo(145);
         assertThat(world.world().startTileKey()).isEqualTo("main-hall-29-24");
+        assertThat(world.rooms().stream().filter(room -> room.roomKey().equals("wv")).findFirst())
+                .hasValueSatisfying(room -> {
+                    assertThat(room.name()).isEqualTo("WU");
+                    assertThat(room.description()).isEqualTo("WU - WU");
+                });
+        assertThat(world.tiles()).anyMatch(tile -> tile.tileKey().equals("wv-39-22") && tile.roomKey().equals("wv"));
         assertThat(definitions.npcs()).hasSizeGreaterThanOrEqualTo(9);assertThat(definitions.quests()).hasSizeGreaterThanOrEqualTo(1);assertThat(definitions.schedules()).hasSizeGreaterThanOrEqualTo(9);
         for(var entry:source.entrySet()) assertThat(Files.readString(path.resolve(entry.getKey()))).isEqualTo(entry.getValue());
         var seen=new HashSet<String>(); var queue=new ArrayDeque<String>(); queue.add(world.world().startTileKey());

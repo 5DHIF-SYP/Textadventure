@@ -12,7 +12,7 @@ import static org.assertj.core.api.Assertions.*;
 
 class SchoolStoryRulesTest {
     private final GameContent content=load();
-    private static GameContent load(){var path=Path.of("../Story/content-yaml");var world=WorldStoryBindings.connectFloors(new WorldYamlLoader().load(path),StoryIntegrationProperties.defaults());return GameplayYamlLoader.content(new GameplayYamlLoader().load(path,world),world);}
+    private static GameContent load(){var path=Path.of("../Story/content-yaml");var world=WorldStoryBindings.apply(new WorldYamlLoader().load(path),StoryIntegrationProperties.defaults());return GameplayYamlLoader.content(new GameplayYamlLoader().load(path,world),world);}
     private GameState start(Map<String,Integer> inventory){return new GameState(new PlayerState("cafe-31-19",inventory,Map.of()),WorldState.initial(content));}
     private void rejected(Runnable action){assertThatThrownBy(action::run).isInstanceOf(ItemGrants.Rejected.class);}
 
@@ -34,6 +34,24 @@ class SchoolStoryRulesTest {
         var offered=((EngineResult.Accepted)engine.execute(new EngineRequest(shown.updatedState(),new GameCommand.Choose("teacher-lr",1)))).updatedState();
         var missing=offered.withPlayer(offered.player().withInventory(Map.of()));
         assertThat(((EngineResult.Rejected)engine.execute(new EngineRequest(missing,new GameCommand.Choose("teacher-lr",1)))).code()).isEqualTo(RejectionCode.NOT_CARRIED);
+        var repeated = (EngineResult.Accepted) engine.execute(new EngineRequest(missing, new GameCommand.Talk("teacher-lr")));
+        assertThat(repeated.updatedState().player().shownDialogNodes()).containsEntry("teacher-lr", "key-ask");
+        assertThat(repeated.messages().toString()).contains("2: Leave").doesNotContain("Give him the musical tickets");
+        assertThat(((EngineResult.Accepted) engine.execute(new EngineRequest(repeated.updatedState(),
+                new GameCommand.Choose("teacher-lr", 2)))).updatedState().player().shownDialogNodes()).isEmpty();
+    }
+
+    @Test void e0602RepeatingTalkWithRosieKeepsHerMenuAndAllowsAnotherConversation() {
+        var engine = new DefaultGameEngine(content);
+        var talk = new GameCommand.Talk("Rosie");
+        var first = (EngineResult.Accepted) engine.execute(new EngineRequest(start(Map.of()), talk));
+        var repeated = (EngineResult.Accepted) engine.execute(new EngineRequest(first.updatedState(), talk));
+        assertThat(repeated.messages()).isEqualTo(first.messages());
+        var buy = (EngineResult.Accepted) engine.execute(new EngineRequest(repeated.updatedState(), new GameCommand.Choose("Rosie", 2)));
+        assertThat(buy.updatedState().player().shownDialogNodes()).containsEntry("staff-rosie", "buy");
+        var menu = (EngineResult.Accepted) engine.execute(new EngineRequest(buy.updatedState(), new GameCommand.Choose("Rosie", 1)));
+        var leave = (EngineResult.Accepted) engine.execute(new EngineRequest(menu.updatedState(), new GameCommand.Choose("Rosie", 4)));
+        assertThat(engine.execute(new EngineRequest(leave.updatedState(), talk)).messages()).isEqualTo(first.messages());
     }
 
     @Test void e0506E1802E1803TradesUseApprovedRatesTaxChangeAndAtomicStackChecks() {

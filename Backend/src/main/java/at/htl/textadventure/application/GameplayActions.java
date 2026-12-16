@@ -98,8 +98,9 @@ public class GameplayActions {
         return after.containsKey(key) && after.get(key).status().equals("COMPLETED") && (!before.containsKey(key) || !before.get(key).status().equals("COMPLETED"));
     }
     private Optional<String> resolveNpc(GameContent content,GameState state,String reference) {
-        var result=TargetResolver.resolve(reference,state.world().npcsOn(state.player().tileKey()).stream().map(content::npc).flatMap(Optional::stream)
-                .map(n -> new TargetResolver.Candidate<>(n.key(),n.name(),n.key())).toList());
+        var result=TargetResolver.resolveNpc(reference,state.world().npcsOn(state.player().tileKey()).stream().map(content::npc).flatMap(Optional::stream)
+                .map(n -> new TargetResolver.Candidate<>(n.key(),n.name(),n.key())).toList(),
+                key -> content.npc(key).isPresent() || content.item(key).isPresent() || content.object(key).isPresent());
         return result instanceof TargetResolver.Found<String> found?Optional.of(found.value()):Optional.empty();
     }
     private void apply(EventDefinition event,Effects effects,GameContent content,GameplayDefinitions definitions,

@@ -120,6 +120,9 @@ changed in the current room, the history adds one concise line; unchanged views
 stay silent. Notifications during command processing are coalesced and
 refreshed afterward, so the player's own command response is not duplicated.
 Older refreshes are cancelled so they cannot overwrite a newer command response.
+If a background room refresh fails, the command field stays available. A later
+push refresh or the five-second clock poll refreshes the current room’s NPCs and
+interactions without adding a new room entry to the log (`E06-06`, `E13-08`).
 Quest details arrive through command replies, not a second event protocol.
 
 Both `nginx/default.conf.template` (component image) and `Docker/nginx.conf`
@@ -161,7 +164,8 @@ append developer API documentation to the player's conversation (`E13-02`,
 Before leaving the starting room or on any visit to Main Hall, type `map`,
 `show map` or `open map` to open the school grid beside the console output.
 Use `map eg` or `map og` to choose a floor and `hide map` to close it.
-Changing rooms also closes the map. The diagrams follow
+Changing rooms also closes the map. The ground-floor grid labels Wurzinger’s
+office `WU`. The diagrams follow
 `Story/map/grid_map_sketch.md`; the frontend ships a text copy and does not receive
 live player coordinates yet. These local commands do not call the backend
 (`E13-03`, `E13-04`). Run `npm test -- tests/help-command.test.tsx` to verify

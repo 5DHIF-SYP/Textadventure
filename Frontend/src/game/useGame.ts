@@ -121,6 +121,17 @@ export function useGame(
         append({ kind: 'view', view: current });
     }, [append]);
 
+    const refreshRoomEntry = useCallback((current: GameView) => {
+        setEntries((previous) => {
+            const index = previous.findLastIndex((entry) => entry.kind === 'view');
+            const latest = previous[index];
+            if (latest?.kind !== 'view' || !sameRoom(latest.view, current)) return previous;
+            const next = [...previous];
+            next[index] = { ...latest, view: current };
+            return next;
+        });
+    }, []);
+
     const requestView = useCallback(() => {
         if (activeRequest.current) return;
         const controller = new AbortController();
@@ -263,19 +274,8 @@ export function useGame(
             if (controller.signal.aborted) return;
             handledRealtime.current = pendingRealtime.revision;
             setView(current);
-            if (view && sameRoom(view, current)) {
-                setEntries((previous) => {
-                    let latestViewIndex = -1;
-                    previous.forEach((entry, index) => {
-                        if (entry.kind === 'view' && sameRoom(entry.view, current)) latestViewIndex = index;
-                    });
-                    if (latestViewIndex < 0) return previous;
-                    const next = [...previous];
-                    const latest = next[latestViewIndex];
-                    if (latest?.kind === 'view') next[latestViewIndex] = { ...latest, view: current };
-                    return next;
-                });
-            }
+            if (view && sameRoom(view, current)) refreshRoomEntry(current);
+            setDiagnosticIssue((issue) => issue?.operation === 'refreshView' ? undefined : issue);
             const events = pendingRealtime.events.filter((item) => item.type === 'state-changed');
             if (!events.length) return;
             const displayed = new Set<string>();
@@ -294,10 +294,9 @@ export function useGame(
         }).catch((error: unknown) => {
             if (controller.signal.aborted) return;
             setDiagnosticIssue(requestIssue('refreshView', error));
-            setPhase('offline');
         });
         return () => controller.abort();
-    }, [append, pendingRealtime, phase, resolveApi, sessionRequired, session, view]);
+    }, [append, pendingRealtime, phase, refreshRoomEntry, resolveApi, sessionRequired, session, view]);
 
     useEffect(() => {
         if (!hasView || phase !== 'ready' || sessionRequired) return;
@@ -307,13 +306,18 @@ export function useGame(
         const timer = window.setInterval(async () => {
             if (refreshing || activeRequest.current) return;
             refreshing = true;
+            const lastPushRefresh = handledRealtime.current;
             try {
                 const api = await resolveApi();
                 controller.signal.throwIfAborted();
-                const { gameTime } = await api.getView(controller.signal);
-                if (!controller.signal.aborted && !activeRequest.current && gameTime) {
-                    setView((current) => current && { ...current, gameTime });
-                }
+                const current = await api.getView(controller.signal);
+                if (controller.signal.aborted || activeRequest.current || handledRealtime.current !== lastPushRefresh) return;
+                setView((previous) => {
+                    if (!previous || sameRoom(previous, current)) return current;
+                    return current.gameTime ? { ...previous, gameTime: current.gameTime } : previous;
+                });
+                refreshRoomEntry(current);
+                setDiagnosticIssue((issue) => issue?.operation === 'refreshView' ? undefined : issue);
             } catch {
                 // Preserve the console and last known time on a failed refresh.
             } finally {
@@ -325,7 +329,7 @@ export function useGame(
             window.clearInterval(timer);
             controller.abort();
         };
-    }, [hasView, phase, resolveApi, sessionRequired]);
+    }, [hasView, phase, refreshRoomEntry, resolveApi, sessionRequired]);
 
     const submit = useCallback((command: string) => {
         if (!command.trim() || phase !== 'ready' || activeRequest.current) return false;

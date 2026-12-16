@@ -333,8 +333,7 @@ public class DefaultGameEngine implements GameEngine {
     // ----------------------------------------------------------------- talk
 
     /**
-     * Shows the NPC's current dialog node (E06-02). Each further "talk" moves on to the node of
-     * the first answer that continues the conversation. Progress is stored per player (E06-08).
+     * Shows the NPC's current dialog node (E06-02). Progress is stored per player (E06-08).
      */
     private EngineResult talk(GameState state, String target) {
         String tile = state.player().tileKey();
@@ -343,7 +342,7 @@ public class DefaultGameEngine implements GameEngine {
             candidates.add(new Candidate<>(npc.key(), npc.name(), npc));
         }
 
-        return switch (resolve(target, candidates)) {
+        return switch (TargetResolver.resolveNpc(target, candidates, this::isStableKey)) {
             case Found<NpcDefinition> found -> converse(state, found.value());
             case Ambiguous<NpcDefinition> ambiguous -> ambiguous(ambiguous.names());
             case NotFound<NpcDefinition> ignored -> new EngineResult.Rejected(RejectionCode.NOT_HERE);
@@ -351,20 +350,26 @@ public class DefaultGameEngine implements GameEngine {
     }
 
     private EngineResult converse(GameState state, NpcDefinition npc) {
-        Optional<DialogDefinition> dialog = npc.dialogKey().flatMap(content::dialog);
-        if (dialog.isEmpty()) {
+        var definition = npc.dialogKey().flatMap(content::dialog);
+        if (definition.isEmpty()) {
             return accepted(state, EngineMessage.of(MessageKeys.TALK_SILENT, npc.name()));
         }
-        var shown=Optional.ofNullable(state.player().shownDialogNodes().get(npc.key())).flatMap(dialog.get()::node);
-        if(shown.isPresent() && !shown.get().choices().isEmpty()) {
-            var next=shown.get().choices().stream().filter(c -> c.requiredItemKey().isEmpty() || state.player().inventory().containsKey(c.requiredItemKey().get()))
-                    .map(DialogDefinition.Choice::nextNodeKey).flatMap(Optional::stream).findFirst();
-            return showNode(state,npc,next.flatMap(dialog.get()::node).orElse(shown.get()));
+        var dialog = definition.orElseThrow();
+        var shown = dialog.node(state.player().shownDialogNodes().get(npc.key()));
+        if (shown.isEmpty()) {
+            // Older saves can have a continuation without a last shown node.
+            return showNode(state, npc, dialog.node(state.player().dialogNodes().get(npc.key())).orElse(dialog.start()));
         }
-        DialogDefinition.Node node = Optional.ofNullable(state.player().dialogNodes().get(npc.key()))
-                .flatMap(dialog.get()::node)
-                .orElse(dialog.get().start());
-        return showNode(state,npc,node);
+
+        var node = shown.orElseThrow();
+        var continuations = node.choices().stream()
+                .map(DialogDefinition.Choice::nextNodeKey).flatMap(Optional::stream).distinct().toList();
+        if (continuations.isEmpty()) return showNode(state, npc, dialog.start());
+
+        // Keep the shortcut for a single unconditional route. Branches and item-gated steps need an answer.
+        boolean needsAnswer = continuations.size() > 1 || node.choices().stream()
+                .anyMatch(choice -> choice.nextNodeKey().isPresent() && choice.requiredItemKey().isPresent());
+        return showNode(state, npc, needsAnswer ? node : dialog.node(continuations.getFirst()).orElseThrow());
     }
 
     private EngineResult showNode(GameState state,NpcDefinition npc,DialogDefinition.Node node) {
@@ -381,13 +386,11 @@ public class DefaultGameEngine implements GameEngine {
         }
         granted=learnFacts(granted,node.text(),Optional.empty());
         messages.add(EngineMessage.of(MessageKeys.TALK, npc.name(), node.text()));
-        var inventory=granted.player().inventory();
-        if (!node.choices().isEmpty()) {
-            messages.add(EngineMessage.of(MessageKeys.TALK_CHOICES,
-                    String.join(" / ", java.util.stream.IntStream.range(0,node.choices().size())
-                            .filter(i -> node.choices().get(i).requiredItemKey().isEmpty() || inventory.containsKey(node.choices().get(i).requiredItemKey().get()))
-                            .mapToObj(i -> (i+1) + ": " + node.choices().get(i).text()).toList())));
-        }
+        var inventory = granted.player().inventory();
+        var answers = java.util.stream.IntStream.range(0, node.choices().size())
+                .filter(i -> node.choices().get(i).requiredItemKey().filter(key -> !inventory.containsKey(key)).isEmpty())
+                .mapToObj(i -> (i + 1) + ": " + node.choices().get(i).text()).toList();
+        if (!answers.isEmpty()) messages.add(EngineMessage.of(MessageKeys.TALK_CHOICES, String.join(" / ", answers), npc.name()));
         String nextNode = node.choices().stream()
                 .map(DialogDefinition.Choice::nextNodeKey)
                 .flatMap(Optional::stream)
@@ -400,7 +403,7 @@ public class DefaultGameEngine implements GameEngine {
 
     private EngineResult choose(GameState state,GameCommand.Choose command) {
         var candidates=npcsOn(state,state.player().tileKey()).stream().map(n -> new Candidate<>(n.key(),n.name(),n)).toList();
-        return switch(resolve(command.npc(),candidates)) {
+        return switch(TargetResolver.resolveNpc(command.npc(), candidates, this::isStableKey)) {
             case Found<NpcDefinition> found -> {
                 var npc=found.value(); var dialog=npc.dialogKey().flatMap(content::dialog);
                 var shown=dialog.flatMap(d -> d.node(state.player().shownDialogNodes().get(npc.key())));
@@ -440,7 +443,7 @@ public class DefaultGameEngine implements GameEngine {
         if (item.rejection() != null) return item.rejection();
         var candidates = npcsOn(state,state.player().tileKey()).stream()
                 .map(n -> new Candidate<>(n.key(),n.name(),n)).toList();
-        return switch (resolve(command.npc(),candidates)) {
+        return switch (TargetResolver.resolveNpc(command.npc(), candidates, this::isStableKey)) {
             case Found<NpcDefinition> found -> {
                 var delivery = at.htl.textadventure.domain.QuestProgressRules.delivery(content.quests(),request.quests(),
                         item.item().key(),found.value().key(),state.player().inventory());

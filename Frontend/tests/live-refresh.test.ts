@@ -3,13 +3,13 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { subscribeToGameEvents } from '../src/api/events';
 import type { GameEvent } from '../src/api/events';
-import type { GameApi } from '../src/api/types';
+import type { GameApi, GameView } from '../src/api/types';
 import type { PlayerSessionApi } from '../src/api/session';
 import { useGame } from '../src/game/useGame';
 import views from '../src/mocks/views.json';
 
 vi.mock('../src/api/events', () => ({ subscribeToGameEvents: vi.fn() }));
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers(); });
 const event: GameEvent = { protocolVersion: 1, streamId: '12345678-1234-1234-1234-123456789abc', sequence: 1,
     type: 'state-changed', notificationId: '87654321-1234-1234-1234-123456789abc', emittedAt: '2026-12-02T12:00:00Z',
     roomKey: 'main-hall', message: 'probe2 picked up the Chalk' };
@@ -111,6 +111,59 @@ it('resynchronizes after reconnect without adding transport metadata to history'
     await waitFor(() => expect(result.current.view).toEqual(views.corridor));
     expect(result.current.entries.some((entry) => entry.kind === 'event')).toBe(false);
     unmount(); expect(stop).toHaveBeenCalledTimes(1);
+});
+
+it('keeps commands enabled when an NPC refresh fails and updates the room on the next poll (E06-06, E13-08)', async () => {
+    vi.useFakeTimers();
+    let receive!: (event: GameEvent) => void;
+    vi.mocked(subscribeToGameEvents).mockImplementation((callback) => { receive = callback; return () => undefined; });
+    const before = { ...hall, interactions: ['Talk to Hall Monitor'] };
+    const after = { ...before, npcs: [], interactions: [] };
+    const api: GameApi = {
+        getView: vi.fn().mockResolvedValueOnce(before).mockRejectedValueOnce(new Error('View unavailable')).mockResolvedValue(after),
+        sendCommand: vi.fn(),
+    };
+    const sessions: PlayerSessionApi = { getCurrent: async () => ({ playerName: 'Ari' }), create: vi.fn() };
+    const resolveApi = async () => api;
+    const { result } = renderHook(() => useGame(resolveApi, sessions, true));
+    await act(async () => {});
+
+    await act(async () => receive(event));
+    expect(result.current.diagnosticIssue?.operation).toBe('refreshView');
+    expect(result.current.phase).toBe('ready');
+    expect(result.current.view).toEqual(before);
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    expect(result.current.view).toEqual(after);
+    expect(result.current.entries.filter((entry) => entry.kind === 'view')).toMatchObject([{ view: after }]);
+    expect(result.current.diagnosticIssue).toBeUndefined();
+    expect(api.sendCommand).not.toHaveBeenCalled();
+});
+
+it('keeps the newer pushed NPC list when an earlier poll finishes late', async () => {
+    vi.useFakeTimers();
+    let receive!: (event: GameEvent) => void;
+    let finishPoll!: (view: GameView) => void;
+    vi.mocked(subscribeToGameEvents).mockImplementation((callback) => { receive = callback; return () => undefined; });
+    const after = { ...hall, npcs: [], interactions: [] };
+    const api: GameApi = {
+        getView: vi.fn().mockResolvedValueOnce(hall)
+            .mockImplementationOnce(() => new Promise((resolve) => { finishPoll = resolve; }))
+            .mockResolvedValue(after),
+        sendCommand: vi.fn(),
+    };
+    const sessions: PlayerSessionApi = { getCurrent: async () => ({ playerName: 'Ari' }), create: vi.fn() };
+    const resolveApi = async () => api;
+    const { result } = renderHook(() => useGame(resolveApi, sessions, true));
+    await act(async () => {});
+
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    await act(async () => receive(event));
+    expect(result.current.view).toEqual(after);
+
+    await act(async () => finishPoll(hall));
+    expect(result.current.view).toEqual(after);
+    expect(result.current.entries.filter((entry) => entry.kind === 'view')).toMatchObject([{ view: after }]);
 });
 
 it('cancels a stale refresh when a command starts so it cannot overwrite the newer result', async () => {

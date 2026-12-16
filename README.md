@@ -59,6 +59,10 @@ without rewriting story files. The configurable floor connection runs south from
 is archived and its players/items relocated once; saved inventories, quest progress
 and clocks are preserved. Other removed stable keys still fail import.
 
+Wurzinger’s office appears as **WU** in room output, directions and the ground-floor
+map (`E03-01`, `E13-04`, `E13-05`). Startup updates the display label using the existing
+room and tile keys.
+
 The YAML's prose about debt, haunting and being caught/reset has no executable
 triggers or rules yet. Those passages remain story text; this integration does not
 invent mechanics for them. NPC views show their public opening sentence, keeping
@@ -172,8 +176,13 @@ and basic lifecycle. Additional authored quests can use `HAND_OVER_ITEM` with
 story source is preserved; the current integration contract is documented above
 and in [the backend README](Backend/README.md).
 
-Numbered dialogue answers can be selected with `answer <number> to <npc>`;
-conversation choices and once-only gifts persist separately per player.
+Dialogue prompts show how to select a numbered answer with `answer <number> to <npc>`.
+Use an answer to take a branch or choose an item-gated option. Talking again after
+a dialogue ends opens it from the start. Common titles work in NPC commands, as in
+`talk to Mr. Loibner`. Choices and once-only gifts persist separately per player
+(`E06-02`, `E06-08`). A failed background refresh leaves commands available while
+the frontend retries the visible room. Verify with the backend and frontend test
+commands below.
 Views list authored interactions for visible objects/items/NPCs.
 Objects can explicitly allow examine/use/open. `open <object>` and using the
 required key persist shared unlocks; connections can reference the same door from

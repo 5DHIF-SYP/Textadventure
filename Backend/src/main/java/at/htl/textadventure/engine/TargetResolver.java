@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 /**
  * Finds what the player means: "chalk", "the chalk" or the stable key {@code chalk}.
@@ -19,6 +20,7 @@ import java.util.function.Predicate;
  * Several equally good matches are reported as ambiguous instead of guessing (E01-07).
  */
 public final class TargetResolver {
+    private static final Pattern NPC_TITLE = Pattern.compile("(?i)^(?:mr|mrs|ms|miss|dr|prof)\\.?\\s+");
 
     private TargetResolver() {
     }
@@ -42,6 +44,14 @@ public final class TargetResolver {
     /** Like {@link #resolve(String, List, Predicate)} without the check for stable keys elsewhere in the game. */
     public static <T> Resolution<T> resolve(String reference, List<Candidate<T>> candidates) {
         return resolve(reference, candidates, key -> false);
+    }
+
+    public static <T> Resolution<T> resolveNpc(String reference, List<Candidate<T>> candidates,
+                                              Predicate<String> isStableKey) {
+        var result = resolve(reference, candidates, isStableKey);
+        if (!(result instanceof NotFound<?>) || isStableKey.test(reference)) return result;
+        var title = NPC_TITLE.matcher(reference);
+        return title.lookingAt() ? resolve(reference.substring(title.end()), candidates, isStableKey) : result;
     }
 
     public static <T> Resolution<T> resolve(String reference, List<Candidate<T>> candidates,

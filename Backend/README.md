@@ -209,8 +209,11 @@ See [the YAML contract and examples](../Story/content-yaml/README.md) before aut
   markers and the last shown node persist independently. `answer <number> to <npc>`
   (alias `choose <number> with <npc>`) selects only an offered numbered answer from
   that visible NPC's last shown node. A null nextNodeKey ends/resets the conversation;
-  grants remain claimed. For compatibility another `talk` still follows the first
-  continuing choice. Invalid answers leave all progress unchanged. Visible object
+  grants remain claimed. Another `talk` follows a single unconditional continuation
+  for compatibility, repeats the prompt at branches or item-gated steps, and starts
+  again at the opening node after a terminal line. Prompts include the command to
+  select an answer. Common titles such as `Mr.` are accepted in talk, answer and
+  handover commands. Invalid answers leave all progress unchanged. Visible object
   interactions are included in the optional view `interactions` list using resource
   strings already supported by the frontend.
   Grant markers survive drops and restarts. Quest `HAND_OVER_ITEM` accepts only the
@@ -243,6 +246,13 @@ See [the YAML contract and examples](../Story/content-yaml/README.md) before aut
   commit independently of player input. It derives the current interval after
   downtime rather than replaying obsolete intermediate moves. Legacy schema-1
   weekday schedules now execute under the explicit final-story approval (E06-07).
+
+The campus import corrects Wurzinger’s office label to `WU` using the existing
+`wv` room and `wv-39-22` tile keys. Regular startup synchronization applies the
+display correction to existing worlds and preserves saved positions.
+Run `.\mvnw.cmd -B "-Dtest=SchoolStoryContentTest,SchoolStoryRulesTest,SchoolStoryIntegrationTest" test`
+from `Backend/` with Docker to verify dialogue choices, the imported label and
+saved office positions across restart (`E03-01`, `E06-02`, `E06-08`).
 
 `WorldTimelineService` starts ticking after application readiness, every 1000 ms
 by default. Configure `game.timeline.tick-ms` / `GAME_TIMELINE_TICK_MS` and
