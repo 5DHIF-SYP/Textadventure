@@ -10,12 +10,13 @@ import { uiText } from '../components/uiText';
 import { commandHistoryEntry } from './history';
 import type { HistoryEntry as Reply } from './history';
 
-type NewEntry =
+type NewEntry = (
     | { kind: 'command' | 'message'; text: string }
     | { kind: 'welcome'; text: string }
     | { kind: 'view'; view: GameView }
     | { kind: 'event'; eventType: 'world' | 'message' | 'system'; text: string }
-    | { kind: 'reply'; reply: Reply };
+    | { kind: 'reply'; reply: Reply }
+) & { snapshot?: GameView };
 
 export type HistoryEntry = NewEntry & { id: number };
 export type GamePhase = 'loading' | 'ready' | 'sending' | 'offline';
@@ -109,7 +110,6 @@ export function useGame(
     const nextId = useRef(1);
     const [pendingRealtime, setPendingRealtime] = useState<{ revision: number; events: GameEvent[]; session: PlayerSession }>();
     const handledRealtime = useRef(0);
-    const hasView = Boolean(view);
 
     const append = useCallback((entry: NewEntry) => {
         const item: HistoryEntry = { ...entry, id: nextId.current++ };
@@ -120,17 +120,6 @@ export function useGame(
         setView(current);
         append({ kind: 'view', view: current });
     }, [append]);
-
-    const refreshRoomEntry = useCallback((current: GameView) => {
-        setEntries((previous) => {
-            const index = previous.findLastIndex((entry) => entry.kind === 'view');
-            const latest = previous[index];
-            if (latest?.kind !== 'view' || !sameRoom(latest.view, current)) return previous;
-            const next = [...previous];
-            next[index] = { ...latest, view: current };
-            return next;
-        });
-    }, []);
 
     const requestView = useCallback(() => {
         if (activeRequest.current) return;
@@ -265,6 +254,21 @@ export function useGame(
         return () => { unsubscribe(); setConnected(false); };
     }, [append, enableRealtime, sessionApi, session]);
 
+    const refreshLatest = useCallback((current: GameView) => {
+        setView(current);
+        // Refresh only the newest output. Older pages own their snapshots.
+        setEntries((previous) => {
+            const index = previous.findLastIndex((entry) => entry.kind !== 'event');
+            if (index < 0) return previous;
+            const latest = previous[index];
+            const next = [...previous];
+            next[index] = latest.kind === 'view'
+                ? { ...latest, view: current }
+                : { ...latest, snapshot: current };
+            return next;
+        });
+    }, []);
+
     // Coalesce invalidations and defer refresh until any command has finished. Never replay a command.
     // A phase/session change aborts an older refresh so it cannot overwrite a newer command result.
     useEffect(() => {
@@ -273,8 +277,7 @@ export function useGame(
         void resolveApi().then((api) => api.getView(controller.signal)).then((current) => {
             if (controller.signal.aborted) return;
             handledRealtime.current = pendingRealtime.revision;
-            setView(current);
-            if (view && sameRoom(view, current)) refreshRoomEntry(current);
+            refreshLatest(current);
             setDiagnosticIssue((issue) => issue?.operation === 'refreshView' ? undefined : issue);
             const events = pendingRealtime.events.filter((item) => item.type === 'state-changed');
             if (!events.length) return;
@@ -296,10 +299,10 @@ export function useGame(
             setDiagnosticIssue(requestIssue('refreshView', error));
         });
         return () => controller.abort();
-    }, [append, pendingRealtime, phase, refreshRoomEntry, resolveApi, sessionRequired, session, view]);
+    }, [append, pendingRealtime, phase, refreshLatest, resolveApi, sessionRequired, session, view]);
 
     useEffect(() => {
-        if (!hasView || phase !== 'ready' || sessionRequired) return;
+        if (!view || phase !== 'ready' || sessionRequired) return;
 
         const controller = new AbortController();
         let refreshing = false;
@@ -312,12 +315,21 @@ export function useGame(
                 controller.signal.throwIfAborted();
                 const current = await api.getView(controller.signal);
                 if (controller.signal.aborted || activeRequest.current || handledRealtime.current !== lastPushRefresh) return;
-                setView((previous) => {
-                    if (!previous || sameRoom(previous, current)) return current;
-                    return current.gameTime ? { ...previous, gameTime: current.gameTime } : previous;
-                });
-                refreshRoomEntry(current);
                 setDiagnosticIssue((issue) => issue?.operation === 'refreshView' ? undefined : issue);
+                // Scheduled NPC changes can occur between real-time notifications.
+                if (sameRoom(view, current) && view.npcs && current.npcs) {
+                    const before = new Set(view.npcs.map((npc) => npc.name));
+                    const after = new Set(current.npcs.map((npc) => npc.name));
+                    const left = [...before].filter((name) => !after.has(name));
+                    const arrived = [...after].filter((name) => !before.has(name));
+                    if (left.length || arrived.length) {
+                        refreshLatest(current);
+                        for (const name of left) append({ kind: 'event', eventType: 'message', text: uiText.panels.left(name) });
+                        for (const name of arrived) append({ kind: 'event', eventType: 'message', text: uiText.panels.arrived(name) });
+                        return;
+                    }
+                }
+                if (current.gameTime) setView({ ...view, gameTime: current.gameTime });
             } catch {
                 // Preserve the console and last known time on a failed refresh.
             } finally {
@@ -329,7 +341,7 @@ export function useGame(
             window.clearInterval(timer);
             controller.abort();
         };
-    }, [hasView, phase, refreshRoomEntry, resolveApi, sessionRequired]);
+    }, [append, phase, refreshLatest, resolveApi, sessionRequired, view]);
 
     const submit = useCallback((command: string) => {
         if (!command.trim() || phase !== 'ready' || activeRequest.current) return false;
@@ -341,7 +353,7 @@ export function useGame(
         const controller = new AbortController();
         activeRequest.current = controller;
         setPhase('sending');
-        append({ kind: 'command', text: command });
+        append({ kind: 'command', text: command, snapshot: view });
 
         async function send() {
             try {
@@ -378,7 +390,7 @@ export function useGame(
                         message: result.message || reply.message,
                     });
                 }
-                append({ kind: 'reply', reply: commandHistoryEntry(reply) });
+                append({ kind: 'reply', reply: commandHistoryEntry(reply), snapshot: result.status === 'ok' ? result.view : view });
                 if (result.status === 'ok') {
                     setDiagnosticIssue((issue) => issue?.operation === 'sendCommand' && !issue.resolved
                         ? { ...issue, resolved: true }

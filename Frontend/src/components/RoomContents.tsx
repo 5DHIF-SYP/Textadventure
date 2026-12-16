@@ -28,7 +28,6 @@ export function RoomContents({ view }: Props) {
     return (
         <>
             {view.objects && <EntityList title={uiText.room.visible} emptyText={uiText.room.noObjects} entities={view.objects} />}
-            {view.npcs && <EntityList title={uiText.room.npcs} emptyText={uiText.room.noNpcs} entities={view.npcs} />}
             {(view.interactions?.length ?? 0) > 0 && (
                 <section className="ta-room-section">
                     <h3>{uiText.room.interactions}</h3>

@@ -1,0 +1,346 @@
+
+> textadventure-frontend@0.0.0 test
+> vitest run --maxWorkers=4 --reporter=dot
+
+
+ RUN  v5.1.2 C:/Textadventure/Frontend
+
+stdout | tests/help-command.test.tsx > opens the map for "map" from the command field without calling the backend (E13-03, E13-04)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/ai-command-flow.test.tsx > E01/E13: forwards natural text unchanged, shows processing and server AI failures without retry
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+·stdout | tests/ai-command-flow.test.tsx > E01/E13: forwards natural text unchanged, shows processing and server AI failures without retry
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+·stdout | tests/session-screen.test.tsx > shows the login screen before the name is submitted, then shows welcome until the first command
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+·stdout | tests/help-command.test.tsx > opens the map for " Map " from the command field without calling the backend (E13-03, E13-04)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/ai-command-flow.test.tsx > E01/E13: forwards natural text unchanged, shows processing and server AI failures without retry
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+·····stdout | tests/ai-command-flow.test.tsx > E10-05: accepts the real session envelope before enrollment and the initial view
+[Text Adventure API] { endpoint: 'POST /api/sessions', status: 201 }
+
+stdout | tests/session-screen.test.tsx > shows the login screen before the name is submitted, then shows welcome until the first command
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/ai-command-flow.test.tsx > E10-05: accepts the real session envelope before enrollment and the initial view
+[Text Adventure API] { endpoint: 'POST /api/game/start', status: 204 }
+
+stdout | tests/ai-command-flow.test.tsx > E10-05: accepts the real session envelope before enrollment and the initial view
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/help-command.test.tsx > opens the map for "MAP" from the command field without calling the backend (E13-03, E13-04)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+······stdout | tests/help-command.test.tsx > opens the map for "show map" from the command field without calling the backend (E13-03, E13-04)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+·stdout | tests/session-screen.test.tsx > logs out to the welcome screen and keeps the previous session out of the next game
+[Text Adventure API] { endpoint: 'POST /api/sessions', status: 200 }
+
+stdout | tests/session-screen.test.tsx > logs out to the welcome screen and keeps the previous session out of the next game
+[Text Adventure API] { endpoint: 'POST /api/game/start', status: 204 }
+
+stdout | tests/session-screen.test.tsx > logs out to the welcome screen and keeps the previous session out of the next game
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+···stdout | tests/help-command.test.tsx > opens the map for "open map" from the command field without calling the backend (E13-03, E13-04)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+···stdout | tests/help-command.test.tsx > switches and closes the persistent map panel using only commands
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+·stdout | tests/help-command.test.tsx > switches and closes the persistent map panel using only commands
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+·stdout | tests/session-screen.test.tsx > logs out to the welcome screen and keeps the previous session out of the next game
+[Text Adventure API] { endpoint: 'DELETE /api/sessions/current', status: 204 }
+
+stdout | tests/session-screen.test.tsx > logs out to the welcome screen and keeps the previous session out of the next game
+[Text Adventure API] { endpoint: 'POST /api/sessions', status: 200 }
+
+stdout | tests/session-screen.test.tsx > logs out to the welcome screen and keeps the previous session out of the next game
+[Text Adventure API] { endpoint: 'POST /api/game/start', status: 204 }
+
+stdout | tests/session-screen.test.tsx > logs out to the welcome screen and keeps the previous session out of the next game
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stderr | tests/session-screen.test.tsx > logs out to the welcome screen and keeps the previous session out of the next game
+[Text Adventure API] { endpoint: 'DELETE /api/sessions/current', error: 'TypeError' }
+
+···stdout | tests/help-command.test.tsx > switches and closes the persistent map panel using only commands
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+···stdout | tests/help-command.test.tsx > closes and disables the map after leaving the starting room
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+··stdout | tests/session-screen.test.tsx > asks for a name only after the school account is verified and allows a taken name to be retried
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+····stdout | tests/help-command.test.tsx > closes and disables the map after leaving the starting room
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+·stdout | tests/help-command.test.tsx > closes and disables the map after leaving the starting room
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/help-command.test.tsx > closes and disables the map after leaving the starting room
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/help-command.test.tsx > shows player instructions for "help" without requesting API help or submitting an action (E13-11)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+·stdout | tests/help-command.test.tsx > shows player instructions for " Help " without requesting API help or submitting an action (E13-11)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+·stdout | tests/help-command.test.tsx > shows player instructions for "HELP" without requesting API help or submitting an action (E13-11)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stderr | tests/console-backend.test.tsx > keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 404 }
+
+stderr | tests/console-backend.test.tsx > keeps the console usable with the backend scaffold (E01-01, E13-11, E13-12)
+[Text Adventure API] {
+  endpoint: 'POST /api/game/commands',
+  status: 501,
+  code: 'COMMANDS_UNAVAILABLE'
+}
+
+··stdout | tests/console-backend.test.tsx > sends "inventory" verbatim and shows the returned inventory (E10-05, E13-06)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+·stdout | tests/console-backend.test.tsx > sends "inventory" verbatim and shows the returned inventory (E10-05, E13-06)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/console-backend.test.tsx > sends "Could you open my backpack?" verbatim and shows the returned inventory (E10-05, E13-06)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/console-backend.test.tsx > sends "Could you open my backpack?" verbatim and shows the returned inventory (E10-05, E13-06)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+·stdout | tests/console-backend.test.tsx > renders a backpack reply with text alone (E05-02, E13-06)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/console-backend.test.tsx > renders a backpack reply with text alone (E05-02, E13-06)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+·stdout | tests/console-backend.test.tsx > renders a backpack reply with text with inventory (E05-02, E13-06)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/console-backend.test.tsx > renders a backpack reply with text with inventory (E05-02, E13-06)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+····stdout | tests/console-backend.test.tsx > shows the engine weight rejection in the console (E05-04): The toolbox is too heavy.
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+·stdout | tests/console-backend.test.tsx > shows the engine weight rejection in the console (E05-04): The toolbox is too heavy.
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+···stdout | tests/console-backend.test.tsx > shows the engine weight rejection in the console (E05-04): 
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+··stdout | tests/console-backend.test.tsx > shows the engine weight rejection in the console (E05-04): 
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+··stdout | tests/console-backend.test.tsx > displays the structured reply to show quests in the shared console (E08-06, E09-06)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+··stdout | tests/console-backend.test.tsx > displays the structured reply to show quests in the shared console (E08-06, E09-06)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+·stdout | tests/console-backend.test.tsx > displays the structured reply to time in the shared console (E08-06, E09-06)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/console-backend.test.tsx > displays the structured reply to time in the shared console (E08-06, E09-06)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+···stdout | tests/useGame.test.ts > game console > explains a command rejected with HTTP 401 without refreshing the view (NFR-10)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stderr | tests/useGame.test.ts > game console > explains a command rejected with HTTP 401 without refreshing the view (NFR-10)
+[Text Adventure API] {
+  endpoint: 'POST /api/game/commands',
+  status: 401,
+  code: 'AUTHENTICATION_REQUIRED'
+}
+
+·stdout | tests/useGame.test.ts > game console > explains a command rejected with HTTP 403 without refreshing the view (NFR-10)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stderr | tests/useGame.test.ts > game console > explains a command rejected with HTTP 403 without refreshing the view (NFR-10)
+[Text Adventure API] {
+  endpoint: 'POST /api/game/commands',
+  status: 403,
+  code: 'ACCESS_DENIED'
+}
+
+·stdout | tests/useGame.test.ts > game console > explains a command rejected with HTTP 429 without refreshing the view (NFR-10)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stderr | tests/useGame.test.ts > game console > explains a command rejected with HTTP 429 without refreshing the view (NFR-10)
+[Text Adventure API] {
+  endpoint: 'POST /api/game/commands',
+  status: 429,
+  code: 'RATE_LIMITED'
+}
+
+··stdout | tests/useGame.test.ts > game console > ends command processing on timeout and reads the view without sending the command again (E13-12)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stderr | tests/useGame.test.ts > game console > ends command processing on timeout and reads the view without sending the command again (E13-12)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', error: 'UnknownError' }
+
+stdout | tests/useGame.test.ts > game console > ends command processing on timeout and reads the view without sending the command again (E13-12)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stderr | tests/debug-window.test.tsx > shows a session startup failure before the command input is available (#28)
+[Text Adventure API] { endpoint: 'POST /api/sessions', status: 502 }
+
+·········stdout | tests/debug-window.test.tsx > toggles diagnostics at runtime without interrupting commands (#28)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stderr | tests/live-refresh.test.ts > refreshes the current room silently when a change belongs to another room
+Maximum update depth exceeded. This can happen when a component calls setState inside useEffect, but useEffect either doesn't have a dependency array, or one of the dependencies changes on every render.
+
+···stdout | tests/debug-window.test.tsx > toggles diagnostics at runtime without interrupting commands (#28)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+··stdout | tests/debug-window.test.tsx > toggles diagnostics at runtime without interrupting commands (#28)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stderr | tests/debug-window.test.tsx > shows HTTP diagnostics from a failed game view and leaves retry available (#28, NFR-10)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 502 }
+
+···stdout | tests/debug-window.test.tsx > shows HTTP diagnostics from a failed game view and leaves retry available (#28, NFR-10)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+····stdout | tests/client.test.ts > Game HTTP client > accepts a location-only backend view without inventing directions or time (E13-05)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/client.test.ts > Game HTTP client > forwards free text unchanged to the command endpoint (E01-01)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+········stdout | tests/client.test.ts > Game HTTP client > preserves a structured game rejection (E13-09)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/client.test.ts > Game HTTP client > preserves the engine inventory fields from a successful response (E05-04)
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/client.test.ts > Game HTTP client > reads the latest server view without caching (E13-09)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/client.test.ts > Game HTTP client > accepts optional visible room content alongside the current view fields (E04-01, E13-05)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stderr | tests/client.test.ts > Game HTTP client > aborts a game view with no response by the deadline (E13-01)
+[Text Adventure API] { endpoint: 'GET /api/game/view', error: 'TimeoutError' }
+
+stderr | tests/client.test.ts > Game HTTP client > honors caller cancellation before the deadline
+[Text Adventure API] { endpoint: 'GET /api/game/view', error: 'AbortError' }
+
+·························stdout | tests/events.test.ts > authorized backend invalidations (E10-02, E10-07, E13-08) > parses chunked CRLF frames, ignores heartbeats/malformed messages and cancels the reader
+[Text Adventure API] { endpoint: 'GET /api/realtime', status: 200 }
+
+stdout | tests/events.test.ts > authorized backend invalidations (E10-02, E10-07, E13-08) > reconnects with a fresh token and sequence after EOF and never sends a replay cursor
+[Text Adventure API] { endpoint: 'GET /api/realtime', status: 200 }
+
+stdout | tests/events.test.ts > authorized backend invalidations (E10-02, E10-07, E13-08) > reconnects with a fresh token and sequence after EOF and never sends a replay cursor
+[Text Adventure API] { endpoint: 'GET /api/realtime', status: 200 }
+
+stdout | tests/events.test.ts > authorized backend invalidations (E10-02, E10-07, E13-08) > rejects oversized frames and stops retrying after credentials are rejected
+[Text Adventure API] { endpoint: 'GET /api/realtime', status: 200 }
+
+stderr | tests/events.test.ts > authorized backend invalidations (E10-02, E10-07, E13-08) > rejects oversized frames and stops retrying after credentials are rejected
+[Text Adventure API] { endpoint: 'GET /api/realtime', status: 401 }
+
+·····stdout | tests/live-game-clock.test.tsx > ticks between polls, rolls over at midnight, and corrects itself from the server (#71)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+··stdout | tests/session.test.ts > player sessions (E10-05, E10-07) > enrolls the stored identity through POST without sending a player ID or resetting the token
+[Text Adventure API] { endpoint: 'POST /api/game/start', status: 204 }
+
+stdout | tests/session.test.ts > player sessions (E10-05, E10-07) > enrolls the stored identity through POST without sending a player ID or resetting the token
+[Text Adventure API] { endpoint: 'POST /api/game/start', status: 204 }
+
+stderr | tests/session.test.ts > player sessions (E10-05, E10-07) > retains the session for retry after enrollment failure and rejects missing credentials
+[Text Adventure API] { endpoint: 'POST /api/game/start', status: 503 }
+
+stdout | tests/session.test.ts > player sessions (E10-05, E10-07) > creates a server session and resumes it with the returned bearer token
+[Text Adventure API] { endpoint: 'POST /api/sessions', status: 201 }
+
+stdout | tests/session.test.ts > player sessions (E10-05, E10-07) > creates a server session and resumes it with the returned bearer token
+[Text Adventure API] { endpoint: 'GET /api/sessions/current', status: 200 }
+
+stdout | tests/session.test.ts > player sessions (E10-05, E10-07) > accepts the exact backend session payload and stores its token (E10-05 regression)
+[Text Adventure API] { endpoint: 'POST /api/sessions/school', status: 201 }
+
+···stdout | tests/session.test.ts > player sessions (E10-05, E10-07) > rejects a session payload without player.playerName and stores no token
+[Text Adventure API] { endpoint: 'POST /api/sessions', status: 201 }
+
+stdout | tests/session.test.ts > player sessions (E10-05, E10-07) > clears an expired session token so the player can start a new session
+[Text Adventure API] { endpoint: 'POST /api/sessions', status: 201 }
+
+stderr | tests/session.test.ts > player sessions (E10-05, E10-07) > clears an expired session token so the player can start a new session
+[Text Adventure API] { endpoint: 'GET /api/sessions/current', status: 401 }
+
+stderr | tests/session.test.ts > player sessions (E10-05, E10-07) > preserves the HTTP status and backend error code when session creation fails
+[Text Adventure API] {
+  endpoint: 'POST /api/sessions',
+  status: 400,
+  code: 'INVALID_PLAYER_NAME'
+}
+
+·······stdout | tests/live-game-clock.test.tsx > ticks between polls, rolls over at midnight, and corrects itself from the server (#71)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stderr | tests/live-game-clock.test.tsx > ticks between polls, rolls over at midnight, and corrects itself from the server (#71)
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 502 }
+
+stdout | tests/live-game-clock.test.tsx > reports a scheduled teacher change in Activity without a new page
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/live-game-clock.test.tsx > reports a scheduled teacher change in Activity without a new page
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+stdout | tests/live-game-clock.test.tsx > reports a scheduled teacher change in Activity without a new page
+[Text Adventure API] { endpoint: 'GET /api/game/view', status: 200 }
+
+·stdout | tests/person3.test.ts > E05-02, E05-09, E13-06: empty inventory after a command
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/person3.test.ts > E05-04, E13-06: filled inventory uses server weight and keeps its ASCII frame
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/person3.test.ts > E05-04, E13-06: weight is rounded for display from the server totals
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/person3.test.ts > E05-04: an overweight pickup shows the server rejection in history
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/person3.test.ts > E09-06: the quest command displays server titles and objectives
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/person3.test.ts > E09-06: an empty active quest list has a readable reply
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/person3.test.ts > E08-06: the time command renders the date and time exactly as supplied
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+stdout | tests/person3.test.ts > a text-only command reply does not produce an inventory frame
+[Text Adventure API] { endpoint: 'POST /api/game/commands', status: 200 }
+
+·······························
+
+ Test Files  25 passed (25)
+      Tests  168 passed (168)
+   Start at  14:20:49
+   Duration  38.30s (environment 58%, tests 24%, import 15%, transform 2%, worker 1%)
+
+    Isolate  25 workers spawned · ~3.82s startup each (spawn + environment, per file)
+             at least ~20.07s faster with isolate: false — reuses workers across files instead of one per file
+

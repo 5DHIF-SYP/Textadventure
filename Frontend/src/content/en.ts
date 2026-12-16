@@ -1,5 +1,13 @@
 export const uiText = {
     title: 'Text Adventure',
+    panels: {
+        players: 'Players',
+        activity: 'Activity',
+        quiet: 'No activity yet.',
+        arrived: (name: string) => name + ' entered the room.',
+        left: (name: string) => name + ' left the room.',
+        unavailable: 'Not available.',
+    },
     logout: 'Log out',
     admin: {
         title: 'World administration',

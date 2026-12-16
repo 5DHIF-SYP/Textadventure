@@ -37,3 +37,24 @@ it('ticks between polls, rolls over at midnight, and corrects itself from the se
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Command' }).readOnly).toBe(false);
     expect(request.mock.calls.map(([url]) => url)).toEqual(Array(3).fill('/api/game/view'));
 });
+
+it('reports a scheduled teacher change in Activity without a new page', async () => {
+    vi.useFakeTimers();
+    const before = { ...views.start, npcs: [{ name: 'Ms Green' }] };
+    const after = { ...views.start, npcs: [{ name: 'Mr Blue' }] };
+    const request = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json(before))
+        .mockResolvedValueOnce(Response.json(after))
+        .mockResolvedValueOnce(Response.json(after));
+    const api = createHttpGameApi(request);
+    render(<App resolveApi={async () => api} />);
+    await act(async () => {});
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    const panels = within(screen.getByRole('complementary'));
+    expect(panels.getByText('Ms Green left the room.')).toBeTruthy();
+    expect(panels.getByText('Mr Blue entered the room.')).toBeTruthy();
+    expect(panels.getByText('Mr Blue')).toBeTruthy();
+    expect(screen.getByRole('log').textContent).not.toContain('Mr Blue');
+    expect(screen.getByText('Page 1 of 1')).toBeTruthy();
+});
