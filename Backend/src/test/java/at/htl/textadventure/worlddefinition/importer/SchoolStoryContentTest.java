@@ -42,7 +42,14 @@ class SchoolStoryContentTest {
         var world=WorldStoryBindings.apply(new WorldYamlLoader().load(path),at.htl.textadventure.config.StoryIntegrationProperties.defaults());
         var definitions=new GameplayYamlLoader().load(path,world);
         assertThat(world.tiles()).hasSizeGreaterThanOrEqualTo(433);assertThat(world.rooms()).hasSizeGreaterThanOrEqualTo(145);
-        assertThat(world.world().startTileKey()).isEqualTo("main-hall-29-24");
+        assertThat(world.world().startTileKey()).isEqualTo("eg-hallway-29-20");
+        var map=Files.readString(Path.of("../Story/map/Map.md"));
+        var eg=map.split("## Erdgeschoss \\(EG\\)",2)[1].split("```text",2)[1].split("```",2)[0];
+        var og=map.split("## Obergeschoss \\(OG\\)",2)[1].split("```text",2)[1].split("```",2)[0];
+        var xHeader=eg.lines().filter(line -> line.contains("00 01 02 03")).findFirst().orElseThrow();
+        var startRow=eg.lines().filter(line -> line.matches("^\\s*20\\s{2,}.*")).findFirst().orElseThrow();
+        assertThat(startRow.charAt(xHeader.indexOf("00")+29*3)).isEqualTo('@');
+        assertThat((eg+og).chars().filter(character -> character=='@').count()).isEqualTo(1);
         assertThat(world.rooms().stream().filter(room -> room.roomKey().equals("wv")).findFirst())
                 .hasValueSatisfying(room -> {
                     assertThat(room.name()).isEqualTo("WU");

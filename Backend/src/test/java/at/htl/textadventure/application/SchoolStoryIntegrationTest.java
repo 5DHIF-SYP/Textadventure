@@ -79,7 +79,8 @@ class SchoolStoryIntegrationTest {
         try(var app=boot("story",STORY)) {
             var session=app.getBean(PlayerSessionService.class).create("Alice");token=session.token();
             app.getBean(GameStartService.class).start(session.player());var game=new Game(app,session.player());
-            assertThat(game.state().player().tileKey()).isEqualTo("main-hall-29-24");
+            assertThat(game.state().player().tileKey()).isEqualTo("eg-hallway-29-20");
+            game.go("main-hall-29-24");
             game.ok("pet cat");game.ok("pet cat");
             assertThat(game.state().player().story().counters()).containsEntry("cat",2);
         }

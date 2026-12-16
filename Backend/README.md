@@ -4,7 +4,8 @@
 
 The user's approved scope includes the final story's sticker/coin trading and
 weekday schedules (`E06-07`, limited exceptions to `E18-02`, `E18-03`, `E18-07`).
-All files in Story/content-yaml remain identical to the latest story branch.
+Final story content remains unchanged except `world.yaml`, whose starting tile is
+now `eg-hallway-29-20`, matching the `@` marker in `Story/map/Map.md`.
 The player-facing ASCII map is authored separately in `Story/map/Map.md` and served
 from that file by `GET /api/game/map?floor=eg|og`.
 The root README describes the playable quest and remaining prose-only content.
@@ -486,6 +487,8 @@ includes a copy; root Compose mounts `Story/map` read-only at
 exactly one fenced text diagram below each `## Erdgeschoss (EG)` and
 `## Obergeschoss (OG)` heading. Keep the ASCII grid aligned with
 `Story/map/grid_map_sketch.md`, including the EG design in lines 34–115.
+Run `.\mvnw.cmd -B "-Dtest=GameMapServiceTest" test` from `Backend/` to verify
+both floor blocks, invalid/duplicate sections, and live reads after a file edit.
 
 Set **`APP_WORLD_CONTENT_PATH`** (Spring property `app.world-content.path`) to the external directory containing both files. There is no classpath or working-directory fallback. Without this property, import is disabled and existing scaffold/session-only workflows remain valid. Unset the variable to disable it; do not point it to an empty/missing directory. A configured unreadable, malformed, unsupported or unsafe source fails startup before readiness. Spring runs `WorldContentConfiguration`'s application runner after Flyway and before application readiness; parsing/validation precedes the synchronized database transaction. A failure never changes the committed world/player state.
 

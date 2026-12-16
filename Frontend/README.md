@@ -165,7 +165,8 @@ Before leaving the starting room or on any visit to Main Hall, type `map`,
 `show map` or `open map` to open the school grid beside the console output.
 Use `map eg` or `map og` to choose a floor and `hide map` to close it.
 Changing rooms also closes the map. The ground-floor grid labels Wurzinger’s
-office `WU`. Both diagrams are loaded from `Story/map/Map.md` through
+office `WU`. New players start on the marked EG field `@` (x=29, y=20), then
+can open the map before changing rooms. Both diagrams are loaded from `Story/map/Map.md` through
 `GET /api/game/map?floor=eg|og`; while open, the panel refreshes every two seconds.
 Edit the fenced ASCII diagram in that file to change the display without rebuilding
 the frontend or restarting the backend. Keep the EG design consistent with

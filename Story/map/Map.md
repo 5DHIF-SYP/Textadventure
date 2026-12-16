@@ -2,6 +2,18 @@
 
 Edit the diagram inside the matching floor section to change the in-game map. Keep each diagram inside its fenced text block; the backend serves the latest file contents whenever a player opens the map.
 
+## Map editing rules
+
+- Edit only the diagram inside a floor's `text` block. Keep the floor heading and both fence lines unchanged.
+- Use a monospace editor and UTF-8. Do not use tabs. Preserve leading spaces: they align the drawing to the numbered x-axis.
+- EG uses x coordinates `00`–`47` and y rows `0`–`39`. OG uses x `00`–`46` and y `0`–`7`. Each x field occupies three character columns. Keep one interior drawing row per y coordinate and keep y labels unique and ascending.
+- To remove a field row, remove its interior row and its corresponding border row, then renumber every row south of it so the labels still match the compressed coordinates. Do not just delete the printed y number.
+- Heavy lines (`━ ┃ ┏ ┓ ┗ ┛ ╋`) are walls. Light lines (`─ │ ┌ ┐ └ ┘ ┼`) separate adjacent hallway fields. Use `#` for a door through a wall. Keep room names inside their enclosed room; keep corridor cells blank unless marked as the start.
+- Mark the start field with `@` in its three-column cell, replacing blank interior space and preserving all wall/divider glyphs. There must be exactly one `@` in EG or OG; `world.yaml` must point at the same floor and x/y coordinate.
+- Use `==` for a stair field. Floors are separate grids; a stair connection must be represented on both floors at matching stair locations.
+
+The live map panel displays these diagrams. **The backend does not yet derive gameplay rooms, tiles, or connections from the ASCII drawing**; those still come from `Story/content-yaml/rooms.yaml`. Keep both sources consistent until the Java map generator is implemented.
+
 ## Erdgeschoss (EG)
 
 ```text
@@ -46,52 +58,46 @@ Edit the diagram inside the matching floor section to change the in-game map. Ke
  15           ┃     ┃  #     ┃              ┃     #  ┃EP24 ┃              ┃EP13 ┃  ┃EP14 ┃              ┃        ┃  #Lager┃
               ┣━━━━━╉──╊━━━━━┫              ┣━━━━━╉──╊━━┓  ┃              ┃     ┠──┨     ┃              ┃        ┠──┨  ┏━━┛
  16           ┃     #  ┃     ┃              ┃     ┃  ┃  ┃  ┃              ┃     #  ┃     ┃              ┃        ┃  ┃  ┃
-              ┃     ┠──┨     ┃              ┃     ┠──┨  ┗━━┫              ┣━━━━━╉──╊━━━━━┫              ┃        ┠──╊━━┛
- 17           ┃EP31 ┃  #EP32 ┃              ┃EP21 ┃  ┃EP22 ┃              ┃     #  #     ┃              ┃        ┃  ┃
-              ┃     ┠──┨     ┃  ┏━━┳━━━━━┓  ┃     ┠──┨     ┃  ┏━━━━━┳━━┓  ┃EP11 ┠──┨EP12 ┣━━┳━━━━━━━━┳━━┫     ┏━━╃──╊━━┳━━┳━━┳━━┳━━┳━━┳━━━━━┳━━━━━┓
- 18           ┃     ┃  ┃     ┃  ┃  ┃     ┃  ┃     #  #     ┃  ┃     ┃  ┃  ┃     ┃  ┃     ┃  #        ┃  ┃     #  │  #T1┃  ┃  ┃  ┃  ┃  ┃     ┃     ┃
-           ┏━━╋━━━━━╉──╄━━┯━━╇━━┫La┃L_W3b┃  ┣━━━━━╉──╄━━┯━━╇━━┫L_LR ┃HU┃  ┣━━━━━╉──╄━━┯━━╃──┨  Cafe  ┠──╄━━┯━━╃──┼──╄━━┫T2┃E1┃E2┃Se┃Ko┃Besp ┃GG┏━━┛
- 19        ┃  ┃WC_W3#  │  │  │  #  ┃     ┃  ┃WC_W2#  │  │  │  #     ┃  ┃  ┃WC_W1┃  │  │  │  ┃        ┃  │  │  │  │  │  #  ┃  ┃  ┃  ┃  ┃     ┃  ┃
-        ┏━━╃──╄━━┯##╃──┼──┼──┼──╄##╇━━┯##╇━━╇━━┯##╃──┼──┼──┼──╄━━┯━━╇##╇━━╇━━┯##╃──┼──┼──┼──╄━━┯━━┯##╃──┼──┼──┼──┼──┼──╄━━╇##╇##╇##╇##╇━━┯##╇##┫
- 20     ┃  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  ┃
-        ┣##╈━━┷##╈##╈━━╅──╆━━┷━━┷━━╈##╈##┷━━╈━━┷##┷━━╅──╆━━┷##┷━━╈##┷━━┷━━╅──┼──┼──┼──┼──┼──┼──┼──┼──╆━━┷━━┷━━┷━━╈##╅──┼──╆━━╈##╈##╈##╈━━┷━━┷━━┛
- 21     ┃  ┃     ┃  ┃  #  #        ┃  ┃     ┃        ┃  ┃        ┃        ┃  │  │  │  │  │  │  │  │  #           ┃  #  │  #Ad┃  ┃  ┃  ┃
-        ┃X1┃EG37 ┃S1┃KU┠──┨  PRR   ┃29┃ MT  ┃  ROB   ┠──┨  EDV2  ┃  EDV1  ┣##╈##╈━━╅──┼──┼──┼──┼──╆##┛           ┃S2┠──┼──╊━━┫L ┃Ar┃LB┃
- 22     ┃  ┃     ┃  ┃  ┃  ┃        ┃  ┃     ┃        ┃  ┃        ┃        ┃Ps┃12┃  ┃  │  │  │  │  ┃Konferenzsaal ┃  ┃  │  #WV┃  ┃  ┃  ┃
-        ┗━━┻━━━━━┻━━┻━━┻━━┻━━━━━━━━┻━━┻━━━━━┻━━━━━━━━┻━━┻━━━━━━━━┻━━━━━━━━┻━━┻━━╋━━╃──┼──┼──┼──╆━━┻━━━━━━━━━━━━━━┻━━┻━━┷━━┻━━┻━━┻━━┻━━┛
- 23                                                                             ┃  │  │  │  │  ┃
-                                                                                ┠──╆━━┷##╈━━┷━━┛
- 24                                                                             ┃  ┃ U13 ┃
+              ┃     ┠──┨EP32 ┃              ┃     ┠──┨  ┗━━┫              ┣━━━━━╉──╊━━━━━┫              ┃        ┠──╊━━┛
+ 17           ┃EP31 ┃  #     ┃              ┃EP21 ┃  ┃EP22 ┃              ┃EP11 #  #EP12 ┃              ┃        ┃  ┃
+           ┏━━╋━━━━━╉──╄━━┯━━╇━━┳━━┳━━━━━┓  ┣━━━━━╉──╄━━┯━━╇━━┳━━━━━┳━━┓  ┣━━━━━╉──╄━━┯━━╃──┳━━━━━━━━┳──╄━━┯━━╃──┼──╄━━┳━━┳━━┳━━┳━━┳━━┳━━━━━┳━━┓
+ 19        ┃  ┃WC_W3#  │  │  │  |La┃L_W3b┃  ┃WC_W2#  │  │  │  #L_LR ┃HU┃  ┃WC_W1┃  │  │  │  ┃  Cafe  ┃  │  │  │  │  │T1┃T2┃E1┃E2┃Se┃Ko┃Besp ┃GG┃
+        ┏━━╃──╄━━┯##╃──┼──┼──┼──╄##╇━━┯##╇━━╇━━┯##╃──┼──┼──┼──╄━━┯━━╇##╇━━╇━━┯##╃──┼──┼──┼──╄━━┯━━┯##╃──┼──┼──┼──┼──┼##╄##╇##╇##╇##╇##╇━━┯##╇##┫
+ 20     ┃  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  |  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  ┃
+        ┣##╈━━┷##╈##╈━━╅──╆━━┷━━┷━━╈##╈##┷━━╈━━┷##┷━━╅──╆━━┷##┷━━╈##┷━━┷━━┣##╈##╈──┼──┼──┼──┼──┼──┼──╆━━┷━━┷━━┷━━╈##╅──┼##╆##╈##╈##╈##╈━━┷━━┷━━┛
+ 21     ┃X1┃EG37 ┃S1┃KU#  #  PRR   ┃29┃ MT  ┃  ROB   ┃  ┃  EDV2  ┃  EDV1  ┃Ps┃12┃  │  │  │@ │  │  │  #  Konfsaal ┃S2|  │WU|Ad┃L ┃Ar┃LB┃
+        ┗━━┻━━━━━┻━━┻━━┻━━┻━━━━━━━━┻━━┻━━━━━┻━━━━━━━━┻━━┻━━━━━━━━┻━━━━━━━━┻━━┻━━┼──╆━━┷##╈━━┷━━┛━━┻━━┻━━━━━━━━━━━┻━━┻━━┷━━┻━━┻━━┻━━┻━━┛
+ 22                                                                             ┃  ┃ U13 ┃
                                                                           ┏━━┯━━╃──┨  ┏━━┛
- 25                                                                       ┃  │  │  #  ┃
+ 23                                                                       ┃  │  │  #  ┃
                                             ┏━━━━━┳━━━━━┳━━━━━┳━━┳━━┳━━┳━━╃──┼──╆##┻━━┫
- 26                                         ┃ U14 ┃ U15 ┃ U16 ┃17┃19┃18┃  │  │  ┃ U20 ┃
+ 24                                         ┃ U14 ┃ U15 ┃ U16 ┃17┃19┃18┃  │  │  ┃ U20 ┃
                                             ┗━━┳##╇##┯━━╇##┯━━╇##╇##╇##╃──╆━━╅──╄━━┓  ┣━━┓
- 27                                            ┃  │  │  │  │  │  │  │  │  #21┃  │  ┃  #23┃
+ 25                                            ┃  │  │  │  │  │  │  │  │  #21┃  │  ┃  #23┃
                                          ┏━━━━━┻━━╅──╆##┷━━┷━━┷━━╈━━╈##╈##╋━━┻##╅──╄##╋━━┻━━┓
- 28                                      ┃        ┃  #           ┃  ┃22┃  ┃     ┃  │  ┃ U24 ┃
+ 26                                      ┃        ┃  #           ┃  ┃22┃  ┃     ┃  │  ┃ U24 ┃
                                          ┃  U25   ┠──╊━━┓ U26 ┏━━┛  ┗━━┻━━┫ U27 ┣##╅──╄##┳━━┻━━┓
- 29                                      ┃        #  #U9┃     ┃           ┃     ┃  ┃  │  # U28 ┃
+ 27                                      ┃        #  #U9┃     ┃           ┃     ┃  ┃  │  # U28 ┃
                                          ┣━━━━━━━━╉──╊━━┻━━┳━━┛           ┗━━┳━━┛  ┣##╅──╄##┳━━┻━━┓
- 30                                      ┃        ┃  ┃     ┃                 ┃ U30 ┃  ┃  │  ┃ U32 ┃
+ 28                                      ┃        ┃  ┃     ┃                 ┃ U30 ┃  ┃  │  ┃ U32 ┃
                                          ┃  U31   ┠──┨ U33 ┃                 ┗━━┳━━┛  ┣##╅──╄##┓  ┗━━┓
- 31                                      ┃        #  #     ┃                    ┃ U34 ┃  #  │  ┃     ┃
+ 29                                      ┃        #  #     ┃                    ┃ U34 ┃  #  │  ┃     ┃
                                          ┣━━━━━━━━╉──╊━━━━━┫                    ┗━━┳━━┛  ┣━━╅──╄━━┳━━┛
- 32                                      ┃        ┃  ┃     ┃                       ┃ U35 ┃  ┃  │  ┃
+ 30                                      ┃        ┃  ┃     ┃                       ┃ U35 ┃  ┃  │  ┃
                                          ┃        ┠──┨     ┃                       ┗━━┳━━┛  ┗##╈━━┛
- 33                                      ┃        #  ┃ U36 ┃                          ┃  U37   ┃
+ 31                                      ┃        #  ┃ U36 ┃                          ┃  U37   ┃
                                          ┃        ┠──┨     ┃                          ┗━━┓  ┏━━┛
- 34                                      ┃  U38   ┃  #     ┃                             ┃  ┃
+ 32                                      ┃  U38   ┃  #     ┃                             ┃  ┃
                                          ┃        ┠──╊━━━━━┫                             ┗━━┛
- 35                                      ┃        ┃  ┃     ┃
+ 33                                      ┃        ┃  ┃     ┃
                                          ┃     ┏━━╃──┨ U39 ┃
- 36                                      ┃     ┃  │  #     ┃
+ 34                                      ┃     ┃  │  #     ┃
                                          ┣━━━━━╉──╆##┻━━━━━┫
- 37                                      ┃     #  ┃        ┃
+ 35                                      ┃     #  ┃        ┃
                                          ┃ U41 ┣━━┻━━┓ U40 ┃
- 38                                      ┃     ┃     ┃     ┃
+ 36                                      ┃     ┃     ┃     ┃
                                          ┗━━━━━┛     ┗━━━━━┛
- 39
+ 37
 
 ```
 

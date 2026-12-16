@@ -38,12 +38,17 @@ schedules for this integration (`E06-07`, limited override of `E18-02`, `E18-03`
 
 ## Final story integration
 
-All files in `Story/content-yaml` are preserved verbatim from the latest story branch. The
-backend loads 145 rooms, 433 tiles, nine NPCs and their weekday routines, and the
+The final story content is preserved except `world.yaml`, whose new-player spawn
+is `eg-hallway-29-20`, matching the marked EG map field. The backend loads 145
+rooms, 433 tiles, nine NPCs and their weekday routines, and the
 answer-key quest. Talk to WL and select the classroom answers to begin. The cat
 gives an objective-specific hint after every third pet; information, interactions,
 dialogue conditions, ticket handover, ladder repair, shelf access and key return
 advance through the same persisted command pipeline.
+
+New players spawn on the marked EG map field `@` at x=29, y=20
+(`eg-hallway-29-20`). This changes only initial enrollment; existing player
+positions and progress are preserved. See [map editing rules](Story/map/Map.md).
 
 Rosie exchanges coins/stickers and sells the authored tickets: 1 coin = 1 LS,
 1 DS = 10 LS; each ticket costs 10 LS plus 20% tax. The coffee machine produces
