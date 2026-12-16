@@ -81,12 +81,39 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const [mapLockState, setMapLockState] = useState(() => ({ key: mapStorageKey, locked: readMapLock(mapStorageKey) }));
     const [mapNotice, setMapNotice] = useState<string>();
     const [mapFloor, setMapFloor] = useState<MapFloor>('eg');
+    const [mapContent, setMapContent] = useState(asciiMapFloors.eg);
     const previousRoom = useRef<string | null>(null);
     const currentRoomKey = view?.location.roomKey?.trim();
     const currentRoom = currentRoomKey || view?.location.name.trim().toLowerCase();
     const inMainHall = currentRoomKey ? currentRoomKey === 'main-hall' : currentRoom === 'main hall';
     const startingMapLocked = mapLockState.key === mapStorageKey ? mapLockState.locked : readMapLock(mapStorageKey);
     const mapAvailable = inMainHall || !startingMapLocked;
+    useEffect(() => {
+        if (!mapOpen) return;
+        let active = true;
+        let timer: number | undefined;
+        const refreshMap = async () => {
+            try {
+                const response = await fetch(`/api/game/map?floor=${mapFloor}`, { cache: 'no-store' });
+                if (!response.ok) throw new Error('Map unavailable');
+                const payload: unknown = await response.json();
+                if (typeof payload === 'object' && payload !== null &&
+                    'floor' in payload && payload.floor === mapFloor &&
+                    'content' in payload && typeof payload.content === 'string' && active) {
+                    setMapContent(payload.content);
+                }
+            } catch {
+                if (active) setMapContent(asciiMapFloors[mapFloor]);
+            } finally {
+                if (active) timer = window.setTimeout(() => void refreshMap(), 2000);
+            }
+        };
+        void refreshMap();
+        return () => {
+            active = false;
+            if (timer !== undefined) window.clearTimeout(timer);
+        };
+    }, [mapFloor, mapOpen]);
     useEffect(() => {
         if (currentRoom === undefined) return;
         if (previousRoom.current === null) {
@@ -205,7 +232,10 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 updateCommand('');
                 setMapNotice(uiText.mapUnavailable);
             } else {
-                if (mapCommand.floor) setMapFloor(mapCommand.floor);
+                if (mapCommand.floor) {
+                    setMapFloor(mapCommand.floor);
+                    setMapContent(asciiMapFloors[mapCommand.floor]);
+                }
                 setMapOpen(true);
                 updateCommand('');
                 setMapNotice(undefined);
@@ -408,7 +438,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
             <section id="ta-map-panel" className="ta-map-panel" aria-label={uiText.mapPanelTitle}>
                 <h2>{uiText.mapPanelTitle}</h2>
                 <p className="ta-map-floor-label">{uiText.mapFloors[mapFloor]}</p>
-                <pre aria-label={asciiMapFloorLabels[mapFloor]}>{asciiMapFloors[mapFloor]}</pre>
+                <pre aria-label={asciiMapFloorLabels[mapFloor]}>{mapContent}</pre>
             </section>
         )}
         {debugOpen && (

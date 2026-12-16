@@ -30,6 +30,7 @@ services:
       GAME_CLOCK_START_DATE_TIME: ${GAME_CLOCK_START_DATE_TIME:-2000-09-01T08:00:00}
       GAME_CLOCK_SCALE_VERSION: ${GAME_CLOCK_SCALE_VERSION:-1}
       APP_WORLD_CONTENT_PATH: /opt/textadventure/content
+      APP_MAP_CONTENT_PATH: /opt/textadventure/map/Map.md
       LDAP_SERVER: ${LDAP_SERVER:-}
       LDAP_DOMAIN: ${LDAP_DOMAIN:-}
       BASE_DN: ${BASE_DN:-}
@@ -42,6 +43,12 @@ services:
       - type: bind
         source: ./Story/content-yaml
         target: /opt/textadventure/content
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./Story/map
+        target: /opt/textadventure/map
         read_only: true
         bind:
           create_host_path: false

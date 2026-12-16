@@ -163,10 +163,14 @@ controls (`E13-02`, `E13-11`). It works without fetching server help and also ba
 the offline `Game help` panel. Demo mode provides instructions for its sample
 commands. Verify with the frontend tests, lint and build commands below.
 
-The frontend's `map` command opens an ASCII school grid beside the console
-(`E13-03`, `E13-04`). Open it on any visit to Main Hall or before leaving the
-starting room. Use `map eg` or `map og` to select a floor and `hide map` to
-close it. The panel also closes when you change rooms. See [the frontend guide](Frontend/README.md).
+The frontend's `map` command opens the ASCII school grid beside the console
+(`E13-03`, `E13-04`). The diagrams are authored in [`Story/map/Map.md`](Story/map/Map.md)
+using the grid design from `grid_map_sketch.md` lines 34–115. Use `map eg` or
+`map og` to select a floor and `hide map` to close it. The panel reads the file
+through the backend and refreshes every two seconds while open, so edits appear
+without a frontend rebuild or backend restart. Map.md controls the displayed
+diagram; walkable tiles and exits still come from `Story/content-yaml/rooms.yaml`.
+See [the frontend guide](Frontend/README.md) and [backend map endpoint/configuration](Backend/README.md#external-content-and-startup).
 
 The legacy test quest starts by talking to the teacher and returning chalk.
 Ordered HAVE_ITEM, INTERACT_WITH_NPC and ENTER_ROOM objectives support persisted ACTIVE/COMPLETED progress per player;

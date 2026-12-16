@@ -5,7 +5,8 @@
 The user's approved scope includes the final story's sticker/coin trading and
 weekday schedules (`E06-07`, limited exceptions to `E18-02`, `E18-03`, `E18-07`).
 All files in Story/content-yaml remain identical to the latest story branch.
-Configure `APP_WORLD_CONTENT_PATH` as before; no additional content source exists.
+The player-facing ASCII map is authored separately in `Story/map/Map.md` and served
+from that file by `GET /api/game/map?floor=eg|og`.
 The root README describes the playable quest and remaining prose-only content.
 
 - Schema-1 room entity references, conditional `requires.hasItem` choices,
@@ -126,6 +127,11 @@ test-only and does not replace `Story/content-yaml` in production. Run
   descriptions, `{day,date,time}` and current-tile visible `objects`, `npcs` and
   `players`. No internal IDs, hidden targets or other players' inventories pass
   through. Current-tile fixed objects and ground items share the objects list.
+- GET `/api/game/map?floor=eg|og` returns the matching fenced diagram from
+  `APP_MAP_CONTENT_PATH` as `{floor,content}`. The file is read on every request;
+  an open frontend map panel refreshes every two seconds, so edits appear without
+  rebuilding or restarting. This changes the displayed diagram only; gameplay
+  tile connections remain authored in `rooms.yaml`.
 - POST `/api/game/commands` and `/api/commands` share the unchanged-text, typed
   parser, engine and world-locked transaction pipeline. Look, cardinal movement,
   item/inventory/recipe and dialogue commands now execute in production. Inventory
@@ -471,6 +477,15 @@ The policy is deliberately conservative: the configured import targets one share
 Verify real PostgreSQL behavior with `.\mvnw.cmd -B "-Dtest=WorldDefinitionSyncIntegrationTest,PersistenceIntegrationTest,WorldYamlLoaderTest" test` from `Backend/` (Docker required; `./mvnw` on Linux/macOS). Tests cover first/repeated import, coordinate swaps, allowed updates, unsafe removals, invalid snapshots, rollback after a later SQL failure, initialization without resets, concurrent imports/world actions, and restart/session preservation.
 
 ## External content and startup
+
+The presentation map is configured independently with `APP_MAP_CONTENT_PATH`
+(Spring property `app.map-content.path`). Its Maven/IDE default is
+`../Story/map/Map.md` when launched from `Backend/`. The release backend image
+includes a copy; root Compose mounts `Story/map` read-only at
+`/opt/textadventure/map` so host edits are served immediately. `Map.md` must have
+exactly one fenced text diagram below each `## Erdgeschoss (EG)` and
+`## Obergeschoss (OG)` heading. Keep the ASCII grid aligned with
+`Story/map/grid_map_sketch.md`, including the EG design in lines 34–115.
 
 Set **`APP_WORLD_CONTENT_PATH`** (Spring property `app.world-content.path`) to the external directory containing both files. There is no classpath or working-directory fallback. Without this property, import is disabled and existing scaffold/session-only workflows remain valid. Unset the variable to disable it; do not point it to an empty/missing directory. A configured unreadable, malformed, unsupported or unsafe source fails startup before readiness. Spring runs `WorldContentConfiguration`'s application runner after Flyway and before application readiness; parsing/validation precedes the synchronized database transaction. A failure never changes the committed world/player state.
 
