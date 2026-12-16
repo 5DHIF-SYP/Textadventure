@@ -1,6 +1,7 @@
 package at.htl.textadventure.application;
 
 import at.htl.textadventure.application.game.*;
+import at.htl.textadventure.application.session.InvalidPlayerSessionException;
 import at.htl.textadventure.domain.player.PlayerIdentity;
 import at.htl.textadventure.persistence.*;
 import at.htl.textadventure.realtime.AfterCommitNotificationPublisher;
@@ -31,6 +32,9 @@ public class GameStartService {
             var existing=players.findById(identity.id());
             String world=existing.map(PlayerState::worldKey).orElseGet(store::availableWorld);
             transactions.inWorld(world,locked -> {
+                if (!store.lockActiveIdentity(identity.id())) {
+                    throw new InvalidPlayerSessionException();
+                }
                 var previous=players.findById(identity.id());
                 var definition=definitions.findWorld(world).orElseThrow();
                 var spawn=definitions.findTile(world,definition.startTileKey()).filter(TileDefinition::walkable)
@@ -42,6 +46,8 @@ public class GameStartService {
                 if(previous.isEmpty()) notifications.publishAfterCommit(store.audience(world));
                 return player;
             });
+        } catch (InvalidPlayerSessionException failure) {
+            throw failure;
         } catch(RuntimeException failure) { throw GameBoundaryException.from(failure); }
     }
 }

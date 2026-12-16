@@ -31,7 +31,8 @@ http://localhost:5173/?mock=1 for the isolated local UI demo. Vite proxies `/api
 to port 8080. Live gameplay requires PostgreSQL and the backend configured with
 `APP_WORLD_CONTENT_PATH`; see [backend setup](../Backend/README.md).
 The demo preserves its location in session storage when available and remains
-usable when storage is blocked. Live sessions require session storage.
+usable when storage is blocked. Live school sign-in uses session storage.
+Live guest play keeps its credential in page memory.
 
 ## Build version
 
@@ -44,22 +45,33 @@ For a manual frontend image build, use `--build-arg VITE_APP_VERSION=v0.2.0`.
 
 ## Session and command API
 
-The welcome screen is the session entry screen: enter a player name to create a
-server session, then the client initializes the player and loads the game view.
-If the session request fails, the screen keeps the name available, displays the
-backend error (including its code/status when supplied), and allows another
-attempt. The current API authenticates with a session token and player name; it
-does not provide a password-based login form.
+The **Enter the world** screen lets players join as guests or sign in with a
+school account. The form keeps the name available when a request fails, shows a
+localized error, and allows another attempt. The game welcome and command
+examples appear after signing in and stay visible until the first command.
 
-The client creates/resumes a bearer session with `/api/sessions` and
-`/api/sessions/current`. Tokens are kept in sessionStorage and sent only in the
+The client creates a guest session with `POST /api/sessions` or signs in with
+`POST /api/sessions/school`. First-time school players choose a name after
+successful credential verification. Existing school players resume with their
+chosen name. When a name is taken, the form lets the player try another.
+`GET /api/sessions/current` checks the current bearer credential. Tokens are sent only in the
 Authorization header. Names never authorize access. Before loading the view after
 signup, reconnect or retry, it calls idempotent `POST /api/game/start`. Enrollment
 failure retains the token for a safe retry and does not create another identity.
-Both session endpoints return the backend shape
+The session endpoints return the backend shape
 `{ "player": { "id": "…", "playerName": "…" }, "expiresAt": "…" }` (plus `token`
 on creation); a response without `player.playerName` is rejected and no token is
 stored. `tests/session.test.ts` pins this contract.
+
+The browser sends a best-effort guest logout when the page closes. Reloading
+or reopening starts a fresh guest session. A school player can sign in again
+to recover the saved position and inventory. Serve the game over HTTPS before
+using school sign-in outside localhost.
+
+The **World administration** panel appears only for sessions marked as admin by
+the backend. It can reload YAML or reset game data. Reset requires entering
+`RESET` and returns the administrator to sign-in after it succeeds.
+[Admin API and reset behavior](../Backend/README.md#world-administration)
 
 In Vite development, API calls also log their endpoint, HTTP status and an
 available backend error code to the browser console under `[Text Adventure API]`.
@@ -72,7 +84,9 @@ bearer token. The backend interprets commands and owns all rules and persistence
 `GET /api/game/view` returns the authorized location, optional directions, and
 optional authoritative `{day,date,time}`. The UI accepts older location-only
 responses, shows a placeholder for missing directions and hides missing time.
-It never computes game time or reveals unprovided content.
+Between server snapshots, the header estimates the displayed time using the
+default 20-real-minute game day. Server snapshots and the `time` command use
+the authoritative clock, including custom server time scales.
 
 Accepted commands return `{status:"ok",message,view}` with optional top-level
 `inventory: {items:[{key,name,amount,weightKg}],weightKg,capacityKg}`. Inventory

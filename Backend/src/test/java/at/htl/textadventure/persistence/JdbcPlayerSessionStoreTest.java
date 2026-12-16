@@ -5,6 +5,8 @@ import at.htl.textadventure.application.session.InvalidPlayerSessionException;
 import at.htl.textadventure.application.session.IssuedPlayerSession;
 import at.htl.textadventure.application.session.PlayerSessionService;
 import at.htl.textadventure.application.session.PlayerSessionStore;
+import at.htl.textadventure.application.session.SchoolDirectory;
+import at.htl.textadventure.application.session.SessionLoginException;
 import at.htl.textadventure.application.session.StoredPlayerSession;
 import at.htl.textadventure.domain.player.PlayerIdentity;
 import org.flywaydb.core.Flyway;
@@ -37,6 +39,7 @@ class JdbcPlayerSessionStoreTest {
 
     private static final Instant CREATED = Instant.parse("2026-01-01T12:00:00Z");
     private static final Instant EXPIRES = Instant.parse("2026-01-31T12:00:00Z");
+    private static final SchoolDirectory SCHOOL = (username, password) -> "a".repeat(64);
 
     @Test
     @DisplayName("E10-05 / NFR-07: stores a stable identity and only its supplied token digest")
@@ -58,17 +61,42 @@ class JdbcPlayerSessionStoreTest {
     }
 
     @Test
-    @DisplayName("E10-05 / NFR-05: identical display names belong to independent saved identities")
-    void isolatesPlayersWithTheSameName() {
-        var first = new PlayerIdentity(UUID.randomUUID(), "Alex");
-        var second = new PlayerIdentity(UUID.randomUUID(), "Alex");
+    @DisplayName("E10-05: school and guest names share one case-insensitive, normalized namespace")
+    void preventsDuplicateNamesAndReleasesGuestReservations() {
         try (var context = startApplication()) {
-            var store = context.getBean(PlayerSessionStore.class);
-            store.create(first, "2".repeat(64), CREATED, EXPIRES);
-            store.create(second, "3".repeat(64), CREATED, EXPIRES);
+            var service = context.getBean(PlayerSessionService.class);
+            var first = service.create("Café");
+            assertThatThrownBy(() -> service.signIn(SCHOOL, "student", "password", "CAFE\u0301"))
+                    .isInstanceOfSatisfying(SessionLoginException.class, error ->
+                            assertThat(error.reason()).isEqualTo(SessionLoginException.Reason.PLAYER_NAME_TAKEN));
+            service.revoke(first.token());
+            var school = service.signIn(SCHOOL, "student", "password", "Café");
+            assertThat(school.player().id()).isNotEqualTo(first.player().id());
+            assertThatThrownBy(() -> service.create("café")).isInstanceOf(SessionLoginException.class);
+            assertThatThrownBy(() -> service.authenticate(first.token())).isInstanceOf(InvalidPlayerSessionException.class);
+        }
+    }
 
-            assertThat(store.findByTokenHash("2".repeat(64)).orElseThrow().player()).isEqualTo(first);
-            assertThat(store.findByTokenHash("3".repeat(64)).orElseThrow().player()).isEqualTo(second);
+    @Test
+    void racingNameClaimsCreateExactlyOneGuest() throws Exception {
+        try (var context = startApplication(); var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var service = context.getBean(PlayerSessionService.class);
+            var gate = new java.util.concurrent.CountDownLatch(1);
+            java.util.concurrent.Callable<Boolean> join = () -> {
+                gate.await();
+                try {
+                    service.create("Shared nickname");
+                    return true;
+                } catch (SessionLoginException error) {
+                    assertThat(error.reason()).isEqualTo(SessionLoginException.Reason.PLAYER_NAME_TAKEN);
+                    return false;
+                }
+            };
+            var first = pool.submit(join);
+            var second = pool.submit(join);
+            gate.countDown();
+            assertThat(java.util.List.of(first.get(10, java.util.concurrent.TimeUnit.SECONDS),
+                    second.get(10, java.util.concurrent.TimeUnit.SECONDS))).containsExactlyInAnyOrder(true, false);
         }
     }
 
@@ -124,7 +152,8 @@ class JdbcPlayerSessionStoreTest {
     void resumesIdentityAcrossRestartAndPreservesRevocation() {
         IssuedPlayerSession issued;
         try (var context = startApplication()) {
-            issued = context.getBean(PlayerSessionService.class).create("Returning player");
+            issued = context.getBean(PlayerSessionService.class).signIn(
+                    (username, password) -> "b".repeat(64), "student", "test", "Returning player");
             assertThat(issued.expiresAt()).isEqualTo(EXPIRES);
             var jdbc = context.getBean(JdbcTemplate.class);
             var storedHash = jdbc.queryForObject("SELECT token_hash FROM player_session WHERE player_id = ?",
@@ -137,7 +166,7 @@ class JdbcPlayerSessionStoreTest {
             // Startup never renews the expiry or replaces the player's UUID.
             assertThat(service.authenticate(issued.token()))
                     .isEqualTo(new StoredPlayerSession(issued.player(), EXPIRES));
-            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(7);
+            assertThat(context.getBean(Flyway.class).info().applied()).hasSize(9);
             assertThat(context.getBean(Flyway.class).info().pending()).isEmpty();
             service.revoke(issued.token());
         }
@@ -148,6 +177,10 @@ class JdbcPlayerSessionStoreTest {
             var jdbc = context.getBean(JdbcTemplate.class);
             assertThat(jdbc.queryForObject("SELECT player_name FROM player_identity WHERE id = ?",
                     String.class, issued.player().id())).isEqualTo(issued.player().playerName());
+            var signedIn = context.getBean(PlayerSessionService.class).signIn(
+                    (username, password) -> "b".repeat(64), "changed-school-name", "test", null);
+            assertThat(signedIn.player()).isEqualTo(issued.player());
+            assertThat(signedIn.token()).isNotEqualTo(issued.token());
         }
     }
 
@@ -158,12 +191,14 @@ class JdbcPlayerSessionStoreTest {
         try (var context = startApplication()) {
             issued = context.getBean(PlayerSessionService.class).create("Expired player");
         }
-        try (var context = startApplication(Clock.fixed(EXPIRES, ZoneOffset.UTC))) {
+        try (var context = startApplication(Clock.fixed(issued.expiresAt(), ZoneOffset.UTC))) {
             assertThatThrownBy(() -> context.getBean(PlayerSessionService.class).authenticate(issued.token()))
                     .isInstanceOf(InvalidPlayerSessionException.class);
             var jdbc = context.getBean(JdbcTemplate.class);
             assertThat(jdbc.queryForObject("SELECT expires_at FROM player_session WHERE player_id = ?",
-                    Timestamp.class, issued.player().id()).toInstant()).isEqualTo(EXPIRES);
+                    Timestamp.class, issued.player().id()).toInstant()).isEqualTo(issued.expiresAt());
+            var replacement = context.getBean(PlayerSessionService.class).create("Expired player");
+            assertThat(replacement.player().id()).isNotEqualTo(issued.player().id());
         }
     }
 

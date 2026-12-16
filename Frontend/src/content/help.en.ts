@@ -37,7 +37,8 @@ export const helpText = {
         'help — show these instructions again.',
         'Use Up/Down to recall earlier commands and Escape to restore your draft.',
         'Scroll up to read older output; use “Jump to latest” to follow new messages again.',
-        'Your progress is saved automatically. If an action is not possible, read the reply and try another command.',
+        'School accounts save progress automatically. Guest progress lasts until this tab closes or reloads.',
+        'If an action is not possible, read the reply and try another command.',
     ].join('\n'),
     demo: [
         'Type a command and press Enter to send it.',

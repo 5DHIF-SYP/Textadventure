@@ -10,7 +10,9 @@ import HistoryReply from '../game/HistoryReply';
 import { buildTerminalPages } from '../game/terminalPages';
 import { RoomContents } from './RoomContents';
 import { DebugWindow } from './DebugWindow';
+import { AdminPanel } from './AdminPanel';
 import { GameClock } from './GameClock';
+import { SessionForm, type StartSession } from './SessionForm';
 import './GameScreen.css';
 
 interface Props {
@@ -22,7 +24,8 @@ interface Props {
     sessionRequired?: boolean;
     connected?: boolean;
     diagnosticIssue?: DiagnosticIssue;
-    onStartSession?(playerName: string): Promise<boolean>;
+    schoolSignIn?: boolean;
+    onStartSession?: StartSession;
     onLogout?(): void;
     onCommand(text: string): boolean;
     onRetry(): void;
@@ -67,15 +70,14 @@ function LocationEntry({ view }: { view: GameView }) {
     );
 }
 
-export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, onStartSession, onLogout, onCommand, onRetry }: Props) {
+export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, schoolSignIn = false, onStartSession, onLogout, onCommand, onRetry }: Props) {
     const [command, setCommand] = useState('');
-    const [playerName, setPlayerName] = useState('');
     const [recall, setRecall] = useState<CommandRecall>();
     const [selectedPage, setSelectedPage] = useState<{ id: number; entryCount: number } | null>(null);
     const [composing, setComposing] = useState(false);
     const [debugOpen, setDebugOpen] = useState(false);
     const [mapOpen, setMapOpen] = useState(false);
-    const mapStorageKey = mapLockStorageKey(session?.playerName);
+    const mapStorageKey = session?.guest ? 'guest' : mapLockStorageKey(session?.playerName);
     const [mapLockState, setMapLockState] = useState(() => ({ key: mapStorageKey, locked: readMapLock(mapStorageKey) }));
     const mapAvailable = !(mapLockState.key === mapStorageKey ? mapLockState.locked : readMapLock(mapStorageKey));
     const [mapNotice, setMapNotice] = useState<string>();
@@ -92,12 +94,12 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
         }
         if (previousRoom.current !== room) {
             setMapLockState({ key: mapStorageKey, locked: true });
-            writeMapLock(mapStorageKey);
+            if (!session?.guest) writeMapLock(mapStorageKey);
             setMapOpen(false);
             setMapNotice(undefined);
         }
         previousRoom.current = room;
-    }, [currentRoomKey, currentRoomName, mapStorageKey]);
+    }, [currentRoomKey, currentRoomName, mapStorageKey, session?.guest]);
     useEffect(() => {
         function toggleDebug(event: globalThis.KeyboardEvent) {
             if (event.repeat || event.isComposing || !event.altKey || !event.shiftKey ||
@@ -121,8 +123,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const pageHasView = pageEntries.some((entry) => entry.kind === 'view');
     const pageHasLiveMessage = pageEntries.some((entry) => entry.kind === 'event' && entry.eventType === 'message');
     const pageStartsWithCommand = pageEntries[0]?.kind === 'command';
-    const showWelcome = sessionRequired || (entries.some((entry) => entry.kind === 'welcome') &&
-        !entries.some((entry) => entry.kind === 'command'));
+    const showWelcome = !sessionRequired && entries.some((entry) => entry.kind === 'welcome') &&
+        !entries.some((entry) => entry.kind === 'command');
     const appendCurrentView = currentPageIndex === pages.length - 1 && view && !pageHasView &&
         !pageHasLiveMessage && pageStartsWithCommand;
     const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
@@ -255,6 +257,13 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                         )}
                     </div>
                 )}
+                {session?.admin && onLogout && !fixtureMode && (
+                    <AdminPanel onReload={onRetry} onReset={() => {
+                        onLogout();
+                        updateCommand('');
+                        setSelectedPage(null);
+                    }} />
+                )}
             </header>
 
             {session && onLogout && (
@@ -270,7 +279,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                             logoutDialog.current?.close();
                             onLogout();
                             updateCommand('');
-                            setPlayerName('');
+                            if (session?.guest) setMapLockState({ key: mapStorageKey, locked: false });
                             setSelectedPage(null);
                         }}>{uiText.logout}</button>
                     </div>
@@ -283,37 +292,30 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 aria-label={uiText.history}
                 aria-keyshortcuts="ArrowLeft ArrowRight A B"
                 tabIndex={0}
-                onClick={(event) => event.currentTarget.focus()}
+                onClick={sessionRequired ? undefined : (event) => event.currentTarget.focus()}
             >
-                {showWelcome && (
-                    <section className={sessionRequired ? 'ta-welcome ta-login' : 'ta-welcome'} aria-labelledby="ta-welcome-title">
-                        {sessionRequired && <p className="ta-login-eyebrow">{uiText.login.eyebrow}</p>}
-                        <h2 id="ta-welcome-title">{sessionRequired ? uiText.login.title : uiText.welcome.title}</h2>
-                        <p>{sessionRequired ? uiText.login.intro : uiText.welcome.intro}</p>
-                        {sessionRequired && onStartSession ? (
-                            <form className="ta-form ta-login-form" onSubmit={(event) => { event.preventDefault(); void onStartSession(playerName); }}>
-                                <label htmlFor="ta-player-name">{uiText.playerName}</label>
-                                <input id="ta-player-name" value={playerName} onChange={(event) => setPlayerName(event.target.value)} maxLength={40} autoComplete="nickname" autoFocus aria-describedby="ta-login-error" />
-                                <button disabled={phase === 'loading' || !playerName.trim()} type="submit">
-                                    {phase === 'loading' ? uiText.login.submitting : uiText.startGame}
-                                </button>
-                                <p className="ta-login-error" id="ta-login-error" role={phase === 'offline' ? 'alert' : 'status'}>
-                                    {phase === 'offline' ? (diagnosticIssue?.message || uiText.login.failed) : ''}
-                                    {phase === 'offline' && diagnosticIssue?.code ? ` (${diagnosticIssue.code}${diagnosticIssue.httpStatus ? ` · HTTP ${diagnosticIssue.httpStatus}` : ''})` : ''}
-                                </p>
-                            </form>
-                        ) : sessionRequired ? null : (
-                            <>
-                                <p>{uiText.welcome.start}</p>
-                                <p>{uiText.welcome.instructions}</p>
-                                <h3>{uiText.welcome.examplesTitle}</h3>
-                                <ul>
-                                    {uiText.welcome.examples.map(({ command, description }) => (
-                                        <li key={command}><code>{command}</code> — {description}</li>
-                                    ))}
-                                </ul>
-                            </>
+                {sessionRequired && (
+                    <section className="ta-welcome ta-login" aria-labelledby="ta-login-title">
+                        <p className="ta-login-eyebrow">{uiText.login.eyebrow}</p>
+                        <h2 id="ta-login-title">{uiText.login.title}</h2>
+                        <p>{schoolSignIn ? uiText.welcome.start : uiText.login.intro}</p>
+                        {onStartSession && (
+                            <SessionForm schoolSignIn={schoolSignIn} busy={phase === 'loading'} start={onStartSession}
+                                error={diagnosticIssue?.operation === 'startSession' ? diagnosticIssue.code ?? 'UNKNOWN' : undefined} />
                         )}
+                    </section>
+                )}
+                {showWelcome && (
+                    <section className="ta-welcome" aria-labelledby="ta-welcome-title">
+                        <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
+                        <p>{uiText.welcome.intro}</p>
+                        <p>{uiText.welcome.instructions}</p>
+                        <h3>{uiText.welcome.examplesTitle}</h3>
+                        <ul>
+                            {uiText.welcome.examples.map(({ command, description }) => (
+                                <li key={command}><code>{command}</code> — {description}</li>
+                            ))}
+                        </ul>
                     </section>
                 )}
                 {pageEntries.map((entry) => (

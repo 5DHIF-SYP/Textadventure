@@ -248,11 +248,17 @@ See [the YAML contract and examples](../Story/content-yaml/README.md) before aut
 by default. Configure `game.timeline.tick-ms` / `GAME_TIMELINE_TICK_MS` and
 `game.timeline.initial-delay-ms` / `GAME_TIMELINE_INITIAL_DELAY_MS` (default 5000).
 `game.timeline.enabled=false` / `GAME_TIMELINE_ENABLED=false` disables automatic
-ticks for deterministic tests; scheduled positions are still derived on reads.
-The production random generator is a replaceable Spring `RandomGenerator` bean;
-tests inject seeded or controlled generators. World locks and durable decisions
-prevent competing tickers from repeating committed world events. SSE delivery
-retains its documented single-process limitation.
+world ticks for deterministic tests. Scheduled positions are still derived on
+reads and expired guest sessions are still cleaned up.
+The production random generator is a replaceable Spring `RandomGenerator` bean.
+It uses `java.util.Random` from `java.base` so gameplay starts in the Temurin 21
+release JRE, which omits the `jdk.random` provider. Tests can still inject seeded
+or controlled generators. Run
+`./mvnw -B "-Dtest=GameplayConfigurationTest,GameplayProbabilityTest" test` from
+`Backend/` (use `.\mvnw.cmd` on Windows) to verify the default, injection, and
+event probability boundaries. World locks and durable decisions prevent competing
+tickers from repeating committed world events. SSE delivery retains its
+documented single-process limitation.
 
 V6 adds nullable connection `door_key`, `player_event_progress`,
 `world_event_progress`, and `player_event_inbox`. Event progress references the
@@ -719,78 +725,145 @@ Use `./mvnw` on Linux/macOS. Unit/configuration tests cover 72× scaling, midnig
 
 ## Player identity and sessions
 
-This slice implements `E10-05`, identity reconnects for `E10-07`, server-controlled request identity (`NFR-05`), and minimal identity data (`NFR-07`). `E11-05` now includes production position/inventory recovery after explicit enrollment when content is configured; full product recovery acceptance remains separate. The school-specific data-protection policy remains to be clarified. No account, password, email, IP address, user-agent or AI integration is added.
+A school account signs in to one persistent player UUID (`E10-05`, `E10-07`, `E11-05`).
+On the first sign-in the player chooses a nickname. Guests choose a name and
+join the same world with a temporary identity. PostgreSQL reserves nicknames
+across school and active guest players using a unique index on the normalized,
+lowercase name. The chosen display spelling is preserved. Names must contain
+1–64 UTF-16 code units before trimming and contain no control characters.
+
+### Configure school sign-in
+
+Set the three base variables on the backend, or leave all settings empty for guest-only
+operation. Root Compose forwards them from the ignored `.env`. Maven and the
+JAR read them from the process environment. The Kubernetes deployment can read
+them from its optional LDAP Secret.
+
+| Variable | Value |
+|---|---|
+| `LDAP_SERVER` | Directory server hostname. Use an optional `ldaps://` URL in default mode (port 636) or an optional `ldap://` URL with the server's fully qualified DNS name in Kerberos mode (port 389). |
+| `LDAP_DOMAIN` | NetBIOS domain, for example `SCHOOL`. |
+| `BASE_DN` | LDAP search base containing the school user accounts, in the same AD domain as the bind. |
+| `LDAP_KERBEROS_REALM` | Optional Active Directory Kerberos realm, for example `EXAMPLE.EDU`. Leave empty for LDAPS. |
+
+The backend binds as `DOMAIN\username` over LDAPS using the standard Java TLS
+trust store and host verification. If the school uses a private CA, add its
+approved certificate chain to a truststore available to the backend JVM, and
+set `-Djavax.net.ssl.trustStore` through the deployment configuration.
+Use the directory certificate's DNS name or an IP listed on the certificate.
+
+With `LDAP_KERBEROS_REALM` set, the backend obtains a Kerberos ticket for
+`username@REALM` from the KDC and binds using GSSAPI. It requires server
+authentication and SASL encryption (`auth-conf`) for LDAP. This mode needs
+working Kerberos DNS discovery or a JVM Kerberos configuration, access to the
+KDC (port 88) and LDAP (port 389 by default), synchronized clocks, and an
+`ldap/<server hostname>` service principal in Active Directory. Configure
+explicit discovery through the JVM's `krb5.conf` when needed. For a single
+realm, you can also set both JVM options
+`-Djava.security.krb5.realm=EXAMPLE.EDU` and
+`-Djava.security.krb5.kdc=kdc.example.edu`. Both modes look up the same account
+GUID, so existing school players keep their saves when switching modes within
+the same directory.
+
+The backend reads only the authenticated account's `objectGUID` and stores
+its SHA-256 digest. Only the authentication endpoint handles the school
+username and password. Expose school sign-in over
+HTTPS, and keep credential request bodies and Authorization headers out of
+proxy logs. The frontend permits HTTP for loopback development only.
+
+### HTTP contract
 
 | Request | Contract |
 |---|---|
-| `POST /api/sessions` | JSON `{"playerName":"Explorer"}` creates a new player and credential atomically; returns `201` with `player`, `token`, `expiresAt`. No prior session is needed. |
-| `GET /api/sessions/current` | Requires `Authorization: Bearer <token>`; returns `200` with `player` and `expiresAt`, never a token/hash. Reuse this on reconnect. |
-| `DELETE /api/sessions/current` | Requires the bearer header; returns `204` and revokes only that credential. Player records and future saved state are preserved. |
-| `POST /api/commands` | Requires the bearer header in addition to the existing command JSON. The resolved identity reaches the application service. Execution remains `501`. |
+| `POST /api/sessions` | JSON `{"playerName":"Explorer"}` creates a guest and returns `201` with `player`, `token`, and `expiresAt`. |
+| `POST /api/sessions/school` | JSON `{"username":"student","password":"..."}` returns the same session shape with `200` for a returning school player. For a new account the first request returns `409 PLAYER_NAME_REQUIRED`. Repeat with the credentials and a `playerName` to complete enrollment. A returning account retains its original name and UUID. |
+| `GET /api/sessions/current` | Requires `Authorization: Bearer <token>`. Returns `200` with `player` and `expiresAt`. |
+| `DELETE /api/sessions/current` | Revokes the bearer token and returns `204`. For guests it also ends the temporary player session and releases the name. |
+| `POST /api/game/start` | Enrolls the authenticated player at the spawn tile once. Sign-in itself has no gameplay side effects. |
 
-Creation response (illustrative; never put a real token in documentation or logs):
+`player` contains only `id` and `playerName`. Either creation endpoint returns
+`409 PLAYER_NAME_TAKEN` on a name conflict. Invalid school credentials return
+`401 INVALID_CREDENTIALS`. Missing or unavailable directory configuration, TLS
+failures, and Kerberos infrastructure failures return
+`503 SCHOOL_LOGIN_UNAVAILABLE`. When the concurrent LDAP bind limit is reached, the endpoint returns
+`429 TOO_MANY_LOGIN_ATTEMPTS`. Malformed requests and invalid nicknames return
+`400`. Use a single Authorization header for authenticated requests. Missing
+or invalid bearer tokens return `401` with `WWW-Authenticate: Bearer`.
 
-```json
-{
-  "player": { "id": "8dd332fb-8826-4491-96c2-76ca8420d001", "playerName": "Explorer" },
-  "token": "<secret returned only by creation>",
-  "expiresAt": "2026-12-25T12:00:00Z"
-}
-```
+Run `./mvnw -B -Dtest=ActiveDirectoryTest,SchoolLdapPropertiesTest,SessionControllerTest test`
+for simulated bind and API tests. After deployment, test through HTTPS with a
+school account to verify the directory's Kerberos or LDAPS configuration.
 
-`playerName` must be a JSON string of 1–64 UTF-16 code units before trimming, contain a non-whitespace character and contain no ISO control characters. Leading/trailing Unicode whitespace is stripped. Nicknames are sufficient; do not enter personal details. Invalid types, names or JSON return `400` with a fixed English message. Non-JSON bodies return `415`. Names are nonunique display labels: **a name or UUID never authorizes access**. Extra identity fields in command JSON/query parameters cannot override the server-resolved player. Creation always creates a new UUID, including for a previously used name; clients must not use it as a reconnect operation.
+Session tokens come from 32 random bytes, and PostgreSQL stores only the
+SHA-256 hashes. Expiry is absolute. School tokens default to 30 days
+(`APP_SESSIONS_TTL` accepts one second to 365 days). Guest tokens last up to four
+hours and use page memory in the frontend. On page close or reload the browser
+attempts to revoke the guest token. If closing the tab interrupts the request,
+expiry releases the name. The backend periodically removes ended guest positions,
+inventories, and quest/event progress. Before removing the backpack it returns
+held items to the player's last tile under the world lock. Shared world actions,
+such as opening a door, persist independently of a guest's personal progress.
 
-Each token contains 32 cryptographically random bytes encoded as unpadded base64url. The server stores its SHA-256 hash only. Clients send it solely in a single Authorization header (scheme is case-insensitive); malformed, duplicate, missing, unknown, expired and revoked credentials get the same `401` message with `WWW-Authenticate: Bearer`. Cookies, body fields and URL/query tokens do not authenticate. Command body/type validation can return `400`/`415` before session resolution. Invalid requests never automatically create a player or fall back to a demo identity.
+### Migration and verification
 
-Expiry is absolute: the credential is invalid when `now >= expiresAt`, with no sliding extension on requests or restarts. The default lifetime is 30 days; set `APP_SESSIONS_TTL` (Spring property `app.sessions.ttl`) to e.g. `PT24H` or `30d`. Accepted values span one second to 365 days; invalid configuration fails startup. Configuration changes apply only to newly issued sessions. Timestamps use UTC and PostgreSQL microsecond precision. Local Maven/JAR processes read the variable directly; for Compose, pass it into the backend container using a Compose environment override (the current Compose file does not forward arbitrary host variables).
-
-The returning client retains its token privately and calls `GET /api/sessions/current`, then uses the same header for commands. This resumes the UUID across connection loss, client restart and backend restart until expiry. **Lost, expired or revoked tokens cannot recover an identity by name.** There is no refresh, recovery or cross-device transfer workflow; creating a new session creates a different player. Expired rows and abandoned identities are retained; a retention/cleanup policy is future work and must preserve saved state.
-
-Use HTTPS for any deployment beyond loopback development; configure TLS at the trusted reverse proxy or server and redact Authorization headers and creation response bodies in infrastructure logs. The backend's default port 8080 is plain HTTP for local development, so deployment must provide TLS. The API sets `Cache-Control: no-store` and `X-Content-Type-Options: nosniff` on API responses, including session errors. It issues no cookies and enables no cross-origin access. Bearer headers are explicitly attached by clients, so authentication does not rely on ambient cookie credentials. Keep tokens out of URLs, logs, shared files and AI context. Browser persistence remains a frontend decision: in-memory storage ends at reload; private retained storage is required for restart recovery and must account for script/XSS exposure. The frontend scaffold has no session UI/storage yet. Token possession grants access until expiry or revocation. There is no rate limiting on anonymous session creation in this slice. The bearer transport follows the header/security guidance in [RFC 6750](https://www.rfc-editor.org/rfc/rfc6750).
-
-Agreed code boundaries:
-
-- `domain/player/PlayerIdentity(UUID id, String playerName)` is server-assigned and has no HTTP dependency.
-- `application/session/PlayerSessionStore` atomically creates identity + hashed credential, looks up `StoredPlayerSession` by hash, and revokes a hash without deleting the player. `persistence/JdbcPlayerSessionStore` implements this boundary transactionally; only the persistence developer owns production migrations.
-- `application/session/PlayerSessionService` creates/authenticates/revokes tokens and checks expiry against an injectable `java.time.Clock`. It never reads or changes gameplay state. The raw token is returned only during creation; its Java `toString()` is redacted.
-- `api/session/CurrentPlayerResolver.resolve(HttpServletRequest)` strictly reads the bearer header and returns the authenticated player + expiry. Commands and `GET /api/game/view` use it. SSE uses `resolveHandle(request)` and `PlayerSessionService.revalidate(handle)` before every frame/heartbeat. The opaque `PlayerSessionHandle` retains only the token digest and verified player ID, with redacted diagnostics; it cannot be created from HTTP input. No raw token is retained by the stream or exposed in metadata. Session errors use JSON even when a client accepts SSE.
-- `GameCommandService.submit(PlayerIdentity player, String text)` receives the server-resolved identity and original text. Its orchestration contract is implemented below; production command execution remains unavailable until the complete `GameRuntime` adapter exists.
-
-The current identity/session relationship (limited schema view, not the final gameplay UML/ER model):
+V8 revokes the old name-only credentials and releases those names. The same
+world-locked cleanup returns items held by the old profiles before deleting
+those profiles and their personal saves. Existing shared world state and
+Flyway V1–V7 are retained. The next school login starts a fresh profile.
 
 ```mermaid
 erDiagram
     player_identity ||--o{ player_session : authenticates
+    player_identity ||--o| player_state : plays_as
     player_identity {
         uuid id PK
-        varchar64 player_name "nonunique nickname"
+        varchar player_name "unique normalized name among current players"
+        text account_kind
+        varchar school_account_key UK "SHA-256 of AD objectGUID for school accounts"
+        timestamptz guest_expires_at
+        timestamptz guest_retired_at
     }
     player_session {
-        varchar64 token_hash PK "SHA-256 hex; never raw token"
+        varchar token_hash PK
         uuid player_id FK
-        timestamptz created_at
         timestamptz expires_at
     }
 ```
 
-Foreign keys restrict identity deletion while sessions reference it; checks enforce nonblank/trimmed names, lowercase 64-digit hashes, and expiry after creation. V2 is additive and runs once; startup performs no identity/session resets, seeds or upserts. Resume never writes or overwrites player state.
+With Docker running, run `.\mvnw.cmd -B verify` from `Backend/` (`./mvnw -B
+verify` on macOS/Linux). The session tests cover mocked school authentication,
+PostgreSQL name conflicts and races, and returning school players. The live
+gameplay test covers save recovery by fresh school sign-in and guest cleanup.
+For a deployment smoke test, open the HTTPS game from a host on the school
+network and sign in with an authorized school account. Choose a nickname,
+move a tile, sign out, then sign in again and check the location. Join as a
+guest, reload the tab, and verify that the next guest starts at the spawn tile.
 
-PowerShell smoke check after starting PostgreSQL/backend (do not print `$session.token` or retain it in source files):
+## World administration
 
-```powershell
-$session = Invoke-RestMethod http://localhost:8080/api/sessions -Method Post -ContentType application/json -Body '{"playerName":"Explorer"}'
-$sessionHeaders = @{ Authorization = "Bearer $($session.token)" }
-Invoke-RestMethod http://localhost:8080/api/sessions/current -Headers $sessionHeaders
-# Restart only the backend, retaining the PostgreSQL volume and this private token.
-Invoke-RestMethod http://localhost:8080/api/sessions/current -Headers $sessionHeaders
-# This authenticated command currently returns HTTP 501; it performs no action.
-Invoke-RestMethod http://localhost:8080/api/commands -Method Post -Headers $sessionHeaders -ContentType application/json -Body '{"text":"look"}'
-Invoke-RestMethod http://localhost:8080/api/sessions/current -Method Delete -Headers $sessionHeaders
-# This now returns HTTP 401:
-Invoke-RestMethod http://localhost:8080/api/sessions/current -Headers $sessionHeaders
-```
+V9 adds an administrator flag to bearer sessions. A fresh successful school
+LDAP sign-in grants it to `sneeld22` and `trelud22` (case-insensitive).
+The game nickname does not grant privileges. The frontend reads the `admin`
+flag from the session response and the backend checks it for each request.
 
-For expiry smoke checks, start with `APP_SESSIONS_TTL=PT2S`, create a token, then repeat GET after two seconds; restore the default for normal development. Do not alter existing expiry rows to simulate reconnects.
+| Request | Effect |
+|---|---|
+| `POST /api/admin/world/reload` | Read YAML from `APP_WORLD_CONTENT_PATH` and run the same validated import used on startup. Saved progress, sessions and the existing game clock carry forward. Stable key and migration checks apply. |
+| `POST /api/admin/world/reset` | With JSON `{"confirmation":"RESET"}`, clear the game's PostgreSQL data, including player profiles, sessions, world definitions and state, and reimport YAML with a new clock in one transaction. This preserves PostgreSQL's schema and Flyway history. |
+
+Send `Authorization: Bearer <token>` from a current admin session. Both calls
+return `204` on success, `401` for invalid sessions, `403` for players without
+admin access, `422` for rejected YAML or unsafe reloads, and `503` when the content
+path is unset. Reset returns `400` for missing confirmation and can return `409`
+while the tables are in use. A failed reset rolls the transaction back. A
+successful reset invalidates all existing sessions, including the caller's.
+The YAML source must be visible to the running backend. A deployment that
+bakes content into the image needs the updated image to make changed files available.
+
+From `Backend/`, run `./mvnw -B "-Dtest=AdminWorldIntegrationTest" test` with
+Docker running (use `.\mvnw.cmd` on Windows). The test exercises bearer
+authorization, progress retention, reset, and rollback on a disposable
+PostgreSQL database (`E11-01`, `E11-04`, `E12-05`, `NFR-05`).
 
 ## Real-time delivery
 
@@ -873,13 +946,9 @@ GET /api/help
 Accept: application/json
 ```
 
-Antwort (`200 OK`):
-
-```json
-{
-  "message": "Welcome to Textadventure.\n\nAvailable requests:\nGET /api/hello - Check the backend connection.\nGET /api/help - Read this help.\nPOST /api/sessions - Create a new player and receive a private session token.\nGET /api/sessions/current - Resume your player identity with your session token.\nDELETE /api/sessions/current - Revoke your session token.\nGET /api/realtime - Receive private resync/state-change notices with your session token (no gameplay events yet).\nPOST /api/commands - Submit command text with your session token (execution is not implemented).\nGET /api/game/view - Read your saved location with your session token (requires an existing world association).\n\nSend your token in the Authorization: Bearer <token> header. Keep it private.\nA name alone cannot recover a player. Lost, expired or revoked tokens cannot resume an identity.\n\nGameplay commands are not available yet.\n"
-}
-```
+Die Antwort (`200 OK`) enthält den aktuellen englischen Hilfetext als JSON-Feld
+`message`. Er enthält die Endpunkte für Gast- und Schulanmeldung, den
+Bearer-Header und Beispiele für Spielbefehle.
 
 PowerShell: `Invoke-RestMethod http://localhost:8080/api/help`
 

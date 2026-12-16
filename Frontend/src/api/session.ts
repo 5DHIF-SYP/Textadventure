@@ -3,11 +3,19 @@ import { ApiRequestError, logApiFailure, logApiResponse } from './diagnostics';
 
 export interface PlayerSession {
     playerName: string;
+    guest?: boolean;
+    admin?: boolean;
+}
+
+export interface SchoolCredentials {
+    username: string;
+    password: string;
 }
 
 export interface PlayerSessionApi {
     getCurrent(signal?: AbortSignal): Promise<PlayerSession | null>;
     create(playerName: string, signal?: AbortSignal): Promise<PlayerSession>;
+    signIn?(credentials: SchoolCredentials, playerName?: string, signal?: AbortSignal): Promise<PlayerSession>;
     initialize?(signal?: AbortSignal): Promise<void>;
     logout?(): Promise<void>;
 }
@@ -26,9 +34,13 @@ export class SessionRequestError extends ApiRequestError {
 
 const tokenKey = 'textadventure-player-session-token';
 const nameKey = 'textadventure-player-session-name';
+const guestTokens = new WeakMap<Storage, string>();
+let guestTokenWithoutStorage: string | undefined;
 export const demoLocationKey = 'textadventure-mock-location';
 
 function clearSession(storage?: Storage) {
+    if (storage) guestTokens.delete(storage);
+    else guestTokenWithoutStorage = undefined;
     try {
         storage?.removeItem(tokenKey);
         storage?.removeItem(nameKey);
@@ -47,10 +59,14 @@ export function getBrowserStorage(): Storage | undefined {
 
 export function getPlayerSessionToken(storage = getBrowserStorage()): string | undefined {
     try {
-        return storage?.getItem(tokenKey) ?? undefined;
+        return guestToken(storage) ?? storage?.getItem(tokenKey) ?? undefined;
     } catch {
         return undefined;
     }
+}
+
+function guestToken(storage?: Storage): string | undefined {
+    return storage ? guestTokens.get(storage) : guestTokenWithoutStorage;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -79,6 +95,41 @@ export function createPlayerSessionApi(
     request: typeof fetch = fetch,
     storage = getBrowserStorage(),
 ): PlayerSessionApi {
+    async function open(path: string, payload: object, callerSignal: AbortSignal | undefined, guest: boolean): Promise<PlayerSession> {
+        const endpoint = `POST ${path}`;
+        let response: Response;
+        try {
+            response = await withinRequestDeadline(callerSignal, viewDeadlineMs, (signal) => request(path, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                cache: 'no-store',
+                signal,
+            }));
+        } catch (error) {
+            logApiFailure(endpoint, error);
+            throw error;
+        }
+        const code = response.ok ? undefined : await errorCodeFrom(response);
+        logApiResponse(endpoint, response.status, code);
+        if (!response.ok) throw new SessionRequestError('Unable to start the player session.', response.status, code, endpoint);
+        const issued: unknown = await readJson(response);
+        const name = playerNameFrom(issued);
+        if (!name || !isRecord(issued) || typeof issued.token !== 'string' || !issued.token) {
+            throw new Error('Unexpected player session response.');
+        }
+        callerSignal?.throwIfAborted();
+        if (guest) {
+            clearSession(storage);
+            if (storage) guestTokens.set(storage, issued.token);
+            else guestTokenWithoutStorage = issued.token;
+            return { playerName: name, guest: true };
+        }
+        storage?.setItem(tokenKey, issued.token);
+        storage?.setItem(nameKey, name);
+        return { playerName: name, ...(issued.admin === true ? { admin: true } : {}) };
+    }
+
     return {
         async logout() {
             const token = getPlayerSessionToken(storage);
@@ -88,7 +139,7 @@ export function createPlayerSessionApi(
             try {
                 await withinRequestDeadline(undefined, viewDeadlineMs, async (signal) => {
                     const response = await request('/api/sessions/current', {
-                        method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, signal,
+                        method: 'DELETE', headers: { Authorization: `Bearer ${token}` }, keepalive: true, signal,
                     });
                     logApiResponse(endpoint, response.status);
                 });
@@ -138,37 +189,25 @@ export function createPlayerSessionApi(
             }
             if (!response.ok) throw new SessionRequestError('Unable to restore the player session.', response.status, code, 'GET /api/sessions/current');
 
-            const name = playerNameFrom(await readJson(response));
+            const current = await readJson(response);
+            const name = playerNameFrom(current);
             if (!name) throw new Error('Unexpected player session response.');
+            if (token === guestToken(storage)) return { playerName: name, guest: true };
             storage?.setItem(nameKey, name);
-            return { playerName: name };
+            return { playerName: name, ...(isRecord(current) && current.admin === true ? { admin: true } : {}) };
         },
-        async create(playerName, signal) {
-            if (!storage) throw new Error('Browser session storage is unavailable.');
-            let response: Response;
-            try {
-                response = await request('/api/sessions', {
-                    method: 'POST',
-                    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ playerName }),
-                    signal,
-                });
-            } catch (error) {
-                logApiFailure('POST /api/sessions', error);
-                throw error;
-            }
-            const code = response.ok ? undefined : await errorCodeFrom(response);
-            logApiResponse('POST /api/sessions', response.status, code);
-            if (!response.ok) throw new SessionRequestError('Unable to start the player session.', response.status, code);
-
-            const issued: unknown = await readJson(response);
-            const name = playerNameFrom(issued);
-            if (!name || !isRecord(issued) || typeof issued.token !== 'string' || !issued.token) {
-                throw new Error('Unexpected player session response.');
-            }
-            storage.setItem(tokenKey, issued.token);
-            storage.setItem(nameKey, name);
-            return { playerName: name };
+        create(playerName, signal) {
+            return open('/api/sessions', { playerName }, signal, true);
+        },
+        async signIn(credentials, playerName, signal) {
+            //const { protocol, hostname } = globalThis.location;
+            /*if (protocol !== 'https:' && hostname !== 'localhost' && hostname !== '127.0.0.1' && hostname !== '[::1]') {
+                throw new SessionRequestError('School sign-in requires HTTPS.', 0, 'SCHOOL_LOGIN_REQUIRES_HTTPS');
+            }*/
+            if (!storage) throw new SessionRequestError('Browser session storage is unavailable.', 0, 'SCHOOL_SESSION_STORAGE_REQUIRED');
+            // Detect blocked storage before contacting LDAP.
+            storage.removeItem(tokenKey);
+            return open('/api/sessions/school', { ...credentials, playerName }, signal, false);
         },
     };
 }

@@ -53,7 +53,7 @@ class WorldDefinitionSyncIntegrationTest {
     void fixture() throws Exception {
         bind();
         // TEST ONLY: this class owns a disposable PostgreSQL container, never a configured/local database.
-        jdbc.execute("TRUNCATE TABLE world_definition CASCADE");
+        jdbc.execute("TRUNCATE TABLE world_definition, player_identity CASCADE");
         Files.writeString(directory.resolve("world.yaml"), WorldYamlLoaderTest.WORLD);
         Files.writeString(directory.resolve("rooms.yaml"), WorldYamlLoaderTest.ROOMS);
         original = new WorldYamlLoader().load(directory);
@@ -195,7 +195,7 @@ class WorldDefinitionSyncIntegrationTest {
         assertThat(sync.initializePlayer("test-world", session.player())).isEqualTo(saved);
         List<ConnectionDefinition> restored = transaction.execute(status -> imports.connections("test-world"));
         assertThat(restored).containsExactlyElementsOf(original.connections());
-        assertThat(context.getBean(Flyway.class).info().applied()).hasSize(7);
+        assertThat(context.getBean(Flyway.class).info().applied()).hasSize(9);
         assertThat(context.getBean(PlayerSessionService.class).authenticate(session.token()).player()).isEqualTo(session.player());
     }
 

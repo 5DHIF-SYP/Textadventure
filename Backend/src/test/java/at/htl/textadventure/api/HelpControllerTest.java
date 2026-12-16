@@ -34,12 +34,13 @@ class HelpControllerTest {
                 .andExpect(jsonPath("$.message", containsString("GET /api/hello")))
                 .andExpect(jsonPath("$.message", containsString("GET /api/help")))
                 .andExpect(jsonPath("$.message", containsString("POST /api/sessions")))
+                .andExpect(jsonPath("$.message", containsString("POST /api/sessions/school")))
                 .andExpect(jsonPath("$.message", containsString("GET /api/sessions/current")))
                 .andExpect(jsonPath("$.message", containsString("DELETE /api/sessions/current")))
                 .andExpect(jsonPath("$.message", containsString("GET /api/realtime")))
                 .andExpect(jsonPath("$.message", containsString("POST /api/game/commands")))
                 .andExpect(jsonPath("$.message", containsString("Authorization: Bearer <token>")))
-                .andExpect(jsonPath("$.message", containsString("A name alone cannot recover a player.")))
+                .andExpect(jsonPath("$.message", containsString("A school account can sign in again to recover saved progress.")))
                 .andExpect(jsonPath("$.message", containsString("Gameplay commands require an imported world and an initialized player.")));
     }
 

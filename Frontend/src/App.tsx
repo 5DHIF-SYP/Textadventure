@@ -25,6 +25,7 @@ function App({
             sessionRequired={sessionRequired}
             connected={connected}
             diagnosticIssue={diagnosticIssue}
+            schoolSignIn={Boolean(activeSessionApi?.signIn)}
             onStartSession={startSession}
             onLogout={logout}
             onCommand={submit}

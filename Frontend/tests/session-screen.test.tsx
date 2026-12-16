@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { createHttpGameApi } from '../src/api/client';
-import { createPlayerSessionApi, getPlayerSessionToken } from '../src/api/session';
+import { createPlayerSessionApi, getPlayerSessionToken, SessionRequestError } from '../src/api/session';
 import { GameScreen } from '../src/components/GameScreen';
 import { uiText } from '../src/components/uiText';
 import views from '../src/mocks/views.json';
@@ -69,6 +69,7 @@ it('shows the login screen before the name is submitted, then shows welcome unti
 });
 
 it('shows session errors on the login screen and keeps retry available', () => {
+    const start = vi.fn(async () => false);
     render(
         <GameScreen
             entries={[]}
@@ -76,16 +77,19 @@ it('shows session errors on the login screen and keeps retry available', () => {
             fixtureMode={false}
             session={null}
             sessionRequired
-            diagnosticIssue={{ operation: 'startSession', reason: 'failed', httpStatus: 503, code: 'UNAVAILABLE', message: 'Session service unavailable.' }}
-            onStartSession={vi.fn(async () => false)}
+            diagnosticIssue={{ operation: 'startSession', reason: 'failed', httpStatus: 503 }}
+            onStartSession={start}
             onCommand={() => false}
             onRetry={() => undefined}
         />,
     );
 
-    expect(screen.getByRole('alert').textContent).toBe('Session service unavailable. (UNAVAILABLE · HTTP 503)');
+    expect(screen.getByRole('alert').textContent).toBe(uiText.login.failed);
     fireEvent.change(screen.getByLabelText(uiText.playerName), { target: { value: 'Ari' } });
-    expect((screen.getByRole('button', { name: uiText.startGame }) as HTMLButtonElement).disabled).toBe(false);
+    const retry = screen.getByRole<HTMLButtonElement>('button', { name: uiText.startGame });
+    expect(retry.disabled).toBe(false);
+    fireEvent.click(retry);
+    expect(start).toHaveBeenCalledExactlyOnceWith('Ari');
 });
 
 it('logs out to the welcome screen and keeps the previous session out of the next game', async () => {
@@ -106,7 +110,7 @@ it('logs out to the welcome screen and keeps the previous session out of the nex
     const log = within(logElement);
 
     await screen.findByLabelText(uiText.playerName);
-    const start = screen.getByRole<HTMLButtonElement>('button', { name: uiText.startGame });
+    const start = screen.getByRole<HTMLButtonElement>('button', { name: uiText.signIn.guest });
     fireEvent.change(screen.getByLabelText(uiText.playerName), { target: { value: 'Ari' } });
     await vi.waitFor(() => expect(start.disabled).toBe(false));
     fireEvent.click(start);
@@ -140,8 +144,42 @@ it('logs out to the welcome screen and keeps the previous session out of the nex
     }));
 
     fireEvent.change(playerName, { target: { value: 'Sam' } });
-    fireEvent.click(screen.getByRole('button', { name: uiText.startGame }));
+    fireEvent.click(screen.getByRole('button', { name: uiText.signIn.guest }));
     expect(await log.findByRole('heading', { name: views.corridor.location.name })).toBeTruthy();
     expect(gameRequest.mock.calls[1]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer second-session' });
+    fireEvent(window, new Event('pagehide'));
+    expect(getPlayerSessionToken(storage)).toBeUndefined();
+    expect(sessionRequest).toHaveBeenCalledWith('/api/sessions/current', expect.objectContaining({
+        method: 'DELETE', headers: { Authorization: 'Bearer second-session' }, keepalive: true,
+    }));
     storage.clear();
+});
+
+it('asks for a name only after the school account is verified and allows a taken name to be retried', async () => {
+    const signIn = vi.fn()
+        .mockRejectedValueOnce(new SessionRequestError('Name required', 409, 'PLAYER_NAME_REQUIRED'))
+        .mockRejectedValueOnce(new SessionRequestError('Name taken', 409, 'PLAYER_NAME_TAKEN'))
+        .mockResolvedValueOnce({ playerName: 'Available' });
+    const api = createHttpGameApi(vi.fn<typeof fetch>().mockResolvedValue(Response.json(views.start)));
+    render(<App resolveApi={async () => api} sessionApi={{ getCurrent: async () => null, create: vi.fn(), signIn }} />);
+    const login = within(screen.getByRole('region', { name: uiText.login.title }));
+    fireEvent.click(await login.findByRole('button', { name: uiText.signIn.schoolMode }));
+    expect(screen.queryByLabelText(uiText.playerName)).toBeNull();
+    const username = login.getByLabelText(uiText.signIn.username);
+    username.focus();
+    fireEvent.click(username);
+    expect(document.activeElement).toBe(username);
+    fireEvent.change(username, { target: { value: 'student' } });
+    fireEvent.change(screen.getByLabelText(uiText.signIn.password), { target: { value: 'test-password' } });
+    fireEvent.click(screen.getByRole('button', { name: uiText.signIn.submit }));
+
+    const name = await screen.findByLabelText(uiText.playerName);
+    fireEvent.change(name, { target: { value: 'Taken' } });
+    fireEvent.click(screen.getByRole('button', { name: uiText.signIn.finish }));
+    expect((await screen.findByRole('alert')).textContent).toBe(uiText.signIn.errors.PLAYER_NAME_TAKEN);
+    fireEvent.change(name, { target: { value: 'Available' } });
+    fireEvent.click(screen.getByRole('button', { name: uiText.signIn.finish }));
+    await screen.findByRole('heading', { name: views.start.location.name });
+    expect(signIn.mock.calls.map((call) => call[1])).toEqual([undefined, 'Taken', 'Available']);
+    expect(screen.queryByLabelText(uiText.signIn.password)).toBeNull();
 });

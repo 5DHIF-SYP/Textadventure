@@ -34,7 +34,7 @@ Welt-, Raum-, Tile- und Verbindungsdefinitionen aus `world.yaml`/`rooms.yaml` we
 - Der Server ist die einzige Wahrheit (NFR-05). Das Frontend schickt nur Text und zeigt an, was zurückkommt (E13-09).
 - Alle Endpunkte liegen unter `/api/...`. Das ist die Konvention aus `Backend/README.md`, und Vite leitet im Dev-Modus nur `/api` ans Backend weiter.
 - Texte für Spieler sind Englisch und stehen in `messages.properties`, nicht im Code (E13-02). Namen und Beschreibungen kommen aus `Story/content-yaml/`.
-- Das Frontend schickt **nie** eine autorisierende `userId`, `playerId` oder `sessionId`. Welcher Spieler gemeint ist, bestimmt das Backend über `CurrentPlayerResolver` und den geprüften undurchsichtigen Bearer-Token. Ein Name allein autorisiert keinen Zugriff; es gibt keinen Demo-Fallback, kein JWT und keine Passwortanmeldung.
+- Das Frontend schickt **nie** eine autorisierende `userId`, `playerId` oder `sessionId`. Welcher Spieler gemeint ist, bestimmt das Backend über `CurrentPlayerResolver` und den geprüften undurchsichtigen Bearer-Token. Schulpasswörter werden ausschließlich bei der LDAP-Anmeldung verwendet.
 
 ## Geplante Frontend-API (noch nicht umgesetzt)
 
@@ -260,7 +260,16 @@ Bei `400` zeigt das Frontend die `message` an. Bei allen anderen Fehlern meldet 
 
 ### Bestehende Spieler-Sessions
 
-`POST /api/sessions` nimmt `{ "playerName": "Explorer" }` entgegen und erstellt immer eine neue UUID mit geheimem Token. `GET /api/sessions/current` setzt dieselbe Identität mit `Authorization: Bearer <token>` fort; `DELETE /api/sessions/current` widerruft den Token serverseitig. Die absolute Laufzeit ist standardmäßig 30 Tage; ungültige, abgelaufene und widerrufene Tokens liefern `401` mit einer festen englischen Meldung. Nur der Token-Hash wird gespeichert. Namen dürfen mehrfach vorkommen und können bestehende Identitäten nicht wiederherstellen. Vollständiger Vertrag und Einschränkungen: [README.md](README.md#player-identity-and-sessions) (`E10-05`, `E10-07`, `NFR-05`, `NFR-07`). LDAP-, Passwort- und JWT-Anmeldung sind nicht Bestandteil dieses Vertrags.
+`POST /api/sessions` erstellt mit `{ "playerName": "Explorer" }` ein temporäres Gastprofil. `POST /api/sessions/school` prüft `username` und `password` per LDAPS und stellt für ein bestehendes Schulprofil einen neuen Bearer-Token aus. Beim ersten Login verlangt `409 PLAYER_NAME_REQUIRED` zusätzlich `playerName`. Bereits vergebene Namen liefern unabhängig von Groß- und Kleinschreibung `409 PLAYER_NAME_TAKEN`. `GET /api/sessions/current` prüft den Token, und `DELETE /api/sessions/current` widerruft ihn. Persönlicher Spielfortschritt bleibt für Schulprofile erhalten. [Vollständiger Vertrag und Einrichtung](README.md#player-identity-and-sessions)
+
+### Weltadministration
+
+`POST /api/admin/world/reload` importiert den konfigurierten YAML-Inhalt und
+erhält den Spielfortschritt. `POST /api/admin/world/reset` mit
+`{"confirmation":"RESET"}` löscht Spieldaten und Sitzungen und baut die Welt
+aus YAML neu auf. Beide Endpunkte verlangen einen gültigen Bearer-Token mit
+Adminrechten und antworten bei Erfolg mit `204`.
+[Einrichtung und Statuscodes](README.md#world-administration)
 
 ## GameEngine ↔ Backend (Java)
 

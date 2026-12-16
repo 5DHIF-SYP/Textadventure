@@ -66,21 +66,10 @@ class PlayerSessionServiceTest {
         assertThat(created.player().playerName()).isEqualTo("Explorer");
         assertThat(created.player().id()).isNotNull();
         assertThat(Base64.getUrlDecoder().decode(created.token())).hasSize(32);
-        assertThat(created.expiresAt()).isEqualTo(now.plus(Duration.ofDays(30)));
+        assertThat(created.expiresAt()).isEqualTo(now.plus(Duration.ofHours(4)));
         assertThat(persisted).hasSize(1).doesNotContainKey(created.token());
         assertThat(created.toString()).doesNotContain(created.token()).contains("REDACTED");
         assertThat(sessions.authenticate(created.token()).player()).isEqualTo(created.player());
-    }
-
-    @Test
-    @DisplayName("E10-05 / NFR-05: duplicate player names create isolated identities and credentials")
-    void sameNameNeverSelectsAnExistingIdentity() {
-        var first = sessions.create("Explorer");
-        var second = sessions.create("Explorer");
-        assertThat(first.player().id()).isNotEqualTo(second.player().id());
-        assertThat(first.token()).isNotEqualTo(second.token());
-        assertThat(sessions.authenticate(first.token()).player()).isEqualTo(first.player());
-        assertThat(sessions.authenticate(second.token()).player()).isEqualTo(second.player());
     }
 
     @Test
@@ -142,7 +131,7 @@ class PlayerSessionServiceTest {
     void expiryUsesPostgreSqlTimestampPrecision() {
         when(clock.instant()).thenReturn(Instant.parse("2026-11-25T12:00:00.123456789Z"));
         assertThat(sessions.create("Explorer").expiresAt())
-                .isEqualTo(Instant.parse("2026-12-25T12:00:00.123456Z"));
+                .isEqualTo(Instant.parse("2026-11-25T16:00:00.123456Z"));
     }
 
     @ParameterizedTest

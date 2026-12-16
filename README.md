@@ -34,7 +34,7 @@ The backend and final story use 20 real minutes per game day (`E08-02`). Authore
 clock metadata never replaces an existing
 clock. The team explicitly approved sticker/coin trading and the authored weekday
 schedules for this integration (`E06-07`, limited override of `E18-02`, `E18-03`,
-`E18-07`). Maps and other excluded features remain deferred.
+`E18-07`).
 
 ## Final story integration
 
@@ -78,7 +78,7 @@ frozen `Backend/src/test/resources/legacy-content` fixture.
 | `Backend/.../command`, `ai` | Deterministic parsing and bounded AI proposals for the same typed commands |
 | `Backend/.../engine`, `domain`, `worlddefinition` | Pure gameplay rules, immutable state, validated content models |
 | `Backend/.../application` | Sessions, world-locked commands, quest/event effects and the independent world timeline |
-| `Backend/.../persistence`, `src/main/resources/db/migration` | PostgreSQL state, additive Flyway migrations; published V1–V6 remain unchanged |
+| `Backend/.../persistence`, `src/main/resources/db/migration` | PostgreSQL state and additive Flyway migrations through V9 |
 | `Frontend/src/api`, `game`, `components`, `content` | Authenticated API/SSE, console history, rendering and English UI text; no authoritative rules |
 | `Docker/`, `compose.yaml`, `.github/workflows/` | Separate release images, persistent database stack and verification/release CI |
 | `docs/` | Technical documentation and diagrams; historical proposals can differ from the current contracts below |
@@ -86,7 +86,8 @@ frozen `Backend/src/test/resources/legacy-content` fixture.
 The `...` backend paths above start at `Backend/src/main/java/at/htl/textadventure/`.
 
 From `Frontend/` run `npm ci` and `npm run dev`, then open http://localhost:5173.
-Create a named session to start. An isolated UI demo remains available at
+Choose **School account** to sign in and save progress, or **Join as a guest**
+to play in the shared world with a temporary player. An isolated UI demo remains available at
 http://localhost:5173/?mock=1; it does not use or change the shared backend world.
 
 For Maven/IDE/JAR startup set `SPRING_DATASOURCE_URL`,
@@ -118,16 +119,38 @@ Requirements: Node.js 22+, Python 3.12+ and D2 0.9.0 (or only Docker for `make d
 
 ## Play and API
 
-The frontend stores the issued bearer token in sessionStorage. Session creation
-and authentication never spawn or reset a player. After signup or reconnect the
-client calls idempotent `POST /api/game/start`, which enrolls that trusted identity
+The **Enter the world** screen offers school sign-in and guest play. After
+joining, it shows the welcome and command examples until the first command.
+The first school sign-in asks for a player name. Returning players use the same
+school account to resume their save. Player names are unique across school
+accounts and active guests, so `Explorer` and `explorer` claim the same name.
+Guest progress ends when the tab closes or reloads. A guest has up to four hours
+to play, and any shared world changes still apply.
+The V8 upgrade retires the previous name-only saves and frees their names.
+
+The **World administration** panel appears after a fresh school sign-in for
+`sneeld22` and `trelud22`. **Reload YAML** imports the configured content and
+preserves progress. **Reset world** requires typing `RESET`, then clears the game
+data, player accounts and sessions and rebuilds the world from YAML. Everyone
+signs in again after a reset. [Admin API and verification](Backend/README.md#world-administration)
+
+Set `LDAP_SERVER`, `LDAP_DOMAIN`, and `BASE_DN` in the backend environment to
+enable school sign-in. Set `LDAP_KERBEROS_REALM` to use Kerberos with encrypted
+LDAP in an Active Directory domain. LDAPS is the default.
+Serve the game over HTTPS outside loopback development.
+[LDAP configuration and verification](Backend/README.md#configure-school-sign-in)
+
+School sessions use browser session storage. Guest credentials live in page
+memory. After sign-in, joining as a guest, or reconnecting, the client calls
+idempotent `POST /api/game/start`, which enrolls that trusted identity
 at the authored starting tile only when absent. Existing position, inventory,
 dialogue and quests are preserved. `GET /api/game/view` remains read-only.
 
 `POST /api/game/commands` (alias `/api/commands`) accepts unchanged JSON text with
 a bearer token. Try `look`, `go east`, `go west`, `inventory`, `pet cat`,
 `look at blackboard`, `talk to Birgit Walzl`, `show quests`, `time`
-and `help`. A command moves at most one cardinal tile. Invalid actions leave
+and `help`. The console's `players` command lists players visible on your tile.
+A command moves at most one cardinal tile. Invalid actions leave
 state unchanged. Inventory is displayed only on command with server-owned weight.
 
 In the frontend, `help` displays a local English player guide covering movement,
@@ -135,6 +158,11 @@ items and backpack weight, combinations, conversations, quests, time and console
 controls (`E13-02`, `E13-11`). It works without fetching server help and also backs
 the offline `Game help` panel. Demo mode provides instructions for its sample
 commands. Verify with the frontend tests, lint and build commands below.
+
+The frontend's `map` command opens an ASCII school grid beside the console
+(`E13-03`, `E13-04`). Use `map eg` or `map og` to select a floor and `hide map` to
+close it. The panel closes when the client observes the player leave the first
+room it loaded for the session. See [the frontend guide](Frontend/README.md).
 
 The legacy test quest starts by talking to the teacher and returning chalk.
 Ordered HAVE_ITEM, INTERACT_WITH_NPC and ENTER_ROOM objectives support persisted ACTIVE/COMPLETED progress per player;
@@ -152,6 +180,8 @@ required key persist shared unlocks; connections can reference the same door fro
 both sides. NPC dialogue nodes can grant items once per player. Events support
 pickup, conversation, room entry, opening, quest completion and absolute game-time
 triggers, with validated message/item/open actions and injectable randomness.
+Gameplay rolls use a generator built into the release Java runtime so the
+backend can start in the Temurin 21 JRE container.
 Daily routines use schedule schema 2; the approved schema-1 weekday schedules also execute.
 Timed events and NPC movement run on the server independently of commands, catch
 up after downtime and publish view invalidations after commit. Scheduled messages
@@ -160,8 +190,9 @@ action; view/time/quest queries remain read-only.
 
 Views expose only current-tile visible objects/items/NPCs/other players, permitted
 directions and backend-derived day/date/time. The default is exactly 20 real
-minutes per game day. PostgreSQL anchors preserve downtime; the frontend never
-advances authoritative time. Scale/version settings are documented in the backend.
+minutes per game day. PostgreSQL anchors preserve downtime. The console header
+estimates the display between snapshots at the default scale, and `time`
+returns the server clock. Scale/version settings are documented in the backend.
 
 `GET /api/realtime` sends private versioned metadata invalidations with bearer
 authentication. Committed changes notify enrolled players in the same world.
@@ -251,7 +282,7 @@ test skipped. PostgreSQL persistence, rollback and concurrency tests ran with Do
 
 Absolute dated appointments, recurring/random-event chains beyond coin spawning, time-gated
 rooms/quests, backups and complete crash/deployment acceptance remain outside
-this integration. Maps, survival stats and currencies beyond the approved sticker/coin
+this integration. Survival stats and currencies beyond the approved sticker/coin
 trades remain deferred. Story text still contains intentional placeholders.
 Carla interpretation is wired into unknown-command execution when AI_API_KEY is configured. Its validated typed proposals use the same authoritative engine; see [Backend/API.md](Backend/API.md).
 See [functional requirements](functional-requirements.md) for priorities and

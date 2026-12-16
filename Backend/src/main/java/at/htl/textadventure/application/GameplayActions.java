@@ -21,7 +21,9 @@ public class GameplayActions {
     private final GameplayStore store;
     private final AfterCommitNotificationPublisher notifications;
     private final RandomGenerator random;
-    public GameplayActions(GameplayStore store,AfterCommitNotificationPublisher notifications) { this(store,notifications,RandomGenerator.getDefault()); }
+    public GameplayActions(GameplayStore store, AfterCommitNotificationPublisher notifications) {
+        this(store, notifications, new Random());
+    }
     @org.springframework.beans.factory.annotation.Autowired
     public GameplayActions(GameplayStore store,AfterCommitNotificationPublisher notifications,RandomGenerator random) { this.store=store;this.notifications=notifications;this.random=random; }
     public record Presentation(CommandDetails details,List<EngineMessage> messages,GameState state) { }
@@ -86,7 +88,10 @@ public class GameplayActions {
         else if(command instanceof GameCommand.Quests || changed) details=new CommandDetails.ActiveQuests(definitions.quests().stream()
                 .filter(q -> progress.containsKey(q.key()) && progress.get(q.key()).status().equals("ACTIVE"))
                 .map(q -> new CommandDetails.Quest(q.name(),q.objectives().stream().filter(o -> !progress.get(q.key()).completedObjectives().contains(o.key())).map(Objective::description).toList())).toList());
-        if(changed || !before.equals(effects.state)) notifications.publishAfterCommit(store.audience(player.worldKey()));
+        if (changed || !before.equals(effects.state)) {
+            var audience = store.audience(player.worldKey());
+            if (!audience.isEmpty()) notifications.publishAfterCommit(audience);
+        }
         return new Presentation(details,effects.messages,effects.state);
     }
     private boolean completed(String key,Map<String,QuestProgressRules.Progress> before,Map<String,QuestProgressRules.Progress> after) {

@@ -24,6 +24,11 @@ body { margin: 0; }
     gap: .55rem .8rem;
 }
 .ta-header h1 { margin: 0; font-size: clamp(1.4rem, 4vw, 2.1rem); }
+.ta-admin { grid-column: 1 / -1; padding: .5rem; border: 1px solid #416253; }
+.ta-admin summary { cursor: pointer; }
+.ta-admin form { display: grid; gap: .5rem; margin-block-start: .5rem; }
+.ta-admin-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .5rem; }
+.ta-admin p { margin: .5rem 0 0; }
 .ta-build { color: #a7bcb3; font-size: .75rem; text-align: end; }
 .ta-statusbar {
     grid-column: 1 / -1;
@@ -177,10 +182,9 @@ body { margin: 0; }
 .ta-login .ta-login-eyebrow { margin: 0 0 .8rem; color: #9de0bd; font-size: .75rem; letter-spacing: .14em; }
 .ta-login h2 { font-size: clamp(1.7rem, 5vw, 2.4rem); }
 .ta-login > p:not(.ta-login-eyebrow) { color: #c3dfd1; line-height: 1.6; }
-.ta-login-form { display: grid; width: min(100%, 28rem); gap: .55rem; margin-top: 1rem; }
-.ta-login-form label { color: #a8d9c5; }
-.ta-login-form button { margin-top: .2rem; }
-.ta-login-error { min-height: 1.4em; margin: 0; color: #f2cd95; font-size: .85rem; overflow-wrap: anywhere; }
+.ta-login .ta-session-form { margin-top: 1rem; }
+.ta-login .ta-session-form label { color: #a8d9c5; }
+.ta-login .ta-session-form button { margin-top: .2rem; }
 .ta-location { margin: 0 0 1rem; }
 .ta-location h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
 .ta-location dl { margin: 0; }
@@ -210,6 +214,11 @@ body { margin: 0; }
 .ta-command-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: .2rem .7rem; margin-bottom: .4rem; }
 .ta-command-hint { color: #a7bcb3; font-size: .875rem; }
 .ta-command-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; }
+.ta-session-form { display: grid; gap: .5rem; width: min(100%, 28rem); }
+.ta-session-form p { margin: .25rem 0; }
+.ta-session-form button { justify-self: start; }
+.ta-session-modes { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .35rem; }
+.ta-session-modes [aria-pressed="true"] { border-color: #9de5bf; }
 .ta-command-error { margin: 0; color: #f2cd95; font-size: .875rem; }
 .ta-command-error:not(:empty) { margin-block-start: .4rem; }
 .ta-screen input, .ta-screen button {
