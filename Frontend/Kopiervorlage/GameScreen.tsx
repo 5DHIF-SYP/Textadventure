@@ -1,0 +1,435 @@
+import { useEffect, useRef, useState } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
+import { maxCommandLength, type GameView } from '../api/types';
+import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
+import type { PlayerSession } from '../api/session';
+import { helpText } from '../content/help.en';
+import { asciiMapFloorLabels, asciiMapFloors, parseMapCommand, type MapFloor } from '../content/map.en';
+import { uiText } from './uiText';
+import HistoryReply from '../game/HistoryReply';
+import { buildTerminalPages } from '../game/terminalPages';
+import { RoomContents } from './RoomContents';
+import { DebugWindow } from './DebugWindow';
+import { AdminPanel } from './AdminPanel';
+import { GameClock } from './GameClock';
+import { SessionForm, type StartSession } from './SessionForm';
+import './GameScreen.css';
+
+interface Props {
+    view?: GameView;
+    entries: HistoryEntry[];
+    phase: GamePhase;
+    fixtureMode: boolean;
+    session?: PlayerSession | null;
+    sessionRequired?: boolean;
+    connected?: boolean;
+    diagnosticIssue?: DiagnosticIssue;
+    schoolSignIn?: boolean;
+    onStartSession?: StartSession;
+    onLogout?(): void;
+    onCommand(text: string): boolean;
+    onRetry(): void;
+}
+
+const directionOrder = ['north', 'east', 'south', 'west'] as const;
+
+interface CommandRecall {
+    index: number;
+    draft: string;
+}
+
+function mapLockStorageKey(playerName: string | undefined): string {
+    return `textadventure-map-unavailable:${playerName?.trim().toLowerCase() || 'demo'}`;
+}
+
+function readMapLock(key: string): boolean {
+    try { return window.sessionStorage.getItem(key) === 'true'; }
+    catch { return false; }
+}
+
+function writeMapLock(key: string): void {
+    try { window.sessionStorage.setItem(key, 'true'); }
+    catch { /* The map still locks for the current render session. */ }
+}
+
+function LocationEntry({ view }: { view: GameView }) {
+    return (
+        <div className="ta-location">
+            <h2>{view.location.name}</h2>
+            <p>{view.location.description}</p>
+            <dl>
+                {directionOrder.map((direction) => (
+                    <div key={direction}>
+                        <dt>{uiText.directions[direction]}</dt>
+                        <dd>{view.directions?.[direction] ?? uiText.directionUnavailable}</dd>
+                    </div>
+                ))}
+            </dl>
+            <RoomContents view={view} />
+        </div>
+    );
+}
+
+export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, schoolSignIn = false, onStartSession, onLogout, onCommand, onRetry }: Props) {
+    const [command, setCommand] = useState('');
+    const [recall, setRecall] = useState<CommandRecall>();
+    const [selectedPage, setSelectedPage] = useState<{ id: number; entryCount: number } | null>(null);
+    const [composing, setComposing] = useState(false);
+    const [debugOpen, setDebugOpen] = useState(false);
+    const [mapOpen, setMapOpen] = useState(false);
+    const mapStorageKey = session?.guest ? 'guest' : mapLockStorageKey(session?.playerName);
+    const [mapLockState, setMapLockState] = useState(() => ({ key: mapStorageKey, locked: readMapLock(mapStorageKey) }));
+    const mapAvailable = !(mapLockState.key === mapStorageKey ? mapLockState.locked : readMapLock(mapStorageKey));
+    const [mapNotice, setMapNotice] = useState<string>();
+    const [mapFloor, setMapFloor] = useState<MapFloor>('eg');
+    const previousRoom = useRef<string | null>(null);
+    const currentRoomKey = view?.location.roomKey;
+    const currentRoomName = view?.location.name;
+    useEffect(() => {
+        if (currentRoomName === undefined) return;
+        const room = currentRoomKey?.trim() || currentRoomName.trim().toLowerCase();
+        if (previousRoom.current === null) {
+            previousRoom.current = room;
+            return;
+        }
+        if (previousRoom.current !== room) {
+            setMapLockState({ key: mapStorageKey, locked: true });
+            if (!session?.guest) writeMapLock(mapStorageKey);
+            setMapOpen(false);
+            setMapNotice(undefined);
+        }
+        previousRoom.current = room;
+    }, [currentRoomKey, currentRoomName, mapStorageKey, session?.guest]);
+    useEffect(() => {
+        function toggleDebug(event: globalThis.KeyboardEvent) {
+            if (event.repeat || event.isComposing || !event.altKey || !event.shiftKey ||
+                event.ctrlKey || event.metaKey || event.code !== 'KeyD') return;
+            event.preventDefault();
+            setDebugOpen((open) => !open);
+        }
+        window.addEventListener('keydown', toggleDebug);
+        return () => window.removeEventListener('keydown', toggleDebug);
+    }, []);
+    const input = useRef<HTMLInputElement | null>(null);
+    const logoutDialog = useRef<HTMLDialogElement>(null);
+    const cancelLogout = useRef<HTMLButtonElement>(null);
+    const pages = buildTerminalPages(entries);
+    const selectedIndex = selectedPage?.entryCount === entries.length
+        ? pages.findIndex((page) => page.id === selectedPage.id)
+        : -1;
+    const currentPageIndex = selectedIndex >= 0 ? selectedIndex : pages.length - 1;
+    const currentPage = pages[currentPageIndex];
+    const pageEntries = currentPage?.entries ?? [];
+    const pageHasView = pageEntries.some((entry) => entry.kind === 'view');
+    const pageHasLiveMessage = pageEntries.some((entry) => entry.kind === 'event' && entry.eventType === 'message');
+    const pageStartsWithCommand = pageEntries[0]?.kind === 'command';
+    const showWelcome = !sessionRequired &&
+        pageEntries.some((entry) => entry.kind === 'welcome');
+    const firstLookPage = pages.findIndex((page) =>
+        page.entries.some((entry) =>
+            entry.kind === 'command' && entry.text.trim().toLowerCase() === 'look'
+        )
+    );
+    const showRoom = !session?.guest ||
+        (firstLookPage !== -1 && currentPageIndex >= firstLookPage);
+    const appendCurrentView = showRoom && currentPageIndex === pages.length - 1 && view && !pageHasView &&
+        !pageHasLiveMessage && pageStartsWithCommand;
+    const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
+    const ready = phase === 'ready';
+    const canEdit = ready || phase === 'sending';
+    const tooLong = command.length > maxCommandLength;
+    const canSubmit = ready && !composing && !tooLong && Boolean(command.trim());
+    const commandDescription = [canEdit && 'ta-command-hint', tooLong && 'ta-command-error']
+        .filter(Boolean).join(' ') || undefined;
+
+    function selectPage(index: number) {
+        if (index >= pages.length - 1) {
+            setSelectedPage(null);
+            return;
+        }
+        const page = pages[index];
+        if (page) setSelectedPage({ id: page.id, entryCount: entries.length });
+    }
+
+    function navigatePages(event: KeyboardEvent<HTMLElement>) {
+        if (composing || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const target = event.target;
+        if (target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea, select'))) return;
+
+        const key = event.key.toLowerCase();
+        const direction = key === 'arrowleft' || key === 'a' ? -1 : key === 'arrowright' || key === 'b' ? 1 : 0;
+        const nextIndex = currentPageIndex + direction;
+        if (!direction || nextIndex < 0 || nextIndex >= pages.length) return;
+
+        event.preventDefault();
+        selectPage(nextIndex);
+    }
+
+    function retry() {
+        input.current?.focus({ preventScroll: true });
+        onRetry();
+    }
+
+    function updateCommand(text: string) {
+        setCommand(text);
+        setRecall(undefined);
+        setMapNotice(undefined);
+    }
+
+    function recallCommand(event: KeyboardEvent<HTMLInputElement>) {
+        if (!canEdit || composing || event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key === 'Escape' && recall) {
+            event.preventDefault();
+            updateCommand(recall.draft);
+            return;
+        }
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+
+        const commands = entries.flatMap((entry) => entry.kind === 'command' ? [entry.text] : []);
+        const currentIndex = recall?.index ?? commands.length;
+        const nextIndex = currentIndex + (event.key === 'ArrowUp' ? -1 : 1);
+        if (nextIndex < 0 || nextIndex > commands.length) return;
+
+        event.preventDefault();
+        if (nextIndex === commands.length) {
+            updateCommand(recall?.draft ?? '');
+        } else {
+            setRecall({ index: nextIndex, draft: recall?.draft ?? command });
+            setCommand(commands[nextIndex]);
+        }
+    }
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const mapCommand = parseMapCommand(command);
+        if (canEdit && !composing && !tooLong && mapCommand) {
+            if (mapCommand.action === 'hide') {
+                setMapOpen(false);
+                updateCommand('');
+                setMapNotice(undefined);
+            } else if (!mapAvailable) {
+                updateCommand('');
+                setMapNotice(uiText.mapUnavailable);
+            } else {
+                if (mapCommand.floor) setMapFloor(mapCommand.floor);
+                setMapOpen(true);
+                updateCommand('');
+                setMapNotice(undefined);
+            }
+            input.current?.focus();
+            return;
+        }
+        if (canEdit && !composing && command.trim().toLowerCase() === 'debug') {
+            setDebugOpen((open) => !open);
+            updateCommand('');
+            return;
+        }
+        if (canSubmit && onCommand(command)) {
+            updateCommand('');
+            input.current?.focus();
+        }
+    }
+
+    return (
+        <div className={mapOpen || debugOpen ? 'ta-workspace ta-workspace-side-panel' : 'ta-workspace'}>
+        <main className="ta-screen" onKeyDown={navigatePages}>
+            <header className="ta-header">
+                <h1>{uiText.title}</h1>
+                <div className="ta-meta">
+                    <span className="ta-build">{buildVersion ? uiText.appVersion(buildVersion) : uiText.developmentBuild}</span>
+                </div>
+                {(view?.gameTime || session || fixtureMode) && (
+                    <div className="ta-statusbar">
+                        <div className="ta-game-meta">
+                            {view?.gameTime && <GameClock snapshot={view.gameTime} />}
+                            {fixtureMode ? <span>{uiText.fixtureMode}</span> : session && (
+                                <span className="ta-live-indicator" data-connected={connected || undefined}>
+                                    {connected ? uiText.liveConnected : uiText.liveReconnecting}
+                                </span>
+                            )}
+                        </div>
+                        {session && (
+                            <div className="ta-profile">
+                                <span className="ta-player">
+                                    <span className="ta-user-icon" aria-hidden="true" />
+                                    {session.playerName}
+                                </span>
+                                {onLogout && (
+                                    <button className="ta-logout" type="button" onClick={() => {
+                                        logoutDialog.current?.showModal();
+                                        cancelLogout.current?.focus();
+                                    }}>{uiText.logout}</button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
+                {session?.admin && onLogout && !fixtureMode && (
+                    <AdminPanel onReload={onRetry} onReset={() => {
+                        onLogout();
+                        updateCommand('');
+                        setSelectedPage(null);
+                    }} />
+                )}
+            </header>
+
+            {session && onLogout && (
+                <dialog ref={logoutDialog} className="ta-logout-dialog"
+                    aria-labelledby="ta-logout-title" aria-describedby="ta-logout-message">
+                    <h2 id="ta-logout-title">{uiText.logoutConfirmation.title}</h2>
+                    <p id="ta-logout-message">{uiText.logoutConfirmation.message}</p>
+                    <div className="ta-dialog-actions">
+                        <button ref={cancelLogout} type="button" onClick={() => logoutDialog.current?.close()}>
+                            {uiText.logoutConfirmation.cancel}
+                        </button>
+                        <button type="button" onClick={() => {
+                            logoutDialog.current?.close();
+                            onLogout();
+                            updateCommand('');
+                            if (session?.guest) setMapLockState({ key: mapStorageKey, locked: false });
+                            setSelectedPage(null);
+                        }}>{uiText.logout}</button>
+                    </div>
+                </dialog>
+            )}
+
+            <div
+                className="ta-log"
+                role="log"
+                aria-label={uiText.history}
+                aria-keyshortcuts="ArrowLeft ArrowRight A B"
+                tabIndex={0}
+                onClick={sessionRequired ? undefined : (event) => event.currentTarget.focus()}
+            >
+                {sessionRequired && (
+                    <section className="ta-welcome ta-login" aria-labelledby="ta-login-title">
+                        <p className="ta-login-eyebrow">{uiText.login.eyebrow}</p>
+                        <h2 id="ta-login-title">{uiText.login.title}</h2>
+                        <p>{schoolSignIn ? uiText.welcome.start : uiText.login.intro}</p>
+                        {onStartSession && (
+                            <SessionForm schoolSignIn={schoolSignIn} busy={phase === 'loading'} start={onStartSession}
+                                error={diagnosticIssue?.operation === 'startSession' ? diagnosticIssue.code ?? 'UNKNOWN' : undefined} />
+                        )}
+                    </section>
+                )}
+                {showWelcome && (
+                    <section className="ta-welcome" aria-labelledby="ta-welcome-title">
+                        <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
+                        <p>{uiText.welcome.intro}</p>
+                        <p>{uiText.welcome.instructions}</p>
+                        <h3>{uiText.welcome.examplesTitle}</h3>
+                        <ul>
+                            {uiText.welcome.examples.map(({ command, description }) => (
+                                <li key={command}><code>{command}</code> — {description}</li>
+                            ))}
+                        </ul>
+                    </section>
+                )}
+                {pageEntries.map((entry) => (
+                    entry.kind === 'welcome' ? null :
+                    entry.kind === 'view' ? (showRoom && <LocationEntry key={entry.id} view={entry.view} />) :
+                        entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={entry.reply} /> :
+                        <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : entry.kind === 'event' ? `ta-event ta-event-${entry.eventType}` : undefined}>
+                            {entry.kind === 'command' && <span aria-hidden="true">&gt; </span>}
+                            {entry.text}
+                        </p>
+                ))}
+                {appendCurrentView && currentPage && <LocationEntry key={`current-view-${currentPage.id}`} view={view} />}
+            </div>
+
+            {currentPage && (
+                <>
+                    <nav className="ta-pagination" aria-label={uiText.historyPages}>
+                        <button type="button" disabled={currentPageIndex <= 0} onClick={() => selectPage(currentPageIndex - 1)}>
+                            {uiText.previousPage}
+                        </button>
+                        <span>{uiText.pageCounter(currentPageIndex + 1, pages.length)}</span>
+                        <button type="button" disabled={currentPageIndex >= pages.length - 1} onClick={() => selectPage(currentPageIndex + 1)}>
+                            {uiText.nextPage}
+                        </button>
+                    </nav>
+                    <p className="ta-page-keyboard-hint">{uiText.pageKeyboardHint}</p>
+                </>
+            )}
+
+            <div className="ta-console-status">
+                <div className="ta-status" role="status">
+                    {phase === 'loading' && uiText.loading}
+                    {phase === 'sending' && (
+                        <span className="ta-processing">
+                            <span className="ta-spinner" aria-hidden="true" />
+                            {uiText.sending}
+                        </span>
+                    )}
+                    {phase === 'offline' && uiText.offline}
+                </div>
+            </div>
+
+            {phase === 'offline' && (
+                <div className="ta-offline-actions">
+                    <button type="button" onClick={retry}>{uiText.retry}</button>
+                    <details className="ta-offline-help">
+                        <summary>{uiText.offlineHelp}</summary>
+                        <p>{fixtureMode ? helpText.demo : helpText.guide}</p>
+                    </details>
+                </div>
+            )}
+
+            {!sessionRequired && (
+            <form className="ta-form" onSubmit={submit}>
+                <div className="ta-command-label">
+                    <label htmlFor="ta-command">{uiText.command}</label>
+                    {canEdit && <span className="ta-command-hint" id="ta-command-hint">{uiText.commandHint}</span>}
+                </div>
+                <div className="ta-command-row ta-command-row-game">
+                    <input
+                        id="ta-command"
+                        ref={input}
+                        value={command}
+                        onChange={(event) => updateCommand(event.target.value)}
+                        onKeyDown={recallCommand}
+                        onCompositionStart={() => setComposing(true)}
+                        onCompositionEnd={() => setComposing(false)}
+                        readOnly={!canEdit}
+                        aria-invalid={tooLong || undefined}
+                        aria-describedby={commandDescription}
+                        placeholder={canEdit ? uiText.placeholder : undefined}
+                        autoComplete="off"
+                        autoCapitalize="none"
+                        enterKeyHint="send"
+                    />
+                    <button disabled={!canSubmit} type="submit">{uiText.send}</button>
+                </div>
+                <p className="ta-command-error" id="ta-command-error" aria-live="polite">
+                    {tooLong && uiText.tooLong(maxCommandLength)}
+                </p>
+                {mapNotice && <p className="ta-map-notice" role="status">{mapNotice}</p>}
+                <p className="ta-debug-hint">{uiText.debug.hint}</p>
+            </form>
+            )}
+        </main>
+        {(mapOpen || debugOpen) && (
+        <div className="ta-side-panel">
+        {mapOpen && (
+            <section id="ta-map-panel" className="ta-map-panel" aria-label={uiText.mapPanelTitle}>
+                <h2>{uiText.mapPanelTitle}</h2>
+                <p className="ta-map-floor-label">{uiText.mapFloors[mapFloor]}</p>
+                <pre aria-label={asciiMapFloorLabels[mapFloor]}>{asciiMapFloors[mapFloor]}</pre>
+            </section>
+        )}
+        {debugOpen && (
+            <DebugWindow
+                phase={phase}
+                fixtureMode={fixtureMode}
+                sessionActive={Boolean(session)}
+                connected={Boolean(connected)}
+                entryCount={entries.length}
+                location={view?.location.name}
+                issue={diagnosticIssue}
+            />
+        )}
+        </div>
+        )}
+        </div>
+    );
+}

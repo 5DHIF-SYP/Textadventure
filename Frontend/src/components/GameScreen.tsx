@@ -14,6 +14,7 @@ import { AdminPanel } from './AdminPanel';
 import { GameClock } from './GameClock';
 import { SessionForm, type StartSession } from './SessionForm';
 import './GameScreen.css';
+import { RoomPanels } from './RoomPanels';
 
 interface Props {
     view?: GameView;
@@ -113,20 +114,37 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const input = useRef<HTMLInputElement | null>(null);
     const logoutDialog = useRef<HTMLDialogElement>(null);
     const cancelLogout = useRef<HTMLButtonElement>(null);
-    const pages = buildTerminalPages(entries);
-    const selectedIndex = selectedPage?.entryCount === entries.length
+    const output = entries.filter((entry) => entry.kind !== 'event');
+    const pages = buildTerminalPages(output);
+    const selectedIndex = selectedPage?.entryCount === output.length
         ? pages.findIndex((page) => page.id === selectedPage.id)
         : -1;
     const currentPageIndex = selectedIndex >= 0 ? selectedIndex : pages.length - 1;
     const currentPage = pages[currentPageIndex];
     const pageEntries = currentPage?.entries ?? [];
     const pageHasView = pageEntries.some((entry) => entry.kind === 'view');
-    const pageHasLiveMessage = pageEntries.some((entry) => entry.kind === 'event' && entry.eventType === 'message');
     const pageStartsWithCommand = pageEntries[0]?.kind === 'command';
-    const showWelcome = !sessionRequired && entries.some((entry) => entry.kind === 'welcome') &&
-        !entries.some((entry) => entry.kind === 'command');
-    const appendCurrentView = currentPageIndex === pages.length - 1 && view && !pageHasView &&
-        !pageHasLiveMessage && pageStartsWithCommand;
+    const showWelcome = !sessionRequired &&
+        pageEntries.some((entry) => entry.kind === 'welcome');
+    const firstLookPage = pages.findIndex((page) =>
+        page.entries.some((entry) =>
+            entry.kind === 'command' && entry.text.trim().toLowerCase() === 'look'
+        )
+    );
+    const showRoom = !session?.guest ||
+        (firstLookPage !== -1 && currentPageIndex >= firstLookPage);
+    const nextId = pages[currentPageIndex + 1]?.id ?? Infinity;
+    const activity = entries.filter((entry) => entry.kind === 'event' && entry.id < nextId);
+    const latest = currentPageIndex === pages.length - 1;
+    const saved = pageEntries.findLast((entry) => entry.kind === 'view' || entry.snapshot);
+    const snapshot = saved?.kind === 'view' ? saved.view : saved?.snapshot;
+    const pageView = latest ? view ?? snapshot : snapshot;
+    const pageCommand = pageEntries[0]?.kind === 'command'
+        ? pageEntries[0].text.trim().toLowerCase().replace(/[.!?]+$/, '') : '';
+    const showPanels = !sessionRequired && !(session?.guest && showWelcome) &&
+        (showRoom || pageCommand === 'players') && Boolean(pageView || activity.length);
+    const appendCurrentView = showRoom && pageView && !pageHasView && pageStartsWithCommand;
+
     const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
     const ready = phase === 'ready';
     const canEdit = ready || phase === 'sending';
@@ -141,7 +159,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
             return;
         }
         const page = pages[index];
-        if (page) setSelectedPage({ id: page.id, entryCount: entries.length });
+        if (page) setSelectedPage({ id: page.id, entryCount: output.length });
     }
 
     function navigatePages(event: KeyboardEvent<HTMLElement>) {
@@ -224,205 +242,212 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     }
 
     return (
-        <div className={mapOpen || debugOpen ? 'ta-workspace ta-workspace-side-panel' : 'ta-workspace'}>
-        <main className="ta-screen" onKeyDown={navigatePages}>
-            <header className="ta-header">
-                <h1>{uiText.title}</h1>
-                <div className="ta-meta">
-                    <span className="ta-build">{buildVersion ? uiText.appVersion(buildVersion) : uiText.developmentBuild}</span>
-                </div>
-                {(view?.gameTime || session || fixtureMode) && (
-                    <div className="ta-statusbar">
-                        <div className="ta-game-meta">
-                            {view?.gameTime && <GameClock snapshot={view.gameTime} />}
-                            {fixtureMode ? <span>{uiText.fixtureMode}</span> : session && (
-                                <span className="ta-live-indicator" data-connected={connected || undefined}>
+        <div className={['ta-workspace', (mapOpen || debugOpen) && 'ta-workspace-side-panel',
+            showPanels && 'ta-with-panels'].filter(Boolean).join(' ')}>
+            {showPanels && <RoomPanels key={currentPage?.id} view={pageView} activity={activity} />}
+            <main className="ta-screen" onKeyDown={navigatePages}>
+                <header className="ta-header">
+                    <h1>{uiText.title}</h1>
+                    <div className="ta-meta">
+                        <span className="ta-build">{buildVersion ? uiText.appVersion(buildVersion) : uiText.developmentBuild}</span>
+                    </div>
+                    {(view?.gameTime || session || fixtureMode) && (
+                        <div className="ta-statusbar">
+                            <div className="ta-game-meta">
+                                {view?.gameTime && <GameClock snapshot={view.gameTime} />}
+                                {fixtureMode ? <span>{uiText.fixtureMode}</span> : session && (
+                                    <span className="ta-live-indicator" data-connected={connected || undefined}>
                                     {connected ? uiText.liveConnected : uiText.liveReconnecting}
                                 </span>
-                            )}
-                        </div>
-                        {session && (
-                            <div className="ta-profile">
+                                )}
+                            </div>
+                            {session && (
+                                <div className="ta-profile">
                                 <span className="ta-player">
                                     <span className="ta-user-icon" aria-hidden="true" />
                                     {session.playerName}
                                 </span>
-                                {onLogout && (
-                                    <button className="ta-logout" type="button" onClick={() => {
-                                        logoutDialog.current?.showModal();
-                                        cancelLogout.current?.focus();
-                                    }}>{uiText.logout}</button>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                )}
-                {session?.admin && onLogout && !fixtureMode && (
-                    <AdminPanel onReload={onRetry} onReset={() => {
-                        onLogout();
-                        updateCommand('');
-                        setSelectedPage(null);
-                    }} />
-                )}
-            </header>
-
-            {session && onLogout && (
-                <dialog ref={logoutDialog} className="ta-logout-dialog"
-                    aria-labelledby="ta-logout-title" aria-describedby="ta-logout-message">
-                    <h2 id="ta-logout-title">{uiText.logoutConfirmation.title}</h2>
-                    <p id="ta-logout-message">{uiText.logoutConfirmation.message}</p>
-                    <div className="ta-dialog-actions">
-                        <button ref={cancelLogout} type="button" onClick={() => logoutDialog.current?.close()}>
-                            {uiText.logoutConfirmation.cancel}
-                        </button>
-                        <button type="button" onClick={() => {
-                            logoutDialog.current?.close();
+                                    {onLogout && (
+                                        <button className="ta-logout" type="button" onClick={() => {
+                                            logoutDialog.current?.showModal();
+                                            cancelLogout.current?.focus();
+                                        }}>{uiText.logout}</button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    {session?.admin && onLogout && !fixtureMode && (
+                        <AdminPanel onReload={onRetry} onReset={() => {
                             onLogout();
                             updateCommand('');
-                            if (session?.guest) setMapLockState({ key: mapStorageKey, locked: false });
                             setSelectedPage(null);
-                        }}>{uiText.logout}</button>
-                    </div>
-                </dialog>
-            )}
-
-            <div
-                className="ta-log"
-                role="log"
-                aria-label={uiText.history}
-                aria-keyshortcuts="ArrowLeft ArrowRight A B"
-                tabIndex={0}
-                onClick={sessionRequired ? undefined : (event) => event.currentTarget.focus()}
-            >
-                {sessionRequired && (
-                    <section className="ta-welcome ta-login" aria-labelledby="ta-login-title">
-                        <p className="ta-login-eyebrow">{uiText.login.eyebrow}</p>
-                        <h2 id="ta-login-title">{uiText.login.title}</h2>
-                        <p>{schoolSignIn ? uiText.welcome.start : uiText.login.intro}</p>
-                        {onStartSession && (
-                            <SessionForm schoolSignIn={schoolSignIn} busy={phase === 'loading'} start={onStartSession}
-                                error={diagnosticIssue?.operation === 'startSession' ? diagnosticIssue.code ?? 'UNKNOWN' : undefined} />
-                        )}
-                    </section>
-                )}
-                {showWelcome && (
-                    <section className="ta-welcome" aria-labelledby="ta-welcome-title">
-                        <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
-                        <p>{uiText.welcome.intro}</p>
-                        <p>{uiText.welcome.instructions}</p>
-                        <h3>{uiText.welcome.examplesTitle}</h3>
-                        <ul>
-                            {uiText.welcome.examples.map(({ command, description }) => (
-                                <li key={command}><code>{command}</code> — {description}</li>
-                            ))}
-                        </ul>
-                    </section>
-                )}
-                {pageEntries.map((entry) => (
-                    entry.kind === 'welcome' ? null :
-                    entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
-                        entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={entry.reply} /> :
-                        <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : entry.kind === 'event' ? `ta-event ta-event-${entry.eventType}` : undefined}>
-                            {entry.kind === 'command' && <span aria-hidden="true">&gt; </span>}
-                            {entry.text}
-                        </p>
-                ))}
-                {appendCurrentView && currentPage && <LocationEntry key={`current-view-${currentPage.id}`} view={view} />}
-            </div>
-
-            {currentPage && (
-                <>
-                    <nav className="ta-pagination" aria-label={uiText.historyPages}>
-                        <button type="button" disabled={currentPageIndex <= 0} onClick={() => selectPage(currentPageIndex - 1)}>
-                            {uiText.previousPage}
-                        </button>
-                        <span>{uiText.pageCounter(currentPageIndex + 1, pages.length)}</span>
-                        <button type="button" disabled={currentPageIndex >= pages.length - 1} onClick={() => selectPage(currentPageIndex + 1)}>
-                            {uiText.nextPage}
-                        </button>
-                    </nav>
-                    <p className="ta-page-keyboard-hint">{uiText.pageKeyboardHint}</p>
-                </>
-            )}
-
-            <div className="ta-console-status">
-                <div className="ta-status" role="status">
-                    {phase === 'loading' && uiText.loading}
-                    {phase === 'sending' && (
-                        <span className="ta-processing">
-                            <span className="ta-spinner" aria-hidden="true" />
-                            {uiText.sending}
-                        </span>
+                        }} />
                     )}
-                    {phase === 'offline' && uiText.offline}
-                </div>
-            </div>
+                </header>
 
-            {phase === 'offline' && (
-                <div className="ta-offline-actions">
-                    <button type="button" onClick={retry}>{uiText.retry}</button>
-                    <details className="ta-offline-help">
-                        <summary>{uiText.offlineHelp}</summary>
-                        <p>{fixtureMode ? helpText.demo : helpText.guide}</p>
-                    </details>
+                {session && onLogout && (
+                    <dialog ref={logoutDialog} className="ta-logout-dialog"
+                            aria-labelledby="ta-logout-title" aria-describedby="ta-logout-message">
+                        <h2 id="ta-logout-title">{uiText.logoutConfirmation.title}</h2>
+                        <p id="ta-logout-message">{uiText.logoutConfirmation.message}</p>
+                        <div className="ta-dialog-actions">
+                            <button ref={cancelLogout} type="button" onClick={() => logoutDialog.current?.close()}>
+                                {uiText.logoutConfirmation.cancel}
+                            </button>
+                            <button type="button" onClick={() => {
+                                logoutDialog.current?.close();
+                                onLogout();
+                                updateCommand('');
+                                if (session?.guest) setMapLockState({ key: mapStorageKey, locked: false });
+                                setSelectedPage(null);
+                            }}>{uiText.logout}</button>
+                        </div>
+                    </dialog>
+                )}
+
+                <div
+                    className="ta-log"
+                    role="log"
+                    aria-label={uiText.history}
+                    aria-keyshortcuts="ArrowLeft ArrowRight A B"
+                    tabIndex={0}
+                    onClick={sessionRequired ? undefined : (event) => event.currentTarget.focus()}
+                >
+                    {sessionRequired && (
+                        <section className="ta-welcome ta-login" aria-labelledby="ta-login-title">
+                            <p className="ta-login-eyebrow">{uiText.login.eyebrow}</p>
+                            <h2 id="ta-login-title">{uiText.login.title}</h2>
+                            <p>{schoolSignIn ? uiText.welcome.start : uiText.login.intro}</p>
+                            {onStartSession && (
+                                <SessionForm schoolSignIn={schoolSignIn} busy={phase === 'loading'} start={onStartSession}
+                                             error={diagnosticIssue?.operation === 'startSession' ? diagnosticIssue.code ?? 'UNKNOWN' : undefined} />
+                            )}
+                        </section>
+                    )}
+                    {showWelcome && (
+                        <section className="ta-welcome" aria-labelledby="ta-welcome-title">
+                            <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
+                            <p>{uiText.welcome.intro}</p>
+                            <p>{uiText.welcome.instructions}</p>
+                            <h3>{uiText.welcome.examplesTitle}</h3>
+                            <ul>
+                                {uiText.welcome.examples.map(({ command, description }) => (
+                                    <li key={command}><code>{command}</code> — {description}</li>
+                                ))}
+                            </ul>
+                        </section>
+                    )}
+                    {pageEntries.map((entry) => (
+                        entry.kind === 'welcome' ||
+                        (entry.kind === 'message' && pageCommand === 'players' &&
+                            (entry.text === uiText.playerList.empty || entry.text.startsWith(uiText.playerList.title))) ? null :
+                            entry.kind === 'view' ? (showRoom && <LocationEntry key={entry.id} view={entry.view} />) :
+                                entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={pageCommand !== 'look' || entry.reply.rejected || !pageView?.objects || !pageView.npcs ? entry.reply : {
+                                    ...entry.reply,
+                                    message: entry.reply.message.replace(/(?:^|\s+)You can see:[^\r\n]*/i, '').trim(),
+                                }} /> :
+                                    <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : undefined}>
+                                        {entry.kind === 'command' && <span aria-hidden="true">&gt; </span>}
+                                        {entry.text}
+                                    </p>
+                    ))}
+                    {appendCurrentView && currentPage && <LocationEntry key={`current-view-${currentPage.id}`} view={pageView} />}
+                </div>
+
+                {currentPage && (
+                    <>
+                        <nav className="ta-pagination" aria-label={uiText.historyPages}>
+                            <button type="button" disabled={currentPageIndex <= 0} onClick={() => selectPage(currentPageIndex - 1)}>
+                                {uiText.previousPage}
+                            </button>
+                            <span>{uiText.pageCounter(currentPageIndex + 1, pages.length)}</span>
+                            <button type="button" disabled={currentPageIndex >= pages.length - 1} onClick={() => selectPage(currentPageIndex + 1)}>
+                                {uiText.nextPage}
+                            </button>
+                        </nav>
+                        <p className="ta-page-keyboard-hint">{uiText.pageKeyboardHint}</p>
+                    </>
+                )}
+
+                <div className="ta-console-status">
+                    <div className="ta-status" role="status">
+                        {phase === 'loading' && uiText.loading}
+                        {phase === 'sending' && (
+                            <span className="ta-processing">
+                            <span className="ta-spinner" aria-hidden="true" />
+                                {uiText.sending}
+                        </span>
+                        )}
+                        {phase === 'offline' && uiText.offline}
+                    </div>
+                </div>
+
+                {phase === 'offline' && (
+                    <div className="ta-offline-actions">
+                        <button type="button" onClick={retry}>{uiText.retry}</button>
+                        <details className="ta-offline-help">
+                            <summary>{uiText.offlineHelp}</summary>
+                            <p>{fixtureMode ? helpText.demo : helpText.guide}</p>
+                        </details>
+                    </div>
+                )}
+
+                {!sessionRequired && (
+                    <form className="ta-form" onSubmit={submit}>
+                        <div className="ta-command-label">
+                            <label htmlFor="ta-command">{uiText.command}</label>
+                            {canEdit && <span className="ta-command-hint" id="ta-command-hint">{uiText.commandHint}</span>}
+                        </div>
+                        <div className="ta-command-row ta-command-row-game">
+                            <input
+                                id="ta-command"
+                                ref={input}
+                                value={command}
+                                onChange={(event) => updateCommand(event.target.value)}
+                                onKeyDown={recallCommand}
+                                onCompositionStart={() => setComposing(true)}
+                                onCompositionEnd={() => setComposing(false)}
+                                readOnly={!canEdit}
+                                aria-invalid={tooLong || undefined}
+                                aria-describedby={commandDescription}
+                                placeholder={canEdit ? uiText.placeholder : undefined}
+                                autoComplete="off"
+                                autoCapitalize="none"
+                                enterKeyHint="send"
+                            />
+                            <button disabled={!canSubmit} type="submit">{uiText.send}</button>
+                        </div>
+                        <p className="ta-command-error" id="ta-command-error" aria-live="polite">
+                            {tooLong && uiText.tooLong(maxCommandLength)}
+                        </p>
+                        {mapNotice && <p className="ta-map-notice" role="status">{mapNotice}</p>}
+                        <p className="ta-debug-hint">{uiText.debug.hint}</p>
+                    </form>
+                )}
+            </main>
+            {(mapOpen || debugOpen) && (
+                <div className="ta-side-panel">
+                    {mapOpen && (
+                        <section id="ta-map-panel" className="ta-map-panel" aria-label={uiText.mapPanelTitle}>
+                            <h2>{uiText.mapPanelTitle}</h2>
+                            <p className="ta-map-floor-label">{uiText.mapFloors[mapFloor]}</p>
+                            <pre aria-label={asciiMapFloorLabels[mapFloor]}>{asciiMapFloors[mapFloor]}</pre>
+                        </section>
+                    )}
+                    {debugOpen && (
+                        <DebugWindow
+                            phase={phase}
+                            fixtureMode={fixtureMode}
+                            sessionActive={Boolean(session)}
+                            connected={Boolean(connected)}
+                            entryCount={entries.length}
+                            location={view?.location.name}
+                            issue={diagnosticIssue}
+                        />
+                    )}
                 </div>
             )}
-
-            {!sessionRequired && (
-            <form className="ta-form" onSubmit={submit}>
-                <div className="ta-command-label">
-                    <label htmlFor="ta-command">{uiText.command}</label>
-                    {canEdit && <span className="ta-command-hint" id="ta-command-hint">{uiText.commandHint}</span>}
-                </div>
-                <div className="ta-command-row ta-command-row-game">
-                    <input
-                        id="ta-command"
-                        ref={input}
-                        value={command}
-                        onChange={(event) => updateCommand(event.target.value)}
-                        onKeyDown={recallCommand}
-                        onCompositionStart={() => setComposing(true)}
-                        onCompositionEnd={() => setComposing(false)}
-                        readOnly={!canEdit}
-                        aria-invalid={tooLong || undefined}
-                        aria-describedby={commandDescription}
-                        placeholder={canEdit ? uiText.placeholder : undefined}
-                        autoComplete="off"
-                        autoCapitalize="none"
-                        enterKeyHint="send"
-                    />
-                    <button disabled={!canSubmit} type="submit">{uiText.send}</button>
-                </div>
-                <p className="ta-command-error" id="ta-command-error" aria-live="polite">
-                    {tooLong && uiText.tooLong(maxCommandLength)}
-                </p>
-                {mapNotice && <p className="ta-map-notice" role="status">{mapNotice}</p>}
-                <p className="ta-debug-hint">{uiText.debug.hint}</p>
-            </form>
-            )}
-        </main>
-        {(mapOpen || debugOpen) && (
-        <div className="ta-side-panel">
-        {mapOpen && (
-            <section id="ta-map-panel" className="ta-map-panel" aria-label={uiText.mapPanelTitle}>
-                <h2>{uiText.mapPanelTitle}</h2>
-                <p className="ta-map-floor-label">{uiText.mapFloors[mapFloor]}</p>
-                <pre aria-label={asciiMapFloorLabels[mapFloor]}>{asciiMapFloors[mapFloor]}</pre>
-            </section>
-        )}
-        {debugOpen && (
-            <DebugWindow
-                phase={phase}
-                fixtureMode={fixtureMode}
-                sessionActive={Boolean(session)}
-                connected={Boolean(connected)}
-                entryCount={entries.length}
-                location={view?.location.name}
-                issue={diagnosticIssue}
-            />
-        )}
-        </div>
-        )}
         </div>
     );
 }

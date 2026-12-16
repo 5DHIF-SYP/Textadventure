@@ -94,8 +94,17 @@ is shown as an ASCII frame only when returned by a command, never on startup.
 Optional `result` carries `{kind:"active-quests",quests:[{title,objectives}]}` or
 `{kind:"game-time",gameTime:{date,time}}`. `show inventory`, `show quests`,
 `time`, `look`, `take/drop/use/combine` and `talk to` use the same command pipeline.
-The frontend-only `players` command lists the players already supplied in the
-current view; player names are no longer included automatically in room output.
+### Room panels (E13-01, E13-05, E13-07, E13-08)
+
+Guests see the welcome page until they enter `look`. Players and People show
+the visible players and NPCs beside the terminal. The local `players` command
+uses the same panel. Activity shows messages up to the selected page, newest
+first. Previous/Next and keyboard navigation restore the page's room snapshot.
+A live update leaves an older selection in place. The existing five-second
+clock refresh also detects NPC arrivals and departures in the same room. Narrow layouts place the three
+panels above the terminal. Run `npm test -- tests/panels.test.tsx` to verify.
+
+
 The authored backend sample starts its quest by talking to the teacher.
 
 Gameplay rejections use HTTP 200 with `{status:"rejected",code,message}`.
@@ -116,7 +125,7 @@ stops retrying denied credentials. There is no replay cursor or Last-Event-ID.
 The backend sends metadata-only `resync-required` and `state-changed` notices.
 Both trigger an authorized view refresh. A refresh updates the latest room
 entry instead of adding another room block. If visible players, objects or NPCs
-changed in the current room, the history adds one concise line; unchanged views
+changed in the current room, Activity adds one concise line; unchanged views
 stay silent. Notifications during command processing are coalesced and
 refreshed afterward, so the player's own command response is not duplicated.
 Older refreshes are cancelled so they cannot overwrite a newer command response.

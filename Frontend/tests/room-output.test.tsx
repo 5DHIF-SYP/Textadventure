@@ -46,7 +46,7 @@ describe('room display (E02-05, E04-01, E04-04, E13-05)', () => {
         const log = screen.getByRole('log', { name: uiText.history });
 
         expect(within(log).getByRole('heading', { name: 'Quiet Hall' })).toBeTruthy();
-        for (const text of ['A door.', 'A wall.', 'The entrance.', 'A window.', uiText.room.noObjects, uiText.room.noNpcs]) {
+        for (const text of ['A door.', 'A wall.', 'The entrance.', 'A window.', uiText.room.noObjects]) {
             expect(within(log).getByText(text)).toBeTruthy();
         }
         expect(within(log).queryByRole('heading', { name: 'Players' })).toBeNull();
@@ -65,7 +65,7 @@ describe('room display (E02-05, E04-01, E04-04, E13-05)', () => {
         expect(within(log).queryByText(uiText.room.noNpcs)).toBeNull();
     });
 
-    it('shows room objects, people, and interactions without automatically listing players', () => {
+    it('shows room objects, people, and interactions with players in the sidebar', () => {
         renderRoom({
             ...emptyRoom,
             objects: [{ name: 'Blackboard', description: 'A large board.', ascii: '[BOARD]' }],
@@ -75,9 +75,12 @@ describe('room display (E02-05, E04-01, E04-04, E13-05)', () => {
         });
         const log = screen.getByRole('log', { name: uiText.history });
 
-        for (const text of ['Blackboard', /A large board\./, '[BOARD]', 'The Teacher', 'Look at the Blackboard', 'Talk to The Teacher']) {
+        for (const text of ['Blackboard', /A large board\./, '[BOARD]', 'Look at the Blackboard', 'Talk to The Teacher']) {
             expect(within(log).getByText(text)).toBeTruthy();
         }
+        expect(within(log).queryByText('The Teacher')).toBeNull();
+        expect(within(screen.getByRole('complementary')).getByText('The Teacher')).toBeTruthy();
+        expect(within(screen.getByRole('complementary')).getByText('Alex')).toBeTruthy();
         expect(within(log).queryByText('Alex')).toBeNull();
         expect(within(log).queryByRole('heading', { name: 'Players' })).toBeNull();
     });

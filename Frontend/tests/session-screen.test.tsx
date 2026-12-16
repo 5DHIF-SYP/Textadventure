@@ -114,7 +114,8 @@ it('logs out to the welcome screen and keeps the previous session out of the nex
     fireEvent.change(screen.getByLabelText(uiText.playerName), { target: { value: 'Ari' } });
     await vi.waitFor(() => expect(start.disabled).toBe(false));
     fireEvent.click(start);
-    await log.findByRole('heading', { name: views.start.location.name });
+    await vi.waitFor(() => expect(gameRequest).toHaveBeenCalledTimes(1));
+    expect(log.queryByText(views.start.location.name)).toBeNull();
 
     const dialog = document.querySelector('dialog')!;
     // jsdom does not implement native modal dialog methods.
@@ -127,7 +128,7 @@ it('logs out to the welcome screen and keeps the previous session out of the nex
     expect(document.activeElement).toBe(cancel);
     fireEvent.click(cancel);
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(log.getByRole('heading', { name: views.start.location.name })).toBeTruthy();
+    expect(log.getByRole('heading', { name: uiText.welcome.title })).toBeTruthy();
     expect(getPlayerSessionToken(storage)).toBe('first-session');
 
     fireEvent.click(logout);
@@ -145,7 +146,8 @@ it('logs out to the welcome screen and keeps the previous session out of the nex
 
     fireEvent.change(playerName, { target: { value: 'Sam' } });
     fireEvent.click(screen.getByRole('button', { name: uiText.signIn.guest }));
-    expect(await log.findByRole('heading', { name: views.corridor.location.name })).toBeTruthy();
+    await vi.waitFor(() => expect(gameRequest).toHaveBeenCalledTimes(2));
+    expect(log.queryByText(views.corridor.location.name)).toBeNull();
     expect(gameRequest.mock.calls[1]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer second-session' });
     fireEvent(window, new Event('pagehide'));
     expect(getPlayerSessionToken(storage)).toBeUndefined();

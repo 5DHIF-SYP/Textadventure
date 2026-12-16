@@ -1,0 +1,78 @@
+.ta-workspace.ta-with-panels {
+    display: grid;
+    grid-template-columns: minmax(14rem, 19rem) minmax(0, 54rem);
+    gap: 1rem;
+    max-width: 74rem;
+    margin: auto;
+    padding: 0 1rem;
+}
+.ta-with-panels.ta-workspace-side-panel {
+    max-width: 106rem;
+    grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr) minmax(18rem, 30rem);
+}
+.ta-with-panels .ta-screen { width: 100%; min-width: 0; padding: 0; margin: 1rem 0; }
+.ta-room-panels {
+    display: grid;
+    grid-template-rows: 1fr 1.2fr 1.5fr;
+    gap: .8rem;
+    height: calc(100dvh - 2rem);
+    min-height: 25rem;
+    margin: 1rem 0;
+}
+.ta-room-panels section {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background: #142723;
+    border: 1px solid #416357;
+    border-radius: .6rem;
+}
+.ta-room-panels h2 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 0;
+    padding: .8rem 1rem;
+    border-bottom: 1px solid #345348;
+    color: #a4ddbd;
+    font-size: 1rem;
+}
+.ta-room-panels h2 span {
+    background: #29463d;
+    border-radius: 1rem;
+    padding: .12rem .5rem;
+    font-size: .8rem;
+}
+.ta-room-panels section:last-child h2 { color: #f2cd95; }
+.ta-panel-body {
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: .85rem 1rem;
+    font-size: .88rem;
+    line-height: 1.5;
+}
+.ta-panel-body :is(ul, ol, p) { list-style: none; margin: 0; padding: 0; }
+.ta-panel-body p { color: #b7cfc4; }
+.ta-panel-body li + li { margin-top: .65rem; padding-top: .65rem; border-top: 1px solid #2e4a42; }
+.ta-panel-body ol li::before { content: '› '; color: #f2cd95; }
+.ta-panel-body:focus-visible { outline: 2px solid #f2cd95; outline-offset: -2px; }
+@media (max-width: 70rem) {
+    .ta-with-panels.ta-workspace-side-panel { grid-template-columns: 14rem minmax(0, 1fr); }
+    .ta-with-panels .ta-side-panel { grid-column: 1 / -1; height: auto; }
+}
+@media (max-width: 48rem) {
+    .ta-workspace.ta-with-panels { grid-template-columns: minmax(0, 1fr); gap: .5rem; padding: 0 .5rem; }
+    .ta-room-panels {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: minmax(0, 1fr);
+        gap: .35rem;
+        height: 9rem;
+        min-height: 0;
+        margin: .5rem 0 0;
+    }
+    .ta-room-panels h2, .ta-panel-body { padding: .45rem; font-size: .78rem; }
+    .ta-room-panels h2 span { padding: 0 .25rem; }
+    .ta-with-panels .ta-screen { margin-top: 0; height: calc(100dvh - 11rem); }
+}
