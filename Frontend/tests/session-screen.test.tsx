@@ -33,8 +33,10 @@ it('asks for a player name before showing the game command input (E10-05)', asyn
     expect(onStartSession).toHaveBeenCalledExactlyOnceWith('Ari');
 });
 
-it('introduces the game before login and puts help first after starting (#55, E13-02, E13-11)', async () => {
-    const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(views.start));
+it('keeps the screen blank before the name is submitted, then shows welcome until the first command', async () => {
+    const request = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json(views.start))
+        .mockResolvedValueOnce(Response.json({ status: 'ok', message: 'You look around.', view: views.start }));
     const api = createHttpGameApi(request);
     render(<App resolveApi={async () => api} sessionApi={{
         getCurrent: async () => null,
@@ -42,14 +44,8 @@ it('introduces the game before login and puts help first after starting (#55, E1
     }} />);
     const logElement = screen.getByRole('log');
     const log = within(logElement);
-    expect(log.getByRole('heading', { name: uiText.welcome.title })).toBeTruthy();
-    expect(log.getByText(uiText.welcome.intro)).toBeTruthy();
-    expect(log.getByText(uiText.welcome.start)).toBeTruthy();
-    expect(log.getByRole('heading', { name: uiText.welcome.examplesTitle })).toBeTruthy();
-    for (const { command } of uiText.welcome.examples) {
-        expect(log.getByText(command, { selector: 'code' })).toBeTruthy();
-    }
-    expect(log.queryByText(uiText.welcome.help)).toBeNull();
+    expect(logElement.textContent).toBe('');
+    expect(log.queryByRole('heading', { name: uiText.welcome.title })).toBeNull();
 
     await screen.findByLabelText(uiText.playerName);
     fireEvent.change(screen.getByLabelText(uiText.playerName), { target: { value: 'Ari' } });
@@ -58,9 +54,17 @@ it('introduces the game before login and puts help first after starting (#55, E1
     fireEvent.click(start);
 
     expect(await log.findByRole('heading', { name: views.start.location.name })).toBeTruthy();
-    expect(logElement.firstElementChild?.textContent).toBe(uiText.welcome.help);
-    expect(log.queryByText(uiText.welcome.title)).toBeNull();
+    expect(log.getByRole('heading', { name: uiText.welcome.title })).toBeTruthy();
+    expect(log.getByText(uiText.welcome.intro)).toBeTruthy();
+    expect(log.getByRole('heading', { name: uiText.welcome.examplesTitle })).toBeTruthy();
+    for (const { command } of uiText.welcome.examples) {
+        expect(log.getByText(command, { selector: 'code' })).toBeTruthy();
+    }
     expect(screen.getByLabelText(uiText.command)).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText(uiText.command), { target: { value: 'look' } });
+    fireEvent.click(screen.getByRole('button', { name: uiText.send }));
+    await vi.waitFor(() => expect(log.queryByRole('heading', { name: uiText.welcome.title })).toBeNull());
 });
 
 it('logs out to the welcome screen and keeps the previous session out of the next game', async () => {
@@ -77,7 +81,8 @@ it('logs out to the welcome screen and keeps the previous session out of the nex
         .mockResolvedValueOnce(Response.json(views.corridor));
     const api = createHttpGameApi(gameRequest, () => getPlayerSessionToken(storage));
     render(<App resolveApi={async () => api} sessionApi={sessionApi} />);
-    const log = within(screen.getByRole('log'));
+    const logElement = screen.getByRole('log');
+    const log = within(logElement);
 
     await screen.findByLabelText(uiText.playerName);
     const start = screen.getByRole<HTMLButtonElement>('button', { name: uiText.startGame });
@@ -102,7 +107,8 @@ it('logs out to the welcome screen and keeps the previous session out of the nex
 
     fireEvent.click(logout);
     fireEvent.click(confirmation.getByRole('button', { name: uiText.logout }));
-    expect(log.getByRole('heading', { name: uiText.welcome.title })).toBeTruthy();
+    expect(log.queryByRole('heading', { name: uiText.welcome.title })).toBeNull();
+    expect(logElement.textContent).toBe('');
     const playerName = screen.getByLabelText<HTMLInputElement>(uiText.playerName);
     expect(playerName.value).toBe('');
     expect(log.queryByText(views.start.location.name)).toBeNull();
