@@ -75,8 +75,13 @@ describe('room display (E02-05, E04-01, E04-04, E13-05)', () => {
         });
         const log = screen.getByRole('log', { name: uiText.history });
 
-        for (const text of ['Blackboard', /A large board\./, '[BOARD]', 'Look at the Blackboard', 'Talk to The Teacher']) {
+        for (const text of ['Blackboard', /A large board\./, '[BOARD]']) {
             expect(within(log).getByText(text)).toBeTruthy();
+        }
+        expect(within(log).queryByText(uiText.room.interactions)).toBeNull();
+        for (const action of ['Look at the Blackboard', 'Talk to The Teacher']) {
+            expect(within(log).queryByText(action)).toBeNull();
+            expect(within(screen.getByRole('complementary')).getByText(action)).toBeTruthy();
         }
         expect(within(log).queryByText('The Teacher')).toBeNull();
         expect(within(screen.getByRole('complementary')).getByText('The Teacher')).toBeTruthy();

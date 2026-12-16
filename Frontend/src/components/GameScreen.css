@@ -159,7 +159,39 @@ body { margin: 0; }
     .ta-map-panel { height: 55dvh; }
     .ta-debug-panel { max-height: 35dvh; }
 }
+.ta-terminal { position: relative; min-height: 0; min-width: 0; }
+.ta-activity {
+    position: absolute;
+    inset: auto 1rem 1rem;
+    pointer-events: none;
+    display: grid;
+    justify-items: center;
+    max-height: 45%;
+    overflow: hidden;
+}
+.ta-activity > div {
+    max-width: min(100%, 38rem);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    overflow: auto;
+    pointer-events: auto;
+    padding: .65rem 1rem;
+    border: 1px solid #92cfb1;
+    border-radius: .6rem;
+    background: #0c211f;
+    color: #d3ffe6;
+    line-height: 1.45;
+    animation: ta-activity-fade 4s ease both;
+}
+@keyframes ta-activity-fade {
+    0%, 100% { opacity: 0; }
+    6%, 82% { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ta-activity > div { animation: none; }
+}
 .ta-log {
+    height: 100%;
     overflow-y: auto;
     overflow-wrap: anywhere;
     padding: 1rem;

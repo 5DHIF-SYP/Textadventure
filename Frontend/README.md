@@ -98,8 +98,9 @@ Optional `result` carries `{kind:"active-quests",quests:[{title,objectives}]}` o
 
 Guests see the welcome page until they enter `look`. Players and People show
 the visible players and NPCs beside the terminal. The local `players` command
-uses the same panel. Activity shows messages up to the selected page, newest
-first. Previous/Next and keyboard navigation restore the page's room snapshot.
+uses the same panel. Possible interactions lists the actions for the selected page.
+Activity messages fade in and out at the bottom of the terminal, one every
+four seconds. They remain in session history without replaying on pagination. Previous/Next and keyboard navigation restore the page's room snapshot.
 A live update leaves an older selection in place. The existing five-second
 clock refresh also detects NPC arrivals and departures in the same room. Narrow layouts place the three
 panels above the terminal. Run `npm test -- tests/panels.test.tsx` to verify.
@@ -125,7 +126,7 @@ stops retrying denied credentials. There is no replay cursor or Last-Event-ID.
 The backend sends metadata-only `resync-required` and `state-changed` notices.
 Both trigger an authorized view refresh. A refresh updates the latest room
 entry instead of adding another room block. If visible players, objects or NPCs
-changed in the current room, Activity adds one concise line; unchanged views
+changed in the current room, a temporary activity message appears; unchanged views
 stay silent. Notifications during command processing are coalesced and
 refreshed afterward, so the player's own command response is not duplicated.
 Older refreshes are cancelled so they cannot overwrite a newer command response.

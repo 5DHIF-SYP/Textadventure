@@ -50,10 +50,12 @@ it('reports a scheduled teacher change in Activity without a new page', async ()
     render(<App resolveApi={async () => api} />);
     await act(async () => {});
     await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
     const panels = within(screen.getByRole('complementary'));
-    expect(panels.getByText('Ms Green left the room.')).toBeTruthy();
-    expect(panels.getByText('Mr Blue entered the room.')).toBeTruthy();
+    expect(screen.getByText('Ms Green left the room.')).toBeTruthy();
+    expect(screen.queryByText('Mr Blue entered the room.')).toBeNull();
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    expect(screen.queryByText('Ms Green left the room.')).toBeNull();
+    expect(screen.getByText('Mr Blue entered the room.')).toBeTruthy();
     expect(panels.getByText('Mr Blue')).toBeTruthy();
     expect(screen.getByRole('log').textContent).not.toContain('Mr Blue');
     expect(screen.getByText('Page 1 of 1')).toBeTruthy();
