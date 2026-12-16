@@ -94,6 +94,10 @@ is shown as an ASCII frame only when returned by a command, never on startup.
 Optional `result` carries `{kind:"active-quests",quests:[{title,objectives}]}` or
 `{kind:"game-time",gameTime:{date,time}}`. `show inventory`, `show quests`,
 `time`, `look`, `take/drop/use/combine` and `talk to` use the same command pipeline.
+The player name and logout button stay together on one line (E13-01).
+To verify in Firefox, narrow the window with a long player name. The name
+should end in an ellipsis and reveal its full text on hover. Logout stays visible.
+
 ### Room panels (E13-01, E13-05, E13-07, E13-08)
 
 Guests see the welcome page until they enter `look`. Players and People show

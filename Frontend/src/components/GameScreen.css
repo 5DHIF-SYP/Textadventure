@@ -50,10 +50,16 @@ body { margin: 0; }
     flex-wrap: wrap;
     gap: .35rem .85rem;
 }
-.ta-profile { min-width: 0; margin-inline-start: auto; }
+.ta-profile {
+    flex-wrap: nowrap;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline-start: auto;
+}
 .ta-game-clock, .ta-player { display: inline-flex; align-items: center; gap: .5rem; color: #edf9f1; }
 .ta-game-clock { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.ta-player { min-width: 0; overflow-wrap: anywhere; }
+.ta-player { min-width: 0; white-space: nowrap; }
+.ta-player-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ta-clock-icon, .ta-user-icon { position: relative; display: inline-block; flex: 0 0 1rem; height: 1rem; color: #9de0bd; }
 .ta-clock-icon { border: 1px solid currentColor; border-radius: 50%; }
 .ta-clock-icon::before {
@@ -78,7 +84,7 @@ body { margin: 0; }
 .ta-live-indicator[data-connected]::before { background: #9de0bd; }
 .ta-screen .ta-logout,
 .ta-dialog-actions button:first-child { background: transparent; color: #c3dfd1; }
-.ta-screen .ta-logout { min-height: 2rem; padding: .2rem .55rem; }
+.ta-screen .ta-logout { flex: none; white-space: nowrap; min-height: 2rem; padding: .2rem .55rem; }
 .ta-screen .ta-logout:hover,
 .ta-dialog-actions button:first-child:hover { background: #233d35; }
 .ta-logout-dialog {

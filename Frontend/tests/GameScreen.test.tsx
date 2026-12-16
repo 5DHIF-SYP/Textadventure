@@ -9,6 +9,16 @@ import type { HistoryEntry } from '../src/game/useGame';
 
 afterEach(cleanup);
 
+it('keeps the full player name available when the profile label is truncated (E13-01)', () => {
+    const playerName = 'Alexandra Maria Mustermann';
+    render(<GameScreen entries={[]} phase="ready" fixtureMode={false} session={{ playerName }}
+        onCommand={() => true} onRetry={vi.fn()} onLogout={vi.fn()} />);
+    const label = screen.getByTitle(playerName);
+    expect(label.textContent).toBe(playerName);
+    expect(label.classList.contains('ta-player-name')).toBe(true);
+    expect(screen.getByRole('button', { name: uiText.logout })).toBeTruthy();
+});
+
 describe('GameScreen command form (E13-01)', () => {
     it('accepts a composed command only after the input method commits the text', () => {
         const onCommand = vi.fn<(text: string) => boolean>().mockReturnValue(true);

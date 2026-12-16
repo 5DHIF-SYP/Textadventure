@@ -281,7 +281,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                                 <div className="ta-profile">
                                 <span className="ta-player">
                                     <span className="ta-user-icon" aria-hidden="true" />
-                                    {session.playerName}
+                                    <span className="ta-player-name" title={session.playerName}>{session.playerName}</span>
                                 </span>
                                     {onLogout && (
                                         <button className="ta-logout" type="button" onClick={() => {
