@@ -44,6 +44,13 @@ For a manual frontend image build, use `--build-arg VITE_APP_VERSION=v0.2.0`.
 
 ## Session and command API
 
+The welcome screen is the session entry screen: enter a player name to create a
+server session, then the client initializes the player and loads the game view.
+If the session request fails, the screen keeps the name available, displays the
+backend error (including its code/status when supplied), and allows another
+attempt. The current API authenticates with a session token and player name; it
+does not provide a password-based login form.
+
 The client creates/resumes a bearer session with `/api/sessions` and
 `/api/sessions/current`. Tokens are kept in sessionStorage and sent only in the
 Authorization header. Names never authorize access. Before loading the view after

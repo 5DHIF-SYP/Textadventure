@@ -33,7 +33,7 @@ it('asks for a player name before showing the game command input (E10-05)', asyn
     expect(onStartSession).toHaveBeenCalledExactlyOnceWith('Ari');
 });
 
-it('keeps the screen blank before the name is submitted, then shows welcome until the first command', async () => {
+it('shows the login screen before the name is submitted, then shows welcome until the first command', async () => {
     const request = vi.fn<typeof fetch>()
         .mockResolvedValueOnce(Response.json(views.start))
         .mockResolvedValueOnce(Response.json({ status: 'ok', message: 'You look around.', view: views.start }));
@@ -44,7 +44,8 @@ it('keeps the screen blank before the name is submitted, then shows welcome unti
     }} />);
     const logElement = screen.getByRole('log');
     const log = within(logElement);
-    expect(logElement.textContent).toBe('');
+    expect(log.getByRole('heading', { name: uiText.login.title })).toBeTruthy();
+    expect(log.getByLabelText(uiText.playerName)).toBeTruthy();
     expect(log.queryByRole('heading', { name: uiText.welcome.title })).toBeNull();
 
     await screen.findByLabelText(uiText.playerName);
@@ -65,6 +66,26 @@ it('keeps the screen blank before the name is submitted, then shows welcome unti
     fireEvent.change(screen.getByLabelText(uiText.command), { target: { value: 'look' } });
     fireEvent.click(screen.getByRole('button', { name: uiText.send }));
     await vi.waitFor(() => expect(log.queryByRole('heading', { name: uiText.welcome.title })).toBeNull());
+});
+
+it('shows session errors on the login screen and keeps retry available', () => {
+    render(
+        <GameScreen
+            entries={[]}
+            phase="offline"
+            fixtureMode={false}
+            session={null}
+            sessionRequired
+            diagnosticIssue={{ operation: 'startSession', reason: 'failed', httpStatus: 503, code: 'UNAVAILABLE', message: 'Session service unavailable.' }}
+            onStartSession={vi.fn(async () => false)}
+            onCommand={() => false}
+            onRetry={() => undefined}
+        />,
+    );
+
+    expect(screen.getByRole('alert').textContent).toBe('Session service unavailable. (UNAVAILABLE · HTTP 503)');
+    fireEvent.change(screen.getByLabelText(uiText.playerName), { target: { value: 'Ari' } });
+    expect((screen.getByRole('button', { name: uiText.startGame }) as HTMLButtonElement).disabled).toBe(false);
 });
 
 it('logs out to the welcome screen and keeps the previous session out of the next game', async () => {
@@ -108,7 +129,7 @@ it('logs out to the welcome screen and keeps the previous session out of the nex
     fireEvent.click(logout);
     fireEvent.click(confirmation.getByRole('button', { name: uiText.logout }));
     expect(log.queryByRole('heading', { name: uiText.welcome.title })).toBeNull();
-    expect(logElement.textContent).toBe('');
+    expect(log.getByRole('heading', { name: uiText.login.title })).toBeTruthy();
     const playerName = screen.getByLabelText<HTMLInputElement>(uiText.playerName);
     expect(playerName.value).toBe('');
     expect(log.queryByText(views.start.location.name)).toBeNull();

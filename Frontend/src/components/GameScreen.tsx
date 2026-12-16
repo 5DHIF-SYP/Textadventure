@@ -121,8 +121,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const pageHasView = pageEntries.some((entry) => entry.kind === 'view');
     const pageHasLiveMessage = pageEntries.some((entry) => entry.kind === 'event' && entry.eventType === 'message');
     const pageStartsWithCommand = pageEntries[0]?.kind === 'command';
-    const showWelcome = entries.some((entry) => entry.kind === 'welcome') &&
-        !entries.some((entry) => entry.kind === 'command');
+    const showWelcome = sessionRequired || (entries.some((entry) => entry.kind === 'welcome') &&
+        !entries.some((entry) => entry.kind === 'command'));
     const appendCurrentView = currentPageIndex === pages.length - 1 && view && !pageHasView &&
         !pageHasLiveMessage && pageStartsWithCommand;
     const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
@@ -286,17 +286,34 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 onClick={(event) => event.currentTarget.focus()}
             >
                 {showWelcome && (
-                    <section className="ta-welcome" aria-labelledby="ta-welcome-title">
-                        <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
-                        <p>{uiText.welcome.intro}</p>
-                        <p>{uiText.welcome.start}</p>
-                        <p>{uiText.welcome.instructions}</p>
-                        <h3>{uiText.welcome.examplesTitle}</h3>
-                        <ul>
-                            {uiText.welcome.examples.map(({ command, description }) => (
-                                <li key={command}><code>{command}</code> — {description}</li>
-                            ))}
-                        </ul>
+                    <section className={sessionRequired ? 'ta-welcome ta-login' : 'ta-welcome'} aria-labelledby="ta-welcome-title">
+                        {sessionRequired && <p className="ta-login-eyebrow">{uiText.login.eyebrow}</p>}
+                        <h2 id="ta-welcome-title">{sessionRequired ? uiText.login.title : uiText.welcome.title}</h2>
+                        <p>{sessionRequired ? uiText.login.intro : uiText.welcome.intro}</p>
+                        {sessionRequired && onStartSession ? (
+                            <form className="ta-form ta-login-form" onSubmit={(event) => { event.preventDefault(); void onStartSession(playerName); }}>
+                                <label htmlFor="ta-player-name">{uiText.playerName}</label>
+                                <input id="ta-player-name" value={playerName} onChange={(event) => setPlayerName(event.target.value)} maxLength={40} autoComplete="nickname" autoFocus aria-describedby="ta-login-error" />
+                                <button disabled={phase === 'loading' || !playerName.trim()} type="submit">
+                                    {phase === 'loading' ? uiText.login.submitting : uiText.startGame}
+                                </button>
+                                <p className="ta-login-error" id="ta-login-error" role={phase === 'offline' ? 'alert' : 'status'}>
+                                    {phase === 'offline' ? (diagnosticIssue?.message || uiText.login.failed) : ''}
+                                    {phase === 'offline' && diagnosticIssue?.code ? ` (${diagnosticIssue.code}${diagnosticIssue.httpStatus ? ` · HTTP ${diagnosticIssue.httpStatus}` : ''})` : ''}
+                                </p>
+                            </form>
+                        ) : sessionRequired ? null : (
+                            <>
+                                <p>{uiText.welcome.start}</p>
+                                <p>{uiText.welcome.instructions}</p>
+                                <h3>{uiText.welcome.examplesTitle}</h3>
+                                <ul>
+                                    {uiText.welcome.examples.map(({ command, description }) => (
+                                        <li key={command}><code>{command}</code> — {description}</li>
+                                    ))}
+                                </ul>
+                            </>
+                        )}
                     </section>
                 )}
                 {pageEntries.map((entry) => (
@@ -347,16 +364,6 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                         <p>{fixtureMode ? helpText.demo : helpText.guide}</p>
                     </details>
                 </div>
-            )}
-
-            {sessionRequired && onStartSession && phase !== 'offline' && (
-                <form className="ta-form" onSubmit={(event) => { event.preventDefault(); void onStartSession(playerName); }}>
-                    <label htmlFor="ta-player-name">{uiText.playerName}</label>
-                    <div className="ta-command-row">
-                        <input id="ta-player-name" value={playerName} onChange={(event) => setPlayerName(event.target.value)} maxLength={40} autoComplete="nickname" />
-                        <button disabled={phase === 'loading' || !playerName.trim()} type="submit">{uiText.startGame}</button>
-                    </div>
-                </form>
             )}
 
             {!sessionRequired && (
