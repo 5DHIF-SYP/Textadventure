@@ -22,6 +22,13 @@ export const uiText = {
         ],
         help: 'Type help and press Enter to see how to play.',
     },
+    login: {
+        eyebrow: 'YOUR NEXT ADVENTURE STARTS HERE',
+        title: 'Enter the world',
+        intro: 'Choose your player name to create a game session and begin your adventure.',
+        submitting: 'Connecting…',
+        failed: 'We could not start your session. Check the connection and try again.',
+    },
     debug: {
         hint: 'Debug: Alt+Shift+D or type debug',
         title: 'Runtime diagnostics',
