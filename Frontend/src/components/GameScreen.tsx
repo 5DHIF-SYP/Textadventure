@@ -79,27 +79,28 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const [mapOpen, setMapOpen] = useState(false);
     const mapStorageKey = session?.guest ? 'guest' : mapLockStorageKey(session?.playerName);
     const [mapLockState, setMapLockState] = useState(() => ({ key: mapStorageKey, locked: readMapLock(mapStorageKey) }));
-    const mapAvailable = !(mapLockState.key === mapStorageKey ? mapLockState.locked : readMapLock(mapStorageKey));
     const [mapNotice, setMapNotice] = useState<string>();
     const [mapFloor, setMapFloor] = useState<MapFloor>('eg');
     const previousRoom = useRef<string | null>(null);
-    const currentRoomKey = view?.location.roomKey;
-    const currentRoomName = view?.location.name;
+    const currentRoomKey = view?.location.roomKey?.trim();
+    const currentRoom = currentRoomKey || view?.location.name.trim().toLowerCase();
+    const inMainHall = currentRoomKey ? currentRoomKey === 'main-hall' : currentRoom === 'main hall';
+    const startingMapLocked = mapLockState.key === mapStorageKey ? mapLockState.locked : readMapLock(mapStorageKey);
+    const mapAvailable = inMainHall || !startingMapLocked;
     useEffect(() => {
-        if (currentRoomName === undefined) return;
-        const room = currentRoomKey?.trim() || currentRoomName.trim().toLowerCase();
+        if (currentRoom === undefined) return;
         if (previousRoom.current === null) {
-            previousRoom.current = room;
+            previousRoom.current = currentRoom;
             return;
         }
-        if (previousRoom.current !== room) {
+        if (previousRoom.current !== currentRoom) {
             setMapLockState({ key: mapStorageKey, locked: true });
             if (!session?.guest) writeMapLock(mapStorageKey);
             setMapOpen(false);
             setMapNotice(undefined);
         }
-        previousRoom.current = room;
-    }, [currentRoomKey, currentRoomName, mapStorageKey, session?.guest]);
+        previousRoom.current = currentRoom;
+    }, [currentRoom, mapStorageKey, session?.guest]);
     useEffect(() => {
         function toggleDebug(event: globalThis.KeyboardEvent) {
             if (event.repeat || event.isComposing || !event.altKey || !event.shiftKey ||

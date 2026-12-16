@@ -160,9 +160,9 @@ the offline `Game help` panel. Demo mode provides instructions for its sample
 commands. Verify with the frontend tests, lint and build commands below.
 
 The frontend's `map` command opens an ASCII school grid beside the console
-(`E13-03`, `E13-04`). Use `map eg` or `map og` to select a floor and `hide map` to
-close it. The panel closes when the client observes the player leave the first
-room it loaded for the session. See [the frontend guide](Frontend/README.md).
+(`E13-03`, `E13-04`). Open it on any visit to Main Hall or before leaving the
+starting room. Use `map eg` or `map og` to select a floor and `hide map` to
+close it. The panel also closes when you change rooms. See [the frontend guide](Frontend/README.md).
 
 The legacy test quest starts by talking to the teacher and returning chalk.
 Ordered HAVE_ITEM, INTERACT_WITH_NPC and ENTER_ROOM objectives support persisted ACTIVE/COMPLETED progress per player;
