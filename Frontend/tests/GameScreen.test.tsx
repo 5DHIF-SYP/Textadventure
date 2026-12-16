@@ -11,6 +11,23 @@ import type { HistoryEntry } from '../src/game/useGame';
 
 afterEach(cleanup);
 
+it('leaves one character between the clock and live indicator (E13-08)', () => {
+    render(<GameScreen entries={[]} phase="ready" fixtureMode={false} connected
+        view={{ location: { name: 'Hall', description: '' }, gameTime: { day: 521, time: '00:49' } }}
+        session={{ playerName: 'Test' }} onCommand={() => true} onRetry={vi.fn()} />);
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/components/GameScreen.css', 'utf8');
+    document.head.append(style);
+    try {
+        const clock = screen.getByText('Day 521 · 00:49');
+        expect(clock.nextElementSibling?.textContent).toBe(uiText.liveConnected);
+        expect(getComputedStyle(clock.parentElement!).columnGap).toBe('1ch');
+        expect(getComputedStyle(clock.firstElementChild!).width).toBe('1rem');
+    } finally {
+        style.remove();
+    }
+});
+
 it('shows the full player name on one line without an ellipsis (E13-01)', () => {
     const playerName = 'Alexandra Maria Mustermann';
     render(<GameScreen entries={[]} phase="ready" fixtureMode={false} session={{ playerName }}

@@ -50,6 +50,7 @@ body { margin: 0; }
     flex-wrap: wrap;
     gap: .35rem .85rem;
 }
+.ta-game-meta { column-gap: 1ch; }
 .ta-profile {
     flex: none;
     width: max-content;
@@ -61,7 +62,7 @@ body { margin: 0; }
 .ta-game-clock, .ta-player { display: inline-flex; align-items: center; gap: .5rem; color: #edf9f1; }
 .ta-game-clock { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ta-player { min-width: 0; white-space: nowrap; }
-.ta-user-icon { width: 1rem; }
+.ta-clock-icon, .ta-user-icon { width: 1rem; }
 .ta-player-name { min-width: 0; white-space: nowrap; overflow: clip; }
 .ta-player-name > span { display: block; width: max-content; transform-origin: left center; }
 .ta-clock-icon, .ta-user-icon { position: relative; display: inline-block; flex: 0 0 1rem; height: 1rem; color: #9de0bd; }
