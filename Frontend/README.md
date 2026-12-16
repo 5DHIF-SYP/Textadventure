@@ -45,6 +45,11 @@ For a manual frontend image build, use `--build-arg VITE_APP_VERSION=v0.2.0`.
 
 ## Session and command API
 
+The **Enter the world** screen lets players join as guests or sign in with a
+school account. The form keeps the name available when a request fails, shows a
+localized error, and allows another attempt. The game welcome and command
+examples appear after signing in and stay visible until the first command.
+
 The client creates a guest session with `POST /api/sessions` or signs in with
 `POST /api/sessions/school`. First-time school players choose a name after
 successful credential verification. Existing school players resume with their
@@ -60,8 +65,8 @@ stored. `tests/session.test.ts` pins this contract.
 
 The browser sends a best-effort guest logout when the page closes. Reloading
 or reopening starts a fresh guest session. A school player can sign in again
-to recover the saved position and inventory. Outside localhost, the client
-requires HTTPS before submitting school credentials.
+to recover the saved position and inventory. Serve the game over HTTPS before
+using school sign-in outside localhost.
 
 The **World administration** panel appears only for sessions marked as admin by
 the backend. It can reload YAML or reset game data. Reset requires entering
@@ -79,7 +84,9 @@ bearer token. The backend interprets commands and owns all rules and persistence
 `GET /api/game/view` returns the authorized location, optional directions, and
 optional authoritative `{day,date,time}`. The UI accepts older location-only
 responses, shows a placeholder for missing directions and hides missing time.
-It never computes game time or reveals unprovided content.
+Between server snapshots, the header estimates the displayed time using the
+default 20-real-minute game day. Server snapshots and the `time` command use
+the authoritative clock, including custom server time scales.
 
 Accepted commands return `{status:"ok",message,view}` with optional top-level
 `inventory: {items:[{key,name,amount,weightKg}],weightKg,capacityKg}`. Inventory
@@ -87,6 +94,8 @@ is shown as an ASCII frame only when returned by a command, never on startup.
 Optional `result` carries `{kind:"active-quests",quests:[{title,objectives}]}` or
 `{kind:"game-time",gameTime:{date,time}}`. `show inventory`, `show quests`,
 `time`, `look`, `take/drop/use/combine` and `talk to` use the same command pipeline.
+The frontend-only `players` command lists the players already supplied in the
+current view; player names are no longer included automatically in room output.
 The authored backend sample starts its quest by talking to the teacher.
 
 Gameplay rejections use HTTP 200 with `{status:"rejected",code,message}`.
@@ -179,11 +188,15 @@ und Stacktraces werden dort nicht angezeigt.
 
 ## Laufende Spieluhr
 
-Bei bereiter Konsole aktualisiert das Frontend den Spieltag und die Uhrzeit
-alle fünf Sekunden aus der Spielansicht. Die Abfrage fügt keinen
-Verlaufseintrag hinzu. Während eines Befehls pausiert sie und bei einem Fehler
-bleibt die letzte bekannte Uhrzeit sichtbar. Die lokale Demo hat eine eigene
-Beispieluhr mit 20 realen Minuten pro Spieltag.
+Die sichtbare Uhr zählt zwischen Serverantworten weiter. Wie in der
+Standardkonfiguration entsprechen 20 reale Minuten einem Spieltag, also
+72 Spielminuten pro realer Minute. Erfolgreiche Spielansichten gleichen die
+Anzeige mit dem Server ab. Bei bereiter Konsole erfolgt dieser Abgleich alle
+fünf Sekunden ohne neuen Verlaufseintrag. Während eines Befehls pausiert die
+Abfrage und bei einem Fehler zählt die Anzeige vom letzten Stand weiter.
+Der Server liefert die Zeit nur minutengenau und übermittelt die konfigurierte
+Geschwindigkeit nicht. Bei einer abweichenden Serverkonfiguration bleibt der
+Zwischenstand daher eine Schätzung bis zum nächsten Abgleich.
 
 ## Tests, lint and build
 

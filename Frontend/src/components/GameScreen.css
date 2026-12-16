@@ -171,6 +171,20 @@ body { margin: 0; }
 .ta-log:focus { outline: 2px solid #f2cd95; outline-offset: 2px; }
 .ta-log p { margin: 0 0 .75rem; white-space: pre-wrap; }
 .ta-welcome h2 { margin: 0 0 .5rem; font-size: 1.15rem; }
+.ta-login {
+    display: grid;
+    align-content: center;
+    justify-items: start;
+    min-height: 100%;
+    max-width: 34rem;
+    margin-inline: auto;
+}
+.ta-login .ta-login-eyebrow { margin: 0 0 .8rem; color: #9de0bd; font-size: .75rem; letter-spacing: .14em; }
+.ta-login h2 { font-size: clamp(1.7rem, 5vw, 2.4rem); }
+.ta-login > p:not(.ta-login-eyebrow) { color: #c3dfd1; line-height: 1.6; }
+.ta-login .ta-session-form { margin-top: 1rem; }
+.ta-login .ta-session-form label { color: #a8d9c5; }
+.ta-login .ta-session-form button { margin-top: .2rem; }
 .ta-location { margin: 0 0 1rem; }
 .ta-location h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
 .ta-location dl { margin: 0; }

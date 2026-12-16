@@ -11,6 +11,7 @@ import { buildTerminalPages } from '../game/terminalPages';
 import { RoomContents } from './RoomContents';
 import { DebugWindow } from './DebugWindow';
 import { AdminPanel } from './AdminPanel';
+import { GameClock } from './GameClock';
 import { SessionForm, type StartSession } from './SessionForm';
 import './GameScreen.css';
 
@@ -122,6 +123,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const pageHasView = pageEntries.some((entry) => entry.kind === 'view');
     const pageHasLiveMessage = pageEntries.some((entry) => entry.kind === 'event' && entry.eventType === 'message');
     const pageStartsWithCommand = pageEntries[0]?.kind === 'command';
+    const showWelcome = !sessionRequired && entries.some((entry) => entry.kind === 'welcome') &&
+        !entries.some((entry) => entry.kind === 'command');
     const appendCurrentView = currentPageIndex === pages.length - 1 && view && !pageHasView &&
         !pageHasLiveMessage && pageStartsWithCommand;
     const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
@@ -231,12 +234,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 {(view?.gameTime || session || fixtureMode) && (
                     <div className="ta-statusbar">
                         <div className="ta-game-meta">
-                            {view?.gameTime && (
-                                <span className="ta-game-clock">
-                                    <span className="ta-clock-icon" aria-hidden="true" />
-                                    {uiText.gameTime(view.gameTime.day, view.gameTime.time)}
-                                </span>
-                            )}
+                            {view?.gameTime && <GameClock snapshot={view.gameTime} />}
                             {fixtureMode ? <span>{uiText.fixtureMode}</span> : session && (
                                 <span className="ta-live-indicator" data-connected={connected || undefined}>
                                     {connected ? uiText.liveConnected : uiText.liveReconnecting}
@@ -294,13 +292,23 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 aria-label={uiText.history}
                 aria-keyshortcuts="ArrowLeft ArrowRight A B"
                 tabIndex={0}
-                onClick={(event) => event.currentTarget.focus()}
+                onClick={sessionRequired ? undefined : (event) => event.currentTarget.focus()}
             >
-                {sessionRequired && phase !== 'offline' && (
+                {sessionRequired && (
+                    <section className="ta-welcome ta-login" aria-labelledby="ta-login-title">
+                        <p className="ta-login-eyebrow">{uiText.login.eyebrow}</p>
+                        <h2 id="ta-login-title">{uiText.login.title}</h2>
+                        <p>{schoolSignIn ? uiText.welcome.start : uiText.login.intro}</p>
+                        {onStartSession && (
+                            <SessionForm schoolSignIn={schoolSignIn} busy={phase === 'loading'} start={onStartSession}
+                                error={diagnosticIssue?.operation === 'startSession' ? diagnosticIssue.code ?? 'UNKNOWN' : undefined} />
+                        )}
+                    </section>
+                )}
+                {showWelcome && (
                     <section className="ta-welcome" aria-labelledby="ta-welcome-title">
                         <h2 id="ta-welcome-title">{uiText.welcome.title}</h2>
                         <p>{uiText.welcome.intro}</p>
-                        <p>{schoolSignIn ? uiText.welcome.start : uiText.welcome.demoStart}</p>
                         <p>{uiText.welcome.instructions}</p>
                         <h3>{uiText.welcome.examplesTitle}</h3>
                         <ul>
@@ -311,6 +319,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                     </section>
                 )}
                 {pageEntries.map((entry) => (
+                    entry.kind === 'welcome' ? null :
                     entry.kind === 'view' ? <LocationEntry key={entry.id} view={entry.view} /> :
                         entry.kind === 'reply' ? <HistoryReply key={entry.id} entry={entry.reply} /> :
                         <p key={entry.id} className={entry.kind === 'command' ? 'ta-entered' : entry.kind === 'event' ? `ta-event ta-event-${entry.eventType}` : undefined}>
@@ -357,11 +366,6 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                         <p>{fixtureMode ? helpText.demo : helpText.guide}</p>
                     </details>
                 </div>
-            )}
-
-            {sessionRequired && onStartSession && phase !== 'offline' && (
-                <SessionForm schoolSignIn={schoolSignIn} busy={phase === 'loading'} start={onStartSession}
-                    error={diagnosticIssue?.operation === 'startSession' ? diagnosticIssue.code ?? 'UNKNOWN' : undefined} />
             )}
 
             {!sessionRequired && (

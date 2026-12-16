@@ -39,8 +39,11 @@ export function SessionForm({ schoolSignIn, busy, error, start }: {
     }
 
     const message = error && !dismissError
-        ? Object.entries(text.errors).find(([code]) => code === error)?.[1] ?? text.genericError
+        ? Object.entries(text.errors).find(([code]) => code === error)?.[1] ?? (school ? text.genericError : uiText.login.failed)
         : undefined;
+    const submitLabel = school
+        ? (chooseName ? text.finish : text.submit)
+        : (schoolSignIn ? text.guest : uiText.startGame);
 
     return (
         <form className="ta-form ta-session-form" onSubmit={(event) => void submit(event)}>
@@ -65,12 +68,12 @@ export function SessionForm({ schoolSignIn, busy, error, start }: {
                 <>
                     <label htmlFor="ta-player-name">{uiText.playerName}</label>
                     <input id="ta-player-name" value={playerName} onChange={(event) => setPlayerName(event.target.value)}
-                        maxLength={64} autoComplete="nickname" />
+                        maxLength={64} autoComplete="nickname" autoFocus />
                 </>
             )}
             {!school && schoolSignIn && <p>{text.guestNote}</p>}
             <button disabled={disabled} type="submit">
-                {school ? (chooseName ? text.finish : text.submit) : schoolSignIn ? text.guest : uiText.startGame}
+                {busy ? uiText.login.submitting : submitLabel}
             </button>
             {message && <p className="ta-command-error" role="alert">{message}</p>}
         </form>

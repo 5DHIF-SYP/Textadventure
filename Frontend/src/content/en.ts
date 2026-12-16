@@ -25,7 +25,6 @@ export const uiText = {
         title: 'Welcome to Text Adventure',
         intro: 'Explore the school, discover items, and solve quests. The game describes what you can see and what happens after each action.',
         start: 'Sign in with your school account to save your progress, or join as a guest.',
-        demoStart: 'Enter a player name below and select Start game to begin.',
         instructions: 'Once you are in, type a command and press Enter. Start with look to find out where you are and which way you can go.',
         examplesTitle: 'Commands to try',
         examples: [
@@ -37,6 +36,13 @@ export const uiText = {
             { command: 'help', description: 'See more commands, including how to interact with items and characters.' },
         ],
         help: 'Type help and press Enter to see how to play.',
+    },
+    login: {
+        eyebrow: 'YOUR NEXT ADVENTURE STARTS HERE',
+        title: 'Enter the world',
+        intro: 'Choose your player name to create a game session and begin your adventure.',
+        submitting: 'Connecting…',
+        failed: 'We could not start your session. Check the connection and try again.',
     },
     debug: {
         hint: 'Debug: Alt+Shift+D or type debug',
@@ -105,11 +111,14 @@ export const uiText = {
     directions: { north: 'North', east: 'East', south: 'South', west: 'West' },
     room: {
         npcs: 'People',
-        players: 'Players',
         interactions: 'Possible interactions',
         noObjects: 'No visible objects.',
         noNpcs: 'No one else is here.',
         visible: 'You can see',
+    },
+    playerList: {
+        title: 'Players in this location:',
+        empty: 'There are no other players in this location.',
     },
     inventory: {
         title: 'Inventory',

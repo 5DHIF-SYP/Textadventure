@@ -119,6 +119,8 @@ Requirements: Node.js 22+, Python 3.12+ and D2 0.9.0 (or only Docker for `make d
 
 ## Play and API
 
+The **Enter the world** screen offers school sign-in and guest play. After
+joining, it shows the welcome and command examples until the first command.
 The first school sign-in asks for a player name. Returning players use the same
 school account to resume their save. Player names are unique across school
 accounts and active guests, so `Explorer` and `explorer` claim the same name.
@@ -147,7 +149,8 @@ dialogue and quests are preserved. `GET /api/game/view` remains read-only.
 `POST /api/game/commands` (alias `/api/commands`) accepts unchanged JSON text with
 a bearer token. Try `look`, `go east`, `go west`, `inventory`, `pet cat`,
 `look at blackboard`, `talk to Birgit Walzl`, `show quests`, `time`
-and `help`. A command moves at most one cardinal tile. Invalid actions leave
+and `help`. The console's `players` command lists players visible on your tile.
+A command moves at most one cardinal tile. Invalid actions leave
 state unchanged. Inventory is displayed only on command with server-owned weight.
 
 In the frontend, `help` displays a local English player guide covering movement,
@@ -187,8 +190,9 @@ action; view/time/quest queries remain read-only.
 
 Views expose only current-tile visible objects/items/NPCs/other players, permitted
 directions and backend-derived day/date/time. The default is exactly 20 real
-minutes per game day. PostgreSQL anchors preserve downtime; the frontend never
-advances authoritative time. Scale/version settings are documented in the backend.
+minutes per game day. PostgreSQL anchors preserve downtime. The console header
+estimates the display between snapshots at the default scale, and `time`
+returns the server clock. Scale/version settings are documented in the backend.
 
 `GET /api/realtime` sends private versioned metadata invalidations with bearer
 authentication. Committed changes notify enrolled players in the same world.
