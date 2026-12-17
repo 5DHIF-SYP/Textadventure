@@ -25,6 +25,12 @@ The backend's `WorldYamlLoader` supports world **schemaVersion: 2** (plus explic
 - `doorKey` must be omitted or null; non-null values fail until the door/key model is agreed. Reserved room `objectKeys`, `npcKeys`, `eventKeys` must be omitted or empty; nonempty lists fail rather than imply unsupported reference validation.
 - The spawn must exist and be walkable. Each document must be UTF-8, at most 1 MiB, and contain exactly one YAML mapping. Invalid input identifies the file and field/key; no partial import occurs.
 
+The current spawn is `eg-hallway-29-20`, marked with `@` at x=29, y=20 in
+[`../map/Map.md`](../map/Map.md). The ASCII file currently documents the shared
+grid conventions and drives the displayed map; runtime world geometry is still
+imported from this `rooms.yaml` file. Existing enrolled players keep their saved
+positions when the spawn definition changes.
+
 The authored world now matches the implemented 20-minute-day defaults exactly: `realSecondsPerGameDay: 1200`, `scaleVersion: 1`, and `startDateTime: "2000-09-01T08:00:00"`. Other YAML files retain schema 1. Imported hints are stored in definition metadata; runtime origin/rate/version come from backend configuration and persisted anchors. The content runner commits the world before the clock runner initializes it. Editing YAML alone never changes or resets a runtime clock; higher configured versions rebase through `GameClockService`, preserving elapsed time. See [the clock contract](../../Backend/README.md#persistent-game-clock).
 
 Synchronization preserves runtime state and rejects removed/renamed world, room, tile or exit identities; removal of previously imported time metadata also fails. Restore the stable keys or request an explicitly reviewed migration, even for currently unreferenced definitions. Text, valid coordinates (including swaps), walkability, associations, spawn and exit targets can change atomically. Initial shared-world creation occurs only when absent. Player creation is a separate trusted backend operation that preserves existing player progress; there is no automatic session/GET spawn or anonymous demo player.

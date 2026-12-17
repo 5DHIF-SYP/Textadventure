@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { createHttpGameApi } from '../src/api/client';
@@ -16,13 +16,15 @@ const signedInSession: PlayerSessionApi = {
 
 afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     window.sessionStorage.removeItem('textadventure-map-unavailable:test player');
     vi.unstubAllGlobals();
 });
 
-it.each(['map', ' Map ', 'MAP', 'show map', 'open map'])('opens the map for "%s" from the command field without calling the backend (E13-03, E13-04)', async (command) => {
+it.each(['map', ' Map ', 'MAP', 'show map', 'open map'])('opens the fallback map for "%s" when the diagram is unavailable (E13-03, E13-04)', async (command) => {
     const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(views.start));
-    vi.stubGlobal('fetch', request);
+    const mapRequest = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal('fetch', mapRequest);
     const api = createHttpGameApi(request);
     render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
     await screen.findByText(views.start.location.name);
@@ -32,18 +34,75 @@ it.each(['map', ' Map ', 'MAP', 'show map', 'open map'])('opens the map for "%s"
 
     const map = await screen.findByRole('region', { name: 'School map' });
     expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.eg);
+    const rows = asciiMapFloors.eg.split(/\r?\n/);
+    const startColumn = rows.find(row => row.includes('00 01 02'))!.indexOf('29');
+    expect(rows.find(row => row.startsWith(' 20 '))?.[startColumn]).toBe('@');
     expect(map.querySelector('pre')?.textContent).toContain('#WU');
     expect(map.querySelector('pre')?.textContent).not.toContain('#WV');
     expect(screen.queryByRole('button', { name: 'Show map' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Hide map' })).toBeNull();
+    expect(mapRequest.mock.calls.map(([url]) => url)).toEqual(['/api/game/map?floor=eg']);
     expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view']);
+});
+
+it('refreshes only the visible floor and stops after hide map (E13-03, E13-04)', async () => {
+    vi.useFakeTimers();
+    const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(views.start));
+    const mapRequest = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json({ floor: 'eg', content: 'Ground floor @' }))
+        .mockResolvedValueOnce(Response.json({ floor: 'eg', content: 'Updated @' }))
+        .mockResolvedValueOnce(Response.json({ floor: 'og', content: 'Upper floor' }));
+    vi.stubGlobal('fetch', mapRequest);
+    const api = createHttpGameApi(request);
+    render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
+    await act(async () => {});
+    expect(mapRequest).not.toHaveBeenCalled();
+    async function submit(command: string) {
+        fireEvent.change(screen.getByLabelText('Command'), { target: { value: command } });
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+        await act(async () => {});
+    }
+    await submit('map');
+    expect(screen.getByText('Ground floor @')).toBeTruthy();
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(screen.getByText('Updated @')).toBeTruthy();
+    await submit('map og');
+    expect(screen.getByText('Upper floor')).toBeTruthy();
+    await submit('hide map');
+    await act(async () => { await vi.advanceTimersByTimeAsync(2500); });
+    expect(mapRequest.mock.calls.map(([url]) => url)).toEqual([
+        '/api/game/map?floor=eg', '/api/game/map?floor=eg', '/api/game/map?floor=og',
+    ]);
+    expect(request.mock.calls.map(([url]) => url)).toEqual(['/api/game/view']);
+});
+
+it('aborts an open map request when the player signs out', async () => {
+    const request = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json(views.start));
+    const mapRequest = vi.fn<typeof fetch>().mockImplementation((_, init) => new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason), { once: true });
+    }));
+    vi.stubGlobal('fetch', mapRequest);
+    const api = createHttpGameApi(request);
+    render(<App resolveApi={async () => api} sessionApi={{ ...signedInSession, logout: async () => {} }} />);
+    await screen.findByText(views.start.location.name);
+    fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'map' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    const signal = mapRequest.mock.calls[0][1]?.signal;
+    expect(signal?.aborted).toBe(false);
+    const dialog = document.querySelector('dialog')!;
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+    fireEvent.click(screen.getByRole('button', { name: uiText.logout }));
+    fireEvent.click(within(dialog).getByRole('button', { name: uiText.logout }));
+    expect(screen.queryByRole('region', { name: 'School map' })).toBeNull();
+    expect(signal?.aborted).toBe(true);
 });
 
 it('switches and closes the persistent map panel using only commands', async () => {
     const request = vi.fn<typeof fetch>()
         .mockResolvedValueOnce(Response.json(views.start))
         .mockImplementation(() => Promise.resolve(Response.json({ status: 'ok', message: 'You look around.', view: views.start })));
-    vi.stubGlobal('fetch', request);
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValue(new Error('offline')));
     const api = createHttpGameApi(request);
     render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
     await screen.findByText(views.start.location.name);
@@ -81,7 +140,7 @@ it('closes and disables the map after leaving the starting room', async () => {
         .mockResolvedValueOnce(Response.json({ status: 'ok', message: 'Moved east.', view: views.corridor }))
         .mockResolvedValueOnce(Response.json(views.corridor))
         .mockResolvedValueOnce(Response.json({ status: 'ok', message: 'Moved west.', view: views.start }));
-    vi.stubGlobal('fetch', request);
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValue(new Error('offline')));
     const api = createHttpGameApi(request);
     const app = render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
     await screen.findByText(views.start.location.name);
@@ -131,7 +190,7 @@ it.each([
         .mockResolvedValueOnce(Response.json({ status: 'ok', message: 'Left the hall.', view: views.corridor }))
         .mockResolvedValueOnce(Response.json({ status: 'ok', message: 'Returned to the hall.', view: mainHall }))
         .mockResolvedValueOnce(Response.json(mainHall));
-    vi.stubGlobal('fetch', request);
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValue(new Error('offline')));
     const api = createHttpGameApi(request);
     const app = render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
     await screen.findByText(views.start.location.name);

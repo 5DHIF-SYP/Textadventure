@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
 import { maxCommandLength, type DebugLocation, type GameView } from '../api/types';
+import { viewDeadlineMs, withinRequestDeadline } from '../api/requestDeadline';
 import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
 import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
@@ -101,6 +102,38 @@ function readMapLock(key: string): boolean {
 function writeMapLock(key: string): void {
     try { window.sessionStorage.setItem(key, 'true'); }
     catch { /* The map still locks for the current render session. */ }
+}
+
+function MapDiagram({ floor, fixtureMode }: { floor: MapFloor; fixtureMode: boolean }) {
+    const [content, setContent] = useState<string>(asciiMapFloors[floor]);
+    useEffect(() => {
+        if (fixtureMode) return;
+        const controller = new AbortController();
+        let timer: number | undefined;
+        async function refresh() {
+            try {
+                const payload: unknown = await withinRequestDeadline(controller.signal, viewDeadlineMs, async (signal) => {
+                    const response = await fetch(`/api/game/map?floor=${floor}`, { cache: 'no-store', signal });
+                    if (!response.ok) throw new Error('Map unavailable');
+                    return response.json();
+                });
+                if (typeof payload === 'object' && payload !== null &&
+                    'floor' in payload && payload.floor === floor &&
+                    'content' in payload && typeof payload.content === 'string' && payload.content.trim()) {
+                    setContent(payload.content);
+                }
+            } catch {
+                // Keep the last valid diagram, or the bundled copy if the server is offline.
+            }
+            if (!controller.signal.aborted) timer = window.setTimeout(refresh, 2000);
+        }
+        void refresh();
+        return () => {
+            controller.abort();
+            window.clearTimeout(timer);
+        };
+    }, [floor, fixtureMode]);
+    return <pre aria-label={asciiMapFloorLabels[floor]}>{content}</pre>;
 }
 
 function LocationEntry({ view }: { view: GameView }) {
@@ -255,6 +288,18 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
         }
     }
 
+    function finishSession() {
+        onLogout?.();
+        updateCommand('');
+        setSelectedPage(null);
+        setLocalCommandPage(undefined);
+        setMapOpen(false);
+        setMapFloor('eg');
+        setMapNotice(undefined);
+        previousRoom.current = null;
+        if (session?.guest) setMapLockState({ key: mapStorageKey, locked: false });
+    }
+
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const mapCommand = parseMapCommand(command);
@@ -325,11 +370,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                         </div>
                     )}
                     {session?.admin && onLogout && !fixtureMode && (
-                        <AdminPanel onReload={onRetry} onReset={() => {
-                            onLogout();
-                            updateCommand('');
-                            setSelectedPage(null);
-                        }} />
+                        <AdminPanel onReload={onRetry} onReset={finishSession} />
                     )}
                 </header>
 
@@ -344,10 +385,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                             </button>
                             <button type="button" onClick={() => {
                                 logoutDialog.current?.close();
-                                onLogout();
-                                updateCommand('');
-                                if (session?.guest) setMapLockState({ key: mapStorageKey, locked: false });
-                                setSelectedPage(null);
+                                finishSession();
                             }}>{uiText.logout}</button>
                         </div>
                     </dialog>
@@ -482,7 +520,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                         <section id="ta-map-panel" className="ta-map-panel" aria-label={uiText.mapPanelTitle}>
                             <h2>{uiText.mapPanelTitle}</h2>
                             <p className="ta-map-floor-label">{uiText.mapFloors[mapFloor]}</p>
-                            <pre aria-label={asciiMapFloorLabels[mapFloor]}>{asciiMapFloors[mapFloor]}</pre>
+                            <MapDiagram key={mapFloor} floor={mapFloor} fixtureMode={fixtureMode} />
                         </section>
                     )}
                     {debugOpen && (

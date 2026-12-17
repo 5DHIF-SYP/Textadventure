@@ -16,6 +16,10 @@ schedules. Existing request/response shapes are unchanged. AI actions `OPEN`
 last shown node and currently visible NPC before following that authored option.
 Inventory is still included only for an inventory command. Scheduled announcements
 appear as message lines on the next accepted gameplay action, not as SSE payloads.
+`GET /api/game/map?floor=eg|og` is also live: it reads the matching fenced
+diagram from the configured `APP_MAP_CONTENT_PATH` Markdown file and returns
+`{"floor":"eg","content":"..."}` (or `og`). It does not expose player state
+and does not require a bearer session. See [map authoring and configuration](README.md#external-content-and-startup).
 
 Current multiplayer movement policy: multiple players may share an accessible
 tile. Player positions are used for permitted view projection, never as movement

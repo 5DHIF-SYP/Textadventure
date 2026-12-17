@@ -15,23 +15,29 @@ interface Props {
     loadLocation?(signal: AbortSignal): Promise<DebugLocation>;
 }
 
-export function DebugWindow({ phase, fixtureMode, sessionActive, connected, entryCount, location, issue, loadLocation }: Props) {
+function SavedPosition({ loadLocation }: Required<Pick<Props, 'loadLocation'>>) {
     const labels = uiText.debug;
     const [position, setPosition] = useState<DebugLocation>();
 
-    // Reload after every new history entry, so moves inside the same room are shown too.
     useEffect(() => {
-        if (!loadLocation || !sessionActive) {
-            setPosition(undefined);
-            return;
-        }
         const controller = new AbortController();
         loadLocation(controller.signal).then(
             (current) => { if (!controller.signal.aborted) setPosition(current); },
             () => { if (!controller.signal.aborted) setPosition(undefined); },
         );
         return () => controller.abort();
-    }, [entryCount, loadLocation, location, sessionActive]);
+    }, [loadLocation]);
+
+    return position && (
+        <>
+            <span className="ta-debug-position">{labels.room(position.roomName, position.roomKey)}</span>
+            <span className="ta-debug-position">{labels.tilePosition(position.tileKey, position.x, position.y, position.z)}</span>
+        </>
+    );
+}
+
+export function DebugWindow({ phase, fixtureMode, sessionActive, connected, entryCount, location, issue, loadLocation }: Props) {
+    const labels = uiText.debug;
 
     return (
         <section className="ta-debug-panel" aria-label={labels.title} tabIndex={0}>
@@ -45,11 +51,8 @@ export function DebugWindow({ phase, fixtureMode, sessionActive, connected, entr
                     <dt>{labels.location}</dt>
                     <dd>
                         {location ?? labels.unavailable}
-                        {position && (
-                            <>
-                                <span className="ta-debug-position">{labels.room(position.roomName, position.roomKey)}</span>
-                                <span className="ta-debug-position">{labels.tilePosition(position.tileKey, position.x, position.y, position.z)}</span>
-                            </>
+                        {sessionActive && loadLocation && (
+                            <SavedPosition key={`${entryCount}:${location}`} loadLocation={loadLocation} />
                         )}
                     </dd>
                 </div>

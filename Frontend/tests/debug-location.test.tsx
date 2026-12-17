@@ -89,3 +89,13 @@ it('does not request a position without an active session or loader (demo mode)'
     expect(loadLocation).not.toHaveBeenCalled();
     expect(screen.queryByText(/Tile /)).toBeNull();
 });
+
+it('clears saved coordinates immediately when the session ends', async () => {
+    const loadLocation = vi.fn().mockResolvedValue(upstairs);
+    const { rerender } = renderWindow({ loadLocation });
+    expect(await screen.findByText(/Tile og14/)).toBeTruthy();
+    rerender(<DebugWindow phase="ready" fixtureMode={false} sessionActive={false} connected={false}
+        entryCount={0} loadLocation={loadLocation} />);
+    expect(screen.queryByText(/Tile og14/)).toBeNull();
+    expect(loadLocation).toHaveBeenCalledOnce();
+});

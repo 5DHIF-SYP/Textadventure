@@ -38,12 +38,15 @@ schedules for this integration (`E06-07`, limited override of `E18-02`, `E18-03`
 
 ## Final story integration
 
-All files in `Story/content-yaml` are preserved verbatim from the latest story branch. The
-backend loads 145 rooms, 433 tiles, nine NPCs and their weekday routines, and the
+The backend loads 145 rooms, 433 tiles, nine NPCs and their weekday routines, and the
 answer-key quest. Talk to WL and select the classroom answers to begin. The cat
 gives an objective-specific hint after every third pet; information, interactions,
 dialogue conditions, ticket handover, ladder repair, shelf access and key return
 advance through the same persisted command pipeline.
+
+New players start on the ground floor at `eg-hallway-29-20` in `world.yaml`
+(`E02-06`). The school map marks that tile with `@` at x=29, y=20.
+Returning players keep their saved positions and progress (`E11-05`).
 
 Rosie exchanges coins/stickers and sells the authored tickets: 1 coin = 1 LS,
 1 DS = 10 LS; each ticket costs 10 LS plus 20% tax. The coffee machine produces
@@ -56,8 +59,8 @@ the answer-key container, and two otherwise disconnected floor grids are resolve
 without rewriting story files. The configurable floor connection runs south from
 `eg-hallway-30-22` to `og-hallway-31-2` and north back. See the backend README for
 `game.story.*` settings and migration safeguards. A recognized old two-tile demo
-is archived and its players/items relocated once; saved inventories, quest progress
-and clocks are preserved. Other removed stable keys still fail import.
+is archived and its players and items move to Main Hall once. Saved inventories,
+quest progress and clocks are preserved. Other removed stable keys still fail import.
 
 Wurzinger’s office appears as **WU** in room output, directions and the ground-floor
 map (`E03-01`, `E13-04`, `E13-05`). Startup updates the display label using the existing
@@ -163,10 +166,16 @@ controls (`E13-02`, `E13-11`). It works without fetching server help and also ba
 the offline `Game help` panel. Demo mode provides instructions for its sample
 commands. Verify with the frontend tests, lint and build commands below.
 
-The frontend's `map` command opens an ASCII school grid beside the console
-(`E13-03`, `E13-04`). Open it on any visit to Main Hall or before leaving the
-starting room. Use `map eg` or `map og` to select a floor and `hide map` to
-close it. The panel also closes when you change rooms. See [the frontend guide](Frontend/README.md).
+Use `map` before leaving the starting room or on any visit to Main Hall to open
+the ASCII school grid beside the console (`E13-03`, `E13-04`). Select a floor with
+`map eg` or `map og`. The panel closes on `hide map`, a room change or logout.
+While open it refreshes the selected diagram from [`Story/map/Map.md`](Story/map/Map.md)
+through the backend every two seconds. Walkable tiles and exits still come from
+`Story/content-yaml/rooms.yaml`.
+
+Type `debug` to toggle diagnostics. Signed-in players can check their own saved
+room, tile and coordinates through the read-only `GET /api/debug/location` endpoint.
+See [the frontend guide](Frontend/README.md) and [backend map endpoint/configuration](Backend/README.md#external-content-and-startup).
 
 The legacy test quest starts by talking to the teacher and returning chalk.
 Ordered HAVE_ITEM, INTERACT_WITH_NPC and ENTER_ROOM objectives support persisted ACTIVE/COMPLETED progress per player;

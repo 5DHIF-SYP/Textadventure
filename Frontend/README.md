@@ -185,11 +185,17 @@ Before leaving the starting room or on any visit to Main Hall, type `map`,
 `show map` or `open map` to open the school grid beside the console output.
 Use `map eg` or `map og` to choose a floor and `hide map` to close it.
 Changing rooms also closes the map. The ground-floor grid labels Wurzinger’s
-office `WU`. The diagrams follow
-`Story/map/grid_map_sketch.md`; the frontend ships a text copy and does not receive
-live player coordinates yet. These local commands do not call the backend
-(`E13-03`, `E13-04`). Run `npm test -- tests/help-command.test.tsx` to verify
-opening the map on entry, return and reload in Main Hall.
+office `WU`. New players start on the marked EG field `@` (x=29, y=20), then
+can open the map before changing rooms. The panel loads the selected diagram from
+`Story/map/Map.md` through `GET /api/game/map?floor=eg|og` every two seconds.
+Closing the panel or signing out stops the requests. If a request fails, the
+panel keeps the last successful diagram or uses the bundled copy. Demo mode
+uses the bundled copy. Verify with `npm test -- tests/help-command.test.tsx`.
+Edit the fenced ASCII diagram in that file to change the display without rebuilding
+the frontend or restarting the backend. Keep the EG design consistent with
+`Story/map/grid_map_sketch.md` lines 34–115. Map.md changes presentation only.
+Tile connections and movement remain defined by the backend world content
+(`E13-03`, `E13-04`).
 
 ## Befehlsverarbeitung
 

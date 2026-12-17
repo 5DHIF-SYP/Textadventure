@@ -59,10 +59,18 @@ If there's changes in terminology, something is not possible, something is in pl
 │   ├── schedules.yaml
 │   └── world.yaml
 └── map
+    ├── Map.md
     ├── grid_map_sketch.md
     ├── map.pdf
     └── roomlist.md
 ```
+
+`map/Map.md` is the live source for the in-game ASCII map display. Keep the EG
+and OG diagrams in fenced text blocks under their floor headings and follow the
+grid style in `grid_map_sketch.md` (EG reference: lines 34–115). The backend
+serves the current file contents to the map panel; an open panel refreshes every
+two seconds. This changes presentation only; playable tiles and exits remain in
+`content-yaml/rooms.yaml`.
 
 ## TODOS
 
