@@ -1,13 +1,79 @@
 // @vitest-environment jsdom
+/// <reference types="node" />
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { maxCommandLength } from '../src/api/types';
 import { GameScreen } from '../src/components/GameScreen';
+import { readFileSync } from 'node:fs';
 import { uiText } from '../src/components/uiText';
 import type { HistoryEntry } from '../src/game/useGame';
 
 afterEach(cleanup);
+
+it('leaves one character between the clock and live indicator (E13-08)', () => {
+    render(<GameScreen entries={[]} phase="ready" fixtureMode={false} connected
+        view={{ location: { name: 'Hall', description: '' }, gameTime: { day: 521, time: '00:49' } }}
+        session={{ playerName: 'Test' }} onCommand={() => true} onRetry={vi.fn()} />);
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/components/GameScreen.css', 'utf8');
+    document.head.append(style);
+    try {
+        const clock = screen.getByText('Day 521 · 00:49');
+        expect(clock.nextElementSibling?.textContent).toBe(uiText.liveConnected);
+        expect(getComputedStyle(clock.parentElement!).columnGap).toBe('1ch');
+        expect(getComputedStyle(clock.firstElementChild!).width).toBe('1rem');
+    } finally {
+        style.remove();
+    }
+});
+
+it('shows the full player name on one line without an ellipsis (E13-01)', () => {
+    const playerName = 'Alexandra Maria Mustermann';
+    render(<GameScreen entries={[]} phase="ready" fixtureMode={false} session={{ playerName }}
+        onCommand={() => true} onRetry={vi.fn()} onLogout={vi.fn()} />);
+    const label = screen.getByTitle(playerName);
+    expect(label.textContent).toBe(playerName);
+    const style = document.createElement('style');
+    style.textContent = readFileSync('src/components/GameScreen.css', 'utf8');
+    document.head.append(style);
+    try {
+        const css = getComputedStyle(label);
+        expect(css.whiteSpace).toBe('nowrap');
+        expect(css.textOverflow).not.toBe('ellipsis');
+        expect(css.overflow).toBe('clip');
+        expect(css.overflowX).not.toMatch(/auto|scroll/);
+    } finally {
+        style.remove();
+    }
+    expect(screen.getByRole('button', { name: uiText.logout })).toBeTruthy();
+});
+
+it('fits long names beside Logout and restores normal size when space returns', () => {
+    let resize!: () => void;
+    vi.stubGlobal('ResizeObserver', class {
+        constructor(callback: () => void) { resize = callback; }
+        observe() {}
+        disconnect() {}
+    });
+    try {
+        const playerName = 'Alexandra Maria Mustermann';
+        render(<GameScreen entries={[]} phase="ready" fixtureMode={false} session={{ playerName }}
+            onCommand={() => true} onRetry={vi.fn()} onLogout={vi.fn()} />);
+        const slot = screen.getByTitle(playerName);
+        const text = screen.getByText(playerName);
+        let width = 180;
+        Object.defineProperty(slot, 'clientWidth', { get: () => width });
+        Object.defineProperty(text, 'offsetWidth', { value: 240 });
+        resize();
+        expect(text.style.transform).toBe('scale(0.75)');
+        width = 300;
+        resize();
+        expect(text.style.transform).toBe('none');
+    } finally {
+        vi.unstubAllGlobals();
+    }
+});
 
 describe('GameScreen command form (E13-01)', () => {
     it('accepts a composed command only after the input method commits the text', () => {

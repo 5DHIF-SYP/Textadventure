@@ -1,5 +1,5 @@
 import { commandDeadlineMs, viewDeadlineMs, withinRequestDeadline } from './requestDeadline.ts';
-import type { CommandDetails, CommandResult, GameApi, GameView } from './types';
+import type { CommandDetails, CommandResult, DebugLocation, GameApi, GameView } from './types';
 import type { InventoryView } from '../game/inventory';
 import { ApiRequestError, logApiFailure, logApiResponse } from './diagnostics';
 
@@ -34,6 +34,12 @@ function isVisibleEntity(value: unknown): boolean {
 function isVisiblePlayer(value: unknown): boolean {
   return isRecord(value) && typeof value.name === 'string' &&
     (value.description === undefined || typeof value.description === 'string');
+}
+
+function isDebugLocation(value: unknown): value is DebugLocation {
+  return isRecord(value) && typeof value.worldKey === 'string' && typeof value.roomKey === 'string' &&
+      typeof value.tileKey === 'string' && (value.roomName === undefined || typeof value.roomName === 'string') &&
+      [value.x, value.y, value.z].every((coordinate) => Number.isInteger(coordinate));
 }
 
 function isGameView(value: unknown): value is GameView {
@@ -184,6 +190,22 @@ export function createHttpGameApi(
           throw error;
         }
         return decode(response, isGameView, 'GET /api/game/view');
+      });
+    },
+    getDebugLocation(callerSignal) {
+      return withinRequestDeadline(callerSignal, viewDeadlineMs, async (signal) => {
+        let response: Response;
+        try {
+          response = await request('/api/debug/location', {
+            headers: requestHeaders(),
+            cache: 'no-store',
+            signal,
+          });
+        } catch (error) {
+          logApiFailure('GET /api/debug/location', error);
+          throw error;
+        }
+        return decode(response, isDebugLocation, 'GET /api/debug/location');
       });
     },
     sendCommand(command, callerSignal) {

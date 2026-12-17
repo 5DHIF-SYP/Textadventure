@@ -262,6 +262,10 @@ Bei `400` zeigt das Frontend die `message` an. Bei allen anderen Fehlern meldet 
 
 `POST /api/sessions` erstellt mit `{ "playerName": "Explorer" }` ein temporäres Gastprofil. `POST /api/sessions/school` prüft `username` und `password` per LDAPS und stellt für ein bestehendes Schulprofil einen neuen Bearer-Token aus. Beim ersten Login verlangt `409 PLAYER_NAME_REQUIRED` zusätzlich `playerName`. Bereits vergebene Namen liefern unabhängig von Groß- und Kleinschreibung `409 PLAYER_NAME_TAKEN`. `GET /api/sessions/current` prüft den Token, und `DELETE /api/sessions/current` widerruft ihn. Persönlicher Spielfortschritt bleibt für Schulprofile erhalten. [Vollständiger Vertrag und Einrichtung](README.md#player-identity-and-sessions)
 
+### Debug-Position
+
+`GET /api/debug/location` liefert mit Bearer-Token nur die eigene gespeicherte Position: `worldKey`, `roomKey`, optional `roomName`, `tileKey` und die Kachelkoordinaten `x`, `y`, `z`. Der Endpoint liest nur und legt keinen Spieler an. Ohne Spielstand antwortet er mit `409 PLAYER_NOT_READY`. Das Frontend zeigt die Werte im Diagnosefenster. [Vertrag](README.md#debug-location)
+
 ### Weltadministration
 
 `POST /api/admin/world/reload` importiert den konfigurierten YAML-Inhalt und

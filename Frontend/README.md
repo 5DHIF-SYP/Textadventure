@@ -94,9 +94,19 @@ is shown as an ASCII frame only when returned by a command, never on startup.
 Optional `result` carries `{kind:"active-quests",quests:[{title,objectives}]}` or
 `{kind:"game-time",gameTime:{date,time}}`. `show inventory`, `show quests`,
 `time`, `look`, `take/drop/use/combine` and `talk to` use the same command pipeline.
+The player name and logout button stay together on one line (E13-01).
+To verify in Firefox, narrow the window with a long player name. The entire
+profile moves below the clock as needed. If the name and button exceed even
+that row, the name scales down beside Logout without wrapping, scrolling or
+adding an ellipsis. Widening the window restores its normal size.
+
 ### Room panels (E13-01, E13-05, E13-07, E13-08)
 
-Guests see the welcome page until they enter `look`. Players and People show
+Guests start with the welcome page alone. Any first command opens all three
+panels, including a rejected command or a local map or debug command. Rejected
+commands keep the current room data. Only the guest welcome page hides the
+room overview. A first move such as `go north` immediately shows the destination,
+directions and visible objects (E02-05, E13-05). Players and People show
 the visible players and NPCs beside the terminal. The local `players` command
 uses the same panel. Possible interactions lists the actions for the selected page.
 Activity messages fade in and out at the bottom of the terminal, one every
@@ -197,7 +207,12 @@ the backend. The UI is text/ASCII without a permanent map.
 Mit **Alt+Shift+D** oder dem lokalen Textbefehl `debug` lässt sich die Diagnose
 ein- und ausblenden. Sie steht neben der Konsole und auf schmalen Bildschirmen
 darunter. Sie zeigt den aktuellen Konsolenzustand sowie Fehler mit Vorgang,
-Meldung, Fehlercode und verfügbarem HTTP-Status. Ein erfolgreicher Serverbefehl
+Meldung, Fehlercode und verfügbarem HTTP-Status. Unter „Current location“ stehen
+mit aktiver Session zusätzlich Raum, Kachel-Key und Koordinaten `x/y/z` aus
+`GET /api/debug/location`; sie werden nach jedem neuen Konsoleneintrag neu geladen,
+also auch bei Bewegungen innerhalb eines Raums. Im Demo-Modus oder bei einem Fehler
+bleibt nur der Raumname stehen. Tests: `tests/debug-location.test.tsx`.
+Ein erfolgreicher Serverbefehl
 markiert den letzten Befehlsfehler als behoben. Zugangsdaten, rohe HTTP-Antworten
 und Stacktraces werden dort nicht angezeigt.
 

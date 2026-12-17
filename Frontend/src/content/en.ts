@@ -68,6 +68,8 @@ export const uiText = {
         disconnected: 'Disconnected',
         unavailable: 'Unavailable',
         location: 'Current location',
+        tilePosition: (tileKey: string, x: number, y: number, z: number) => `Tile ${tileKey} · x ${x}, y ${y}, z ${z}`,
+        room: (name: string | undefined, key: string) => name ? `Room ${name} (${key})` : `Room ${key}`,
         entries: 'History entries',
         issue: 'Issue',
         activeIssue: 'Active',

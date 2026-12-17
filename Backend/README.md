@@ -1059,6 +1059,26 @@ const commandResponse = await fetch('/api/commands', {
 
 Run `.\mvnw.cmd -B verify` from `Backend/` with Docker running (`./mvnw` on Linux/macOS). `GameViewControllerTest` covers DTO/status mapping and authentication. `GameBoundaryIntegrationTest` uses real bearer sessions, production migrations, PostgreSQL, and the existing `DefaultGameEngine` through a **test-only** adapter for an intentionally item/NPC-free fixture. It checks actual position saving, identity isolation, hidden-state filtering, read-only/rejected actions, 1000/1001 limits, missing runtime/association, conflict mapping and rollback after a real database write. The test adapter is not packaged or enabled at runtime. Full engine content import, snapshot persistence, clock-to-view delivery and end-to-end gameplay remain dependencies.
 
+## Debug location
+
+`GET /api/debug/location` returns the authenticated player's own saved tile for the
+frontend's runtime diagnostics panel. It uses the same `Authorization: Bearer <token>`
+header as `/api/game/view`, ignores client-supplied player IDs, reads only and never
+spawns a player:
+
+```json
+{"worldKey":"school","roomKey":"og14","roomName":"OG14","tileKey":"og14-30-1","x":30,"y":1,"z":1}
+```
+
+`x/y/z` are the authored tile coordinates from `rooms.yaml` (`z` is the floor: `0`
+ground floor, `1` upper floor, `-1` bunker). `roomName` is omitted if the room has no
+definition. Errors use the game status codes above: `401` without a valid session,
+`409 PLAYER_NOT_READY` for an identity without saved player state and
+`503 WORLD_UNAVAILABLE` if the saved tile is missing from the definitions. Responses
+are `no-store`. It exposes only the caller's own position, which the view already
+reveals as room text. Verify with `DebugLocationControllerTest` and
+`DebugLocationServiceTest`.
+
 ## Command-Parser (erster Game-Logic-Schritt)
 
 The parser now also recognizes examine, take/drop, use/combine, talk, inventory and help commands. Its existing 200-character parser limit is unchanged; the HTTP submission limit remains 1000 characters. No parser/engine execution is wired into the command endpoint yet. See the pure engine below for the added rule coverage.

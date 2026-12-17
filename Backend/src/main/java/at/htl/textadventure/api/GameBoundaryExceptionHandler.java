@@ -13,7 +13,8 @@ import at.htl.textadventure.logging.SafeLog;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-@RestControllerAdvice(assignableTypes = {CommandController.class, GameViewController.class, GameStartController.class})
+@RestControllerAdvice(assignableTypes = {CommandController.class, GameViewController.class, GameStartController.class,
+        DebugLocationController.class})
 public class GameBoundaryExceptionHandler {
     private static final Logger LOG = LoggerFactory.getLogger(GameBoundaryExceptionHandler.class);
     private final MessageSource messages;

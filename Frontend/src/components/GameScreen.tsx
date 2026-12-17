@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { maxCommandLength, type GameView } from '../api/types';
+import { maxCommandLength, type DebugLocation, type GameView } from '../api/types';
 import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
 import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
@@ -34,6 +34,37 @@ function ActivityPopup({ entries }: { entries: HistoryEntry[] }) {
     );
 }
 
+function PlayerName({ name }: { name: string }) {
+    const slot = useRef<HTMLSpanElement>(null);
+    const text = useRef<HTMLSpanElement>(null);
+
+    useLayoutEffect(() => {
+        const container = slot.current;
+        const label = text.current;
+        if (!container || !label) return;
+        function fit() {
+            if (!container || !label) return;
+            // Layout widths ignore transforms, so resizing can restore the original size.
+            const available = container.clientWidth;
+            const natural = label.offsetWidth;
+            label.style.transform = available > 0 && natural > available
+                ? `scale(${available / natural})` : 'none';
+        }
+        fit();
+        if (typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(fit);
+        observer.observe(container);
+        observer.observe(label);
+        return () => observer.disconnect();
+    }, [name]);
+
+    return (
+        <span className="ta-player-name" ref={slot} title={name}>
+            <span ref={text}>{name}</span>
+        </span>
+    );
+}
+
 interface Props {
     view?: GameView;
     entries: HistoryEntry[];
@@ -47,6 +78,7 @@ interface Props {
     onStartSession?: StartSession;
     onLogout?(): void;
     onCommand(text: string): boolean;
+    onLoadDebugLocation?(signal: AbortSignal): Promise<DebugLocation>;
     onRetry(): void;
 }
 
@@ -89,12 +121,13 @@ function LocationEntry({ view }: { view: GameView }) {
     );
 }
 
-export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, schoolSignIn = false, onStartSession, onLogout, onCommand, onRetry }: Props) {
+export function GameScreen({ view, entries, phase, fixtureMode, session, sessionRequired, connected, diagnosticIssue, schoolSignIn = false, onStartSession, onLogout, onCommand, onRetry, onLoadDebugLocation }: Props) {
     const [command, setCommand] = useState('');
     const [recall, setRecall] = useState<CommandRecall>();
     const [selectedPage, setSelectedPage] = useState<{ id: number; entryCount: number } | null>(null);
     const [composing, setComposing] = useState(false);
     const [debugOpen, setDebugOpen] = useState(false);
+    const [localCommandPage, setLocalCommandPage] = useState<number>();
     const [mapOpen, setMapOpen] = useState(false);
     const mapStorageKey = session?.guest ? 'guest' : mapLockStorageKey(session?.playerName);
     const [mapLockState, setMapLockState] = useState(() => ({ key: mapStorageKey, locked: readMapLock(mapStorageKey) }));
@@ -145,21 +178,16 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const pageStartsWithCommand = pageEntries[0]?.kind === 'command';
     const showWelcome = !sessionRequired &&
         pageEntries.some((entry) => entry.kind === 'welcome');
-    const firstLookPage = pages.findIndex((page) =>
-        page.entries.some((entry) =>
-            entry.kind === 'command' && entry.text.trim().toLowerCase() === 'look'
-        )
-    );
-    const showRoom = !session?.guest ||
-        (firstLookPage !== -1 && currentPageIndex >= firstLookPage);
+    const showRoom = !session?.guest || !showWelcome;
     const latest = currentPageIndex === pages.length - 1;
     const saved = pageEntries.findLast((entry) => entry.kind === 'view' || entry.snapshot);
     const snapshot = saved?.kind === 'view' ? saved.view : saved?.snapshot;
     const pageView = latest ? view ?? snapshot : snapshot;
     const pageCommand = pageEntries[0]?.kind === 'command'
         ? pageEntries[0].text.trim().toLowerCase().replace(/[.!?]+$/, '') : '';
-    const showPanels = !sessionRequired && !(session?.guest && showWelcome) &&
-        (showRoom || pageCommand === 'players') && pageView;
+    // Map and debug are handled locally and don't create command pages.
+    const showPanels = !sessionRequired && pageView &&
+        (showRoom || currentPage?.id === localCommandPage);
     const appendCurrentView = showRoom && pageView && !pageHasView && pageStartsWithCommand;
 
     const buildVersion = import.meta.env.VITE_APP_VERSION?.trim();
@@ -231,6 +259,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
         event.preventDefault();
         const mapCommand = parseMapCommand(command);
         if (canEdit && !composing && !tooLong && mapCommand) {
+            setLocalCommandPage(currentPage?.id);
             if (mapCommand.action === 'hide') {
                 setMapOpen(false);
                 updateCommand('');
@@ -248,6 +277,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
             return;
         }
         if (canEdit && !composing && command.trim().toLowerCase() === 'debug') {
+            setLocalCommandPage(currentPage?.id);
             setDebugOpen((open) => !open);
             updateCommand('');
             return;
@@ -261,7 +291,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     return (
         <div className={['ta-workspace', (mapOpen || debugOpen) && 'ta-workspace-side-panel',
             showPanels && 'ta-with-panels'].filter(Boolean).join(' ')}>
-            {showPanels && <RoomPanels key={currentPage?.id} view={pageView} />}
+            {showPanels && <RoomPanels key={pageView.location.roomKey ?? pageView.location.name} view={pageView} />}
             <main className="ta-screen" onKeyDown={navigatePages}>
                 <header className="ta-header">
                     <h1>{uiText.title}</h1>
@@ -282,7 +312,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                                 <div className="ta-profile">
                                 <span className="ta-player">
                                     <span className="ta-user-icon" aria-hidden="true" />
-                                    {session.playerName}
+                                    <PlayerName name={session.playerName} />
                                 </span>
                                     {onLogout && (
                                         <button className="ta-logout" type="button" onClick={() => {
@@ -464,6 +494,7 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                             entryCount={entries.length}
                             location={view?.location.name}
                             issue={diagnosticIssue}
+                            loadLocation={fixtureMode ? undefined : onLoadDebugLocation}
                         />
                     )}
                 </div>
