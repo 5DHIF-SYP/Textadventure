@@ -6,10 +6,10 @@ Edit the diagram inside the matching floor section to change the in-game map. Ke
 
 - Edit only the diagram inside a floor's `text` block. Keep the floor heading and both fence lines unchanged.
 - Use a monospace editor and UTF-8. Do not use tabs. Preserve leading spaces: they align the drawing to the numbered x-axis.
-- EG uses x coordinates `00`–`47` and y rows `0`–`39`. OG uses x `00`–`46` and y `0`–`7`. Each x field occupies three character columns. Keep one interior drawing row per y coordinate and keep y labels unique and ascending.
+- EG uses x coordinates `00`–`47` and y rows `0`–`36`. OG uses x `00`–`46` and y `0`–`7`. Each x field occupies three character columns. Keep one interior drawing row per y coordinate and keep y labels unique and ascending.
 - To remove a field row, remove its interior row and its corresponding border row, then renumber every row south of it so the labels still match the compressed coordinates. Do not just delete the printed y number.
 - Heavy lines (`━ ┃ ┏ ┓ ┗ ┛ ╋`) are walls. Light lines (`─ │ ┌ ┐ └ ┘ ┼`) separate adjacent hallway fields. Use `#` for a door through a wall. Keep room names inside their enclosed room; keep corridor cells blank unless marked as the start.
-- Mark the start field with `@` in its three-column cell, replacing blank interior space and preserving all wall/divider glyphs. There must be exactly one `@` in EG or OG; `world.yaml` must point at the same floor and x/y coordinate.
+- Mark each floor's Main Hall with `@` in its three-column cell, replacing blank interior space and preserving all wall/divider glyphs. There is exactly one `@` per floor. The EG `@` is the start field: `world.yaml` must point at the same x/y coordinate. The OG `@` is Main Hall OG, next to the stairs; the map opens there on the upper floor.
 - Use `==` for a stair field. Floors are separate grids; a stair connection must be represented on both floors at matching stair locations.
 
 The live map panel displays these diagrams. **The backend does not yet derive gameplay rooms, tiles, or connections from the ASCII drawing**; those still come from `Story/content-yaml/rooms.yaml`. Keep both sources consistent until the Java map generator is implemented.
@@ -58,52 +58,46 @@ The live map panel displays these diagrams. **The backend does not yet derive ga
  15           ┃     ┃  #     ┃              ┃     #  ┃EP24 ┃              ┃EP13 ┃  ┃EP14 ┃              ┃        ┃  #Lager┃
               ┣━━━━━╉──╊━━━━━┫              ┣━━━━━╉──╊━━┓  ┃              ┃     ┠──┨     ┃              ┃        ┠──┨  ┏━━┛
  16           ┃     #  ┃     ┃              ┃     ┃  ┃  ┃  ┃              ┃     #  ┃     ┃              ┃        ┃  ┃  ┃
-              ┃     ┠──┨     ┃              ┃     ┠──┨  ┗━━┫              ┣━━━━━╉──╊━━━━━┫              ┃        ┠──╊━━┛
- 17           ┃EP31 ┃  #EP32 ┃              ┃EP21 ┃  ┃EP22 ┃              ┃     #  #     ┃              ┃        ┃  ┃
-              ┃     ┠──┨     ┃  ┏━━┳━━━━━┓  ┃     ┠──┨     ┃  ┏━━━━━┳━━┓  ┃EP11 ┠──┨EP12 ┣━━┳━━━━━━━━┳━━┫     ┏━━╃──╊━━┳━━┳━━┳━━┳━━┳━━┳━━━━━┳━━━━━┓
- 18           ┃     ┃  ┃     ┃  ┃  ┃     ┃  ┃     #  #     ┃  ┃     ┃  ┃  ┃     ┃  ┃     ┃  #        ┃  ┃     #  │  #T1┃  ┃  ┃  ┃  ┃  ┃     ┃     ┃
-           ┏━━╋━━━━━╉──╄━━┯━━╇━━┫La┃L_W3b┃  ┣━━━━━╉──╄━━┯━━╇━━┫L_LR ┃HU┃  ┣━━━━━╉──╄━━┯━━╃──┨  Cafe  ┠──╄━━┯━━╃──┼──╄━━┫T2┃E1┃E2┃Se┃Ko┃Besp ┃GG┏━━┛
- 19        ┃  ┃WC_W3#  │  │  │  #  ┃     ┃  ┃WC_W2#  │  │  │  #     ┃  ┃  ┃WC_W1┃  │  │  │  ┃        ┃  │  │  │  │  │  #  ┃  ┃  ┃  ┃  ┃     ┃  ┃
-        ┏━━╃──╄━━┯##╃──┼──┼──┼──╄##╇━━┯##╇━━╇━━┯##╃──┼──┼──┼──╄━━┯━━╇##╇━━╇━━┯##╃──┼──┼──┼──╄━━┯━━┯##╃──┼──┼──┼──┼──┼──╄━━╇##╇##╇##╇##╇━━┯##╇##┫
- 20     ┃  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │@ │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  ┃
-        ┣##╈━━┷##╈##╈━━╅──╆━━┷━━┷━━╈##╈##┷━━╈━━┷##┷━━╅──╆━━┷##┷━━╈##┷━━┷━━╅──┼──┼──┼──┼──┼──┼──┼──┼──╆━━┷━━┷━━┷━━╈##╅──┼──╆━━╈##╈##╈##╈━━┷━━┷━━┛
- 21     ┃  ┃     ┃  ┃  #  #        ┃  ┃     ┃        ┃  ┃        ┃        ┃  │  │  │  │  │  │  │  │  #           ┃  #  │  #Ad┃  ┃  ┃  ┃
-        ┃X1┃EG37 ┃S1┃KU┠──┨  PRR   ┃29┃ MT  ┃  ROB   ┠──┨  EDV2  ┃  EDV1  ┣##╈##╈━━╅──┼──┼──┼──┼──╆##┛           ┃S2┠──┼──╊━━┫L ┃Ar┃LB┃
- 22     ┃  ┃     ┃  ┃  ┃  ┃        ┃  ┃     ┃        ┃  ┃        ┃        ┃Ps┃12┃  ┃  │  │  │  │  ┃Konferenzsaal ┃  ┃  │  #WU┃  ┃  ┃  ┃
-        ┗━━┻━━━━━┻━━┻━━┻━━┻━━━━━━━━┻━━┻━━━━━┻━━━━━━━━┻━━┻━━━━━━━━┻━━━━━━━━┻━━┻━━╋━━╃──┼──┼──┼──╆━━┻━━━━━━━━━━━━━━┻━━┻━━┷━━┻━━┻━━┻━━┻━━┛
- 23                                                                             ┃  │  │  │  │  ┃
-                                                                                ┠──╆━━┷##╈━━┷━━┛
- 24                                                                             ┃  ┃ U13 ┃
+              ┃     ┠──┨EP32 ┃              ┃     ┠──┨  ┗━━┫              ┣━━━━━╉──╊━━━━━┫              ┃        ┠──╊━━┛
+ 17           ┃EP31 ┃  #     ┃              ┃EP21 #  #EP22 ┃              ┃EP11 #  #EP12 ┃              ┃        ┃  ┃
+           ┏━━╋━━━━━╉──╄━━┯━━╇━━┳━━┳━━━━━┓  ┣━━━━━╉──╄━━┯━━╇━━┳━━━━━┳━━┓  ┣━━━━━╉──╄━━┯━━╃──┳━━━━━━━━┳──╄━━┯━━╃──┼──╄━━┳━━┳━━┳━━┳━━┳━━┳━━━━━┳━━┓
+ 18        ┃  ┃WC_W3#  │  │  │  |La┃L_W3b┃  ┃WC_W2#  │  │  │  #L_LR ┃HU┃  ┃WC_W1┃  │  │  │  ┃  Cafe  ┃  │  │  │  │  │T1┃T2┃E1┃E2┃Se┃Ko┃Besp ┃GG┃
+        ┏━━╃──╄━━┯##╃──┼──┼──┼──╄##╇━━┯##╇━━╇━━┯##╃──┼──┼──┼──╄━━┯━━╇##╇━━╇━━┯##╃──┼──┼──┼──╄━━┯━━┯##╃──┼──┼──┼──┼──┼##╄##╇##╇##╇##╇##╇━━┯##╇##┫
+ 19     ┃  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  |  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  ┃
+        ┣##╈━━┷##╈##╈━━╅──╆━━┷━━┷━━╈##╈##┷━━╈━━┷##┷━━╅──╆━━┷##┷━━╈##┷━━┷━━┣##╈##╈──┼──┼──┼──┼──┼──┼──╆━━┷━━┷━━┷━━╈##╅──┼##╆##╈##╈##╈##╈━━┷━━┷━━┛
+ 20     ┃X1┃EG37 ┃S1┃KU#  #  PRR   ┃29┃ MT  ┃  ROB   ┃  ┃  EDV2  ┃  EDV1  ┃Ps┃12┃  │  │  │  │  │==│  #  Konfsaal ┃S2|  │WU|Ad┃L ┃Ar┃LB┃
+        ┗━━┻━━━━━┻━━┻━━┻━━┻━━━━━━━━┻━━┻━━━━━┻━━━━━━━━┻━━┻━━━━━━━━┻━━━━━━━━┻━━┻━━┼──╆━━┷##╈━━┷━━┛━━┻━━┻━━━━━━━━━━━┻━━┻━━┷━━┻━━┻━━┻━━┻━━┛
+ 21                                                                             ┃@ ┃ U13 ┃
                                                                           ┏━━┯━━╃──┨  ┏━━┛
- 25                                                                       ┃  │  │  #  ┃
+ 22                                                                       ┃  │  │  #  ┃
                                             ┏━━━━━┳━━━━━┳━━━━━┳━━┳━━┳━━┳━━╃──┼──╆##┻━━┫
- 26                                         ┃ U14 ┃ U15 ┃ U16 ┃17┃19┃18┃  │  │  ┃ U20 ┃
+ 23                                         ┃ U14 ┃ U15 ┃ U16 ┃17┃19┃18┃  │  │  ┃ U20 ┃
                                             ┗━━┳##╇##┯━━╇##┯━━╇##╇##╇##╃──╆━━╅──╄━━┓  ┣━━┓
- 27                                            ┃  │  │  │  │  │  │  │  │  #21┃  │  ┃  #23┃
+ 24                                            ┃  │  │  │  │  │  │  │  │  #21┃  │  ┃  #23┃
                                          ┏━━━━━┻━━╅──╆##┷━━┷━━┷━━╈━━╈##╈##╋━━┻##╅──╄##╋━━┻━━┓
- 28                                      ┃        ┃  #           ┃  ┃22┃  ┃     ┃  │  ┃ U24 ┃
+ 25                                      ┃        ┃  #           ┃  ┃22┃  ┃     ┃  │  ┃ U24 ┃
                                          ┃  U25   ┠──╊━━┓ U26 ┏━━┛  ┗━━┻━━┫ U27 ┣##╅──╄##┳━━┻━━┓
- 29                                      ┃        #  #U9┃     ┃           ┃     ┃  ┃  │  # U28 ┃
+ 26                                      ┃        #  #U9┃     ┃           ┃     ┃  ┃  │  # U28 ┃
                                          ┣━━━━━━━━╉──╊━━┻━━┳━━┛           ┗━━┳━━┛  ┣##╅──╄##┳━━┻━━┓
- 30                                      ┃        ┃  ┃     ┃                 ┃ U30 ┃  ┃  │  ┃ U32 ┃
+ 27                                      ┃        ┃  ┃     ┃                 ┃ U30 ┃  ┃  │  ┃ U32 ┃
                                          ┃  U31   ┠──┨ U33 ┃                 ┗━━┳━━┛  ┣##╅──╄##┓  ┗━━┓
- 31                                      ┃        #  #     ┃                    ┃ U34 ┃  #  │  ┃     ┃
+ 28                                      ┃        #  #     ┃                    ┃ U34 ┃  #  │  ┃     ┃
                                          ┣━━━━━━━━╉──╊━━━━━┫                    ┗━━┳━━┛  ┣━━╅──╄━━┳━━┛
- 32                                      ┃        ┃  ┃     ┃                       ┃ U35 ┃  ┃  │  ┃
+ 29                                      ┃        ┃  ┃     ┃                       ┃ U35 ┃  ┃  │  ┃
                                          ┃        ┠──┨     ┃                       ┗━━┳━━┛  ┗##╈━━┛
- 33                                      ┃        #  ┃ U36 ┃                          ┃  U37   ┃
+ 30                                      ┃        #  ┃ U36 ┃                          ┃  U37   ┃
                                          ┃        ┠──┨     ┃                          ┗━━┓  ┏━━┛
- 34                                      ┃  U38   ┃  #     ┃                             ┃  ┃
+ 31                                      ┃  U38   ┃  #     ┃                             ┃  ┃
                                          ┃        ┠──╊━━━━━┫                             ┗━━┛
- 35                                      ┃        ┃  ┃     ┃
+ 32                                      ┃        ┃  ┃     ┃
                                          ┃     ┏━━╃──┨ U39 ┃
- 36                                      ┃     ┃  │  #     ┃
+ 33                                      ┃     ┃  │  #     ┃
                                          ┣━━━━━╉──╆##┻━━━━━┫
- 37                                      ┃     #  ┃        ┃
+ 34                                      ┃     #  ┃        ┃
                                          ┃ U41 ┣━━┻━━┓ U40 ┃
- 38                                      ┃     ┃     ┃     ┃
+ 35                                      ┃     ┃     ┃     ┃
                                          ┗━━━━━┛     ┗━━━━━┛
- 39
+ 36
 
 ```
 
@@ -122,7 +116,7 @@ The live map panel displays these diagrams. **The backend does not yet derive ga
               ┃OG36 ┗━━╉──╊━━┛  ┏━━┛  OG30  ┃OG28 ┠──┼──┨  EDV5  ┃  OG22  ┃  OG20  ┠──┼──┨OG16 ┃  OG14  ┃OG12 ┗━━┳━━┳━━━━━┳━━━━━┻##╋━━━━━━━━━━━┓
   1           ┃        ┃  ┃     ┃           ┃     #  │  ┃        ┃        ┃        #  │  #     ┃        ┃        ┃N1┃ ChS ┃Chem_Lab┃ NSCS_Lab  ┃
         ┏━━┯━━╇##┯━━┯━━╃──╄##┯━━╇━━┯##┯━━┯━━╇━━┯##╃──┼──╄━━┯##┯━━╇##┯━━┯━━╇##┯━━┯━━╃──┼──╄━━┯##╇##┯━━┯━━╇##┯━━┯━━╇##╇━━┯##╇━━┯##┯━━╇━━┯━━┯##┳━━┛
-  2     ┃  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  ┃
+  2     ┃  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │  │==│@ │  │  │  │  │  │  │  │  │  │  │  │  ┃
      ┏━━┻##╈━━┷##╅──┼──┼──╆##┷━━╈━━┷##┷━━┷━━╈##╅──┼──┼──╆##┷━━┷━━╈##┷━━┷━━╅──┼──┼──┼──┼──╆━━┷##┷━━╈━━┷━━┷━━┷##╈##╈##╅──╆##╈━━┷##┷━━┷━━╈━━┷━━┛
   3  ┃L_S3 ┃     ┃  │  │  #     ┃           ┃  #  │  │  ┃        ┃        ┃  │  │  │  │  ┃        ┃           ┃T1┃  ┃  #01┃           ┃
      ┗━━┓  ┃L_S4 ┣##╈━━┷━━┫CABS ┃   OG29    ┃Sv┣##╈##╈##┫  EDV4  ┃  EDV3  ┣##╈##╈━━╅──╆━━┛        ┃    Bib    ┗━━┫T2┠──╊━━┫  Physik   ┃

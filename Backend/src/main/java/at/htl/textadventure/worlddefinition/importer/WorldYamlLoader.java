@@ -71,7 +71,8 @@ public class WorldYamlLoader {
         var authoredTiles=roomEntries.stream().map(raw -> map(raw,"room"))
                 .flatMap(r -> list(r.get("tiles"),"room.tiles").stream()).map(raw -> map(raw,"tile").get("key"))
                 .collect(java.util.stream.Collectors.toSet());
-        boolean retiredDemo=key.equals("main-world") && authoredTiles.contains("main-hall-29-24")
+        // Any authored Main Hall position (current 25-21, earlier 28-21 / 29-24) identifies the merged campus.
+        boolean retiredDemo=key.equals("main-world") && java.util.stream.Stream.of("main-hall-25-21","main-hall-28-21","main-hall-29-24").anyMatch(authoredTiles::contains)
                 && !authoredTiles.contains("main-hall-0-0") && !authoredTiles.contains("main-hall-1-0");
         for (Object entry : roomEntries) {
             var room = map(entry, "rooms.yaml: room");

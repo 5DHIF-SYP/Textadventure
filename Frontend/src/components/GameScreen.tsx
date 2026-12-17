@@ -104,6 +104,9 @@ function writeMapLock(key: string): void {
     catch { /* The map still locks for the current render session. */ }
 }
 
+const mainHallFloorsByKey = new Map<string, MapFloor>([['main-hall', 'eg'], ['og-main-hall', 'og']]);
+const mainHallFloorsByName = new Map<string, MapFloor>([['main hall', 'eg'], ['main hall og', 'og']]);
+
 function MapDiagram({ floor, fixtureMode }: { floor: MapFloor; fixtureMode: boolean }) {
     const [content, setContent] = useState<string>(asciiMapFloors[floor]);
     useEffect(() => {
@@ -169,7 +172,9 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const previousRoom = useRef<string | null>(null);
     const currentRoomKey = view?.location.roomKey?.trim();
     const currentRoom = currentRoomKey || view?.location.name.trim().toLowerCase();
-    const inMainHall = currentRoomKey ? currentRoomKey === 'main-hall' : currentRoom === 'main hall';
+    // Each floor has a Main Hall; the map opens on that hall's floor unless the player names one.
+    const mainHallFloor = currentRoomKey ? mainHallFloorsByKey.get(currentRoomKey) : mainHallFloorsByName.get(currentRoom ?? '');
+    const inMainHall = mainHallFloor !== undefined;
     const startingMapLocked = mapLockState.key === mapStorageKey ? mapLockState.locked : readMapLock(mapStorageKey);
     const mapAvailable = inMainHall || !startingMapLocked;
     useEffect(() => {
@@ -313,7 +318,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                 updateCommand('');
                 setMapNotice(uiText.mapUnavailable);
             } else {
-                if (mapCommand.floor) setMapFloor(mapCommand.floor);
+                const floor = mapCommand.floor ?? mainHallFloor;
+                if (floor) setMapFloor(floor);
                 setMapOpen(true);
                 updateCommand('');
                 setMapNotice(undefined);

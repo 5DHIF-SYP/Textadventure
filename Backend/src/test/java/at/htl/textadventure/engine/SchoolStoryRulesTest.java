@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.*;
 class SchoolStoryRulesTest {
     private final GameContent content=load();
     private static GameContent load(){var path=Path.of("../Story/content-yaml");var world=WorldStoryBindings.apply(new WorldYamlLoader().load(path),StoryIntegrationProperties.defaults());return GameplayYamlLoader.content(new GameplayYamlLoader().load(path,world),world);}
-    private GameState start(Map<String,Integer> inventory){return new GameState(new PlayerState("cafe-31-19",inventory,Map.of()),WorldState.initial(content));}
+    private GameState start(Map<String,Integer> inventory){return new GameState(new PlayerState("cafe-31-18",inventory,Map.of()),WorldState.initial(content));}
     private void rejected(Runnable action){assertThatThrownBy(action::run).isInstanceOf(ItemGrants.Rejected.class);}
 
     @Test void e0406E1004ContainerRequiresItsToolAndCanBeClaimedByOnlyOnePlayer() {
@@ -28,7 +28,7 @@ class SchoolStoryRulesTest {
         assertThat(other.player().inventory()).doesNotContainKey("answer-key");assertThat(ready.world().claimedObjects()).isEmpty();
     }
     @Test void e0602ConditionalAnswersAreHiddenAndRecheckedAfterInventoryChanges() {
-        var engine=new DefaultGameEngine(content);var state=start(Map.of("musical-tickets",1)).withPlayer(new PlayerState("l-lr-19-19",Map.of("musical-tickets",1),Map.of()));
+        var engine=new DefaultGameEngine(content);var state=start(Map.of("musical-tickets",1)).withPlayer(new PlayerState("l-lr-19-18",Map.of("musical-tickets",1),Map.of()));
         var shown=(EngineResult.Accepted)engine.execute(new EngineRequest(state,new GameCommand.Talk("teacher-lr")));
         assertThat(shown.messages().toString()).doesNotContain("2: Return the bunker key");
         var offered=((EngineResult.Accepted)engine.execute(new EngineRequest(shown.updatedState(),new GameCommand.Choose("teacher-lr",1)))).updatedState();
@@ -82,7 +82,7 @@ class SchoolStoryRulesTest {
         var visible=InterpretationContext.from(start(Map.of("coin",10)),content);
         assertThat(visible.shopItems()).extracting(InterpretationContext.Entity::key).containsExactly("coin","dixi-sticker","lumbus-sticker","musical-tickets");
         assertThat(visible.isKnown("answer-key")).isFalse();
-        var absent=InterpretationContext.from(start(Map.of()).withPlayer(PlayerState.startingAt("main-hall-29-24")),content);
+        var absent=InterpretationContext.from(start(Map.of()).withPlayer(PlayerState.startingAt("main-hall-25-21")),content);
         assertThat(absent.shopItems()).isEmpty();
         var mapper=new AiActionMapper();
         assertThat(mapper.map("{\"type\":\"EXCHANGE\",\"itemKey\":\"coin\",\"targetKey\":\"dixi-sticker\",\"npcKey\":\"staff-rosie\",\"amount\":10}",visible)).isEqualTo(new InterpretationResult.Recognized(new GameCommand.Exchange("coin","dixi-sticker","staff-rosie",10)));

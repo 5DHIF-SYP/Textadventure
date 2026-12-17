@@ -185,7 +185,10 @@ Before leaving the starting room or on any visit to Main Hall, type `map`,
 `show map` or `open map` to open the school grid beside the console output.
 Use `map eg` or `map og` to choose a floor and `hide map` to close it.
 Changing rooms also closes the map. The ground-floor grid labels Wurzinger’s
-office `WU`. New players start on the marked EG field `@` (x=29, y=20), then
+office `WU`. New players start in Main Hall, the marked EG field `@` (x=25, y=21);
+`==` marks the EG/OG stair landings. Main Hall OG (room `og-main-hall`, the OG
+`@` east of the upper landing) also allows the map, and `map` there opens the
+upper floor (Main Hall opens the ground floor; `map eg|og` still picks either). Players
 can open the map before changing rooms. The panel loads the selected diagram from
 `Story/map/Map.md` through `GET /api/game/map?floor=eg|og` every two seconds.
 Closing the panel or signing out stops the requests. If a request fails, the

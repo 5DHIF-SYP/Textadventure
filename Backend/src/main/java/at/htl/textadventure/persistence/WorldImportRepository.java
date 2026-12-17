@@ -63,6 +63,23 @@ public class WorldImportRepository {
         return Set.copyOf(jdbc.queryForList("SELECT tile_key FROM tile_definition WHERE world_key = ?", String.class, worldKey));
     }
 
+    public List<TileDefinition> tiles(String worldKey) {
+        return jdbc.query("SELECT * FROM tile_definition WHERE world_key = ? ORDER BY tile_key",
+                (rs, row) -> new TileDefinition(worldKey, rs.getString("tile_key"), rs.getString("room_key"), rs.getInt("x"),
+                        rs.getInt("y"), rs.getInt("z"), rs.getString("description"), rs.getBoolean("walkable")), worldKey);
+    }
+
+    /** Remove an exit that the authored map no longer contains. Exits carry no runtime state. */
+    public void deleteConnection(String worldKey, String fromTileKey, Direction direction) {
+        jdbc.update("DELETE FROM tile_connection_definition WHERE world_key = ? AND from_tile_key = ? AND direction = ?",
+                worldKey, fromTileKey, direction.name());
+    }
+
+    /** Delete a tile after every runtime reference and exit has been moved away from it. */
+    public void deleteTile(String worldKey, String tileKey) {
+        jdbc.update("DELETE FROM tile_definition WHERE world_key = ? AND tile_key = ?", worldKey, tileKey);
+    }
+
     public List<ConnectionDefinition> connections(String worldKey) {
         return jdbc.query("""
                 SELECT from_tile_key, direction, to_tile_key, door_key FROM tile_connection_definition

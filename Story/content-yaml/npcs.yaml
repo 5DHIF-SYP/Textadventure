@@ -33,7 +33,7 @@ npcs:
     tries to recruit everyone and keeps offering you (definitely not laced)
     coffee. Cult members end up carrying his coffee.
   initialRoomKey: l-ku
-  initialTileKey: l-ku-5-21
+  initialTileKey: l-ku-5-20
   dialogKey: ku-intro
   scheduleKey: ku-weekday
   tags:
@@ -94,7 +94,7 @@ npcs:
     Once in the cult: nervous laughter, "I wasn't informed of anything", and
     traumatising reading lists.
   initialRoomKey: l-hu
-  initialTileKey: l-hu-21-19
+  initialTileKey: l-hu-21-18
   dialogKey: hu-intro
   scheduleKey: hu-weekday
   tags:
@@ -113,7 +113,7 @@ npcs:
     and the musical "Maria Theresia". Buries you in homework with almost no time
     to finish it. Once in the cult he stops giving homework entirely.
   initialRoomKey: l-lr
-  initialTileKey: l-lr-19-19
+  initialTileKey: l-lr-19-18
   dialogKey: lr-intro
   scheduleKey: lr-weekday
   tags:
@@ -136,7 +136,7 @@ npcs:
     her office. Insists on being addressed by her last name with all her titles.
     Never joins the cult and doesn't even notice it's happening.
   initialRoomKey: gg
-  initialTileKey: gg-45-19
+  initialTileKey: gg-45-18
   dialogKey: gg-intro
   scheduleKey: gg-weekday
   tags:
@@ -175,7 +175,7 @@ npcs:
     if you try to buy what you can't pay for. Passive character, never joins
     the cult.
   initialRoomKey: cafe
-  initialTileKey: cafe-31-19
+  initialTileKey: cafe-31-18
   dialogKey: rosie-intro
   scheduleKey: rosie-weekday
   tags:

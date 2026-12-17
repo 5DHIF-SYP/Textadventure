@@ -35,9 +35,9 @@ it.each(['map', ' Map ', 'MAP', 'show map', 'open map'])('opens the fallback map
     const map = await screen.findByRole('region', { name: 'School map' });
     expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.eg);
     const rows = asciiMapFloors.eg.split(/\r?\n/);
-    const startColumn = rows.find(row => row.includes('00 01 02'))!.indexOf('29');
-    expect(rows.find(row => row.startsWith(' 20 '))?.[startColumn]).toBe('@');
-    expect(map.querySelector('pre')?.textContent).toContain('#WU');
+    const startColumn = rows.find(row => row.includes('00 01 02'))!.indexOf('25');
+    expect(rows.find(row => row.startsWith(' 21 '))?.[startColumn]).toBe('@');
+    expect(map.querySelector('pre')?.textContent).toContain('│WU');
     expect(map.querySelector('pre')?.textContent).not.toContain('#WV');
     expect(screen.queryByRole('button', { name: 'Show map' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Hide map' })).toBeNull();
@@ -226,6 +226,33 @@ it.each([
     expect(request.mock.calls.map(([url]) => url)).toEqual([
         '/api/game/view', '/api/game/commands', '/api/game/commands', '/api/game/commands', '/api/game/view',
     ]);
+});
+
+it.each([
+    { name: 'Main Hall OG' },
+    { name: 'Upper Hall', roomKey: 'og-main-hall' },
+])('opens the upper-floor map in Main Hall OG when displayed as "$name" (E13-03, E13-04)', async (location) => {
+    const upperHall = { ...views.start, location: { ...views.start.location, ...location } };
+    const request = vi.fn<typeof fetch>()
+        .mockResolvedValueOnce(Response.json(views.start))
+        .mockResolvedValueOnce(Response.json({ status: 'ok', message: 'Took the stairs.', view: upperHall }));
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockRejectedValue(new Error('offline')));
+    const api = createHttpGameApi(request);
+    render(<App resolveApi={async () => api} sessionApi={signedInSession} />);
+    await screen.findByText(views.start.location.name);
+
+    function submit(command: string) {
+        fireEvent.change(screen.getByLabelText('Command'), { target: { value: command } });
+        fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    }
+
+    submit('go east');
+    await screen.findByText(upperHall.location.name);
+    submit('map');
+    const map = await screen.findByRole('region', { name: 'School map' });
+    expect(map.querySelector('pre')?.textContent).toBe(asciiMapFloors.og);
+    submit('map eg');
+    await waitFor(() => expect(screen.getByRole('region', { name: 'School map' }).querySelector('pre')?.textContent).toBe(asciiMapFloors.eg));
 });
 
 it.each(['help', ' Help ', 'HELP'])('shows player instructions for "%s" without requesting API help or submitting an action (E13-11)', async (command) => {

@@ -429,8 +429,28 @@ rooms:
     y: 17
     z: 0
     description: none
+  - key: eg-hallway-2-18
+    x: 2
+    y: 18
+    z: 0
+    description: none
   - key: eg-hallway-5-18
     x: 5
+    y: 18
+    z: 0
+    description: none
+  - key: eg-hallway-6-18
+    x: 6
+    y: 18
+    z: 0
+    description: none
+  - key: eg-hallway-7-18
+    x: 7
+    y: 18
+    z: 0
+    description: none
+  - key: eg-hallway-8-18
+    x: 8
     y: 18
     z: 0
     description: none
@@ -439,8 +459,33 @@ rooms:
     y: 18
     z: 0
     description: none
+  - key: eg-hallway-16-18
+    x: 16
+    y: 18
+    z: 0
+    description: none
+  - key: eg-hallway-17-18
+    x: 17
+    y: 18
+    z: 0
+    description: none
+  - key: eg-hallway-18-18
+    x: 18
+    y: 18
+    z: 0
+    description: none
   - key: eg-hallway-25-18
     x: 25
+    y: 18
+    z: 0
+    description: none
+  - key: eg-hallway-26-18
+    x: 26
+    y: 18
+    z: 0
+    description: none
+  - key: eg-hallway-27-18
+    x: 27
     y: 18
     z: 0
     description: none
@@ -454,6 +499,16 @@ rooms:
     y: 18
     z: 0
     description: none
+  - key: eg-hallway-33-18
+    x: 33
+    y: 18
+    z: 0
+    description: none
+  - key: eg-hallway-34-18
+    x: 34
+    y: 18
+    z: 0
+    description: none
   - key: eg-hallway-35-18
     x: 35
     y: 18
@@ -464,8 +519,23 @@ rooms:
     y: 18
     z: 0
     description: none
+  - key: eg-hallway-1-19
+    x: 1
+    y: 19
+    z: 0
+    description: none
   - key: eg-hallway-2-19
     x: 2
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-3-19
+    x: 3
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-4-19
+    x: 4
     y: 19
     z: 0
     description: none
@@ -489,6 +559,36 @@ rooms:
     y: 19
     z: 0
     description: none
+  - key: eg-hallway-9-19
+    x: 9
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-10-19
+    x: 10
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-11-19
+    x: 11
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-12-19
+    x: 12
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-13-19
+    x: 13
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-14-19
+    x: 14
+    y: 19
+    z: 0
+    description: none
   - key: eg-hallway-15-19
     x: 15
     y: 19
@@ -509,6 +609,36 @@ rooms:
     y: 19
     z: 0
     description: none
+  - key: eg-hallway-19-19
+    x: 19
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-20-19
+    x: 20
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-21-19
+    x: 21
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-22-19
+    x: 22
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-23-19
+    x: 23
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-24-19
+    x: 24
+    y: 19
+    z: 0
+    description: none
   - key: eg-hallway-25-19
     x: 25
     y: 19
@@ -526,6 +656,21 @@ rooms:
     description: none
   - key: eg-hallway-28-19
     x: 28
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-29-19
+    x: 29
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-30-19
+    x: 30
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-31-19
+    x: 31
     y: 19
     z: 0
     description: none
@@ -559,29 +704,44 @@ rooms:
     y: 19
     z: 0
     description: none
-  - key: eg-hallway-1-20
-    x: 1
-    y: 20
+  - key: eg-hallway-38-19
+    x: 38
+    y: 19
     z: 0
     description: none
-  - key: eg-hallway-2-20
-    x: 2
-    y: 20
+  - key: eg-hallway-39-19
+    x: 39
+    y: 19
     z: 0
     description: none
-  - key: eg-hallway-3-20
-    x: 3
-    y: 20
+  - key: eg-hallway-40-19
+    x: 40
+    y: 19
     z: 0
     description: none
-  - key: eg-hallway-4-20
-    x: 4
-    y: 20
+  - key: eg-hallway-41-19
+    x: 41
+    y: 19
     z: 0
     description: none
-  - key: eg-hallway-5-20
-    x: 5
-    y: 20
+  - key: eg-hallway-42-19
+    x: 42
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-43-19
+    x: 43
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-44-19
+    x: 44
+    y: 19
+    z: 0
+    description: none
+  - key: eg-hallway-45-19
+    x: 45
+    y: 19
     z: 0
     description: none
   - key: eg-hallway-6-20
@@ -589,93 +749,8 @@ rooms:
     y: 20
     z: 0
     description: none
-  - key: eg-hallway-7-20
-    x: 7
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-8-20
-    x: 8
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-9-20
-    x: 9
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-10-20
-    x: 10
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-11-20
-    x: 11
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-12-20
-    x: 12
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-13-20
-    x: 13
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-14-20
-    x: 14
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-15-20
-    x: 15
-    y: 20
-    z: 0
-    description: none
   - key: eg-hallway-16-20
     x: 16
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-17-20
-    x: 17
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-18-20
-    x: 18
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-19-20
-    x: 19
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-20-20
-    x: 20
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-21-20
-    x: 21
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-22-20
-    x: 22
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-23-20
-    x: 23
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-24-20
-    x: 24
     y: 20
     z: 0
     description: none
@@ -714,209 +789,89 @@ rooms:
     y: 20
     z: 0
     description: none
-  - key: eg-hallway-32-20
-    x: 32
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-33-20
-    x: 33
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-34-20
-    x: 34
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-35-20
-    x: 35
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-36-20
-    x: 36
-    y: 20
-    z: 0
-    description: none
   - key: eg-hallway-37-20
     x: 37
     y: 20
     z: 0
     description: none
-  - key: eg-hallway-38-20
-    x: 38
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-39-20
-    x: 39
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-40-20
-    x: 40
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-41-20
-    x: 41
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-42-20
-    x: 42
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-43-20
-    x: 43
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-44-20
-    x: 44
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-45-20
-    x: 45
-    y: 20
-    z: 0
-    description: none
-  - key: eg-hallway-6-21
-    x: 6
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-16-21
-    x: 16
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-23-21
+  - key: eg-hallway-23-22
     x: 23
-    y: 21
+    y: 22
     z: 0
     description: none
-  - key: eg-hallway-24-21
+  - key: eg-hallway-24-22
     x: 24
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-25-21
-    x: 25
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-26-21
-    x: 26
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-27-21
-    x: 27
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-28-21
-    x: 28
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-29-21
-    x: 29
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-30-21
-    x: 30
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-31-21
-    x: 31
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-37-21
-    x: 37
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-38-21
-    x: 38
-    y: 21
-    z: 0
-    description: none
-  - key: eg-hallway-6-22
-    x: 6
     y: 22
     z: 0
     description: none
-  - key: eg-hallway-16-22
+  - key: eg-hallway-25-22
+    x: 25
+    y: 22
+    z: 0
+    description: none
+  - key: eg-hallway-22-23
+    x: 22
+    y: 23
+    z: 0
+    description: none
+  - key: eg-hallway-23-23
+    x: 23
+    y: 23
+    z: 0
+    description: none
+  - key: eg-hallway-24-23
+    x: 24
+    y: 23
+    z: 0
+    description: none
+  - key: eg-hallway-14-24
+    x: 14
+    y: 24
+    z: 0
+    description: none
+  - key: eg-hallway-15-24
+    x: 15
+    y: 24
+    z: 0
+    description: none
+  - key: eg-hallway-16-24
     x: 16
-    y: 22
+    y: 24
     z: 0
     description: none
-  - key: eg-hallway-26-22
-    x: 26
-    y: 22
+  - key: eg-hallway-17-24
+    x: 17
+    y: 24
     z: 0
     description: none
-  - key: eg-hallway-27-22
-    x: 27
-    y: 22
+  - key: eg-hallway-18-24
+    x: 18
+    y: 24
     z: 0
     description: none
-  - key: eg-hallway-28-22
-    x: 28
-    y: 22
+  - key: eg-hallway-19-24
+    x: 19
+    y: 24
     z: 0
     description: none
-  - key: eg-hallway-29-22
-    x: 29
-    y: 22
+  - key: eg-hallway-20-24
+    x: 20
+    y: 24
     z: 0
     description: none
-  - key: eg-hallway-30-22
-    x: 30
-    y: 22
+  - key: eg-hallway-21-24
+    x: 21
+    y: 24
     z: 0
     description: none
-  - key: eg-hallway-37-22
-    x: 37
-    y: 22
+  - key: eg-hallway-22-24
+    x: 22
+    y: 24
     z: 0
     description: none
-  - key: eg-hallway-38-22
-    x: 38
-    y: 22
-    z: 0
-    description: none
-  - key: eg-hallway-25-23
-    x: 25
-    y: 23
-    z: 0
-    description: none
-  - key: eg-hallway-26-23
-    x: 26
-    y: 23
-    z: 0
-    description: none
-  - key: eg-hallway-27-23
-    x: 27
-    y: 23
-    z: 0
-    description: none
-  - key: eg-hallway-28-23
-    x: 28
-    y: 23
-    z: 0
-    description: none
-  - key: eg-hallway-29-23
-    x: 29
-    y: 23
+  - key: eg-hallway-24-24
+    x: 24
+    y: 24
     z: 0
     description: none
   - key: eg-hallway-25-24
@@ -924,13 +879,13 @@ rooms:
     y: 24
     z: 0
     description: none
-  - key: eg-hallway-23-25
-    x: 23
+  - key: eg-hallway-15-25
+    x: 15
     y: 25
     z: 0
     description: none
-  - key: eg-hallway-24-25
-    x: 24
+  - key: eg-hallway-22-25
+    x: 22
     y: 25
     z: 0
     description: none
@@ -939,24 +894,24 @@ rooms:
     y: 25
     z: 0
     description: none
-  - key: eg-hallway-22-26
-    x: 22
+  - key: eg-hallway-26-25
+    x: 26
+    y: 25
+    z: 0
+    description: none
+  - key: eg-hallway-15-26
+    x: 15
     y: 26
     z: 0
     description: none
-  - key: eg-hallway-23-26
-    x: 23
+  - key: eg-hallway-26-26
+    x: 26
     y: 26
     z: 0
     description: none
-  - key: eg-hallway-24-26
-    x: 24
+  - key: eg-hallway-27-26
+    x: 27
     y: 26
-    z: 0
-    description: none
-  - key: eg-hallway-14-27
-    x: 14
-    y: 27
     z: 0
     description: none
   - key: eg-hallway-15-27
@@ -964,48 +919,13 @@ rooms:
     y: 27
     z: 0
     description: none
-  - key: eg-hallway-16-27
-    x: 16
+  - key: eg-hallway-27-27
+    x: 27
     y: 27
     z: 0
     description: none
-  - key: eg-hallway-17-27
-    x: 17
-    y: 27
-    z: 0
-    description: none
-  - key: eg-hallway-18-27
-    x: 18
-    y: 27
-    z: 0
-    description: none
-  - key: eg-hallway-19-27
-    x: 19
-    y: 27
-    z: 0
-    description: none
-  - key: eg-hallway-20-27
-    x: 20
-    y: 27
-    z: 0
-    description: none
-  - key: eg-hallway-21-27
-    x: 21
-    y: 27
-    z: 0
-    description: none
-  - key: eg-hallway-22-27
-    x: 22
-    y: 27
-    z: 0
-    description: none
-  - key: eg-hallway-24-27
-    x: 24
-    y: 27
-    z: 0
-    description: none
-  - key: eg-hallway-25-27
-    x: 25
+  - key: eg-hallway-28-27
+    x: 28
     y: 27
     z: 0
     description: none
@@ -1014,13 +934,13 @@ rooms:
     y: 28
     z: 0
     description: none
-  - key: eg-hallway-25-28
-    x: 25
+  - key: eg-hallway-28-28
+    x: 28
     y: 28
     z: 0
     description: none
-  - key: eg-hallway-26-28
-    x: 26
+  - key: eg-hallway-29-28
+    x: 29
     y: 28
     z: 0
     description: none
@@ -1029,13 +949,13 @@ rooms:
     y: 29
     z: 0
     description: none
-  - key: eg-hallway-26-29
-    x: 26
+  - key: eg-hallway-29-29
+    x: 29
     y: 29
     z: 0
     description: none
-  - key: eg-hallway-27-29
-    x: 27
+  - key: eg-hallway-30-29
+    x: 30
     y: 29
     z: 0
     description: none
@@ -1044,28 +964,8 @@ rooms:
     y: 30
     z: 0
     description: none
-  - key: eg-hallway-27-30
-    x: 27
-    y: 30
-    z: 0
-    description: none
-  - key: eg-hallway-28-30
-    x: 28
-    y: 30
-    z: 0
-    description: none
   - key: eg-hallway-15-31
     x: 15
-    y: 31
-    z: 0
-    description: none
-  - key: eg-hallway-28-31
-    x: 28
-    y: 31
-    z: 0
-    description: none
-  - key: eg-hallway-29-31
-    x: 29
     y: 31
     z: 0
     description: none
@@ -1074,14 +974,9 @@ rooms:
     y: 32
     z: 0
     description: none
-  - key: eg-hallway-29-32
-    x: 29
-    y: 32
-    z: 0
-    description: none
-  - key: eg-hallway-30-32
-    x: 30
-    y: 32
+  - key: eg-hallway-14-33
+    x: 14
+    y: 33
     z: 0
     description: none
   - key: eg-hallway-15-33
@@ -1089,32 +984,16 @@ rooms:
     y: 33
     z: 0
     description: none
-  - key: eg-hallway-15-34
-    x: 15
+  - key: eg-hallway-14-34
+    x: 14
     y: 34
     z: 0
     description: none
-  - key: eg-hallway-15-35
-    x: 15
-    y: 35
-    z: 0
-    description: none
-  - key: eg-hallway-14-36
-    x: 14
-    y: 36
-    z: 0
-    description: none
-  - key: eg-hallway-15-36
-    x: 15
-    y: 36
-    z: 0
-    description: none
-  - key: eg-hallway-14-37
-    x: 14
-    y: 37
-    z: 0
-    description: none
   connections:
+  - fromTileKey: main-hall-1-0
+    direction: WEST
+    toTileKey: main-hall-0-0
+    doorKey: null
   - fromTileKey: eg-hallway-36-0
     direction: EAST
     toTileKey: eg-hallway-37-0
@@ -1200,24 +1079,24 @@ rooms:
     toTileKey: eg-hallway-35-2
     doorKey: null
   - fromTileKey: eg-hallway-36-1
-    direction: NORTH
-    toTileKey: eg-hallway-36-0
-    doorKey: null
-  - fromTileKey: eg-hallway-36-1
     direction: EAST
     toTileKey: eg-hallway-37-1
+    doorKey: null
+  - fromTileKey: eg-hallway-36-1
+    direction: NORTH
+    toTileKey: eg-hallway-36-0
     doorKey: null
   - fromTileKey: eg-hallway-36-1
     direction: WEST
     toTileKey: eg-hallway-35-1
     doorKey: null
   - fromTileKey: eg-hallway-37-1
-    direction: NORTH
-    toTileKey: eg-hallway-37-0
-    doorKey: null
-  - fromTileKey: eg-hallway-37-1
     direction: EAST
     toTileKey: eg-hallway-38-1
+    doorKey: null
+  - fromTileKey: eg-hallway-37-1
+    direction: NORTH
+    toTileKey: eg-hallway-37-0
     doorKey: null
   - fromTileKey: eg-hallway-37-1
     direction: SOUTH
@@ -1228,12 +1107,12 @@ rooms:
     toTileKey: eg-hallway-36-1
     doorKey: null
   - fromTileKey: eg-hallway-38-1
-    direction: NORTH
-    toTileKey: eg-hallway-38-0
-    doorKey: null
-  - fromTileKey: eg-hallway-38-1
     direction: EAST
     toTileKey: eg-hallway-39-1
+    doorKey: null
+  - fromTileKey: eg-hallway-38-1
+    direction: NORTH
+    toTileKey: eg-hallway-38-0
     doorKey: null
   - fromTileKey: eg-hallway-38-1
     direction: SOUTH
@@ -1244,12 +1123,12 @@ rooms:
     toTileKey: eg-hallway-37-1
     doorKey: null
   - fromTileKey: eg-hallway-39-1
-    direction: NORTH
-    toTileKey: eg-hallway-39-0
-    doorKey: null
-  - fromTileKey: eg-hallway-39-1
     direction: EAST
     toTileKey: eg-hallway-40-1
+    doorKey: null
+  - fromTileKey: eg-hallway-39-1
+    direction: NORTH
+    toTileKey: eg-hallway-39-0
     doorKey: null
   - fromTileKey: eg-hallway-39-1
     direction: SOUTH
@@ -1260,24 +1139,24 @@ rooms:
     toTileKey: eg-hallway-38-1
     doorKey: null
   - fromTileKey: eg-hallway-40-1
-    direction: NORTH
-    toTileKey: eg-hallway-40-0
-    doorKey: null
-  - fromTileKey: eg-hallway-40-1
     direction: EAST
     toTileKey: eg-hallway-41-1
+    doorKey: null
+  - fromTileKey: eg-hallway-40-1
+    direction: NORTH
+    toTileKey: eg-hallway-40-0
     doorKey: null
   - fromTileKey: eg-hallway-40-1
     direction: WEST
     toTileKey: eg-hallway-39-1
     doorKey: null
   - fromTileKey: eg-hallway-41-1
-    direction: NORTH
-    toTileKey: eg-hallway-41-0
-    doorKey: null
-  - fromTileKey: eg-hallway-41-1
     direction: EAST
     toTileKey: eg-u03-42-1
+    doorKey: null
+  - fromTileKey: eg-hallway-41-1
+    direction: NORTH
+    toTileKey: eg-hallway-41-0
     doorKey: null
   - fromTileKey: eg-hallway-41-1
     direction: SOUTH
@@ -1312,12 +1191,12 @@ rooms:
     toTileKey: eg-u01-34-2
     doorKey: null
   - fromTileKey: eg-hallway-33-3
-    direction: NORTH
-    toTileKey: eg-hallway-33-2
-    doorKey: null
-  - fromTileKey: eg-hallway-33-3
     direction: EAST
     toTileKey: turnsaal-35-3
+    doorKey: null
+  - fromTileKey: eg-hallway-33-3
+    direction: NORTH
+    toTileKey: eg-hallway-33-2
     doorKey: null
   - fromTileKey: eg-hallway-33-3
     direction: SOUTH
@@ -1440,12 +1319,12 @@ rooms:
     toTileKey: eg-hallway-3-11
     doorKey: null
   - fromTileKey: eg-hallway-13-10
-    direction: NORTH
-    toTileKey: eg-hallway-13-9
-    doorKey: null
-  - fromTileKey: eg-hallway-13-10
     direction: EAST
     toTileKey: eg-hallway-14-10
+    doorKey: null
+  - fromTileKey: eg-hallway-13-10
+    direction: NORTH
+    toTileKey: eg-hallway-13-9
     doorKey: null
   - fromTileKey: eg-hallway-13-10
     direction: SOUTH
@@ -1492,12 +1371,12 @@ rooms:
     toTileKey: eg-hallway-25-10
     doorKey: null
   - fromTileKey: eg-hallway-27-10
-    direction: NORTH
-    toTileKey: eg-hallway-27-9
-    doorKey: null
-  - fromTileKey: eg-hallway-27-10
     direction: EAST
     toTileKey: eg-hallway-28-10
+    doorKey: null
+  - fromTileKey: eg-hallway-27-10
+    direction: NORTH
+    toTileKey: eg-hallway-27-9
     doorKey: null
   - fromTileKey: eg-hallway-27-10
     direction: WEST
@@ -1508,44 +1387,44 @@ rooms:
     toTileKey: eg-hallway-27-10
     doorKey: null
   - fromTileKey: eg-hallway-33-10
-    direction: NORTH
-    toTileKey: eg-hallway-33-9
-    doorKey: null
-  - fromTileKey: eg-hallway-33-10
     direction: EAST
     toTileKey: eg-hallway-34-10
     doorKey: null
-  - fromTileKey: eg-hallway-34-10
+  - fromTileKey: eg-hallway-33-10
     direction: NORTH
-    toTileKey: arzt-34-9
+    toTileKey: eg-hallway-33-9
     doorKey: null
   - fromTileKey: eg-hallway-34-10
     direction: EAST
     toTileKey: eg-hallway-35-10
     doorKey: null
   - fromTileKey: eg-hallway-34-10
+    direction: NORTH
+    toTileKey: arzt-34-9
+    doorKey: null
+  - fromTileKey: eg-hallway-34-10
     direction: WEST
     toTileKey: eg-hallway-33-10
-    doorKey: null
-  - fromTileKey: eg-hallway-35-10
-    direction: NORTH
-    toTileKey: v1-35-9
     doorKey: null
   - fromTileKey: eg-hallway-35-10
     direction: EAST
     toTileKey: eg-hallway-36-10
     doorKey: null
   - fromTileKey: eg-hallway-35-10
+    direction: NORTH
+    toTileKey: v1-35-9
+    doorKey: null
+  - fromTileKey: eg-hallway-35-10
     direction: WEST
     toTileKey: eg-hallway-34-10
     doorKey: null
   - fromTileKey: eg-hallway-36-10
-    direction: NORTH
-    toTileKey: v2-36-9
-    doorKey: null
-  - fromTileKey: eg-hallway-36-10
     direction: EAST
     toTileKey: eg-hallway-37-10
+    doorKey: null
+  - fromTileKey: eg-hallway-36-10
+    direction: NORTH
+    toTileKey: v2-36-9
     doorKey: null
   - fromTileKey: eg-hallway-36-10
     direction: SOUTH
@@ -1556,12 +1435,12 @@ rooms:
     toTileKey: eg-hallway-35-10
     doorKey: null
   - fromTileKey: eg-hallway-37-10
-    direction: NORTH
-    toTileKey: v3-37-9
-    doorKey: null
-  - fromTileKey: eg-hallway-37-10
     direction: EAST
     toTileKey: eg-hallway-38-10
+    doorKey: null
+  - fromTileKey: eg-hallway-37-10
+    direction: NORTH
+    toTileKey: v3-37-9
     doorKey: null
   - fromTileKey: eg-hallway-37-10
     direction: SOUTH
@@ -1572,24 +1451,24 @@ rooms:
     toTileKey: eg-hallway-36-10
     doorKey: null
   - fromTileKey: eg-hallway-38-10
-    direction: NORTH
-    toTileKey: v4-38-9
-    doorKey: null
-  - fromTileKey: eg-hallway-38-10
     direction: EAST
     toTileKey: eg-hallway-39-10
+    doorKey: null
+  - fromTileKey: eg-hallway-38-10
+    direction: NORTH
+    toTileKey: v4-38-9
     doorKey: null
   - fromTileKey: eg-hallway-38-10
     direction: WEST
     toTileKey: eg-hallway-37-10
     doorKey: null
   - fromTileKey: eg-hallway-39-10
-    direction: NORTH
-    toTileKey: v6-39-9
-    doorKey: null
-  - fromTileKey: eg-hallway-39-10
     direction: EAST
     toTileKey: eg-hallway-40-10
+    doorKey: null
+  - fromTileKey: eg-hallway-39-10
+    direction: NORTH
+    toTileKey: v6-39-9
     doorKey: null
   - fromTileKey: eg-hallway-39-10
     direction: SOUTH
@@ -1608,12 +1487,12 @@ rooms:
     toTileKey: eg-hallway-39-10
     doorKey: null
   - fromTileKey: eg-hallway-41-10
-    direction: NORTH
-    toTileKey: wc-gym-41-9
-    doorKey: null
-  - fromTileKey: eg-hallway-41-10
     direction: EAST
     toTileKey: eg-hallway-42-10
+    doorKey: null
+  - fromTileKey: eg-hallway-41-10
+    direction: NORTH
+    toTileKey: wc-gym-41-9
     doorKey: null
   - fromTileKey: eg-hallway-41-10
     direction: WEST
@@ -1628,12 +1507,12 @@ rooms:
     toTileKey: eg-hallway-41-10
     doorKey: null
   - fromTileKey: eg-hallway-43-10
-    direction: NORTH
-    toTileKey: eg-hallway-43-9
-    doorKey: null
-  - fromTileKey: eg-hallway-43-10
     direction: EAST
     toTileKey: eg-hallway-44-10
+    doorKey: null
+  - fromTileKey: eg-hallway-43-10
+    direction: NORTH
+    toTileKey: eg-hallway-43-9
     doorKey: null
   - fromTileKey: eg-hallway-43-10
     direction: SOUTH
@@ -1656,12 +1535,12 @@ rooms:
     toTileKey: eg-hallway-44-10
     doorKey: null
   - fromTileKey: eg-hallway-3-11
-    direction: NORTH
-    toTileKey: eg-hallway-3-10
-    doorKey: null
-  - fromTileKey: eg-hallway-3-11
     direction: EAST
     toTileKey: eg-hallway-4-11
+    doorKey: null
+  - fromTileKey: eg-hallway-3-11
+    direction: NORTH
+    toTileKey: eg-hallway-3-10
     doorKey: null
   - fromTileKey: eg-hallway-3-11
     direction: SOUTH
@@ -1692,24 +1571,24 @@ rooms:
     toTileKey: eg-hallway-15-12
     doorKey: null
   - fromTileKey: eg-hallway-25-11
-    direction: NORTH
-    toTileKey: eg-hallway-25-10
-    doorKey: null
-  - fromTileKey: eg-hallway-25-11
     direction: EAST
     toTileKey: ep16-26-11
+    doorKey: null
+  - fromTileKey: eg-hallway-25-11
+    direction: NORTH
+    toTileKey: eg-hallway-25-10
     doorKey: null
   - fromTileKey: eg-hallway-25-11
     direction: SOUTH
     toTileKey: eg-hallway-25-12
     doorKey: null
   - fromTileKey: eg-hallway-36-11
-    direction: NORTH
-    toTileKey: eg-hallway-36-10
-    doorKey: null
-  - fromTileKey: eg-hallway-36-11
     direction: EAST
     toTileKey: eg-hallway-37-11
+    doorKey: null
+  - fromTileKey: eg-hallway-36-11
+    direction: NORTH
+    toTileKey: eg-hallway-36-10
     doorKey: null
   - fromTileKey: eg-hallway-36-11
     direction: SOUTH
@@ -1736,12 +1615,12 @@ rooms:
     toTileKey: eg-hallway-5-13
     doorKey: null
   - fromTileKey: eg-hallway-15-12
-    direction: NORTH
-    toTileKey: eg-hallway-15-11
-    doorKey: null
-  - fromTileKey: eg-hallway-15-12
     direction: EAST
     toTileKey: ep26-16-12
+    doorKey: null
+  - fromTileKey: eg-hallway-15-12
+    direction: NORTH
+    toTileKey: eg-hallway-15-11
     doorKey: null
   - fromTileKey: eg-hallway-15-12
     direction: SOUTH
@@ -1760,12 +1639,12 @@ rooms:
     toTileKey: ep15-24-12
     doorKey: null
   - fromTileKey: eg-hallway-36-12
-    direction: NORTH
-    toTileKey: eg-hallway-36-11
-    doorKey: null
-  - fromTileKey: eg-hallway-36-12
     direction: EAST
     toTileKey: eg-hallway-37-12
+    doorKey: null
+  - fromTileKey: eg-hallway-36-12
+    direction: NORTH
+    toTileKey: eg-hallway-36-11
     doorKey: null
   - fromTileKey: eg-hallway-36-12
     direction: SOUTH
@@ -1784,12 +1663,12 @@ rooms:
     toTileKey: eg-hallway-36-12
     doorKey: null
   - fromTileKey: eg-hallway-5-13
-    direction: NORTH
-    toTileKey: eg-hallway-5-12
-    doorKey: null
-  - fromTileKey: eg-hallway-5-13
     direction: EAST
     toTileKey: ep36-6-13
+    doorKey: null
+  - fromTileKey: eg-hallway-5-13
+    direction: NORTH
+    toTileKey: eg-hallway-5-12
     doorKey: null
   - fromTileKey: eg-hallway-5-13
     direction: SOUTH
@@ -1816,12 +1695,12 @@ rooms:
     toTileKey: eg-hallway-25-14
     doorKey: null
   - fromTileKey: eg-hallway-36-13
-    direction: NORTH
-    toTileKey: eg-hallway-36-12
-    doorKey: null
-  - fromTileKey: eg-hallway-36-13
     direction: EAST
     toTileKey: wasser-37-13
+    doorKey: null
+  - fromTileKey: eg-hallway-36-13
+    direction: NORTH
+    toTileKey: eg-hallway-36-12
     doorKey: null
   - fromTileKey: eg-hallway-36-13
     direction: SOUTH
@@ -1840,24 +1719,24 @@ rooms:
     toTileKey: ep33-4-14
     doorKey: null
   - fromTileKey: eg-hallway-15-14
-    direction: NORTH
-    toTileKey: eg-hallway-15-13
-    doorKey: null
-  - fromTileKey: eg-hallway-15-14
     direction: EAST
     toTileKey: ep24-16-14
+    doorKey: null
+  - fromTileKey: eg-hallway-15-14
+    direction: NORTH
+    toTileKey: eg-hallway-15-13
     doorKey: null
   - fromTileKey: eg-hallway-15-14
     direction: SOUTH
     toTileKey: eg-hallway-15-15
     doorKey: null
   - fromTileKey: eg-hallway-25-14
-    direction: NORTH
-    toTileKey: eg-hallway-25-13
-    doorKey: null
-  - fromTileKey: eg-hallway-25-14
     direction: EAST
     toTileKey: ep14-26-14
+    doorKey: null
+  - fromTileKey: eg-hallway-25-14
+    direction: NORTH
+    toTileKey: eg-hallway-25-13
     doorKey: null
   - fromTileKey: eg-hallway-25-14
     direction: SOUTH
@@ -1872,12 +1751,12 @@ rooms:
     toTileKey: eg-hallway-36-15
     doorKey: null
   - fromTileKey: eg-hallway-5-15
-    direction: NORTH
-    toTileKey: eg-hallway-5-14
-    doorKey: null
-  - fromTileKey: eg-hallway-5-15
     direction: EAST
     toTileKey: ep34-6-15
+    doorKey: null
+  - fromTileKey: eg-hallway-5-15
+    direction: NORTH
+    toTileKey: eg-hallway-5-14
     doorKey: null
   - fromTileKey: eg-hallway-5-15
     direction: SOUTH
@@ -1904,12 +1783,12 @@ rooms:
     toTileKey: eg-hallway-25-16
     doorKey: null
   - fromTileKey: eg-hallway-36-15
-    direction: NORTH
-    toTileKey: eg-hallway-36-14
-    doorKey: null
-  - fromTileKey: eg-hallway-36-15
     direction: EAST
     toTileKey: lager-37-15
+    doorKey: null
+  - fromTileKey: eg-hallway-36-15
+    direction: NORTH
+    toTileKey: eg-hallway-36-14
     doorKey: null
   - fromTileKey: eg-hallway-36-15
     direction: SOUTH
@@ -1956,16 +1835,20 @@ rooms:
     toTileKey: eg-hallway-36-17
     doorKey: null
   - fromTileKey: eg-hallway-5-17
-    direction: NORTH
-    toTileKey: eg-hallway-5-16
-    doorKey: null
-  - fromTileKey: eg-hallway-5-17
     direction: EAST
     toTileKey: ep32-6-17
     doorKey: null
   - fromTileKey: eg-hallway-5-17
+    direction: NORTH
+    toTileKey: eg-hallway-5-16
+    doorKey: null
+  - fromTileKey: eg-hallway-5-17
     direction: SOUTH
     toTileKey: eg-hallway-5-18
+    doorKey: null
+  - fromTileKey: eg-hallway-15-17
+    direction: EAST
+    toTileKey: ep22-16-17
     doorKey: null
   - fromTileKey: eg-hallway-15-17
     direction: NORTH
@@ -1975,13 +1858,17 @@ rooms:
     direction: SOUTH
     toTileKey: eg-hallway-15-18
     doorKey: null
-  - fromTileKey: eg-hallway-25-17
-    direction: NORTH
-    toTileKey: eg-hallway-25-16
+  - fromTileKey: eg-hallway-15-17
+    direction: WEST
+    toTileKey: ep21-14-17
     doorKey: null
   - fromTileKey: eg-hallway-25-17
     direction: EAST
     toTileKey: ep12-26-17
+    doorKey: null
+  - fromTileKey: eg-hallway-25-17
+    direction: NORTH
+    toTileKey: eg-hallway-25-16
     doorKey: null
   - fromTileKey: eg-hallway-25-17
     direction: SOUTH
@@ -1999,6 +1886,14 @@ rooms:
     direction: SOUTH
     toTileKey: eg-hallway-36-18
     doorKey: null
+  - fromTileKey: eg-hallway-2-18
+    direction: SOUTH
+    toTileKey: eg-hallway-2-19
+    doorKey: null
+  - fromTileKey: eg-hallway-5-18
+    direction: EAST
+    toTileKey: eg-hallway-6-18
+    doorKey: null
   - fromTileKey: eg-hallway-5-18
     direction: NORTH
     toTileKey: eg-hallway-5-17
@@ -2007,13 +1902,53 @@ rooms:
     direction: SOUTH
     toTileKey: eg-hallway-5-19
     doorKey: null
-  - fromTileKey: eg-hallway-15-18
-    direction: NORTH
-    toTileKey: eg-hallway-15-17
+  - fromTileKey: eg-hallway-5-18
+    direction: WEST
+    toTileKey: wc-w3-4-18
+    doorKey: null
+  - fromTileKey: eg-hallway-6-18
+    direction: EAST
+    toTileKey: eg-hallway-7-18
+    doorKey: null
+  - fromTileKey: eg-hallway-6-18
+    direction: SOUTH
+    toTileKey: eg-hallway-6-19
+    doorKey: null
+  - fromTileKey: eg-hallway-6-18
+    direction: WEST
+    toTileKey: eg-hallway-5-18
+    doorKey: null
+  - fromTileKey: eg-hallway-7-18
+    direction: EAST
+    toTileKey: eg-hallway-8-18
+    doorKey: null
+  - fromTileKey: eg-hallway-7-18
+    direction: SOUTH
+    toTileKey: eg-hallway-7-19
+    doorKey: null
+  - fromTileKey: eg-hallway-7-18
+    direction: WEST
+    toTileKey: eg-hallway-6-18
+    doorKey: null
+  - fromTileKey: eg-hallway-8-18
+    direction: EAST
+    toTileKey: l-w3a-9-18
+    doorKey: null
+  - fromTileKey: eg-hallway-8-18
+    direction: SOUTH
+    toTileKey: eg-hallway-8-19
+    doorKey: null
+  - fromTileKey: eg-hallway-8-18
+    direction: WEST
+    toTileKey: eg-hallway-7-18
     doorKey: null
   - fromTileKey: eg-hallway-15-18
     direction: EAST
-    toTileKey: ep22-16-18
+    toTileKey: eg-hallway-16-18
+    doorKey: null
+  - fromTileKey: eg-hallway-15-18
+    direction: NORTH
+    toTileKey: eg-hallway-15-17
     doorKey: null
   - fromTileKey: eg-hallway-15-18
     direction: SOUTH
@@ -2021,7 +1956,47 @@ rooms:
     doorKey: null
   - fromTileKey: eg-hallway-15-18
     direction: WEST
-    toTileKey: ep21-14-18
+    toTileKey: wc-w2-14-18
+    doorKey: null
+  - fromTileKey: eg-hallway-16-18
+    direction: EAST
+    toTileKey: eg-hallway-17-18
+    doorKey: null
+  - fromTileKey: eg-hallway-16-18
+    direction: SOUTH
+    toTileKey: eg-hallway-16-19
+    doorKey: null
+  - fromTileKey: eg-hallway-16-18
+    direction: WEST
+    toTileKey: eg-hallway-15-18
+    doorKey: null
+  - fromTileKey: eg-hallway-17-18
+    direction: EAST
+    toTileKey: eg-hallway-18-18
+    doorKey: null
+  - fromTileKey: eg-hallway-17-18
+    direction: SOUTH
+    toTileKey: eg-hallway-17-19
+    doorKey: null
+  - fromTileKey: eg-hallway-17-18
+    direction: WEST
+    toTileKey: eg-hallway-16-18
+    doorKey: null
+  - fromTileKey: eg-hallway-18-18
+    direction: EAST
+    toTileKey: l-lr-19-18
+    doorKey: null
+  - fromTileKey: eg-hallway-18-18
+    direction: SOUTH
+    toTileKey: eg-hallway-18-19
+    doorKey: null
+  - fromTileKey: eg-hallway-18-18
+    direction: WEST
+    toTileKey: eg-hallway-17-18
+    doorKey: null
+  - fromTileKey: eg-hallway-25-18
+    direction: EAST
+    toTileKey: eg-hallway-26-18
     doorKey: null
   - fromTileKey: eg-hallway-25-18
     direction: NORTH
@@ -2031,21 +2006,77 @@ rooms:
     direction: SOUTH
     toTileKey: eg-hallway-25-19
     doorKey: null
-  - fromTileKey: eg-hallway-28-18
+  - fromTileKey: eg-hallway-26-18
     direction: EAST
-    toTileKey: cafe-31-19
+    toTileKey: eg-hallway-27-18
+    doorKey: null
+  - fromTileKey: eg-hallway-26-18
+    direction: SOUTH
+    toTileKey: eg-hallway-26-19
+    doorKey: null
+  - fromTileKey: eg-hallway-26-18
+    direction: WEST
+    toTileKey: eg-hallway-25-18
+    doorKey: null
+  - fromTileKey: eg-hallway-27-18
+    direction: EAST
+    toTileKey: eg-hallway-28-18
+    doorKey: null
+  - fromTileKey: eg-hallway-27-18
+    direction: SOUTH
+    toTileKey: eg-hallway-27-19
+    doorKey: null
+  - fromTileKey: eg-hallway-27-18
+    direction: WEST
+    toTileKey: eg-hallway-26-18
     doorKey: null
   - fromTileKey: eg-hallway-28-18
     direction: SOUTH
     toTileKey: eg-hallway-28-19
     doorKey: null
+  - fromTileKey: eg-hallway-28-18
+    direction: WEST
+    toTileKey: eg-hallway-27-18
+    doorKey: null
+  - fromTileKey: eg-hallway-32-18
+    direction: EAST
+    toTileKey: eg-hallway-33-18
+    doorKey: null
   - fromTileKey: eg-hallway-32-18
     direction: SOUTH
     toTileKey: eg-hallway-32-19
     doorKey: null
+  - fromTileKey: eg-hallway-33-18
+    direction: EAST
+    toTileKey: eg-hallway-34-18
+    doorKey: null
+  - fromTileKey: eg-hallway-33-18
+    direction: SOUTH
+    toTileKey: eg-hallway-33-19
+    doorKey: null
+  - fromTileKey: eg-hallway-33-18
+    direction: WEST
+    toTileKey: eg-hallway-32-18
+    doorKey: null
+  - fromTileKey: eg-hallway-34-18
+    direction: EAST
+    toTileKey: eg-hallway-35-18
+    doorKey: null
+  - fromTileKey: eg-hallway-34-18
+    direction: SOUTH
+    toTileKey: eg-hallway-34-19
+    doorKey: null
+  - fromTileKey: eg-hallway-34-18
+    direction: WEST
+    toTileKey: eg-hallway-33-18
+    doorKey: null
   - fromTileKey: eg-hallway-35-18
     direction: EAST
     toTileKey: eg-hallway-36-18
+    doorKey: null
+  - fromTileKey: eg-hallway-35-18
+    direction: NORTH
+    toTileKey: cad-34-17
     doorKey: null
   - fromTileKey: eg-hallway-35-18
     direction: SOUTH
@@ -2053,15 +2084,15 @@ rooms:
     doorKey: null
   - fromTileKey: eg-hallway-35-18
     direction: WEST
-    toTileKey: cad-34-18
-    doorKey: null
-  - fromTileKey: eg-hallway-36-18
-    direction: NORTH
-    toTileKey: eg-hallway-36-17
+    toTileKey: eg-hallway-34-18
     doorKey: null
   - fromTileKey: eg-hallway-36-18
     direction: EAST
     toTileKey: wc-e1-37-18
+    doorKey: null
+  - fromTileKey: eg-hallway-36-18
+    direction: NORTH
+    toTileKey: eg-hallway-36-17
     doorKey: null
   - fromTileKey: eg-hallway-36-18
     direction: SOUTH
@@ -2071,29 +2102,73 @@ rooms:
     direction: WEST
     toTileKey: eg-hallway-35-18
     doorKey: null
-  - fromTileKey: eg-hallway-2-19
-    direction: SOUTH
-    toTileKey: eg-hallway-2-20
+  - fromTileKey: eg-hallway-1-19
+    direction: EAST
+    toTileKey: eg-hallway-2-19
     doorKey: null
-  - fromTileKey: eg-hallway-5-19
+  - fromTileKey: eg-hallway-1-19
+    direction: SOUTH
+    toTileKey: eg-x1-1-20
+    doorKey: null
+  - fromTileKey: eg-hallway-2-19
+    direction: EAST
+    toTileKey: eg-hallway-3-19
+    doorKey: null
+  - fromTileKey: eg-hallway-2-19
     direction: NORTH
-    toTileKey: eg-hallway-5-18
+    toTileKey: eg-hallway-2-18
+    doorKey: null
+  - fromTileKey: eg-hallway-2-19
+    direction: WEST
+    toTileKey: eg-hallway-1-19
+    doorKey: null
+  - fromTileKey: eg-hallway-3-19
+    direction: EAST
+    toTileKey: eg-hallway-4-19
+    doorKey: null
+  - fromTileKey: eg-hallway-3-19
+    direction: SOUTH
+    toTileKey: eg37-3-20
+    doorKey: null
+  - fromTileKey: eg-hallway-3-19
+    direction: WEST
+    toTileKey: eg-hallway-2-19
+    doorKey: null
+  - fromTileKey: eg-hallway-4-19
+    direction: EAST
+    toTileKey: eg-hallway-5-19
+    doorKey: null
+  - fromTileKey: eg-hallway-4-19
+    direction: NORTH
+    toTileKey: wc-w3-4-18
+    doorKey: null
+  - fromTileKey: eg-hallway-4-19
+    direction: SOUTH
+    toTileKey: l-s1-4-20
+    doorKey: null
+  - fromTileKey: eg-hallway-4-19
+    direction: WEST
+    toTileKey: eg-hallway-3-19
     doorKey: null
   - fromTileKey: eg-hallway-5-19
     direction: EAST
     toTileKey: eg-hallway-6-19
     doorKey: null
   - fromTileKey: eg-hallway-5-19
-    direction: SOUTH
-    toTileKey: eg-hallway-5-20
+    direction: NORTH
+    toTileKey: eg-hallway-5-18
     doorKey: null
   - fromTileKey: eg-hallway-5-19
     direction: WEST
-    toTileKey: wc-w3-4-19
+    toTileKey: eg-hallway-4-19
     doorKey: null
   - fromTileKey: eg-hallway-6-19
     direction: EAST
     toTileKey: eg-hallway-7-19
+    doorKey: null
+  - fromTileKey: eg-hallway-6-19
+    direction: NORTH
+    toTileKey: eg-hallway-6-18
     doorKey: null
   - fromTileKey: eg-hallway-6-19
     direction: SOUTH
@@ -2108,8 +2183,8 @@ rooms:
     toTileKey: eg-hallway-8-19
     doorKey: null
   - fromTileKey: eg-hallway-7-19
-    direction: SOUTH
-    toTileKey: eg-hallway-7-20
+    direction: NORTH
+    toTileKey: eg-hallway-7-18
     doorKey: null
   - fromTileKey: eg-hallway-7-19
     direction: WEST
@@ -2117,35 +2192,107 @@ rooms:
     doorKey: null
   - fromTileKey: eg-hallway-8-19
     direction: EAST
-    toTileKey: l-w3a-9-19
+    toTileKey: eg-hallway-9-19
     doorKey: null
   - fromTileKey: eg-hallway-8-19
-    direction: SOUTH
-    toTileKey: eg-hallway-8-20
+    direction: NORTH
+    toTileKey: eg-hallway-8-18
     doorKey: null
   - fromTileKey: eg-hallway-8-19
     direction: WEST
     toTileKey: eg-hallway-7-19
     doorKey: null
-  - fromTileKey: eg-hallway-15-19
+  - fromTileKey: eg-hallway-9-19
+    direction: EAST
+    toTileKey: eg-hallway-10-19
+    doorKey: null
+  - fromTileKey: eg-hallway-9-19
     direction: NORTH
-    toTileKey: eg-hallway-15-18
+    toTileKey: l-w3a-9-18
+    doorKey: null
+  - fromTileKey: eg-hallway-9-19
+    direction: WEST
+    toTileKey: eg-hallway-8-19
+    doorKey: null
+  - fromTileKey: eg-hallway-10-19
+    direction: EAST
+    toTileKey: eg-hallway-11-19
+    doorKey: null
+  - fromTileKey: eg-hallway-10-19
+    direction: SOUTH
+    toTileKey: eg29-10-20
+    doorKey: null
+  - fromTileKey: eg-hallway-10-19
+    direction: WEST
+    toTileKey: eg-hallway-9-19
+    doorKey: null
+  - fromTileKey: eg-hallway-11-19
+    direction: EAST
+    toTileKey: eg-hallway-12-19
+    doorKey: null
+  - fromTileKey: eg-hallway-11-19
+    direction: NORTH
+    toTileKey: l-w3b-11-18
+    doorKey: null
+  - fromTileKey: eg-hallway-11-19
+    direction: SOUTH
+    toTileKey: mt-lab-11-20
+    doorKey: null
+  - fromTileKey: eg-hallway-11-19
+    direction: WEST
+    toTileKey: eg-hallway-10-19
+    doorKey: null
+  - fromTileKey: eg-hallway-12-19
+    direction: EAST
+    toTileKey: eg-hallway-13-19
+    doorKey: null
+  - fromTileKey: eg-hallway-12-19
+    direction: WEST
+    toTileKey: eg-hallway-11-19
+    doorKey: null
+  - fromTileKey: eg-hallway-13-19
+    direction: EAST
+    toTileKey: eg-hallway-14-19
+    doorKey: null
+  - fromTileKey: eg-hallway-13-19
+    direction: WEST
+    toTileKey: eg-hallway-12-19
+    doorKey: null
+  - fromTileKey: eg-hallway-14-19
+    direction: EAST
+    toTileKey: eg-hallway-15-19
+    doorKey: null
+  - fromTileKey: eg-hallway-14-19
+    direction: NORTH
+    toTileKey: wc-w2-14-18
+    doorKey: null
+  - fromTileKey: eg-hallway-14-19
+    direction: SOUTH
+    toTileKey: rob-14-20
+    doorKey: null
+  - fromTileKey: eg-hallway-14-19
+    direction: WEST
+    toTileKey: eg-hallway-13-19
     doorKey: null
   - fromTileKey: eg-hallway-15-19
     direction: EAST
     toTileKey: eg-hallway-16-19
     doorKey: null
   - fromTileKey: eg-hallway-15-19
-    direction: SOUTH
-    toTileKey: eg-hallway-15-20
+    direction: NORTH
+    toTileKey: eg-hallway-15-18
     doorKey: null
   - fromTileKey: eg-hallway-15-19
     direction: WEST
-    toTileKey: wc-w2-14-19
+    toTileKey: eg-hallway-14-19
     doorKey: null
   - fromTileKey: eg-hallway-16-19
     direction: EAST
     toTileKey: eg-hallway-17-19
+    doorKey: null
+  - fromTileKey: eg-hallway-16-19
+    direction: NORTH
+    toTileKey: eg-hallway-16-18
     doorKey: null
   - fromTileKey: eg-hallway-16-19
     direction: SOUTH
@@ -2160,8 +2307,8 @@ rooms:
     toTileKey: eg-hallway-18-19
     doorKey: null
   - fromTileKey: eg-hallway-17-19
-    direction: SOUTH
-    toTileKey: eg-hallway-17-20
+    direction: NORTH
+    toTileKey: eg-hallway-17-18
     doorKey: null
   - fromTileKey: eg-hallway-17-19
     direction: WEST
@@ -2169,31 +2316,111 @@ rooms:
     doorKey: null
   - fromTileKey: eg-hallway-18-19
     direction: EAST
-    toTileKey: l-lr-19-19
+    toTileKey: eg-hallway-19-19
+    doorKey: null
+  - fromTileKey: eg-hallway-18-19
+    direction: NORTH
+    toTileKey: eg-hallway-18-18
     doorKey: null
   - fromTileKey: eg-hallway-18-19
     direction: SOUTH
-    toTileKey: eg-hallway-18-20
+    toTileKey: edv2-18-20
     doorKey: null
   - fromTileKey: eg-hallway-18-19
     direction: WEST
     toTileKey: eg-hallway-17-19
     doorKey: null
-  - fromTileKey: eg-hallway-25-19
+  - fromTileKey: eg-hallway-19-19
+    direction: EAST
+    toTileKey: eg-hallway-20-19
+    doorKey: null
+  - fromTileKey: eg-hallway-19-19
+    direction: WEST
+    toTileKey: eg-hallway-18-19
+    doorKey: null
+  - fromTileKey: eg-hallway-20-19
+    direction: EAST
+    toTileKey: eg-hallway-21-19
+    doorKey: null
+  - fromTileKey: eg-hallway-20-19
+    direction: SOUTH
+    toTileKey: edv1-20-20
+    doorKey: null
+  - fromTileKey: eg-hallway-20-19
+    direction: WEST
+    toTileKey: eg-hallway-19-19
+    doorKey: null
+  - fromTileKey: eg-hallway-21-19
+    direction: EAST
+    toTileKey: eg-hallway-22-19
+    doorKey: null
+  - fromTileKey: eg-hallway-21-19
     direction: NORTH
-    toTileKey: eg-hallway-25-18
+    toTileKey: l-hu-21-18
+    doorKey: null
+  - fromTileKey: eg-hallway-21-19
+    direction: WEST
+    toTileKey: eg-hallway-20-19
+    doorKey: null
+  - fromTileKey: eg-hallway-22-19
+    direction: EAST
+    toTileKey: eg-hallway-23-19
+    doorKey: null
+  - fromTileKey: eg-hallway-22-19
+    direction: WEST
+    toTileKey: eg-hallway-21-19
+    doorKey: null
+  - fromTileKey: eg-hallway-23-19
+    direction: EAST
+    toTileKey: eg-hallway-24-19
+    doorKey: null
+  - fromTileKey: eg-hallway-23-19
+    direction: SOUTH
+    toTileKey: psychologin-23-20
+    doorKey: null
+  - fromTileKey: eg-hallway-23-19
+    direction: WEST
+    toTileKey: eg-hallway-22-19
+    doorKey: null
+  - fromTileKey: eg-hallway-24-19
+    direction: EAST
+    toTileKey: eg-hallway-25-19
+    doorKey: null
+  - fromTileKey: eg-hallway-24-19
+    direction: NORTH
+    toTileKey: wc-w1-24-18
+    doorKey: null
+  - fromTileKey: eg-hallway-24-19
+    direction: SOUTH
+    toTileKey: eg-u12-24-20
+    doorKey: null
+  - fromTileKey: eg-hallway-24-19
+    direction: WEST
+    toTileKey: eg-hallway-23-19
     doorKey: null
   - fromTileKey: eg-hallway-25-19
     direction: EAST
     toTileKey: eg-hallway-26-19
     doorKey: null
   - fromTileKey: eg-hallway-25-19
+    direction: NORTH
+    toTileKey: eg-hallway-25-18
+    doorKey: null
+  - fromTileKey: eg-hallway-25-19
     direction: SOUTH
     toTileKey: eg-hallway-25-20
+    doorKey: null
+  - fromTileKey: eg-hallway-25-19
+    direction: WEST
+    toTileKey: eg-hallway-24-19
     doorKey: null
   - fromTileKey: eg-hallway-26-19
     direction: EAST
     toTileKey: eg-hallway-27-19
+    doorKey: null
+  - fromTileKey: eg-hallway-26-19
+    direction: NORTH
+    toTileKey: eg-hallway-26-18
     doorKey: null
   - fromTileKey: eg-hallway-26-19
     direction: SOUTH
@@ -2208,12 +2435,20 @@ rooms:
     toTileKey: eg-hallway-28-19
     doorKey: null
   - fromTileKey: eg-hallway-27-19
+    direction: NORTH
+    toTileKey: eg-hallway-27-18
+    doorKey: null
+  - fromTileKey: eg-hallway-27-19
     direction: SOUTH
     toTileKey: eg-hallway-27-20
     doorKey: null
   - fromTileKey: eg-hallway-27-19
     direction: WEST
     toTileKey: eg-hallway-26-19
+    doorKey: null
+  - fromTileKey: eg-hallway-28-19
+    direction: EAST
+    toTileKey: eg-hallway-29-19
     doorKey: null
   - fromTileKey: eg-hallway-28-19
     direction: NORTH
@@ -2227,25 +2462,65 @@ rooms:
     direction: WEST
     toTileKey: eg-hallway-27-19
     doorKey: null
-  - fromTileKey: eg-hallway-32-19
+  - fromTileKey: eg-hallway-29-19
+    direction: EAST
+    toTileKey: eg-hallway-30-19
+    doorKey: null
+  - fromTileKey: eg-hallway-29-19
+    direction: SOUTH
+    toTileKey: eg-hallway-29-20
+    doorKey: null
+  - fromTileKey: eg-hallway-29-19
+    direction: WEST
+    toTileKey: eg-hallway-28-19
+    doorKey: null
+  - fromTileKey: eg-hallway-30-19
+    direction: EAST
+    toTileKey: eg-hallway-31-19
+    doorKey: null
+  - fromTileKey: eg-hallway-30-19
+    direction: SOUTH
+    toTileKey: eg-hallway-30-20
+    doorKey: null
+  - fromTileKey: eg-hallway-30-19
+    direction: WEST
+    toTileKey: eg-hallway-29-19
+    doorKey: null
+  - fromTileKey: eg-hallway-31-19
+    direction: EAST
+    toTileKey: eg-hallway-32-19
+    doorKey: null
+  - fromTileKey: eg-hallway-31-19
     direction: NORTH
-    toTileKey: eg-hallway-32-18
+    toTileKey: cafe-31-18
+    doorKey: null
+  - fromTileKey: eg-hallway-31-19
+    direction: SOUTH
+    toTileKey: eg-hallway-31-20
+    doorKey: null
+  - fromTileKey: eg-hallway-31-19
+    direction: WEST
+    toTileKey: eg-hallway-30-19
     doorKey: null
   - fromTileKey: eg-hallway-32-19
     direction: EAST
     toTileKey: eg-hallway-33-19
     doorKey: null
   - fromTileKey: eg-hallway-32-19
-    direction: SOUTH
-    toTileKey: eg-hallway-32-20
+    direction: NORTH
+    toTileKey: eg-hallway-32-18
+    doorKey: null
+  - fromTileKey: eg-hallway-32-19
+    direction: WEST
+    toTileKey: eg-hallway-31-19
     doorKey: null
   - fromTileKey: eg-hallway-33-19
     direction: EAST
     toTileKey: eg-hallway-34-19
     doorKey: null
   - fromTileKey: eg-hallway-33-19
-    direction: SOUTH
-    toTileKey: eg-hallway-33-20
+    direction: NORTH
+    toTileKey: eg-hallway-33-18
     doorKey: null
   - fromTileKey: eg-hallway-33-19
     direction: WEST
@@ -2256,40 +2531,36 @@ rooms:
     toTileKey: eg-hallway-35-19
     doorKey: null
   - fromTileKey: eg-hallway-34-19
-    direction: SOUTH
-    toTileKey: eg-hallway-34-20
+    direction: NORTH
+    toTileKey: eg-hallway-34-18
     doorKey: null
   - fromTileKey: eg-hallway-34-19
     direction: WEST
     toTileKey: eg-hallway-33-19
+    doorKey: null
+  - fromTileKey: eg-hallway-35-19
+    direction: EAST
+    toTileKey: eg-hallway-36-19
     doorKey: null
   - fromTileKey: eg-hallway-35-19
     direction: NORTH
     toTileKey: eg-hallway-35-18
     doorKey: null
   - fromTileKey: eg-hallway-35-19
-    direction: EAST
-    toTileKey: eg-hallway-36-19
-    doorKey: null
-  - fromTileKey: eg-hallway-35-19
-    direction: SOUTH
-    toTileKey: eg-hallway-35-20
-    doorKey: null
-  - fromTileKey: eg-hallway-35-19
     direction: WEST
     toTileKey: eg-hallway-34-19
+    doorKey: null
+  - fromTileKey: eg-hallway-36-19
+    direction: EAST
+    toTileKey: eg-hallway-37-19
     doorKey: null
   - fromTileKey: eg-hallway-36-19
     direction: NORTH
     toTileKey: eg-hallway-36-18
     doorKey: null
   - fromTileKey: eg-hallway-36-19
-    direction: EAST
-    toTileKey: eg-hallway-37-19
-    doorKey: null
-  - fromTileKey: eg-hallway-36-19
     direction: SOUTH
-    toTileKey: eg-hallway-36-20
+    toTileKey: l-s2-36-20
     doorKey: null
   - fromTileKey: eg-hallway-36-19
     direction: WEST
@@ -2297,7 +2568,11 @@ rooms:
     doorKey: null
   - fromTileKey: eg-hallway-37-19
     direction: EAST
-    toTileKey: wc-e2-38-19
+    toTileKey: eg-hallway-38-19
+    doorKey: null
+  - fromTileKey: eg-hallway-37-19
+    direction: NORTH
+    toTileKey: wc-e1-37-18
     doorKey: null
   - fromTileKey: eg-hallway-37-19
     direction: SOUTH
@@ -2307,363 +2582,179 @@ rooms:
     direction: WEST
     toTileKey: eg-hallway-36-19
     doorKey: null
-  - fromTileKey: eg-hallway-1-20
+  - fromTileKey: eg-hallway-38-19
     direction: EAST
-    toTileKey: eg-hallway-2-20
+    toTileKey: eg-hallway-39-19
     doorKey: null
-  - fromTileKey: eg-hallway-1-20
-    direction: SOUTH
-    toTileKey: eg-x1-1-21
-    doorKey: null
-  - fromTileKey: eg-hallway-2-20
+  - fromTileKey: eg-hallway-38-19
     direction: NORTH
-    toTileKey: eg-hallway-2-19
+    toTileKey: wc-e2-38-18
     doorKey: null
-  - fromTileKey: eg-hallway-2-20
-    direction: EAST
-    toTileKey: eg-hallway-3-20
-    doorKey: null
-  - fromTileKey: eg-hallway-2-20
-    direction: WEST
-    toTileKey: eg-hallway-1-20
-    doorKey: null
-  - fromTileKey: eg-hallway-3-20
-    direction: EAST
-    toTileKey: eg-hallway-4-20
-    doorKey: null
-  - fromTileKey: eg-hallway-3-20
+  - fromTileKey: eg-hallway-38-19
     direction: SOUTH
-    toTileKey: eg37-3-21
+    toTileKey: wv-38-20
     doorKey: null
-  - fromTileKey: eg-hallway-3-20
+  - fromTileKey: eg-hallway-38-19
     direction: WEST
-    toTileKey: eg-hallway-2-20
+    toTileKey: eg-hallway-37-19
     doorKey: null
-  - fromTileKey: eg-hallway-4-20
-    direction: NORTH
-    toTileKey: wc-w3-4-19
-    doorKey: null
-  - fromTileKey: eg-hallway-4-20
+  - fromTileKey: eg-hallway-39-19
     direction: EAST
-    toTileKey: eg-hallway-5-20
+    toTileKey: eg-hallway-40-19
     doorKey: null
-  - fromTileKey: eg-hallway-4-20
+  - fromTileKey: eg-hallway-39-19
+    direction: NORTH
+    toTileKey: l-e1-39-18
+    doorKey: null
+  - fromTileKey: eg-hallway-39-19
     direction: SOUTH
-    toTileKey: l-s1-4-21
+    toTileKey: admin-39-20
     doorKey: null
-  - fromTileKey: eg-hallway-4-20
+  - fromTileKey: eg-hallway-39-19
     direction: WEST
-    toTileKey: eg-hallway-3-20
+    toTileKey: eg-hallway-38-19
     doorKey: null
-  - fromTileKey: eg-hallway-5-20
-    direction: NORTH
-    toTileKey: eg-hallway-5-19
-    doorKey: null
-  - fromTileKey: eg-hallway-5-20
+  - fromTileKey: eg-hallway-40-19
     direction: EAST
-    toTileKey: eg-hallway-6-20
+    toTileKey: eg-hallway-41-19
     doorKey: null
-  - fromTileKey: eg-hallway-5-20
+  - fromTileKey: eg-hallway-40-19
+    direction: NORTH
+    toTileKey: l-e2-40-18
+    doorKey: null
+  - fromTileKey: eg-hallway-40-19
+    direction: SOUTH
+    toTileKey: l-e3-40-20
+    doorKey: null
+  - fromTileKey: eg-hallway-40-19
     direction: WEST
-    toTileKey: eg-hallway-4-20
+    toTileKey: eg-hallway-39-19
+    doorKey: null
+  - fromTileKey: eg-hallway-41-19
+    direction: EAST
+    toTileKey: eg-hallway-42-19
+    doorKey: null
+  - fromTileKey: eg-hallway-41-19
+    direction: NORTH
+    toTileKey: sekretariat-41-18
+    doorKey: null
+  - fromTileKey: eg-hallway-41-19
+    direction: SOUTH
+    toTileKey: archiv-41-20
+    doorKey: null
+  - fromTileKey: eg-hallway-41-19
+    direction: WEST
+    toTileKey: eg-hallway-40-19
+    doorKey: null
+  - fromTileKey: eg-hallway-42-19
+    direction: EAST
+    toTileKey: eg-hallway-43-19
+    doorKey: null
+  - fromTileKey: eg-hallway-42-19
+    direction: NORTH
+    toTileKey: kopier-42-18
+    doorKey: null
+  - fromTileKey: eg-hallway-42-19
+    direction: SOUTH
+    toTileKey: lb-42-20
+    doorKey: null
+  - fromTileKey: eg-hallway-42-19
+    direction: WEST
+    toTileKey: eg-hallway-41-19
+    doorKey: null
+  - fromTileKey: eg-hallway-43-19
+    direction: EAST
+    toTileKey: eg-hallway-44-19
+    doorKey: null
+  - fromTileKey: eg-hallway-43-19
+    direction: WEST
+    toTileKey: eg-hallway-42-19
+    doorKey: null
+  - fromTileKey: eg-hallway-44-19
+    direction: EAST
+    toTileKey: eg-hallway-45-19
+    doorKey: null
+  - fromTileKey: eg-hallway-44-19
+    direction: NORTH
+    toTileKey: besprechung-44-18
+    doorKey: null
+  - fromTileKey: eg-hallway-44-19
+    direction: WEST
+    toTileKey: eg-hallway-43-19
+    doorKey: null
+  - fromTileKey: eg-hallway-45-19
+    direction: NORTH
+    toTileKey: gg-45-18
+    doorKey: null
+  - fromTileKey: eg-hallway-45-19
+    direction: WEST
+    toTileKey: eg-hallway-44-19
+    doorKey: null
+  - fromTileKey: eg-hallway-6-20
+    direction: EAST
+    toTileKey: prr-7-20
     doorKey: null
   - fromTileKey: eg-hallway-6-20
     direction: NORTH
     toTileKey: eg-hallway-6-19
     doorKey: null
   - fromTileKey: eg-hallway-6-20
-    direction: EAST
-    toTileKey: eg-hallway-7-20
-    doorKey: null
-  - fromTileKey: eg-hallway-6-20
-    direction: SOUTH
-    toTileKey: eg-hallway-6-21
-    doorKey: null
-  - fromTileKey: eg-hallway-6-20
     direction: WEST
-    toTileKey: eg-hallway-5-20
-    doorKey: null
-  - fromTileKey: eg-hallway-7-20
-    direction: NORTH
-    toTileKey: eg-hallway-7-19
-    doorKey: null
-  - fromTileKey: eg-hallway-7-20
-    direction: EAST
-    toTileKey: eg-hallway-8-20
-    doorKey: null
-  - fromTileKey: eg-hallway-7-20
-    direction: WEST
-    toTileKey: eg-hallway-6-20
-    doorKey: null
-  - fromTileKey: eg-hallway-8-20
-    direction: NORTH
-    toTileKey: eg-hallway-8-19
-    doorKey: null
-  - fromTileKey: eg-hallway-8-20
-    direction: EAST
-    toTileKey: eg-hallway-9-20
-    doorKey: null
-  - fromTileKey: eg-hallway-8-20
-    direction: WEST
-    toTileKey: eg-hallway-7-20
-    doorKey: null
-  - fromTileKey: eg-hallway-9-20
-    direction: NORTH
-    toTileKey: l-w3a-9-19
-    doorKey: null
-  - fromTileKey: eg-hallway-9-20
-    direction: EAST
-    toTileKey: eg-hallway-10-20
-    doorKey: null
-  - fromTileKey: eg-hallway-9-20
-    direction: WEST
-    toTileKey: eg-hallway-8-20
-    doorKey: null
-  - fromTileKey: eg-hallway-10-20
-    direction: EAST
-    toTileKey: eg-hallway-11-20
-    doorKey: null
-  - fromTileKey: eg-hallway-10-20
-    direction: SOUTH
-    toTileKey: eg29-10-21
-    doorKey: null
-  - fromTileKey: eg-hallway-10-20
-    direction: WEST
-    toTileKey: eg-hallway-9-20
-    doorKey: null
-  - fromTileKey: eg-hallway-11-20
-    direction: NORTH
-    toTileKey: l-w3b-11-19
-    doorKey: null
-  - fromTileKey: eg-hallway-11-20
-    direction: EAST
-    toTileKey: eg-hallway-12-20
-    doorKey: null
-  - fromTileKey: eg-hallway-11-20
-    direction: SOUTH
-    toTileKey: mt-lab-11-21
-    doorKey: null
-  - fromTileKey: eg-hallway-11-20
-    direction: WEST
-    toTileKey: eg-hallway-10-20
-    doorKey: null
-  - fromTileKey: eg-hallway-12-20
-    direction: EAST
-    toTileKey: eg-hallway-13-20
-    doorKey: null
-  - fromTileKey: eg-hallway-12-20
-    direction: WEST
-    toTileKey: eg-hallway-11-20
-    doorKey: null
-  - fromTileKey: eg-hallway-13-20
-    direction: EAST
-    toTileKey: eg-hallway-14-20
-    doorKey: null
-  - fromTileKey: eg-hallway-13-20
-    direction: WEST
-    toTileKey: eg-hallway-12-20
-    doorKey: null
-  - fromTileKey: eg-hallway-14-20
-    direction: NORTH
-    toTileKey: wc-w2-14-19
-    doorKey: null
-  - fromTileKey: eg-hallway-14-20
-    direction: EAST
-    toTileKey: eg-hallway-15-20
-    doorKey: null
-  - fromTileKey: eg-hallway-14-20
-    direction: SOUTH
-    toTileKey: rob-14-21
-    doorKey: null
-  - fromTileKey: eg-hallway-14-20
-    direction: WEST
-    toTileKey: eg-hallway-13-20
-    doorKey: null
-  - fromTileKey: eg-hallway-15-20
-    direction: NORTH
-    toTileKey: eg-hallway-15-19
-    doorKey: null
-  - fromTileKey: eg-hallway-15-20
-    direction: EAST
-    toTileKey: eg-hallway-16-20
-    doorKey: null
-  - fromTileKey: eg-hallway-15-20
-    direction: WEST
-    toTileKey: eg-hallway-14-20
+    toTileKey: l-ku-5-20
     doorKey: null
   - fromTileKey: eg-hallway-16-20
     direction: NORTH
     toTileKey: eg-hallway-16-19
     doorKey: null
-  - fromTileKey: eg-hallway-16-20
+  - fromTileKey: eg-hallway-25-20
     direction: EAST
-    toTileKey: eg-hallway-17-20
-    doorKey: null
-  - fromTileKey: eg-hallway-16-20
-    direction: SOUTH
-    toTileKey: eg-hallway-16-21
-    doorKey: null
-  - fromTileKey: eg-hallway-16-20
-    direction: WEST
-    toTileKey: eg-hallway-15-20
-    doorKey: null
-  - fromTileKey: eg-hallway-17-20
-    direction: NORTH
-    toTileKey: eg-hallway-17-19
-    doorKey: null
-  - fromTileKey: eg-hallway-17-20
-    direction: EAST
-    toTileKey: eg-hallway-18-20
-    doorKey: null
-  - fromTileKey: eg-hallway-17-20
-    direction: WEST
-    toTileKey: eg-hallway-16-20
-    doorKey: null
-  - fromTileKey: eg-hallway-18-20
-    direction: NORTH
-    toTileKey: eg-hallway-18-19
-    doorKey: null
-  - fromTileKey: eg-hallway-18-20
-    direction: EAST
-    toTileKey: eg-hallway-19-20
-    doorKey: null
-  - fromTileKey: eg-hallway-18-20
-    direction: SOUTH
-    toTileKey: edv2-18-21
-    doorKey: null
-  - fromTileKey: eg-hallway-18-20
-    direction: WEST
-    toTileKey: eg-hallway-17-20
-    doorKey: null
-  - fromTileKey: eg-hallway-19-20
-    direction: EAST
-    toTileKey: eg-hallway-20-20
-    doorKey: null
-  - fromTileKey: eg-hallway-19-20
-    direction: WEST
-    toTileKey: eg-hallway-18-20
-    doorKey: null
-  - fromTileKey: eg-hallway-20-20
-    direction: EAST
-    toTileKey: eg-hallway-21-20
-    doorKey: null
-  - fromTileKey: eg-hallway-20-20
-    direction: SOUTH
-    toTileKey: edv1-20-21
-    doorKey: null
-  - fromTileKey: eg-hallway-20-20
-    direction: WEST
-    toTileKey: eg-hallway-19-20
-    doorKey: null
-  - fromTileKey: eg-hallway-21-20
-    direction: NORTH
-    toTileKey: l-hu-21-19
-    doorKey: null
-  - fromTileKey: eg-hallway-21-20
-    direction: EAST
-    toTileKey: eg-hallway-22-20
-    doorKey: null
-  - fromTileKey: eg-hallway-21-20
-    direction: WEST
-    toTileKey: eg-hallway-20-20
-    doorKey: null
-  - fromTileKey: eg-hallway-22-20
-    direction: EAST
-    toTileKey: eg-hallway-23-20
-    doorKey: null
-  - fromTileKey: eg-hallway-22-20
-    direction: WEST
-    toTileKey: eg-hallway-21-20
-    doorKey: null
-  - fromTileKey: eg-hallway-23-20
-    direction: EAST
-    toTileKey: eg-hallway-24-20
-    doorKey: null
-  - fromTileKey: eg-hallway-23-20
-    direction: SOUTH
-    toTileKey: eg-hallway-23-21
-    doorKey: null
-  - fromTileKey: eg-hallway-23-20
-    direction: WEST
-    toTileKey: eg-hallway-22-20
-    doorKey: null
-  - fromTileKey: eg-hallway-24-20
-    direction: NORTH
-    toTileKey: wc-w1-24-19
-    doorKey: null
-  - fromTileKey: eg-hallway-24-20
-    direction: EAST
-    toTileKey: eg-hallway-25-20
-    doorKey: null
-  - fromTileKey: eg-hallway-24-20
-    direction: SOUTH
-    toTileKey: eg-hallway-24-21
-    doorKey: null
-  - fromTileKey: eg-hallway-24-20
-    direction: WEST
-    toTileKey: eg-hallway-23-20
+    toTileKey: eg-hallway-26-20
     doorKey: null
   - fromTileKey: eg-hallway-25-20
     direction: NORTH
     toTileKey: eg-hallway-25-19
     doorKey: null
   - fromTileKey: eg-hallway-25-20
-    direction: EAST
-    toTileKey: eg-hallway-26-20
-    doorKey: null
-  - fromTileKey: eg-hallway-25-20
     direction: SOUTH
-    toTileKey: eg-hallway-25-21
+    toTileKey: main-hall-25-21
     doorKey: null
-  - fromTileKey: eg-hallway-25-20
-    direction: WEST
-    toTileKey: eg-hallway-24-20
+  - fromTileKey: eg-hallway-26-20
+    direction: EAST
+    toTileKey: eg-hallway-27-20
     doorKey: null
   - fromTileKey: eg-hallway-26-20
     direction: NORTH
     toTileKey: eg-hallway-26-19
     doorKey: null
   - fromTileKey: eg-hallway-26-20
-    direction: EAST
-    toTileKey: eg-hallway-27-20
-    doorKey: null
-  - fromTileKey: eg-hallway-26-20
-    direction: SOUTH
-    toTileKey: eg-hallway-26-21
-    doorKey: null
-  - fromTileKey: eg-hallway-26-20
     direction: WEST
     toTileKey: eg-hallway-25-20
+    doorKey: null
+  - fromTileKey: eg-hallway-27-20
+    direction: EAST
+    toTileKey: eg-hallway-28-20
     doorKey: null
   - fromTileKey: eg-hallway-27-20
     direction: NORTH
     toTileKey: eg-hallway-27-19
     doorKey: null
   - fromTileKey: eg-hallway-27-20
-    direction: EAST
-    toTileKey: eg-hallway-28-20
-    doorKey: null
-  - fromTileKey: eg-hallway-27-20
     direction: SOUTH
-    toTileKey: eg-hallway-27-21
+    toTileKey: eg-u13-26-21
     doorKey: null
   - fromTileKey: eg-hallway-27-20
     direction: WEST
     toTileKey: eg-hallway-26-20
+    doorKey: null
+  - fromTileKey: eg-hallway-28-20
+    direction: EAST
+    toTileKey: eg-hallway-29-20
     doorKey: null
   - fromTileKey: eg-hallway-28-20
     direction: NORTH
     toTileKey: eg-hallway-28-19
     doorKey: null
   - fromTileKey: eg-hallway-28-20
-    direction: EAST
-    toTileKey: eg-hallway-29-20
-    doorKey: null
-  - fromTileKey: eg-hallway-28-20
-    direction: SOUTH
-    toTileKey: eg-hallway-28-21
-    doorKey: null
-  - fromTileKey: eg-hallway-28-20
     direction: WEST
     toTileKey: eg-hallway-27-20
     doorKey: null
@@ -2672,8 +2763,8 @@ rooms:
     toTileKey: eg-hallway-30-20
     doorKey: null
   - fromTileKey: eg-hallway-29-20
-    direction: SOUTH
-    toTileKey: eg-hallway-29-21
+    direction: NORTH
+    toTileKey: eg-hallway-29-19
     doorKey: null
   - fromTileKey: eg-hallway-29-20
     direction: WEST
@@ -2684,840 +2775,416 @@ rooms:
     toTileKey: eg-hallway-31-20
     doorKey: null
   - fromTileKey: eg-hallway-30-20
-    direction: SOUTH
-    toTileKey: eg-hallway-30-21
+    direction: NORTH
+    toTileKey: eg-hallway-30-19
     doorKey: null
   - fromTileKey: eg-hallway-30-20
     direction: WEST
     toTileKey: eg-hallway-29-20
     doorKey: null
   - fromTileKey: eg-hallway-31-20
-    direction: NORTH
-    toTileKey: cafe-31-19
-    doorKey: null
-  - fromTileKey: eg-hallway-31-20
     direction: EAST
-    toTileKey: eg-hallway-32-20
+    toTileKey: konferenzsaal-32-20
     doorKey: null
   - fromTileKey: eg-hallway-31-20
-    direction: SOUTH
-    toTileKey: eg-hallway-31-21
+    direction: NORTH
+    toTileKey: eg-hallway-31-19
     doorKey: null
   - fromTileKey: eg-hallway-31-20
     direction: WEST
     toTileKey: eg-hallway-30-20
     doorKey: null
-  - fromTileKey: eg-hallway-32-20
-    direction: NORTH
-    toTileKey: eg-hallway-32-19
-    doorKey: null
-  - fromTileKey: eg-hallway-32-20
+  - fromTileKey: eg-hallway-37-20
     direction: EAST
-    toTileKey: eg-hallway-33-20
-    doorKey: null
-  - fromTileKey: eg-hallway-32-20
-    direction: WEST
-    toTileKey: eg-hallway-31-20
-    doorKey: null
-  - fromTileKey: eg-hallway-33-20
-    direction: NORTH
-    toTileKey: eg-hallway-33-19
-    doorKey: null
-  - fromTileKey: eg-hallway-33-20
-    direction: EAST
-    toTileKey: eg-hallway-34-20
-    doorKey: null
-  - fromTileKey: eg-hallway-33-20
-    direction: WEST
-    toTileKey: eg-hallway-32-20
-    doorKey: null
-  - fromTileKey: eg-hallway-34-20
-    direction: NORTH
-    toTileKey: eg-hallway-34-19
-    doorKey: null
-  - fromTileKey: eg-hallway-34-20
-    direction: EAST
-    toTileKey: eg-hallway-35-20
-    doorKey: null
-  - fromTileKey: eg-hallway-34-20
-    direction: WEST
-    toTileKey: eg-hallway-33-20
-    doorKey: null
-  - fromTileKey: eg-hallway-35-20
-    direction: NORTH
-    toTileKey: eg-hallway-35-19
-    doorKey: null
-  - fromTileKey: eg-hallway-35-20
-    direction: EAST
-    toTileKey: eg-hallway-36-20
-    doorKey: null
-  - fromTileKey: eg-hallway-35-20
-    direction: WEST
-    toTileKey: eg-hallway-34-20
-    doorKey: null
-  - fromTileKey: eg-hallway-36-20
-    direction: NORTH
-    toTileKey: eg-hallway-36-19
-    doorKey: null
-  - fromTileKey: eg-hallway-36-20
-    direction: EAST
-    toTileKey: eg-hallway-37-20
-    doorKey: null
-  - fromTileKey: eg-hallway-36-20
-    direction: SOUTH
-    toTileKey: l-s2-36-21
-    doorKey: null
-  - fromTileKey: eg-hallway-36-20
-    direction: WEST
-    toTileKey: eg-hallway-35-20
+    toTileKey: wv-38-20
     doorKey: null
   - fromTileKey: eg-hallway-37-20
     direction: NORTH
     toTileKey: eg-hallway-37-19
     doorKey: null
   - fromTileKey: eg-hallway-37-20
-    direction: EAST
-    toTileKey: eg-hallway-38-20
+    direction: WEST
+    toTileKey: l-s2-36-20
     doorKey: null
-  - fromTileKey: eg-hallway-37-20
+  - fromTileKey: eg-hallway-23-22
+    direction: EAST
+    toTileKey: eg-hallway-24-22
+    doorKey: null
+  - fromTileKey: eg-hallway-23-22
     direction: SOUTH
-    toTileKey: eg-hallway-37-21
+    toTileKey: eg-hallway-23-23
     doorKey: null
-  - fromTileKey: eg-hallway-37-20
-    direction: WEST
-    toTileKey: eg-hallway-36-20
-    doorKey: null
-  - fromTileKey: eg-hallway-38-20
+  - fromTileKey: eg-hallway-24-22
     direction: EAST
-    toTileKey: eg-hallway-39-20
+    toTileKey: eg-hallway-25-22
     doorKey: null
-  - fromTileKey: eg-hallway-38-20
+  - fromTileKey: eg-hallway-24-22
     direction: SOUTH
-    toTileKey: eg-hallway-38-21
+    toTileKey: eg-hallway-24-23
     doorKey: null
-  - fromTileKey: eg-hallway-38-20
+  - fromTileKey: eg-hallway-24-22
     direction: WEST
-    toTileKey: eg-hallway-37-20
+    toTileKey: eg-hallway-23-22
     doorKey: null
-  - fromTileKey: eg-hallway-39-20
-    direction: NORTH
-    toTileKey: l-e1-39-19
-    doorKey: null
-  - fromTileKey: eg-hallway-39-20
+  - fromTileKey: eg-hallway-25-22
     direction: EAST
-    toTileKey: eg-hallway-40-20
+    toTileKey: eg-u13-26-21
     doorKey: null
-  - fromTileKey: eg-hallway-39-20
-    direction: WEST
-    toTileKey: eg-hallway-38-20
-    doorKey: null
-  - fromTileKey: eg-hallway-40-20
+  - fromTileKey: eg-hallway-25-22
     direction: NORTH
-    toTileKey: l-e2-40-19
+    toTileKey: main-hall-25-21
     doorKey: null
-  - fromTileKey: eg-hallway-40-20
-    direction: EAST
-    toTileKey: eg-hallway-41-20
-    doorKey: null
-  - fromTileKey: eg-hallway-40-20
+  - fromTileKey: eg-hallway-25-22
     direction: SOUTH
-    toTileKey: l-e3-40-21
+    toTileKey: eg-u20-25-23
     doorKey: null
-  - fromTileKey: eg-hallway-40-20
+  - fromTileKey: eg-hallway-25-22
     direction: WEST
-    toTileKey: eg-hallway-39-20
+    toTileKey: eg-hallway-24-22
     doorKey: null
-  - fromTileKey: eg-hallway-41-20
-    direction: NORTH
-    toTileKey: sekretariat-41-19
-    doorKey: null
-  - fromTileKey: eg-hallway-41-20
+  - fromTileKey: eg-hallway-22-23
     direction: EAST
-    toTileKey: eg-hallway-42-20
+    toTileKey: eg-hallway-23-23
     doorKey: null
-  - fromTileKey: eg-hallway-41-20
+  - fromTileKey: eg-hallway-22-23
     direction: SOUTH
-    toTileKey: archiv-41-21
+    toTileKey: eg-hallway-22-24
     doorKey: null
-  - fromTileKey: eg-hallway-41-20
-    direction: WEST
-    toTileKey: eg-hallway-40-20
-    doorKey: null
-  - fromTileKey: eg-hallway-42-20
-    direction: NORTH
-    toTileKey: kopier-42-19
-    doorKey: null
-  - fromTileKey: eg-hallway-42-20
+  - fromTileKey: eg-hallway-23-23
     direction: EAST
-    toTileKey: eg-hallway-43-20
+    toTileKey: eg-hallway-24-23
     doorKey: null
-  - fromTileKey: eg-hallway-42-20
+  - fromTileKey: eg-hallway-23-23
+    direction: NORTH
+    toTileKey: eg-hallway-23-22
+    doorKey: null
+  - fromTileKey: eg-hallway-23-23
+    direction: WEST
+    toTileKey: eg-hallway-22-23
+    doorKey: null
+  - fromTileKey: eg-hallway-24-23
+    direction: NORTH
+    toTileKey: eg-hallway-24-22
+    doorKey: null
+  - fromTileKey: eg-hallway-24-23
     direction: SOUTH
-    toTileKey: lb-42-21
+    toTileKey: eg-hallway-24-24
     doorKey: null
-  - fromTileKey: eg-hallway-42-20
+  - fromTileKey: eg-hallway-24-23
     direction: WEST
-    toTileKey: eg-hallway-41-20
+    toTileKey: eg-hallway-23-23
     doorKey: null
-  - fromTileKey: eg-hallway-43-20
+  - fromTileKey: eg-hallway-14-24
     direction: EAST
-    toTileKey: eg-hallway-44-20
+    toTileKey: eg-hallway-15-24
     doorKey: null
-  - fromTileKey: eg-hallway-43-20
-    direction: WEST
-    toTileKey: eg-hallway-42-20
-    doorKey: null
-  - fromTileKey: eg-hallway-44-20
+  - fromTileKey: eg-hallway-14-24
     direction: NORTH
-    toTileKey: besprechung-44-19
+    toTileKey: eg-u14-13-23
     doorKey: null
-  - fromTileKey: eg-hallway-44-20
+  - fromTileKey: eg-hallway-15-24
     direction: EAST
-    toTileKey: eg-hallway-45-20
+    toTileKey: eg-hallway-16-24
     doorKey: null
-  - fromTileKey: eg-hallway-44-20
-    direction: WEST
-    toTileKey: eg-hallway-43-20
-    doorKey: null
-  - fromTileKey: eg-hallway-45-20
+  - fromTileKey: eg-hallway-15-24
     direction: NORTH
-    toTileKey: gg-45-19
+    toTileKey: eg-u15-15-23
     doorKey: null
-  - fromTileKey: eg-hallway-45-20
-    direction: WEST
-    toTileKey: eg-hallway-44-20
-    doorKey: null
-  - fromTileKey: eg-hallway-6-21
-    direction: NORTH
-    toTileKey: eg-hallway-6-20
-    doorKey: null
-  - fromTileKey: eg-hallway-6-21
-    direction: EAST
-    toTileKey: prr-7-21
-    doorKey: null
-  - fromTileKey: eg-hallway-6-21
+  - fromTileKey: eg-hallway-15-24
     direction: SOUTH
-    toTileKey: eg-hallway-6-22
+    toTileKey: eg-hallway-15-25
     doorKey: null
-  - fromTileKey: eg-hallway-6-21
+  - fromTileKey: eg-hallway-15-24
     direction: WEST
-    toTileKey: l-ku-5-21
+    toTileKey: eg-hallway-14-24
     doorKey: null
-  - fromTileKey: eg-hallway-16-21
-    direction: NORTH
-    toTileKey: eg-hallway-16-20
-    doorKey: null
-  - fromTileKey: eg-hallway-16-21
-    direction: SOUTH
-    toTileKey: eg-hallway-16-22
-    doorKey: null
-  - fromTileKey: eg-hallway-23-21
-    direction: NORTH
-    toTileKey: eg-hallway-23-20
-    doorKey: null
-  - fromTileKey: eg-hallway-23-21
+  - fromTileKey: eg-hallway-16-24
     direction: EAST
-    toTileKey: eg-hallway-24-21
+    toTileKey: eg-hallway-17-24
     doorKey: null
-  - fromTileKey: eg-hallway-23-21
+  - fromTileKey: eg-hallway-16-24
     direction: SOUTH
-    toTileKey: psychologin-23-22
+    toTileKey: eg-u26-16-25
     doorKey: null
-  - fromTileKey: eg-hallway-24-21
-    direction: NORTH
-    toTileKey: eg-hallway-24-20
-    doorKey: null
-  - fromTileKey: eg-hallway-24-21
-    direction: EAST
-    toTileKey: eg-hallway-25-21
-    doorKey: null
-  - fromTileKey: eg-hallway-24-21
-    direction: SOUTH
-    toTileKey: eg-u12-24-22
-    doorKey: null
-  - fromTileKey: eg-hallway-24-21
+  - fromTileKey: eg-hallway-16-24
     direction: WEST
-    toTileKey: eg-hallway-23-21
+    toTileKey: eg-hallway-15-24
     doorKey: null
-  - fromTileKey: eg-hallway-25-21
-    direction: NORTH
-    toTileKey: eg-hallway-25-20
-    doorKey: null
-  - fromTileKey: eg-hallway-25-21
+  - fromTileKey: eg-hallway-17-24
     direction: EAST
-    toTileKey: eg-hallway-26-21
+    toTileKey: eg-hallway-18-24
     doorKey: null
-  - fromTileKey: eg-hallway-25-21
+  - fromTileKey: eg-hallway-17-24
+    direction: NORTH
+    toTileKey: eg-u16-17-23
+    doorKey: null
+  - fromTileKey: eg-hallway-17-24
     direction: WEST
-    toTileKey: eg-hallway-24-21
+    toTileKey: eg-hallway-16-24
     doorKey: null
-  - fromTileKey: eg-hallway-26-21
-    direction: NORTH
-    toTileKey: eg-hallway-26-20
-    doorKey: null
-  - fromTileKey: eg-hallway-26-21
+  - fromTileKey: eg-hallway-18-24
     direction: EAST
-    toTileKey: eg-hallway-27-21
+    toTileKey: eg-hallway-19-24
     doorKey: null
-  - fromTileKey: eg-hallway-26-21
+  - fromTileKey: eg-hallway-18-24
+    direction: WEST
+    toTileKey: eg-hallway-17-24
+    doorKey: null
+  - fromTileKey: eg-hallway-19-24
+    direction: EAST
+    toTileKey: eg-hallway-20-24
+    doorKey: null
+  - fromTileKey: eg-hallway-19-24
+    direction: NORTH
+    toTileKey: eg-u17-19-23
+    doorKey: null
+  - fromTileKey: eg-hallway-19-24
+    direction: WEST
+    toTileKey: eg-hallway-18-24
+    doorKey: null
+  - fromTileKey: eg-hallway-20-24
+    direction: EAST
+    toTileKey: eg-hallway-21-24
+    doorKey: null
+  - fromTileKey: eg-hallway-20-24
+    direction: NORTH
+    toTileKey: eg-u19-20-23
+    doorKey: null
+  - fromTileKey: eg-hallway-20-24
+    direction: WEST
+    toTileKey: eg-hallway-19-24
+    doorKey: null
+  - fromTileKey: eg-hallway-21-24
+    direction: EAST
+    toTileKey: eg-hallway-22-24
+    doorKey: null
+  - fromTileKey: eg-hallway-21-24
+    direction: NORTH
+    toTileKey: eg-u18-21-23
+    doorKey: null
+  - fromTileKey: eg-hallway-21-24
     direction: SOUTH
-    toTileKey: eg-hallway-26-22
+    toTileKey: eg-u22-21-25
     doorKey: null
-  - fromTileKey: eg-hallway-26-21
+  - fromTileKey: eg-hallway-21-24
     direction: WEST
-    toTileKey: eg-hallway-25-21
+    toTileKey: eg-hallway-20-24
     doorKey: null
-  - fromTileKey: eg-hallway-27-21
-    direction: NORTH
-    toTileKey: eg-hallway-27-20
-    doorKey: null
-  - fromTileKey: eg-hallway-27-21
+  - fromTileKey: eg-hallway-22-24
     direction: EAST
-    toTileKey: eg-hallway-28-21
+    toTileKey: eg-u21-23-24
     doorKey: null
-  - fromTileKey: eg-hallway-27-21
+  - fromTileKey: eg-hallway-22-24
+    direction: NORTH
+    toTileKey: eg-hallway-22-23
+    doorKey: null
+  - fromTileKey: eg-hallway-22-24
     direction: SOUTH
-    toTileKey: eg-hallway-27-22
+    toTileKey: eg-hallway-22-25
     doorKey: null
-  - fromTileKey: eg-hallway-27-21
+  - fromTileKey: eg-hallway-22-24
     direction: WEST
-    toTileKey: eg-hallway-26-21
+    toTileKey: eg-hallway-21-24
     doorKey: null
-  - fromTileKey: eg-hallway-28-21
-    direction: NORTH
-    toTileKey: eg-hallway-28-20
-    doorKey: null
-  - fromTileKey: eg-hallway-28-21
+  - fromTileKey: eg-hallway-24-24
     direction: EAST
-    toTileKey: eg-hallway-29-21
-    doorKey: null
-  - fromTileKey: eg-hallway-28-21
-    direction: SOUTH
-    toTileKey: eg-hallway-28-22
-    doorKey: null
-  - fromTileKey: eg-hallway-28-21
-    direction: WEST
-    toTileKey: eg-hallway-27-21
-    doorKey: null
-  - fromTileKey: eg-hallway-29-21
-    direction: NORTH
-    toTileKey: eg-hallway-29-20
-    doorKey: null
-  - fromTileKey: eg-hallway-29-21
-    direction: EAST
-    toTileKey: eg-hallway-30-21
-    doorKey: null
-  - fromTileKey: eg-hallway-29-21
-    direction: SOUTH
-    toTileKey: eg-hallway-29-22
-    doorKey: null
-  - fromTileKey: eg-hallway-29-21
-    direction: WEST
-    toTileKey: eg-hallway-28-21
-    doorKey: null
-  - fromTileKey: eg-hallway-30-21
-    direction: NORTH
-    toTileKey: eg-hallway-30-20
-    doorKey: null
-  - fromTileKey: eg-hallway-30-21
-    direction: EAST
-    toTileKey: eg-hallway-31-21
-    doorKey: null
-  - fromTileKey: eg-hallway-30-21
-    direction: SOUTH
-    toTileKey: eg-hallway-30-22
-    doorKey: null
-  - fromTileKey: eg-hallway-30-21
-    direction: WEST
-    toTileKey: eg-hallway-29-21
-    doorKey: null
-  - fromTileKey: eg-hallway-31-21
-    direction: NORTH
-    toTileKey: eg-hallway-31-20
-    doorKey: null
-  - fromTileKey: eg-hallway-31-21
-    direction: EAST
-    toTileKey: konferenzsaal-31-22
-    doorKey: null
-  - fromTileKey: eg-hallway-31-21
-    direction: SOUTH
-    toTileKey: konferenzsaal-31-22
-    doorKey: null
-  - fromTileKey: eg-hallway-31-21
-    direction: WEST
-    toTileKey: eg-hallway-30-21
-    doorKey: null
-  - fromTileKey: eg-hallway-37-21
-    direction: NORTH
-    toTileKey: eg-hallway-37-20
-    doorKey: null
-  - fromTileKey: eg-hallway-37-21
-    direction: EAST
-    toTileKey: eg-hallway-38-21
-    doorKey: null
-  - fromTileKey: eg-hallway-37-21
-    direction: SOUTH
-    toTileKey: eg-hallway-37-22
-    doorKey: null
-  - fromTileKey: eg-hallway-37-21
-    direction: WEST
-    toTileKey: l-s2-36-21
-    doorKey: null
-  - fromTileKey: eg-hallway-38-21
-    direction: NORTH
-    toTileKey: eg-hallway-38-20
-    doorKey: null
-  - fromTileKey: eg-hallway-38-21
-    direction: EAST
-    toTileKey: admin-39-21
-    doorKey: null
-  - fromTileKey: eg-hallway-38-21
-    direction: SOUTH
-    toTileKey: eg-hallway-38-22
-    doorKey: null
-  - fromTileKey: eg-hallway-38-21
-    direction: WEST
-    toTileKey: eg-hallway-37-21
-    doorKey: null
-  - fromTileKey: eg-hallway-6-22
-    direction: NORTH
-    toTileKey: eg-hallway-6-21
-    doorKey: null
-  - fromTileKey: eg-hallway-16-22
-    direction: NORTH
-    toTileKey: eg-hallway-16-21
-    doorKey: null
-  - fromTileKey: eg-hallway-26-22
-    direction: NORTH
-    toTileKey: eg-hallway-26-21
-    doorKey: null
-  - fromTileKey: eg-hallway-26-22
-    direction: EAST
-    toTileKey: eg-hallway-27-22
-    doorKey: null
-  - fromTileKey: eg-hallway-26-22
-    direction: SOUTH
-    toTileKey: eg-hallway-26-23
-    doorKey: null
-  - fromTileKey: eg-hallway-27-22
-    direction: NORTH
-    toTileKey: eg-hallway-27-21
-    doorKey: null
-  - fromTileKey: eg-hallway-27-22
-    direction: EAST
-    toTileKey: eg-hallway-28-22
-    doorKey: null
-  - fromTileKey: eg-hallway-27-22
-    direction: SOUTH
-    toTileKey: eg-hallway-27-23
-    doorKey: null
-  - fromTileKey: eg-hallway-27-22
-    direction: WEST
-    toTileKey: eg-hallway-26-22
-    doorKey: null
-  - fromTileKey: eg-hallway-28-22
-    direction: NORTH
-    toTileKey: eg-hallway-28-21
-    doorKey: null
-  - fromTileKey: eg-hallway-28-22
-    direction: EAST
-    toTileKey: eg-hallway-29-22
-    doorKey: null
-  - fromTileKey: eg-hallway-28-22
-    direction: SOUTH
-    toTileKey: eg-hallway-28-23
-    doorKey: null
-  - fromTileKey: eg-hallway-28-22
-    direction: WEST
-    toTileKey: eg-hallway-27-22
-    doorKey: null
-  - fromTileKey: eg-hallway-29-22
-    direction: NORTH
-    toTileKey: eg-hallway-29-21
-    doorKey: null
-  - fromTileKey: eg-hallway-29-22
-    direction: EAST
-    toTileKey: eg-hallway-30-22
-    doorKey: null
-  - fromTileKey: eg-hallway-29-22
-    direction: SOUTH
-    toTileKey: eg-hallway-29-23
-    doorKey: null
-  - fromTileKey: eg-hallway-29-22
-    direction: WEST
-    toTileKey: eg-hallway-28-22
-    doorKey: null
-  - fromTileKey: eg-hallway-30-22
-    direction: NORTH
-    toTileKey: eg-hallway-30-21
-    doorKey: null
-  - fromTileKey: eg-hallway-30-22
-    direction: WEST
-    toTileKey: eg-hallway-29-22
-    doorKey: null
-  - fromTileKey: eg-hallway-37-22
-    direction: NORTH
-    toTileKey: eg-hallway-37-21
-    doorKey: null
-  - fromTileKey: eg-hallway-37-22
-    direction: EAST
-    toTileKey: eg-hallway-38-22
-    doorKey: null
-  - fromTileKey: eg-hallway-38-22
-    direction: NORTH
-    toTileKey: eg-hallway-38-21
-    doorKey: null
-  - fromTileKey: eg-hallway-38-22
-    direction: EAST
-    toTileKey: wv-39-22
-    doorKey: null
-  - fromTileKey: eg-hallway-38-22
-    direction: WEST
-    toTileKey: eg-hallway-37-22
-    doorKey: null
-  - fromTileKey: eg-hallway-25-23
-    direction: EAST
-    toTileKey: eg-hallway-26-23
-    doorKey: null
-  - fromTileKey: eg-hallway-25-23
-    direction: SOUTH
     toTileKey: eg-hallway-25-24
     doorKey: null
-  - fromTileKey: eg-hallway-26-23
+  - fromTileKey: eg-hallway-24-24
     direction: NORTH
-    toTileKey: eg-hallway-26-22
+    toTileKey: eg-hallway-24-23
     doorKey: null
-  - fromTileKey: eg-hallway-26-23
-    direction: EAST
-    toTileKey: eg-hallway-27-23
-    doorKey: null
-  - fromTileKey: eg-hallway-26-23
-    direction: WEST
-    toTileKey: eg-hallway-25-23
-    doorKey: null
-  - fromTileKey: eg-hallway-27-23
-    direction: NORTH
-    toTileKey: eg-hallway-27-22
-    doorKey: null
-  - fromTileKey: eg-hallway-27-23
-    direction: EAST
-    toTileKey: eg-hallway-28-23
-    doorKey: null
-  - fromTileKey: eg-hallway-27-23
+  - fromTileKey: eg-hallway-24-24
     direction: SOUTH
-    toTileKey: eg-u13-27-24
-    doorKey: null
-  - fromTileKey: eg-hallway-27-23
-    direction: WEST
-    toTileKey: eg-hallway-26-23
-    doorKey: null
-  - fromTileKey: eg-hallway-28-23
-    direction: NORTH
-    toTileKey: eg-hallway-28-22
-    doorKey: null
-  - fromTileKey: eg-hallway-28-23
-    direction: EAST
-    toTileKey: eg-hallway-29-23
-    doorKey: null
-  - fromTileKey: eg-hallway-28-23
-    direction: WEST
-    toTileKey: eg-hallway-27-23
-    doorKey: null
-  - fromTileKey: eg-hallway-29-23
-    direction: NORTH
-    toTileKey: eg-hallway-29-22
-    doorKey: null
-  - fromTileKey: eg-hallway-29-23
-    direction: WEST
-    toTileKey: eg-hallway-28-23
-    doorKey: null
-  - fromTileKey: eg-hallway-25-24
-    direction: NORTH
-    toTileKey: eg-hallway-25-23
+    toTileKey: eg-u27-24-26
     doorKey: null
   - fromTileKey: eg-hallway-25-24
     direction: SOUTH
     toTileKey: eg-hallway-25-25
     doorKey: null
-  - fromTileKey: eg-hallway-23-25
-    direction: EAST
-    toTileKey: eg-hallway-24-25
-    doorKey: null
-  - fromTileKey: eg-hallway-23-25
-    direction: SOUTH
-    toTileKey: eg-hallway-23-26
-    doorKey: null
-  - fromTileKey: eg-hallway-24-25
-    direction: EAST
-    toTileKey: eg-hallway-25-25
-    doorKey: null
-  - fromTileKey: eg-hallway-24-25
-    direction: SOUTH
-    toTileKey: eg-hallway-24-26
-    doorKey: null
-  - fromTileKey: eg-hallway-24-25
+  - fromTileKey: eg-hallway-25-24
     direction: WEST
-    toTileKey: eg-hallway-23-25
+    toTileKey: eg-hallway-24-24
+    doorKey: null
+  - fromTileKey: eg-hallway-15-25
+    direction: EAST
+    toTileKey: eg-u26-16-25
+    doorKey: null
+  - fromTileKey: eg-hallway-15-25
+    direction: NORTH
+    toTileKey: eg-hallway-15-24
+    doorKey: null
+  - fromTileKey: eg-hallway-15-25
+    direction: SOUTH
+    toTileKey: eg-hallway-15-26
+    doorKey: null
+  - fromTileKey: eg-hallway-22-25
+    direction: NORTH
+    toTileKey: eg-hallway-22-24
+    doorKey: null
+  - fromTileKey: eg-hallway-25-25
+    direction: EAST
+    toTileKey: eg-hallway-26-25
     doorKey: null
   - fromTileKey: eg-hallway-25-25
     direction: NORTH
     toTileKey: eg-hallway-25-24
     doorKey: null
   - fromTileKey: eg-hallway-25-25
-    direction: EAST
-    toTileKey: eg-u13-27-24
-    doorKey: null
-  - fromTileKey: eg-hallway-25-25
     direction: SOUTH
-    toTileKey: eg-u20-25-26
+    toTileKey: eg-u30-25-27
     doorKey: null
-  - fromTileKey: eg-hallway-25-25
-    direction: WEST
-    toTileKey: eg-hallway-24-25
+  - fromTileKey: eg-hallway-26-25
+    direction: NORTH
+    toTileKey: eg-u20-25-23
     doorKey: null
-  - fromTileKey: eg-hallway-22-26
-    direction: EAST
-    toTileKey: eg-hallway-23-26
-    doorKey: null
-  - fromTileKey: eg-hallway-22-26
+  - fromTileKey: eg-hallway-26-25
     direction: SOUTH
-    toTileKey: eg-hallway-22-27
+    toTileKey: eg-hallway-26-26
     doorKey: null
-  - fromTileKey: eg-hallway-23-26
-    direction: NORTH
-    toTileKey: eg-hallway-23-25
-    doorKey: null
-  - fromTileKey: eg-hallway-23-26
-    direction: EAST
-    toTileKey: eg-hallway-24-26
-    doorKey: null
-  - fromTileKey: eg-hallway-23-26
+  - fromTileKey: eg-hallway-26-25
     direction: WEST
-    toTileKey: eg-hallway-22-26
+    toTileKey: eg-hallway-25-25
     doorKey: null
-  - fromTileKey: eg-hallway-24-26
+  - fromTileKey: eg-hallway-15-26
+    direction: EAST
+    toTileKey: eg-u29-16-26
+    doorKey: null
+  - fromTileKey: eg-hallway-15-26
     direction: NORTH
-    toTileKey: eg-hallway-24-25
+    toTileKey: eg-hallway-15-25
     doorKey: null
-  - fromTileKey: eg-hallway-24-26
+  - fromTileKey: eg-hallway-15-26
     direction: SOUTH
-    toTileKey: eg-hallway-24-27
-    doorKey: null
-  - fromTileKey: eg-hallway-24-26
-    direction: WEST
-    toTileKey: eg-hallway-23-26
-    doorKey: null
-  - fromTileKey: eg-hallway-14-27
-    direction: NORTH
-    toTileKey: eg-u14-14-26
-    doorKey: null
-  - fromTileKey: eg-hallway-14-27
-    direction: EAST
     toTileKey: eg-hallway-15-27
     doorKey: null
-  - fromTileKey: eg-hallway-15-27
+  - fromTileKey: eg-hallway-15-26
+    direction: WEST
+    toTileKey: eg-u25-12-25
+    doorKey: null
+  - fromTileKey: eg-hallway-26-26
+    direction: EAST
+    toTileKey: eg-hallway-27-26
+    doorKey: null
+  - fromTileKey: eg-hallway-26-26
     direction: NORTH
-    toTileKey: eg-u15-15-26
+    toTileKey: eg-hallway-26-25
+    doorKey: null
+  - fromTileKey: eg-hallway-26-26
+    direction: SOUTH
+    toTileKey: eg-u34-26-28
+    doorKey: null
+  - fromTileKey: eg-hallway-27-26
+    direction: EAST
+    toTileKey: eg-u28-28-26
+    doorKey: null
+  - fromTileKey: eg-hallway-27-26
+    direction: NORTH
+    toTileKey: eg-u24-27-25
+    doorKey: null
+  - fromTileKey: eg-hallway-27-26
+    direction: SOUTH
+    toTileKey: eg-hallway-27-27
+    doorKey: null
+  - fromTileKey: eg-hallway-27-26
+    direction: WEST
+    toTileKey: eg-hallway-26-26
     doorKey: null
   - fromTileKey: eg-hallway-15-27
-    direction: EAST
-    toTileKey: eg-hallway-16-27
+    direction: NORTH
+    toTileKey: eg-hallway-15-26
     doorKey: null
   - fromTileKey: eg-hallway-15-27
     direction: SOUTH
     toTileKey: eg-hallway-15-28
     doorKey: null
-  - fromTileKey: eg-hallway-15-27
-    direction: WEST
-    toTileKey: eg-hallway-14-27
-    doorKey: null
-  - fromTileKey: eg-hallway-16-27
+  - fromTileKey: eg-hallway-27-27
     direction: EAST
-    toTileKey: eg-hallway-17-27
+    toTileKey: eg-hallway-28-27
     doorKey: null
-  - fromTileKey: eg-hallway-16-27
+  - fromTileKey: eg-hallway-27-27
+    direction: NORTH
+    toTileKey: eg-hallway-27-26
+    doorKey: null
+  - fromTileKey: eg-hallway-27-27
     direction: SOUTH
-    toTileKey: eg-u26-16-28
+    toTileKey: eg-u35-27-29
     doorKey: null
-  - fromTileKey: eg-hallway-16-27
-    direction: WEST
-    toTileKey: eg-hallway-15-27
-    doorKey: null
-  - fromTileKey: eg-hallway-17-27
+  - fromTileKey: eg-hallway-28-27
     direction: NORTH
-    toTileKey: eg-u16-17-26
+    toTileKey: eg-u28-28-26
     doorKey: null
-  - fromTileKey: eg-hallway-17-27
-    direction: EAST
-    toTileKey: eg-hallway-18-27
-    doorKey: null
-  - fromTileKey: eg-hallway-17-27
-    direction: WEST
-    toTileKey: eg-hallway-16-27
-    doorKey: null
-  - fromTileKey: eg-hallway-18-27
-    direction: EAST
-    toTileKey: eg-hallway-19-27
-    doorKey: null
-  - fromTileKey: eg-hallway-18-27
-    direction: WEST
-    toTileKey: eg-hallway-17-27
-    doorKey: null
-  - fromTileKey: eg-hallway-19-27
-    direction: NORTH
-    toTileKey: eg-u17-19-26
-    doorKey: null
-  - fromTileKey: eg-hallway-19-27
-    direction: EAST
-    toTileKey: eg-hallway-20-27
-    doorKey: null
-  - fromTileKey: eg-hallway-19-27
-    direction: WEST
-    toTileKey: eg-hallway-18-27
-    doorKey: null
-  - fromTileKey: eg-hallway-20-27
-    direction: NORTH
-    toTileKey: eg-u19-20-26
-    doorKey: null
-  - fromTileKey: eg-hallway-20-27
-    direction: EAST
-    toTileKey: eg-hallway-21-27
-    doorKey: null
-  - fromTileKey: eg-hallway-20-27
-    direction: WEST
-    toTileKey: eg-hallway-19-27
-    doorKey: null
-  - fromTileKey: eg-hallway-21-27
-    direction: NORTH
-    toTileKey: eg-u18-21-26
-    doorKey: null
-  - fromTileKey: eg-hallway-21-27
-    direction: EAST
-    toTileKey: eg-hallway-22-27
-    doorKey: null
-  - fromTileKey: eg-hallway-21-27
+  - fromTileKey: eg-hallway-28-27
     direction: SOUTH
-    toTileKey: eg-u22-21-28
+    toTileKey: eg-hallway-28-28
     doorKey: null
-  - fromTileKey: eg-hallway-21-27
+  - fromTileKey: eg-hallway-28-27
     direction: WEST
-    toTileKey: eg-hallway-20-27
+    toTileKey: eg-hallway-27-27
     doorKey: null
-  - fromTileKey: eg-hallway-22-27
-    direction: NORTH
-    toTileKey: eg-hallway-22-26
-    doorKey: null
-  - fromTileKey: eg-hallway-22-27
+  - fromTileKey: eg-hallway-15-28
     direction: EAST
-    toTileKey: eg-u21-22-28
-    doorKey: null
-  - fromTileKey: eg-hallway-22-27
-    direction: SOUTH
-    toTileKey: eg-u21-22-28
-    doorKey: null
-  - fromTileKey: eg-hallway-22-27
-    direction: WEST
-    toTileKey: eg-hallway-21-27
-    doorKey: null
-  - fromTileKey: eg-hallway-24-27
-    direction: NORTH
-    toTileKey: eg-hallway-24-26
-    doorKey: null
-  - fromTileKey: eg-hallway-24-27
-    direction: EAST
-    toTileKey: eg-hallway-25-27
-    doorKey: null
-  - fromTileKey: eg-hallway-24-27
-    direction: SOUTH
-    toTileKey: eg-u27-24-28
-    doorKey: null
-  - fromTileKey: eg-hallway-25-27
-    direction: SOUTH
-    toTileKey: eg-hallway-25-28
-    doorKey: null
-  - fromTileKey: eg-hallway-25-27
-    direction: WEST
-    toTileKey: eg-hallway-24-27
+    toTileKey: eg-u33-16-27
     doorKey: null
   - fromTileKey: eg-hallway-15-28
     direction: NORTH
     toTileKey: eg-hallway-15-27
-    doorKey: null
-  - fromTileKey: eg-hallway-15-28
-    direction: EAST
-    toTileKey: eg-u26-16-28
     doorKey: null
   - fromTileKey: eg-hallway-15-28
     direction: SOUTH
     toTileKey: eg-hallway-15-29
     doorKey: null
-  - fromTileKey: eg-hallway-25-28
-    direction: NORTH
-    toTileKey: eg-hallway-25-27
-    doorKey: null
-  - fromTileKey: eg-hallway-25-28
-    direction: EAST
-    toTileKey: eg-hallway-26-28
-    doorKey: null
-  - fromTileKey: eg-hallway-25-28
-    direction: SOUTH
-    toTileKey: eg-u30-25-29
-    doorKey: null
-  - fromTileKey: eg-hallway-26-28
-    direction: NORTH
-    toTileKey: eg-u20-25-26
-    doorKey: null
-  - fromTileKey: eg-hallway-26-28
-    direction: SOUTH
-    toTileKey: eg-hallway-26-29
-    doorKey: null
-  - fromTileKey: eg-hallway-26-28
+  - fromTileKey: eg-hallway-15-28
     direction: WEST
-    toTileKey: eg-hallway-25-28
+    toTileKey: eg-u31-12-27
+    doorKey: null
+  - fromTileKey: eg-hallway-28-28
+    direction: EAST
+    toTileKey: eg-hallway-29-28
+    doorKey: null
+  - fromTileKey: eg-hallway-28-28
+    direction: NORTH
+    toTileKey: eg-hallway-28-27
+    doorKey: null
+  - fromTileKey: eg-hallway-28-28
+    direction: WEST
+    toTileKey: eg-u35-27-29
+    doorKey: null
+  - fromTileKey: eg-hallway-29-28
+    direction: NORTH
+    toTileKey: eg-u32-29-27
+    doorKey: null
+  - fromTileKey: eg-hallway-29-28
+    direction: SOUTH
+    toTileKey: eg-hallway-29-29
+    doorKey: null
+  - fromTileKey: eg-hallway-29-28
+    direction: WEST
+    toTileKey: eg-hallway-28-28
     doorKey: null
   - fromTileKey: eg-hallway-15-29
     direction: NORTH
     toTileKey: eg-hallway-15-28
     doorKey: null
   - fromTileKey: eg-hallway-15-29
-    direction: EAST
-    toTileKey: eg-u29-16-29
-    doorKey: null
-  - fromTileKey: eg-hallway-15-29
     direction: SOUTH
     toTileKey: eg-hallway-15-30
     doorKey: null
-  - fromTileKey: eg-hallway-15-29
-    direction: WEST
-    toTileKey: eg-u25-14-29
-    doorKey: null
-  - fromTileKey: eg-hallway-26-29
-    direction: NORTH
-    toTileKey: eg-hallway-26-28
-    doorKey: null
-  - fromTileKey: eg-hallway-26-29
+  - fromTileKey: eg-hallway-29-29
     direction: EAST
-    toTileKey: eg-hallway-27-29
+    toTileKey: eg-hallway-30-29
     doorKey: null
-  - fromTileKey: eg-hallway-26-29
-    direction: SOUTH
-    toTileKey: eg-u34-26-30
-    doorKey: null
-  - fromTileKey: eg-hallway-27-29
+  - fromTileKey: eg-hallway-29-29
     direction: NORTH
-    toTileKey: eg-u24-27-28
+    toTileKey: eg-hallway-29-28
     doorKey: null
-  - fromTileKey: eg-hallway-27-29
-    direction: EAST
-    toTileKey: eg-u28-28-29
-    doorKey: null
-  - fromTileKey: eg-hallway-27-29
+  - fromTileKey: eg-hallway-29-29
     direction: SOUTH
-    toTileKey: eg-hallway-27-30
+    toTileKey: eg-u37-28-29
     doorKey: null
-  - fromTileKey: eg-hallway-27-29
+  - fromTileKey: eg-hallway-30-29
     direction: WEST
-    toTileKey: eg-hallway-26-29
+    toTileKey: eg-hallway-29-29
     doorKey: null
   - fromTileKey: eg-hallway-15-30
     direction: NORTH
@@ -3527,69 +3194,21 @@ rooms:
     direction: SOUTH
     toTileKey: eg-hallway-15-31
     doorKey: null
-  - fromTileKey: eg-hallway-27-30
-    direction: NORTH
-    toTileKey: eg-hallway-27-29
-    doorKey: null
-  - fromTileKey: eg-hallway-27-30
-    direction: EAST
-    toTileKey: eg-hallway-28-30
-    doorKey: null
-  - fromTileKey: eg-hallway-27-30
-    direction: SOUTH
-    toTileKey: eg-u35-27-31
-    doorKey: null
-  - fromTileKey: eg-hallway-28-30
-    direction: NORTH
-    toTileKey: eg-u28-28-29
-    doorKey: null
-  - fromTileKey: eg-hallway-28-30
-    direction: SOUTH
-    toTileKey: eg-hallway-28-31
-    doorKey: null
-  - fromTileKey: eg-hallway-28-30
+  - fromTileKey: eg-hallway-15-30
     direction: WEST
-    toTileKey: eg-hallway-27-30
+    toTileKey: eg-u38-14-32
+    doorKey: null
+  - fromTileKey: eg-hallway-15-31
+    direction: EAST
+    toTileKey: eg-u36-16-29
     doorKey: null
   - fromTileKey: eg-hallway-15-31
     direction: NORTH
     toTileKey: eg-hallway-15-30
     doorKey: null
   - fromTileKey: eg-hallway-15-31
-    direction: EAST
-    toTileKey: eg-u33-16-31
-    doorKey: null
-  - fromTileKey: eg-hallway-15-31
     direction: SOUTH
     toTileKey: eg-hallway-15-32
-    doorKey: null
-  - fromTileKey: eg-hallway-15-31
-    direction: WEST
-    toTileKey: eg-u31-14-31
-    doorKey: null
-  - fromTileKey: eg-hallway-28-31
-    direction: NORTH
-    toTileKey: eg-hallway-28-30
-    doorKey: null
-  - fromTileKey: eg-hallway-28-31
-    direction: EAST
-    toTileKey: eg-hallway-29-31
-    doorKey: null
-  - fromTileKey: eg-hallway-28-31
-    direction: WEST
-    toTileKey: eg-u35-27-31
-    doorKey: null
-  - fromTileKey: eg-hallway-29-31
-    direction: NORTH
-    toTileKey: eg-u32-29-30
-    doorKey: null
-  - fromTileKey: eg-hallway-29-31
-    direction: SOUTH
-    toTileKey: eg-hallway-29-32
-    doorKey: null
-  - fromTileKey: eg-hallway-29-31
-    direction: WEST
-    toTileKey: eg-hallway-28-31
     doorKey: null
   - fromTileKey: eg-hallway-15-32
     direction: NORTH
@@ -3599,21 +3218,17 @@ rooms:
     direction: SOUTH
     toTileKey: eg-hallway-15-33
     doorKey: null
-  - fromTileKey: eg-hallway-29-32
-    direction: NORTH
-    toTileKey: eg-hallway-29-31
-    doorKey: null
-  - fromTileKey: eg-hallway-29-32
+  - fromTileKey: eg-hallway-14-33
     direction: EAST
-    toTileKey: eg-hallway-30-32
+    toTileKey: eg-hallway-15-33
     doorKey: null
-  - fromTileKey: eg-hallway-29-32
+  - fromTileKey: eg-hallway-14-33
     direction: SOUTH
-    toTileKey: eg-u37-29-33
+    toTileKey: eg-hallway-14-34
     doorKey: null
-  - fromTileKey: eg-hallway-30-32
-    direction: WEST
-    toTileKey: eg-hallway-29-32
+  - fromTileKey: eg-hallway-15-33
+    direction: EAST
+    toTileKey: eg-u39-16-32
     doorKey: null
   - fromTileKey: eg-hallway-15-33
     direction: NORTH
@@ -3621,71 +3236,19 @@ rooms:
     doorKey: null
   - fromTileKey: eg-hallway-15-33
     direction: SOUTH
-    toTileKey: eg-hallway-15-34
+    toTileKey: eg-u40-15-34
     doorKey: null
   - fromTileKey: eg-hallway-15-33
     direction: WEST
-    toTileKey: eg-u38-14-33
+    toTileKey: eg-hallway-14-33
     doorKey: null
-  - fromTileKey: eg-hallway-15-34
+  - fromTileKey: eg-hallway-14-34
     direction: NORTH
-    toTileKey: eg-hallway-15-33
+    toTileKey: eg-hallway-14-33
     doorKey: null
-  - fromTileKey: eg-hallway-15-34
-    direction: EAST
-    toTileKey: eg-u36-16-34
-    doorKey: null
-  - fromTileKey: eg-hallway-15-34
-    direction: SOUTH
-    toTileKey: eg-hallway-15-35
-    doorKey: null
-  - fromTileKey: eg-hallway-15-35
-    direction: NORTH
-    toTileKey: eg-hallway-15-34
-    doorKey: null
-  - fromTileKey: eg-hallway-15-35
-    direction: SOUTH
-    toTileKey: eg-hallway-15-36
-    doorKey: null
-  - fromTileKey: eg-hallway-14-36
-    direction: EAST
-    toTileKey: eg-hallway-15-36
-    doorKey: null
-  - fromTileKey: eg-hallway-14-36
-    direction: SOUTH
-    toTileKey: eg-hallway-14-37
-    doorKey: null
-  - fromTileKey: eg-hallway-15-36
-    direction: NORTH
-    toTileKey: eg-hallway-15-35
-    doorKey: null
-  - fromTileKey: eg-hallway-15-36
-    direction: EAST
-    toTileKey: eg-u39-16-36
-    doorKey: null
-  - fromTileKey: eg-hallway-15-36
-    direction: SOUTH
-    toTileKey: eg-u40-15-37
-    doorKey: null
-  - fromTileKey: eg-hallway-15-36
+  - fromTileKey: eg-hallway-14-34
     direction: WEST
-    toTileKey: eg-hallway-14-36
-    doorKey: null
-  - fromTileKey: eg-hallway-14-37
-    direction: NORTH
-    toTileKey: eg-hallway-14-36
-    doorKey: null
-  - fromTileKey: eg-hallway-14-37
-    direction: WEST
-    toTileKey: eg-u41-13-37
-    doorKey: null
-  - fromTileKey: eg-hallway-29-23
-    direction: SOUTH
-    toTileKey: main-hall-29-24
-    doorKey: null
-  - fromTileKey: main-hall-1-0
-    direction: WEST
-    toTileKey: main-hall-0-0
+    toTileKey: eg-u41-13-35
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -3896,11 +3459,6 @@ rooms:
     description: none
   - key: og-hallway-31-2
     x: 31
-    y: 2
-    z: 1
-    description: none
-  - key: og-hallway-32-2
-    x: 32
     y: 2
     z: 1
     description: none
@@ -4509,19 +4067,11 @@ rooms:
     doorKey: null
   - fromTileKey: og-hallway-31-2
     direction: EAST
-    toTileKey: og-hallway-32-2
+    toTileKey: og-main-hall-32-2
     doorKey: null
   - fromTileKey: og-hallway-31-2
     direction: WEST
     toTileKey: og-hallway-30-2
-    doorKey: null
-  - fromTileKey: og-hallway-32-2
-    direction: EAST
-    toTileKey: og-hallway-33-2
-    doorKey: null
-  - fromTileKey: og-hallway-32-2
-    direction: WEST
-    toTileKey: og-hallway-31-2
     doorKey: null
   - fromTileKey: og-hallway-33-2
     direction: NORTH
@@ -4533,7 +4083,7 @@ rooms:
     doorKey: null
   - fromTileKey: og-hallway-33-2
     direction: WEST
-    toTileKey: og-hallway-32-2
+    toTileKey: og-main-hall-32-2
     doorKey: null
   - fromTileKey: og-hallway-34-2
     direction: EAST
@@ -4838,15 +4388,19 @@ rooms:
   name: Admin
   description: Admin - Ad
   tiles:
-  - key: admin-39-21
+  - key: admin-39-20
     x: 39
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: admin-39-21
+  - fromTileKey: admin-39-20
+    direction: NORTH
+    toTileKey: eg-hallway-39-19
+    doorKey: null
+  - fromTileKey: admin-39-20
     direction: WEST
-    toTileKey: eg-hallway-38-21
+    toTileKey: wv-38-20
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -4855,15 +4409,15 @@ rooms:
   name: Archiv
   description: Archiv - Ar
   tiles:
-  - key: archiv-41-21
+  - key: archiv-41-20
     x: 41
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: archiv-41-21
+  - fromTileKey: archiv-41-20
     direction: NORTH
-    toTileKey: eg-hallway-41-20
+    toTileKey: eg-hallway-41-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -4889,15 +4443,15 @@ rooms:
   name: Besprechung
   description: Besprechung - Besp
   tiles:
-  - key: besprechung-44-19
+  - key: besprechung-44-18
     x: 44
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: besprechung-44-19
+  - fromTileKey: besprechung-44-18
     direction: SOUTH
-    toTileKey: eg-hallway-44-20
+    toTileKey: eg-hallway-44-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -4906,14 +4460,14 @@ rooms:
   name: CAD
   description: CAD - CAD
   tiles:
-  - key: cad-34-18
+  - key: cad-34-17
     x: 34
-    y: 18
+    y: 17
     z: 0
     description: none
   connections:
-  - fromTileKey: cad-34-18
-    direction: EAST
+  - fromTileKey: cad-34-17
+    direction: SOUTH
     toTileKey: eg-hallway-35-18
     doorKey: null
   objectKeys: []
@@ -4923,19 +4477,15 @@ rooms:
   name: Café
   description: Café - Cafe
   tiles:
-  - key: cafe-31-19
+  - key: cafe-31-18
     x: 31
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: cafe-31-19
+  - fromTileKey: cafe-31-18
     direction: SOUTH
-    toTileKey: eg-hallway-31-20
-    doorKey: null
-  - fromTileKey: cafe-31-19
-    direction: WEST
-    toTileKey: eg-hallway-28-18
+    toTileKey: eg-hallway-31-19
     doorKey: null
   objectKeys:
   - coffee-machine
@@ -4946,15 +4496,15 @@ rooms:
   name: EDV1
   description: EDV1 - EDV1
   tiles:
-  - key: edv1-20-21
+  - key: edv1-20-20
     x: 20
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: edv1-20-21
+  - fromTileKey: edv1-20-20
     direction: NORTH
-    toTileKey: eg-hallway-20-20
+    toTileKey: eg-hallway-20-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -4963,15 +4513,15 @@ rooms:
   name: EDV2
   description: EDV2 - EDV2
   tiles:
-  - key: edv2-18-21
+  - key: edv2-18-20
     x: 18
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: edv2-18-21
+  - fromTileKey: edv2-18-20
     direction: NORTH
-    toTileKey: eg-hallway-18-20
+    toTileKey: eg-hallway-18-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -4980,15 +4530,15 @@ rooms:
   name: EG29
   description: EG29 - 29
   tiles:
-  - key: eg29-10-21
+  - key: eg29-10-20
     x: 10
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: eg29-10-21
+  - fromTileKey: eg29-10-20
     direction: NORTH
-    toTileKey: eg-hallway-10-20
+    toTileKey: eg-hallway-10-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -4997,15 +4547,15 @@ rooms:
   name: EG37
   description: EG37 - EG37
   tiles:
-  - key: eg37-3-21
+  - key: eg37-3-20
     x: 3
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: eg37-3-21
+  - fromTileKey: eg37-3-20
     direction: NORTH
-    toTileKey: eg-hallway-3-20
+    toTileKey: eg-hallway-3-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5014,15 +4564,15 @@ rooms:
   name: Room X1
   description: Room X1 - X1
   tiles:
-  - key: eg-x1-1-21
+  - key: eg-x1-1-20
     x: 1
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-x1-1-21
+  - fromTileKey: eg-x1-1-20
     direction: NORTH
-    toTileKey: eg-hallway-1-20
+    toTileKey: eg-hallway-1-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5150,15 +4700,15 @@ rooms:
   name: EP21
   description: EP21 - EP21
   tiles:
-  - key: ep21-14-18
+  - key: ep21-14-17
     x: 14
-    y: 18
+    y: 17
     z: 0
     description: none
   connections:
-  - fromTileKey: ep21-14-18
+  - fromTileKey: ep21-14-17
     direction: EAST
-    toTileKey: eg-hallway-15-18
+    toTileKey: eg-hallway-15-17
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5167,15 +4717,15 @@ rooms:
   name: EP22
   description: EP22 - EP22
   tiles:
-  - key: ep22-16-18
+  - key: ep22-16-17
     x: 16
-    y: 18
+    y: 17
     z: 0
     description: none
   connections:
-  - fromTileKey: ep22-16-18
+  - fromTileKey: ep22-16-17
     direction: WEST
-    toTileKey: eg-hallway-15-18
+    toTileKey: eg-hallway-15-17
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5375,15 +4925,15 @@ rooms:
   name: GG
   description: GG - GG
   tiles:
-  - key: gg-45-19
+  - key: gg-45-18
     x: 45
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: gg-45-19
+  - fromTileKey: gg-45-18
     direction: SOUTH
-    toTileKey: eg-hallway-45-20
+    toTileKey: eg-hallway-45-19
     doorKey: null
   objectKeys: []
   npcKeys:
@@ -5393,19 +4943,15 @@ rooms:
   name: Konferenzsaal
   description: Konferenzsaal - Konferenzsaal
   tiles:
-  - key: konferenzsaal-31-22
-    x: 31
-    y: 22
+  - key: konferenzsaal-32-20
+    x: 32
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: konferenzsaal-31-22
-    direction: NORTH
-    toTileKey: eg-hallway-31-21
-    doorKey: null
-  - fromTileKey: konferenzsaal-31-22
+  - fromTileKey: konferenzsaal-32-20
     direction: WEST
-    toTileKey: eg-hallway-31-21
+    toTileKey: eg-hallway-31-20
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5414,15 +4960,15 @@ rooms:
   name: Kopier
   description: Kopier - Ko
   tiles:
-  - key: kopier-42-19
+  - key: kopier-42-18
     x: 42
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: kopier-42-19
+  - fromTileKey: kopier-42-18
     direction: SOUTH
-    toTileKey: eg-hallway-42-20
+    toTileKey: eg-hallway-42-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5431,15 +4977,15 @@ rooms:
   name: LB
   description: LB - LB
   tiles:
-  - key: lb-42-21
+  - key: lb-42-20
     x: 42
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: lb-42-21
+  - fromTileKey: lb-42-20
     direction: NORTH
-    toTileKey: eg-hallway-42-20
+    toTileKey: eg-hallway-42-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5448,15 +4994,15 @@ rooms:
   name: Teacher office E1
   description: Teacher office E1 - E1
   tiles:
-  - key: l-e1-39-19
+  - key: l-e1-39-18
     x: 39
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: l-e1-39-19
+  - fromTileKey: l-e1-39-18
     direction: SOUTH
-    toTileKey: eg-hallway-39-20
+    toTileKey: eg-hallway-39-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5465,15 +5011,15 @@ rooms:
   name: Teacher office E2
   description: Teacher office E2 - E2
   tiles:
-  - key: l-e2-40-19
+  - key: l-e2-40-18
     x: 40
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: l-e2-40-19
+  - fromTileKey: l-e2-40-18
     direction: SOUTH
-    toTileKey: eg-hallway-40-20
+    toTileKey: eg-hallway-40-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5482,15 +5028,15 @@ rooms:
   name: Teacher office E3
   description: Teacher office E3 - L
   tiles:
-  - key: l-e3-40-21
+  - key: l-e3-40-20
     x: 40
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: l-e3-40-21
+  - fromTileKey: l-e3-40-20
     direction: NORTH
-    toTileKey: eg-hallway-40-20
+    toTileKey: eg-hallway-40-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5499,15 +5045,15 @@ rooms:
   name: Teacher office HU
   description: Teacher office HU - HU
   tiles:
-  - key: l-hu-21-19
+  - key: l-hu-21-18
     x: 21
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: l-hu-21-19
+  - fromTileKey: l-hu-21-18
     direction: SOUTH
-    toTileKey: eg-hallway-21-20
+    toTileKey: eg-hallway-21-19
     doorKey: null
   objectKeys: []
   npcKeys:
@@ -5517,15 +5063,15 @@ rooms:
   name: Teacher office KU
   description: Teacher office KU - KU
   tiles:
-  - key: l-ku-5-21
+  - key: l-ku-5-20
     x: 5
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: l-ku-5-21
+  - fromTileKey: l-ku-5-20
     direction: EAST
-    toTileKey: eg-hallway-6-21
+    toTileKey: eg-hallway-6-20
     doorKey: null
   objectKeys: []
   npcKeys:
@@ -5535,15 +5081,15 @@ rooms:
   name: Teacher office LR
   description: Teacher office LR - L_LR
   tiles:
-  - key: l-lr-19-19
+  - key: l-lr-19-18
     x: 19
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: l-lr-19-19
+  - fromTileKey: l-lr-19-18
     direction: WEST
-    toTileKey: eg-hallway-18-19
+    toTileKey: eg-hallway-18-18
     doorKey: null
   objectKeys: []
   npcKeys:
@@ -5553,15 +5099,15 @@ rooms:
   name: Teacher office S1
   description: Teacher office S1 - S1
   tiles:
-  - key: l-s1-4-21
+  - key: l-s1-4-20
     x: 4
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: l-s1-4-21
+  - fromTileKey: l-s1-4-20
     direction: NORTH
-    toTileKey: eg-hallway-4-20
+    toTileKey: eg-hallway-4-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5570,19 +5116,19 @@ rooms:
   name: Teacher office S2
   description: Teacher office S2 - S2
   tiles:
-  - key: l-s2-36-21
+  - key: l-s2-36-20
     x: 36
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: l-s2-36-21
-    direction: NORTH
-    toTileKey: eg-hallway-36-20
-    doorKey: null
-  - fromTileKey: l-s2-36-21
+  - fromTileKey: l-s2-36-20
     direction: EAST
-    toTileKey: eg-hallway-37-21
+    toTileKey: eg-hallway-37-20
+    doorKey: null
+  - fromTileKey: l-s2-36-20
+    direction: NORTH
+    toTileKey: eg-hallway-36-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5591,19 +5137,19 @@ rooms:
   name: Teacher office W3a
   description: Teacher office W3a - La
   tiles:
-  - key: l-w3a-9-19
+  - key: l-w3a-9-18
     x: 9
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: l-w3a-9-19
+  - fromTileKey: l-w3a-9-18
     direction: SOUTH
-    toTileKey: eg-hallway-9-20
+    toTileKey: eg-hallway-9-19
     doorKey: null
-  - fromTileKey: l-w3a-9-19
+  - fromTileKey: l-w3a-9-18
     direction: WEST
-    toTileKey: eg-hallway-8-19
+    toTileKey: eg-hallway-8-18
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5612,15 +5158,15 @@ rooms:
   name: Teacher office W3b
   description: Teacher office W3b - L_W3b
   tiles:
-  - key: l-w3b-11-19
+  - key: l-w3b-11-18
     x: 11
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: l-w3b-11-19
+  - fromTileKey: l-w3b-11-18
     direction: SOUTH
-    toTileKey: eg-hallway-11-20
+    toTileKey: eg-hallway-11-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5646,15 +5192,15 @@ rooms:
   name: MT Lab
   description: MT Lab - MT
   tiles:
-  - key: mt-lab-11-21
+  - key: mt-lab-11-20
     x: 11
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: mt-lab-11-21
+  - fromTileKey: mt-lab-11-20
     direction: NORTH
-    toTileKey: eg-hallway-11-20
+    toTileKey: eg-hallway-11-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5663,15 +5209,15 @@ rooms:
   name: PRR
   description: PRR - PRR
   tiles:
-  - key: prr-7-21
+  - key: prr-7-20
     x: 7
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: prr-7-21
+  - fromTileKey: prr-7-20
     direction: WEST
-    toTileKey: eg-hallway-6-21
+    toTileKey: eg-hallway-6-20
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5680,15 +5226,15 @@ rooms:
   name: Psychologin
   description: Psychologin - Ps
   tiles:
-  - key: psychologin-23-22
+  - key: psychologin-23-20
     x: 23
-    y: 22
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: psychologin-23-22
+  - fromTileKey: psychologin-23-20
     direction: NORTH
-    toTileKey: eg-hallway-23-21
+    toTileKey: eg-hallway-23-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5697,15 +5243,15 @@ rooms:
   name: ROB
   description: ROB - ROB
   tiles:
-  - key: rob-14-21
+  - key: rob-14-20
     x: 14
-    y: 21
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: rob-14-21
+  - fromTileKey: rob-14-20
     direction: NORTH
-    toTileKey: eg-hallway-14-20
+    toTileKey: eg-hallway-14-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5714,15 +5260,15 @@ rooms:
   name: Sekretariat
   description: Sekretariat - Se
   tiles:
-  - key: sekretariat-41-19
+  - key: sekretariat-41-18
     x: 41
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: sekretariat-41-19
+  - fromTileKey: sekretariat-41-18
     direction: SOUTH
-    toTileKey: eg-hallway-41-20
+    toTileKey: eg-hallway-41-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5738,12 +5284,12 @@ rooms:
     description: none
   connections:
   - fromTileKey: turnsaal-35-3
-    direction: NORTH
-    toTileKey: eg-hallway-35-2
-    doorKey: null
-  - fromTileKey: turnsaal-35-3
     direction: WEST
     toTileKey: eg-hallway-33-3
+    doorKey: null
+  - fromTileKey: turnsaal-35-3
+    direction: NORTH
+    toTileKey: eg-hallway-35-2
     doorKey: null
   - fromTileKey: turnsaal-35-3
     direction: EAST
@@ -5865,6 +5411,10 @@ rooms:
     description: none
   connections:
   - fromTileKey: wc-e1-37-18
+    direction: SOUTH
+    toTileKey: eg-hallway-37-19
+    doorKey: null
+  - fromTileKey: wc-e1-37-18
     direction: WEST
     toTileKey: eg-hallway-36-18
     doorKey: null
@@ -5875,15 +5425,15 @@ rooms:
   name: WC E2
   description: WC E2 - T2
   tiles:
-  - key: wc-e2-38-19
+  - key: wc-e2-38-18
     x: 38
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: wc-e2-38-19
-    direction: WEST
-    toTileKey: eg-hallway-37-19
+  - fromTileKey: wc-e2-38-18
+    direction: SOUTH
+    toTileKey: eg-hallway-38-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5909,15 +5459,15 @@ rooms:
   name: WC W1
   description: WC W1 - WC_W1
   tiles:
-  - key: wc-w1-24-19
+  - key: wc-w1-24-18
     x: 24
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: wc-w1-24-19
+  - fromTileKey: wc-w1-24-18
     direction: SOUTH
-    toTileKey: eg-hallway-24-20
+    toTileKey: eg-hallway-24-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5926,19 +5476,19 @@ rooms:
   name: WC W2
   description: WC W2 - WC_W2
   tiles:
-  - key: wc-w2-14-19
+  - key: wc-w2-14-18
     x: 14
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: wc-w2-14-19
+  - fromTileKey: wc-w2-14-18
     direction: EAST
-    toTileKey: eg-hallway-15-19
+    toTileKey: eg-hallway-15-18
     doorKey: null
-  - fromTileKey: wc-w2-14-19
+  - fromTileKey: wc-w2-14-18
     direction: SOUTH
-    toTileKey: eg-hallway-14-20
+    toTileKey: eg-hallway-14-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5947,19 +5497,19 @@ rooms:
   name: WC W3
   description: WC W3 - WC_W3
   tiles:
-  - key: wc-w3-4-19
+  - key: wc-w3-4-18
     x: 4
-    y: 19
+    y: 18
     z: 0
     description: none
   connections:
-  - fromTileKey: wc-w3-4-19
+  - fromTileKey: wc-w3-4-18
     direction: EAST
-    toTileKey: eg-hallway-5-19
+    toTileKey: eg-hallway-5-18
     doorKey: null
-  - fromTileKey: wc-w3-4-19
+  - fromTileKey: wc-w3-4-18
     direction: SOUTH
-    toTileKey: eg-hallway-4-20
+    toTileKey: eg-hallway-4-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -5968,15 +5518,23 @@ rooms:
   name: WV
   description: WV - WV
   tiles:
-  - key: wv-39-22
-    x: 39
-    y: 22
+  - key: wv-38-20
+    x: 38
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: wv-39-22
+  - fromTileKey: wv-38-20
+    direction: EAST
+    toTileKey: admin-39-20
+    doorKey: null
+  - fromTileKey: wv-38-20
+    direction: NORTH
+    toTileKey: eg-hallway-38-19
+    doorKey: null
+  - fromTileKey: wv-38-20
     direction: WEST
-    toTileKey: eg-hallway-38-22
+    toTileKey: eg-hallway-37-20
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6013,12 +5571,12 @@ rooms:
     description: none
   connections:
   - fromTileKey: eg-u01-34-2
-    direction: EAST
-    toTileKey: eg-hallway-35-2
-    doorKey: null
-  - fromTileKey: eg-u01-34-2
     direction: SOUTH
     toTileKey: eg-hallway-33-2
+    doorKey: null
+  - fromTileKey: eg-u01-34-2
+    direction: EAST
+    toTileKey: eg-hallway-35-2
     doorKey: null
   - fromTileKey: eg-u01-34-2
     direction: WEST
@@ -6042,12 +5600,12 @@ rooms:
     toTileKey: eg-hallway-42-0
     doorKey: null
   - fromTileKey: eg-u03-42-1
-    direction: WEST
-    toTileKey: eg-hallway-41-1
-    doorKey: null
-  - fromTileKey: eg-u03-42-1
     direction: SOUTH
     toTileKey: eg-u09-42-2
+    doorKey: null
+  - fromTileKey: eg-u03-42-1
+    direction: WEST
+    toTileKey: eg-hallway-41-1
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6197,15 +5755,15 @@ rooms:
   name: Unlabeled room EG 12
   description: Unlabeled room EG 12 - 12
   tiles:
-  - key: eg-u12-24-22
+  - key: eg-u12-24-20
     x: 24
-    y: 22
+    y: 20
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u12-24-22
+  - fromTileKey: eg-u12-24-20
     direction: NORTH
-    toTileKey: eg-hallway-24-21
+    toTileKey: eg-hallway-24-19
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6214,19 +5772,19 @@ rooms:
   name: Unlabeled room EG 13
   description: Unlabeled room EG 13 - U13
   tiles:
-  - key: eg-u13-27-24
-    x: 27
-    y: 24
+  - key: eg-u13-26-21
+    x: 26
+    y: 21
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u13-27-24
+  - fromTileKey: eg-u13-26-21
     direction: NORTH
-    toTileKey: eg-hallway-27-23
+    toTileKey: eg-hallway-27-20
     doorKey: null
-  - fromTileKey: eg-u13-27-24
+  - fromTileKey: eg-u13-26-21
     direction: WEST
-    toTileKey: eg-hallway-25-25
+    toTileKey: eg-hallway-25-22
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6235,15 +5793,15 @@ rooms:
   name: Unlabeled room EG 14
   description: Unlabeled room EG 14 - U14
   tiles:
-  - key: eg-u14-14-26
-    x: 14
-    y: 26
+  - key: eg-u14-13-23
+    x: 13
+    y: 23
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u14-14-26
+  - fromTileKey: eg-u14-13-23
     direction: SOUTH
-    toTileKey: eg-hallway-14-27
+    toTileKey: eg-hallway-14-24
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6252,15 +5810,15 @@ rooms:
   name: Unlabeled room EG 15
   description: Unlabeled room EG 15 - U15
   tiles:
-  - key: eg-u15-15-26
+  - key: eg-u15-15-23
     x: 15
-    y: 26
+    y: 23
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u15-15-26
+  - fromTileKey: eg-u15-15-23
     direction: SOUTH
-    toTileKey: eg-hallway-15-27
+    toTileKey: eg-hallway-15-24
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6269,15 +5827,15 @@ rooms:
   name: Unlabeled room EG 16
   description: Unlabeled room EG 16 - U16
   tiles:
-  - key: eg-u16-17-26
+  - key: eg-u16-17-23
     x: 17
-    y: 26
+    y: 23
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u16-17-26
+  - fromTileKey: eg-u16-17-23
     direction: SOUTH
-    toTileKey: eg-hallway-17-27
+    toTileKey: eg-hallway-17-24
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6286,15 +5844,15 @@ rooms:
   name: Unlabeled room EG 17
   description: Unlabeled room EG 17 - 17
   tiles:
-  - key: eg-u17-19-26
+  - key: eg-u17-19-23
     x: 19
-    y: 26
+    y: 23
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u17-19-26
+  - fromTileKey: eg-u17-19-23
     direction: SOUTH
-    toTileKey: eg-hallway-19-27
+    toTileKey: eg-hallway-19-24
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6303,15 +5861,15 @@ rooms:
   name: Unlabeled room EG 18
   description: Unlabeled room EG 18 - 18
   tiles:
-  - key: eg-u18-21-26
+  - key: eg-u18-21-23
     x: 21
-    y: 26
+    y: 23
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u18-21-26
+  - fromTileKey: eg-u18-21-23
     direction: SOUTH
-    toTileKey: eg-hallway-21-27
+    toTileKey: eg-hallway-21-24
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6320,15 +5878,15 @@ rooms:
   name: Unlabeled room EG 19
   description: Unlabeled room EG 19 - 19
   tiles:
-  - key: eg-u19-20-26
+  - key: eg-u19-20-23
     x: 20
-    y: 26
+    y: 23
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u19-20-26
+  - fromTileKey: eg-u19-20-23
     direction: SOUTH
-    toTileKey: eg-hallway-20-27
+    toTileKey: eg-hallway-20-24
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6337,23 +5895,23 @@ rooms:
   name: Unlabeled room EG 20
   description: Unlabeled room EG 20 - U20
   tiles:
-  - key: eg-u20-25-26
+  - key: eg-u20-25-23
     x: 25
-    y: 26
+    y: 23
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u20-25-26
+  - fromTileKey: eg-u20-25-23
     direction: NORTH
-    toTileKey: eg-hallway-25-25
+    toTileKey: eg-hallway-25-22
     doorKey: null
-  - fromTileKey: eg-u20-25-26
-    direction: SOUTH
-    toTileKey: eg-hallway-26-28
-    doorKey: null
-  - fromTileKey: eg-u20-25-26
+  - fromTileKey: eg-u20-25-23
     direction: EAST
-    toTileKey: eg-u23-27-27
+    toTileKey: eg-u23-27-24
+    doorKey: null
+  - fromTileKey: eg-u20-25-23
+    direction: SOUTH
+    toTileKey: eg-hallway-26-25
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6362,19 +5920,15 @@ rooms:
   name: Unlabeled room EG 21
   description: Unlabeled room EG 21 - 21
   tiles:
-  - key: eg-u21-22-28
-    x: 22
-    y: 28
+  - key: eg-u21-23-24
+    x: 23
+    y: 24
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u21-22-28
-    direction: NORTH
-    toTileKey: eg-hallway-22-27
-    doorKey: null
-  - fromTileKey: eg-u21-22-28
+  - fromTileKey: eg-u21-23-24
     direction: WEST
-    toTileKey: eg-hallway-22-27
+    toTileKey: eg-hallway-22-24
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6383,15 +5937,15 @@ rooms:
   name: Unlabeled room EG 22
   description: Unlabeled room EG 22 - 22
   tiles:
-  - key: eg-u22-21-28
+  - key: eg-u22-21-25
     x: 21
-    y: 28
+    y: 25
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u22-21-28
+  - fromTileKey: eg-u22-21-25
     direction: NORTH
-    toTileKey: eg-hallway-21-27
+    toTileKey: eg-hallway-21-24
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6400,15 +5954,15 @@ rooms:
   name: Unlabeled room EG 23
   description: Unlabeled room EG 23 - 23
   tiles:
-  - key: eg-u23-27-27
+  - key: eg-u23-27-24
     x: 27
-    y: 27
+    y: 24
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u23-27-27
+  - fromTileKey: eg-u23-27-24
     direction: WEST
-    toTileKey: eg-u20-25-26
+    toTileKey: eg-u20-25-23
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6417,15 +5971,15 @@ rooms:
   name: Unlabeled room EG 24
   description: Unlabeled room EG 24 - U24
   tiles:
-  - key: eg-u24-27-28
+  - key: eg-u24-27-25
     x: 27
-    y: 28
+    y: 25
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u24-27-28
+  - fromTileKey: eg-u24-27-25
     direction: SOUTH
-    toTileKey: eg-hallway-27-29
+    toTileKey: eg-hallway-27-26
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6434,15 +5988,15 @@ rooms:
   name: Unlabeled room EG 25
   description: Unlabeled room EG 25 - U25
   tiles:
-  - key: eg-u25-14-29
-    x: 14
-    y: 29
+  - key: eg-u25-12-25
+    x: 12
+    y: 25
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u25-14-29
+  - fromTileKey: eg-u25-12-25
     direction: EAST
-    toTileKey: eg-hallway-15-29
+    toTileKey: eg-hallway-15-26
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6451,19 +6005,19 @@ rooms:
   name: Unlabeled room EG 26
   description: Unlabeled room EG 26 - U26
   tiles:
-  - key: eg-u26-16-28
+  - key: eg-u26-16-25
     x: 16
-    y: 28
+    y: 25
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u26-16-28
+  - fromTileKey: eg-u26-16-25
     direction: NORTH
-    toTileKey: eg-hallway-16-27
+    toTileKey: eg-hallway-16-24
     doorKey: null
-  - fromTileKey: eg-u26-16-28
+  - fromTileKey: eg-u26-16-25
     direction: WEST
-    toTileKey: eg-hallway-15-28
+    toTileKey: eg-hallway-15-25
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6472,15 +6026,15 @@ rooms:
   name: Unlabeled room EG 27
   description: Unlabeled room EG 27 - U27
   tiles:
-  - key: eg-u27-24-28
+  - key: eg-u27-24-26
     x: 24
-    y: 28
+    y: 26
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u27-24-28
+  - fromTileKey: eg-u27-24-26
     direction: NORTH
-    toTileKey: eg-hallway-24-27
+    toTileKey: eg-hallway-24-24
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6489,19 +6043,19 @@ rooms:
   name: Unlabeled room EG 28
   description: Unlabeled room EG 28 - U28
   tiles:
-  - key: eg-u28-28-29
+  - key: eg-u28-28-26
     x: 28
-    y: 29
+    y: 26
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u28-28-29
+  - fromTileKey: eg-u28-28-26
     direction: SOUTH
-    toTileKey: eg-hallway-28-30
+    toTileKey: eg-hallway-28-27
     doorKey: null
-  - fromTileKey: eg-u28-28-29
+  - fromTileKey: eg-u28-28-26
     direction: WEST
-    toTileKey: eg-hallway-27-29
+    toTileKey: eg-hallway-27-26
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6510,15 +6064,15 @@ rooms:
   name: Unlabeled room EG 29
   description: Unlabeled room EG 29 - U9
   tiles:
-  - key: eg-u29-16-29
+  - key: eg-u29-16-26
     x: 16
-    y: 29
+    y: 26
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u29-16-29
+  - fromTileKey: eg-u29-16-26
     direction: WEST
-    toTileKey: eg-hallway-15-29
+    toTileKey: eg-hallway-15-26
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6527,15 +6081,15 @@ rooms:
   name: Unlabeled room EG 30
   description: Unlabeled room EG 30 - U30
   tiles:
-  - key: eg-u30-25-29
+  - key: eg-u30-25-27
     x: 25
-    y: 29
+    y: 27
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u30-25-29
+  - fromTileKey: eg-u30-25-27
     direction: NORTH
-    toTileKey: eg-hallway-25-28
+    toTileKey: eg-hallway-25-25
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6544,15 +6098,15 @@ rooms:
   name: Unlabeled room EG 31
   description: Unlabeled room EG 31 - U31
   tiles:
-  - key: eg-u31-14-31
-    x: 14
-    y: 31
+  - key: eg-u31-12-27
+    x: 12
+    y: 27
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u31-14-31
+  - fromTileKey: eg-u31-12-27
     direction: EAST
-    toTileKey: eg-hallway-15-31
+    toTileKey: eg-hallway-15-28
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6561,15 +6115,15 @@ rooms:
   name: Unlabeled room EG 32
   description: Unlabeled room EG 32 - U32
   tiles:
-  - key: eg-u32-29-30
+  - key: eg-u32-29-27
     x: 29
-    y: 30
+    y: 27
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u32-29-30
+  - fromTileKey: eg-u32-29-27
     direction: SOUTH
-    toTileKey: eg-hallway-29-31
+    toTileKey: eg-hallway-29-28
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6578,15 +6132,15 @@ rooms:
   name: Unlabeled room EG 33
   description: Unlabeled room EG 33 - U33
   tiles:
-  - key: eg-u33-16-31
+  - key: eg-u33-16-27
     x: 16
-    y: 31
+    y: 27
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u33-16-31
+  - fromTileKey: eg-u33-16-27
     direction: WEST
-    toTileKey: eg-hallway-15-31
+    toTileKey: eg-hallway-15-28
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6595,15 +6149,15 @@ rooms:
   name: Unlabeled room EG 34
   description: Unlabeled room EG 34 - U34
   tiles:
-  - key: eg-u34-26-30
+  - key: eg-u34-26-28
     x: 26
-    y: 30
+    y: 28
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u34-26-30
+  - fromTileKey: eg-u34-26-28
     direction: NORTH
-    toTileKey: eg-hallway-26-29
+    toTileKey: eg-hallway-26-26
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6612,19 +6166,19 @@ rooms:
   name: Unlabeled room EG 35
   description: Unlabeled room EG 35 - U35
   tiles:
-  - key: eg-u35-27-31
+  - key: eg-u35-27-29
     x: 27
-    y: 31
+    y: 29
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u35-27-31
-    direction: NORTH
-    toTileKey: eg-hallway-27-30
-    doorKey: null
-  - fromTileKey: eg-u35-27-31
+  - fromTileKey: eg-u35-27-29
     direction: EAST
-    toTileKey: eg-hallway-28-31
+    toTileKey: eg-hallway-28-28
+    doorKey: null
+  - fromTileKey: eg-u35-27-29
+    direction: NORTH
+    toTileKey: eg-hallway-27-27
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6633,15 +6187,15 @@ rooms:
   name: Unlabeled room EG 36
   description: Unlabeled room EG 36 - U36
   tiles:
-  - key: eg-u36-16-34
+  - key: eg-u36-16-29
     x: 16
-    y: 34
+    y: 29
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u36-16-34
+  - fromTileKey: eg-u36-16-29
     direction: WEST
-    toTileKey: eg-hallway-15-34
+    toTileKey: eg-hallway-15-31
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6650,15 +6204,15 @@ rooms:
   name: Unlabeled room EG 37
   description: Unlabeled room EG 37 - U37
   tiles:
-  - key: eg-u37-29-33
-    x: 29
-    y: 33
+  - key: eg-u37-28-29
+    x: 28
+    y: 29
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u37-29-33
+  - fromTileKey: eg-u37-28-29
     direction: NORTH
-    toTileKey: eg-hallway-29-32
+    toTileKey: eg-hallway-29-29
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6667,15 +6221,15 @@ rooms:
   name: Unlabeled room EG 38
   description: Unlabeled room EG 38 - U38
   tiles:
-  - key: eg-u38-14-33
+  - key: eg-u38-14-32
     x: 14
-    y: 33
+    y: 32
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u38-14-33
+  - fromTileKey: eg-u38-14-32
     direction: EAST
-    toTileKey: eg-hallway-15-33
+    toTileKey: eg-hallway-15-30
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6684,15 +6238,15 @@ rooms:
   name: Unlabeled room EG 39
   description: Unlabeled room EG 39 - U39
   tiles:
-  - key: eg-u39-16-36
+  - key: eg-u39-16-32
     x: 16
-    y: 36
+    y: 32
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u39-16-36
+  - fromTileKey: eg-u39-16-32
     direction: WEST
-    toTileKey: eg-hallway-15-36
+    toTileKey: eg-hallway-15-33
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6701,15 +6255,15 @@ rooms:
   name: Unlabeled room EG 40
   description: Unlabeled room EG 40 - U40
   tiles:
-  - key: eg-u40-15-37
+  - key: eg-u40-15-34
     x: 15
-    y: 37
+    y: 34
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u40-15-37
+  - fromTileKey: eg-u40-15-34
     direction: NORTH
-    toTileKey: eg-hallway-15-36
+    toTileKey: eg-hallway-15-33
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -6718,15 +6272,15 @@ rooms:
   name: Unlabeled room EG 41
   description: Unlabeled room EG 41 - U41
   tiles:
-  - key: eg-u41-13-37
+  - key: eg-u41-13-35
     x: 13
-    y: 37
+    y: 35
     z: 0
     description: none
   connections:
-  - fromTileKey: eg-u41-13-37
+  - fromTileKey: eg-u41-13-35
     direction: EAST
-    toTileKey: eg-hallway-14-37
+    toTileKey: eg-hallway-14-34
     doorKey: null
   objectKeys: []
   npcKeys: []
@@ -7369,18 +6923,43 @@ rooms:
   name: Main Hall
   description: Entrance area of the school, used as the lobby. A cat sits here.
   tiles:
-  - key: main-hall-29-24
-    x: 29
-    y: 24
+  - key: main-hall-25-21
+    x: 25
+    y: 21
     z: 0
     description: none
   connections:
-  - fromTileKey: main-hall-29-24
+  - fromTileKey: main-hall-25-21
     direction: NORTH
-    toTileKey: eg-hallway-29-23
+    toTileKey: eg-hallway-25-20
+    doorKey: null
+  - fromTileKey: main-hall-25-21
+    direction: SOUTH
+    toTileKey: eg-hallway-25-22
     doorKey: null
   objectKeys:
   - cat
+  npcKeys: []
+  eventKeys: []
+- key: og-main-hall
+  name: Main Hall OG
+  description: Upper-floor hall next to the stairs. The map of the upper floor hangs here.
+  tiles:
+  - key: og-main-hall-32-2
+    x: 32
+    y: 2
+    z: 1
+    description: none
+  connections:
+  - fromTileKey: og-main-hall-32-2
+    direction: EAST
+    toTileKey: og-hallway-33-2
+    doorKey: null
+  - fromTileKey: og-main-hall-32-2
+    direction: WEST
+    toTileKey: og-hallway-31-2
+    doorKey: null
+  objectKeys: []
   npcKeys: []
   eventKeys: []
 - key: bunker

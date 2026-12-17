@@ -18,7 +18,7 @@ objects:
   movable: false
   interactable: true
   roomKey: cafe
-  tileKey: cafe-31-19
+  tileKey: cafe-31-18
   properties:
     lookText: A coffee machine. Every so often a coin turns up at it.
     spawnsItemKey: coin
@@ -30,7 +30,7 @@ objects:
   movable: false
   interactable: true
   roomKey: main-hall
-  tileKey: main-hall-29-24
+  tileKey: main-hall-25-21
   properties:
     lookText: A cat sits here in the main hall.
     interaction: PET

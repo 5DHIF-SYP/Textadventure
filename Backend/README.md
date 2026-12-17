@@ -5,7 +5,7 @@
 The user's approved scope includes the final story's sticker/coin trading and
 weekday schedules (`E06-07`, limited exceptions to `E18-02`, `E18-03`, `E18-07`).
 Final story content remains unchanged except `world.yaml`, whose starting tile is
-now `eg-hallway-29-20`, matching the `@` marker in `Story/map/Map.md`.
+now Main Hall `main-hall-25-21`, matching the `@` marker in `Story/map/Map.md`.
 The player-facing ASCII map is authored separately in `Story/map/Map.md` and served
 from that file by `GET /api/game/map?floor=eg|og`.
 The root README describes the playable quest and remaining prose-only content.
@@ -62,7 +62,7 @@ environment-variable/property binding applies; for example
 | `shop-npc`, `sale-item` | `staff-rosie`, `musical-tickets` |
 | `unit-price`, `tax-percent` | 10 LS per ticket, 20%; tax rounds up to whole LS |
 | `coin-interval-seconds` | 300 game seconds, independent of the real-time scale |
-| `lower-landing`, `upper-landing` | `eg-hallway-30-22`, `og-hallway-31-2` |
+| `lower-landing`, `upper-landing` | `eg-hallway-30-20`, `og-hallway-31-2` |
 
 Economy binding activates only when all referenced items/NPC and the authored coin
 machine exist. The two floor endpoints add reciprocal SOUTH/NORTH exits only when
@@ -82,8 +82,9 @@ An explicit, narrow compatibility upgrade recognizes only the original
 `main-world` two-tile demo when importing the final campus. It archives the old
 definitions, retains old stable IDs at reserved nonwalkable coordinates, preserves
 legacy definitions/quests, and moves players, ground items and NPCs from those two
-tiles to Main Hall (`main-hall-29-24`) once. The recovery tile stays fixed when
-the new-player spawn changes. Backpacks, grants, completed objectives and
+tiles to Main Hall once (`main-hall-25-21`; databases upgraded under earlier layouts
+used `main-hall-28-21` or `main-hall-29-24`, which a later import relocates into the
+current Main Hall tile like any other removed tile). Backpacks, grants, completed objectives and
 clock anchors are preserved. This does not relax deletion checks for other maps.
 
 Run `.\mvnw.cmd -B verify` with JDK 21 and Docker (or `./mvnw -B verify`).
@@ -256,7 +257,7 @@ See [the YAML contract and examples](../Story/content-yaml/README.md) before aut
   weekday schedules now execute under the explicit final-story approval (E06-07).
 
 The campus import corrects Wurzinger’s office label to `WU` using the existing
-`wv` room and `wv-39-22` tile keys. Regular startup synchronization applies the
+`wv` room and `wv-38-20` tile keys. Regular startup synchronization applies the
 display correction to existing worlds and preserves saved positions.
 Run `.\mvnw.cmd -B "-Dtest=SchoolStoryContentTest,SchoolStoryRulesTest,SchoolStoryIntegrationTest" test`
 from `Backend/` with Docker to verify dialogue choices, the imported label and
@@ -470,13 +471,13 @@ erDiagram
 
 `WorldDefinitionSync.synchronize(ImportedWorld)` revalidates the full supported snapshot, acquires PostgreSQL transaction advisory lock **8462030501** to serialize initial imports across backend instances, then locks the existing `shared_world` row before reading/updating definitions. It upserts definition-owned fields and calls `SharedWorldRepository.createIfAbsent`. The whole operation is one transaction; any validation, reference, SQL or commit failure rolls back every change. Existing engine commands continue using their world row lock. Imports must be top-level operations: never call them while already holding an engine/world lock.
 
-The policy is deliberately conservative: the configured import targets one shared world; a different existing world key, missing old room/tile key, missing `(from,direction)` exit, or removal of previously stored time metadata is rejected with an actionable restore-keys/migration message. This applies even if a definition currently has no runtime references. No implicit deletion, key rename, duplicate world, cascade, baseline, migration repair or runtime reset is performed. Adding definitions/exits, changing text, coordinates, room associations, walkability, spawn and exit targets is supported when the full snapshot remains valid. Reverse exits are authored explicitly.
+The policy is deliberately conservative: the configured import targets one shared world; a different existing world key, missing old room key, or removal of previously stored time metadata is rejected with an actionable restore-keys/migration message. This applies even if a definition currently has no runtime references. Map edits are the one supported removal: a stored tile that `rooms.yaml` no longer contains is replaced by the nearest authored tile of the **same room** (walkable first, then same floor, Manhattan distance, key). In the same transaction, players on it move there with a version bump, ground items merge into that tile's stacks, NPC positions follow, exits the file no longer lists are deleted, and the old tile is deleted. Each move logs `content.tile_relocated from=… to=…`. A dropped tile whose room has no remaining tile fails the import. Inventories, quests, dialogue, events, sessions and the clock hold no tile keys and are untouched, so a deployed database upgrades to a revised map without a reset. No duplicate world, room cascade, baseline, migration repair or runtime reset is performed. Adding definitions/exits, changing text, coordinates, room associations, walkability, spawn and exit targets is supported when the full snapshot remains valid. Reverse exits are authored explicitly.
 
 `WorldDefinitionSync.initializePlayer(worldKey, PlayerIdentity)` is a separate backend-only operation for a future engine/session integration owner. It requires an already imported world, locks the same transaction protocol, validates the stored spawn and invokes `PlayerStateRepository.createIfAbsent` using the trusted identity UUID. Repeated calls preserve name, position and version. It issues no token and is not called automatically by session creation, views or synchronization. There is no demo-player seed or new public initialization endpoint. This implements spawn/preservation groundwork for `E02-06`, not complete playable-session recovery.
 
 `WorldImportRepository` joins existing transactions for connection upserts/reads, definition-key inventory, authored time metadata and the import lock. Runtime ownership remains unchanged: players, inventory, item ownership, door state, NPC/dialogue/quest/event progress, session credentials and future clock anchors are not synchronized from these files. The existing `GameRuntime` is still unavailable; importing only map definitions does not supply its missing inventory/dialogue/NPC/item persistence.
 
-Verify real PostgreSQL behavior with `.\mvnw.cmd -B "-Dtest=WorldDefinitionSyncIntegrationTest,PersistenceIntegrationTest,WorldYamlLoaderTest" test` from `Backend/` (Docker required; `./mvnw` on Linux/macOS). Tests cover first/repeated import, coordinate swaps, allowed updates, unsafe removals, invalid snapshots, rollback after a later SQL failure, initialization without resets, concurrent imports/world actions, and restart/session preservation.
+Verify real PostgreSQL behavior with `.\mvnw.cmd -B "-Dtest=WorldDefinitionSyncIntegrationTest,PersistenceIntegrationTest,WorldYamlLoaderTest" test` from `Backend/` (Docker required; `./mvnw` on Linux/macOS). Tests cover first/repeated import, coordinate swaps, allowed updates, tile relocation, unsafe removals, invalid snapshots, rollback after a later SQL failure, initialization without resets, concurrent imports/world actions, and restart/session preservation.
 
 ## External content and startup
 

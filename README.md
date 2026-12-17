@@ -38,15 +38,27 @@ schedules for this integration (`E06-07`, limited override of `E18-02`, `E18-03`
 
 ## Final story integration
 
-The backend loads 145 rooms, 433 tiles, nine NPCs and their weekday routines, and the
+The backend loads 145 rooms, 409 tiles, nine NPCs and their weekday routines, and the
 answer-key quest. Talk to WL and select the classroom answers to begin. The cat
 gives an objective-specific hint after every third pet; information, interactions,
 dialogue conditions, ticket handover, ladder repair, shelf access and key return
 advance through the same persisted command pipeline.
 
-New players start on the ground floor at `eg-hallway-29-20` in `world.yaml`
-(`E02-06`). The school map marks that tile with `@` at x=29, y=20.
+New players start on the ground floor in Main Hall, `main-hall-25-21` in `world.yaml`
+(`E02-06`). The school map marks that tile with `@` at x=25, y=21 and the EG/OG
+stair landings with `==`. Main Hall OG, east of the upper landing at OG x=32, y=2,
+carries the OG `@`; typing `map` there opens the upper-floor map.
 Returning players keep their saved positions and progress (`E11-05`).
+
+The ground-floor tiles, rooms and exits in `rooms.yaml` follow the EG diagram in
+[`Story/map/Map.md`](Story/map/Map.md): blank cells between light dividers are
+hallway tiles, each enclosed room is one tile on one of its cells, and `#`/light
+dividers become exits. Tile keys carry the map coordinates (for example
+`cafe-31-18`). Main Hall is not drawn; it lies directly south of the `@` start.
+This layout renamed and removed earlier EG tile keys, so a world imported from the
+previous layout fails the stable-key check: run **Reset world** (or start with an
+empty database) once after deploying it. Verify with `SchoolStoryContentTest`,
+`GameMapServiceTest` and `SchoolStoryIntegrationTest`.
 
 Rosie exchanges coins/stickers and sells the authored tickets: 1 coin = 1 LS,
 1 DS = 10 LS; each ticket costs 10 LS plus 20% tax. The coffee machine produces
@@ -57,10 +69,13 @@ and dialogue events either succeed together or leave state unchanged.
 Compatibility lives in backend code/configuration: legacy tile/dialog/NPC aliases,
 the answer-key container, and two otherwise disconnected floor grids are resolved
 without rewriting story files. The configurable floor connection runs south from
-`eg-hallway-30-22` to `og-hallway-31-2` and north back. See the backend README for
+`eg-hallway-30-20` to `og-hallway-31-2` and north back. See the backend README for
 `game.story.*` settings and migration safeguards. A recognized old two-tile demo
 is archived and its players and items move to Main Hall once. Saved inventories,
-quest progress and clocks are preserved. Other removed stable keys still fail import.
+quest progress and clocks are preserved. Map edits may drop tiles and exits of rooms
+that still exist: their players, ground items and NPCs move to the nearest tile of the
+same room on import, so an existing database upgrades without a reset. Removed rooms
+and other removed stable keys still fail import.
 
 Wurzinger’s office appears as **WU** in room output, directions and the ground-floor
 map (`E03-01`, `E13-04`, `E13-05`). Startup updates the display label using the existing
@@ -232,8 +247,9 @@ See [schema and current HTTP contracts](Backend/README.md#live-gameplay-integrat
 Startup imports `world.yaml`, `rooms.yaml` and optional v1 `items.yaml`,
 `objects.yaml`, `npcs.yaml`, `dialogs.yaml`, `recipes.yaml` and `quests.yaml`.
 Import is bounded, validated, transactional and idempotent. Runtime items/NPCs are
-seeded once by stable key; collected items never respawn on replay. Unsafe removal
-of keys or quest objective changes requires an explicit migration. No database or
+seeded once by stable key; collected items never respawn on replay. Dropped tiles
+relocate their runtime state within the same room; removing rooms or other keys, or
+changing quest objectives, requires an explicit migration. No database or
 progress reset is performed. [Authoring format](Story/content-yaml/README.md).
 
 The authored content retains the published `chalk`, `flashlight`, `battery`,

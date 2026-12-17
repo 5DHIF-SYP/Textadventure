@@ -6,12 +6,12 @@ description: >-
   exam that the class is unprepared for. While trying to get the answer key
   from the teachers' lounge, the player comes across clues that something is
   wrong at the school.
-startTileKey: eg-hallway-29-20
+startTileKey: main-hall-25-21
 gameTime:
   startDateTime: '2000-09-01T08:00:00'
   realSecondsPerGameDay: 1200
   scaleVersion: 1
 notes:
 - Use stable keys; the importer should upsert by key.
-- New players start on the marked EG field x=29, y=20. Existing player positions are preserved.
+- New players start on the marked EG field x=28, y=20. Existing player positions are preserved.
 - Chapter 1 follows Story/Main_Plot/Notes.md. The target teacher office still needs confirmation against the map.

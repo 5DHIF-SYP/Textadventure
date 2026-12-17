@@ -105,8 +105,47 @@ class WorldDefinitionSyncIntegrationTest {
         assertThat(sync.initializePlayer("test-world", newcomer.player()).currentTileKey()).isEqualTo("east");
     }
 
+    @Test
+    @DisplayName("E11-01/E12-05: map edits drop tiles and exits by relocating runtime positions inside the same room")
+    void relocatesPlayersFromRemovedTilesAndDropsStaleExits() {
+        sync.synchronize(original);
+        var session = context.getBean(PlayerSessionService.class).create("Explorer");
+        var first = sync.initializePlayer("test-world", session.player());
+        var onEast = context.getBean(WorldTransactions.class).inWorld("test-world", world ->
+                players.savePosition(first.playerId(), world.worldKey(), "east", first.version()));
+        var start = original.tiles().stream().filter(tile -> tile.tileKey().equals("start")).findFirst().orElseThrow();
+        var revised = new ImportedWorld(original.world(), original.rooms(), List.of(start), List.of(), original.gameTime());
+
+        sync.synchronize(revised);
+
+        assertThat(definitions.findTile("test-world", "east")).isEmpty();
+        assertThat(count("tile_connection_definition")).isZero();
+        var moved = players.findById(first.playerId()).orElseThrow();
+        assertThat(moved.currentTileKey()).isEqualTo("start");
+        assertThat(moved.version()).isEqualTo(onEast.version() + 1);
+        assertThat(context.getBean(PlayerSessionService.class).authenticate(session.token()).player()).isEqualTo(session.player());
+        sync.synchronize(revised);
+        assertThat(players.findById(first.playerId())).contains(moved);
+    }
+
+    @Test
+    @DisplayName("E11-01/E12-05: relocation picks the nearest walkable tile of the same room")
+    void relocationTargetsNearestTileOfSameRoom() {
+        var stored = List.of(tile("gone", "hall", 5, 5, 0, true), tile("lost", "annex", 0, 0, 0, true));
+        var authored = List.of(tile("far", "hall", 0, 0, 0, true), tile("near", "hall", 5, 7, 0, true),
+                tile("blocked", "hall", 5, 6, 0, false), tile("annex-new", "annex", 9, 9, 0, true));
+        assertThat(WorldDefinitionSync.relocations(stored, authored)).containsExactly(
+                entry("gone", "near"), entry("lost", "annex-new"));
+        assertThatThrownBy(() -> WorldDefinitionSync.relocations(stored, List.of(tile("near", "hall", 5, 7, 0, true))))
+                .isInstanceOf(ContentValidationException.class).hasMessageContaining("annex");
+    }
+
+    private static TileDefinition tile(String key, String room, int x, int y, int z, boolean walkable) {
+        return new TileDefinition("test-world", key, room, x, y, z, "Text", walkable);
+    }
+
     @ParameterizedTest
-    @ValueSource(strings = {"world", "room", "tile", "exit", "time"})
+    @ValueSource(strings = {"world", "room", "time"})
     @DisplayName("E11-01/E12-05: removed/renamed identities fail before upserts rather than stranding runtime references")
     void rejectsUnsafeRemovals(String kind) {
         ImportedWorld before = original;
@@ -124,8 +163,6 @@ class WorldDefinitionSyncIntegrationTest {
                     original.tiles().stream().map(tile -> new TileDefinition("renamed", tile.tileKey(), tile.roomKey(), tile.x(), tile.y(), tile.z(), tile.description(), tile.walkable())).toList(),
                     original.connections(), original.gameTime());
             case "room" -> original;
-            case "tile" -> new ImportedWorld(original.world(), original.rooms(), List.of(original.tiles().getFirst()), List.of(), original.gameTime());
-            case "exit" -> new ImportedWorld(original.world(), original.rooms(), original.tiles(), List.of(), original.gameTime());
             case "time" -> new ImportedWorld(original.world(), original.rooms(), original.tiles(), original.connections(), Optional.empty());
             default -> throw new AssertionError(kind);
         };

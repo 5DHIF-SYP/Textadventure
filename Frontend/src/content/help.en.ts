@@ -7,7 +7,7 @@ export const helpText = {
         'Explore',
         'look — describe your location, directions, and visible objects and characters.',
         'players — list the other players in your current location.',
-        'map / show map — open the school grid in Main Hall or before leaving your starting room.',
+        'map / show map — open the school grid in Main Hall (EG) or Main Hall OG, or before leaving your starting room.',
         'map eg / map og — choose a floor. hide map — close the grid. Changing rooms closes the grid.',
         'go north / go east / go south / go west — move one tile in that direction. You can also use n, e, s, or w.',
         'look at <object> — examine an object or item more closely.',

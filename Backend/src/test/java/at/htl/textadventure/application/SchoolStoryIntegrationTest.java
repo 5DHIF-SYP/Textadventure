@@ -79,8 +79,7 @@ class SchoolStoryIntegrationTest {
         try(var app=boot("story",STORY)) {
             var session=app.getBean(PlayerSessionService.class).create("Alice");token=session.token();
             app.getBean(GameStartService.class).start(session.player());var game=new Game(app,session.player());
-            assertThat(game.state().player().tileKey()).isEqualTo("eg-hallway-29-20");
-            game.go("main-hall-29-24");
+            assertThat(game.state().player().tileKey()).isEqualTo("main-hall-25-21");
             game.ok("pet cat");game.ok("pet cat");
             assertThat(game.state().player().story().counters()).containsEntry("cat",2);
         }
@@ -97,7 +96,7 @@ class SchoolStoryIntegrationTest {
             game.goNpc("teacher-hu");game.ok("talk to teacher-hu");game.ok("answer 1 to teacher-hu");
             game.goNpc("staff-rosie");game.rejects("buy 2 musical-tickets from staff-rosie",RejectionCode.INSUFFICIENT_FUNDS);
             clock.advance(100);app.getBean(WorldTimelineService.class).refresh(WORLD);
-            game.go("cafe-31-19");assertThat(game.state().world().itemsOn("cafe-31-19")).containsEntry("coin",24);
+            game.go("cafe-31-18");assertThat(game.state().world().itemsOn("cafe-31-18")).containsEntry("coin",24);
             game.ok("take 24 coins");game.goNpc("staff-rosie");
             game.ok("exchange 10 coins for DS with staff-rosie");game.ok("exchange 1 DS for LS with staff-rosie");
             game.ok("buy 2 musical-tickets from staff-rosie");assertThat(game.inventory()).containsEntry("musical-tickets",2).doesNotContainKeys("coin","dixi-sticker","lumbus-sticker");
@@ -115,7 +114,7 @@ class SchoolStoryIntegrationTest {
             game.goNpc("teacher-lr");game.ok("answer 2 to Mr. Loibner");assertThat(game.inventory()).doesNotContainKey("bunker-key");
             assertThat(app.getBean(JdbcTemplate.class).queryForObject("SELECT status FROM player_quest_progress WHERE player_id=? AND quest_key='steal-math-answer-key'",String.class,player.id())).isEqualTo("COMPLETED");
             assertThat(game.state().world().claimedObjects()).contains("top-shelf");
-            game.go("eg-hallway-38-22");
+            game.go("eg-hallway-37-20");
             assertThat(game.ok("look").view().directions()).containsEntry(Direction.EAST, "WU");
             assertThat(game.ok("go east").view().location().name()).isEqualTo("WU");
         }
@@ -123,10 +122,10 @@ class SchoolStoryIntegrationTest {
             var game=new Game(app,app.getBean(PlayerSessionService.class).authenticate(token).player());
             assertThat(game.inventory()).containsEntry("answer-key",1).doesNotContainKeys("bunker-key","broken-ladder","ladder-parts");
             assertThat(game.state().world().claimedObjects()).contains("top-shelf");
-            assertThat(game.state().player().tileKey()).isEqualTo("wv-39-22");
+            assertThat(game.state().player().tileKey()).isEqualTo("wv-38-20");
             assertThat(game.ok("look").view().location().name()).isEqualTo("WU");
             clock.advance(5);app.getBean(WorldTimelineService.class).refresh(WORLD);app.getBean(WorldTimelineService.class).refresh(WORLD);
-            assertThat(game.state().world().itemsOn("cafe-31-19")).containsEntry("coin",1);
+            assertThat(game.state().world().itemsOn("cafe-31-18")).containsEntry("coin",1);
         }
     }
     @Test void e1105E1205UpgradesThePublishedDemoWithoutLosingBackpacksQuestsOrClock() throws Exception {
@@ -141,7 +140,7 @@ class SchoolStoryIntegrationTest {
         clock.advance(1);
         for(int restart=0;restart<2;restart++)try(var app=boot("upgrade",STORY)) {
             var player=app.getBean(PlayerSessionService.class).authenticate(token).player();var game=new Game(app,player);
-            assertThat(game.state().player().tileKey()).isEqualTo("main-hall-29-24");
+            assertThat(game.state().player().tileKey()).isEqualTo("main-hall-25-21");
             assertThat(game.inventory()).containsEntry("chalk",1);
             assertThat(app.getBean(JdbcTemplate.class).queryForObject("SELECT snapshot::text FROM player_game_state WHERE player_id=?",String.class,player.id())).isEqualTo(backpack);
             assertThat(app.getBean(GameClockStore.class).find(WORLD).orElseThrow()).isEqualTo(anchor);

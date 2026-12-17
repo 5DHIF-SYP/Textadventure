@@ -70,7 +70,8 @@ public class GameplayStore {
     public void synchronize(ImportedWorld world, GameplayDefinitions next) {
         GameplayYamlLoader.validate(next,world);
         var previous = jdbc.queryForList("SELECT definitions::text FROM gameplay_content WHERE world_key = ?",String.class,world.world().worldKey());
-        if (!previous.isEmpty()) retain(read(previous.getFirst(),GameplayDefinitions.class),next);
+        var tiles=world.tiles().stream().map(TileDefinition::tileKey).collect(Collectors.toSet());
+        if (!previous.isEmpty()) retain(read(previous.getFirst(),GameplayDefinitions.class),next,tiles);
         String key = world.world().worldKey();
         jdbc.update("INSERT INTO gameplay_content(world_key,definitions) VALUES (?,?::jsonb) ON CONFLICT(world_key) DO UPDATE SET definitions=EXCLUDED.definitions",key,write(next));
         var snapshots = jdbc.queryForList("SELECT snapshot::text FROM world_game_state WHERE world_key = ?",String.class,key);
@@ -222,15 +223,29 @@ public class GameplayStore {
         jdbc.update("INSERT INTO world_story_clock(world_key,last_coin_period) VALUES (?,?) ON CONFLICT(world_key) DO UPDATE SET last_coin_period=EXCLUDED.last_coin_period",world,period);
     }
     public void relocateLegacyTiles(String world,Set<String> oldTiles,String destination) {
-        for(String tile:oldTiles) jdbc.update("UPDATE player_state SET current_tile_key=?,version=version+1 WHERE world_key=? AND current_tile_key=?",destination,world,tile);
-        var saved=world(world);var items=new TreeMap<String,Map<String,Integer>>();saved.itemsByTile().forEach((tile,values) -> items.put(tile,new TreeMap<>(values)));
-        var ground=new TreeMap<>(items.getOrDefault(destination,Map.of()));
-        for(String tile:oldTiles) { var values=items.remove(tile);if(values!=null)values.forEach((key,count) -> ground.merge(key,count,Math::addExact)); }
-        if(!ground.isEmpty()) items.put(destination,ground);
-        var npcs=new TreeMap<>(saved.npcTileKeys());npcs.replaceAll((npc,tile) -> oldTiles.contains(tile)?destination:tile);
+        var moves=new TreeMap<String,String>();oldTiles.forEach(tile -> moves.put(tile,destination));
+        relocateTiles(world,moves);
+    }
+    /**
+     * Moves every runtime reference from removed tiles to their replacement: player positions
+     * (with a version bump so stale engine writes are detected), ground items (stacks merged) and
+     * NPC positions. Inventories, quests, dialogue and event progress hold no tile keys.
+     */
+    public void relocateTiles(String world,Map<String,String> moves) {
+        if(moves.isEmpty()) return;
+        moves.forEach((from,to) -> jdbc.update("UPDATE player_state SET current_tile_key=?,version=version+1 WHERE world_key=? AND current_tile_key=?",to,world,from));
+        var snapshots=jdbc.queryForList("SELECT snapshot::text FROM world_game_state WHERE world_key = ?",String.class,world);
+        if(snapshots.isEmpty()) return;
+        var saved=read(snapshots.getFirst(),WorldSnapshot.class);
+        var items=new TreeMap<String,Map<String,Integer>>();
+        saved.itemsByTile().forEach((tile,values) -> {
+            var ground=items.computeIfAbsent(moves.getOrDefault(tile,tile),k -> new TreeMap<>());
+            values.forEach((key,count) -> ground.merge(key,count,Math::addExact));
+        });
+        var npcs=new TreeMap<>(saved.npcTileKeys());npcs.replaceAll((npc,tile) -> moves.getOrDefault(tile,tile));
         jdbc.update("UPDATE world_game_state SET snapshot=?::jsonb WHERE world_key=?",write(new WorldSnapshot(items,npcs,saved.seededItems(),saved.seededNpcs(),saved.openedObjects(),saved.claimedObjects())),world);
     }
-    private void retain(GameplayDefinitions old,GameplayDefinitions next) {
+    private void retain(GameplayDefinitions old,GameplayDefinitions next,Set<String> tiles) {
         retained(old.items(),next.items(),at.htl.textadventure.worlddefinition.ItemDefinition::key);
         retained(old.objects(),next.objects(),at.htl.textadventure.worlddefinition.ObjectDefinition::key);
         retained(old.npcs(),next.npcs(),at.htl.textadventure.worlddefinition.NpcDefinition::key);
@@ -259,7 +274,7 @@ public class GameplayStore {
         }
         for (var event : old.events()) {
             var replacement=next.events().stream().filter(e -> e.key().equals(event.key())).findFirst().orElseThrow();
-            if (!sameEventMechanics(event,replacement)) throw new ContentValidationException("Changing event mechanics requires an explicit progress migration: " + event.key());
+            if (!sameEventMechanics(event,replacement,tiles)) throw new ContentValidationException("Changing event mechanics requires an explicit progress migration: " + event.key());
         }
     }
     private boolean sameObjectives(GameplayDefinitions.QuestDefinition a,GameplayDefinitions.QuestDefinition b) {
@@ -270,13 +285,14 @@ public class GameplayStore {
         }
         return true;
     }
-    private boolean sameEventMechanics(GameplayDefinitions.EventDefinition a,GameplayDefinitions.EventDefinition b) {
+    // A tile that a map edit removed has been relocated; pointing the action at its replacement is not a mechanics change.
+    private boolean sameEventMechanics(GameplayDefinitions.EventDefinition a,GameplayDefinitions.EventDefinition b,Set<String> tiles) {
         if(!Objects.equals(a.nodeKey(),b.nodeKey()) || !a.triggerType().equals(b.triggerType()) || !a.targetKey().equals(b.targetKey()) || a.chancePercent()!=b.chancePercent()
                 || a.oncePerSession()!=b.oncePerSession() || a.actions().size()!=b.actions().size()) return false;
         for(int i=0;i<a.actions().size();i++) {
             var x=a.actions().get(i); var y=b.actions().get(i);
             if(!x.type().equals(y.type()) || !Objects.equals(x.itemKey(),y.itemKey()) || x.amount()!=y.amount()
-                    || !Objects.equals(x.objectKey(),y.objectKey()) || !Objects.equals(x.tileKey(),y.tileKey())) return false;
+                    || !Objects.equals(x.objectKey(),y.objectKey()) || !(Objects.equals(x.tileKey(),y.tileKey()) || x.tileKey()!=null && !tiles.contains(x.tileKey()))) return false;
         }
         return true;
     }

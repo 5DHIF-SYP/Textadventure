@@ -21,10 +21,10 @@ class GameMapServiceTest {
         var og = service.map("og");
 
         assertThat(eg.floor()).isEqualTo("eg");
-        assertThat(eg.content()).contains("00 01 02", "EP31", "EP32", "#WU");
+        assertThat(eg.content()).contains("00 01 02", "EP31", "EP32", "│WU");
         var rows = eg.content().lines().filter(line -> line.matches("^ {1,2}\\d{1,2}( .*)?$"))
                 .mapToInt(line -> Integer.parseInt(line.substring(0, 3).trim())).toArray();
-        assertThat(rows).containsExactly(java.util.stream.IntStream.range(0, 40).toArray());
+        assertThat(rows).containsExactly(java.util.stream.IntStream.range(0, 37).toArray());
         assertThat(og.floor()).isEqualTo("og");
         assertThat(og.content()).contains("OG32", "EDV5");
     }

@@ -16,7 +16,7 @@ schedules:
     startTime: 09:40
     endTime: '10:30'
     roomKey: edv1
-    tileKey: edv1-20-21
+    tileKey: edv1-20-20
     activity: 'Lesson: POS'
   - dayOfWeek:
     - MONDAY
@@ -24,14 +24,14 @@ schedules:
     startTime: '10:30'
     endTime: '10:45'
     roomKey: cafe
-    tileKey: cafe-31-19
+    tileKey: cafe-31-18
     activity: Whispers with KU
   - dayOfWeek:
     - MONDAY
     startTime: '10:45'
     endTime: '11:35'
     roomKey: edv1
-    tileKey: edv1-20-21
+    tileKey: edv1-20-20
     activity: 'Lesson: POS'
   - dayOfWeek:
     - MONDAY
@@ -102,7 +102,7 @@ schedules:
     startTime: '14:45'
     endTime: '14:50'
     roomKey: cafe
-    tileKey: cafe-31-19
+    tileKey: cafe-31-18
     activity: watches who drinks KU's coffee
   - dayOfWeek:
     - THURSDAY
@@ -140,7 +140,7 @@ schedules:
     startTime: '10:30'
     endTime: '10:45'
     roomKey: cafe
-    tileKey: cafe-31-19
+    tileKey: cafe-31-18
     activity: '"Want a coffee?"'
   - dayOfWeek:
     - MONDAY
@@ -168,7 +168,7 @@ schedules:
     startTime: '10:30'
     endTime: '10:45'
     roomKey: cafe
-    tileKey: cafe-31-19
+    tileKey: cafe-31-18
     activity: refills, offers you a cup
   - dayOfWeek:
     - TUESDAY
@@ -190,7 +190,7 @@ schedules:
     startTime: '10:30'
     endTime: '10:45'
     roomKey: cafe
-    tileKey: cafe-31-19
+    tileKey: cafe-31-18
     activity: '"Fresh batch. Try it."'
   - dayOfWeek:
     - WEDNESDAY
@@ -204,7 +204,7 @@ schedules:
     startTime: '11:35'
     endTime: '13:15'
     roomKey: edv1
-    tileKey: edv1-20-21
+    tileKey: edv1-20-20
     activity: 'Lesson: POS'
   - dayOfWeek:
     - WEDNESDAY
@@ -218,7 +218,7 @@ schedules:
     startTime: '14:45'
     endTime: '14:50'
     roomKey: konferenzsaal
-    tileKey: konferenzsaal-31-22
+    tileKey: konferenzsaal-32-20
     activity: pours coffee for teachers
   - dayOfWeek:
     - WEDNESDAY
@@ -239,7 +239,7 @@ schedules:
     startTime: '14:00'
     endTime: '14:45'
     roomKey: edv2
-    tileKey: edv2-18-21
+    tileKey: edv2-18-20
     activity: 'Lesson: POS'
   - dayOfWeek:
     - THURSDAY
@@ -253,7 +253,7 @@ schedules:
     startTime: '14:50'
     endTime: '15:35'
     roomKey: edv2
-    tileKey: edv2-18-21
+    tileKey: edv2-18-20
     activity: 'Lesson: POS'
   - dayOfWeek:
     - THURSDAY
@@ -274,7 +274,7 @@ schedules:
     startTime: '10:30'
     endTime: '10:45'
     roomKey: cafe
-    tileKey: cafe-31-19
+    tileKey: cafe-31-18
     activity: insists you try it
 - key: wl-weekday
   npcKey: teacher-wl
@@ -390,7 +390,7 @@ schedules:
     startTime: '14:50'
     endTime: '16:20'
     roomKey: edv2
-    tileKey: edv2-18-21
+    tileKey: edv2-18-20
     activity: 'Lesson: POS'
 - key: gu-weekday
   npcKey: teacher-gu
@@ -445,7 +445,7 @@ schedules:
     startTime: '10:30'
     endTime: '10:45'
     roomKey: cafe
-    tileKey: cafe-31-19
+    tileKey: cafe-31-18
     activity: long story, no point (or is there?)
   - dayOfWeek:
     - WEDNESDAY
@@ -489,7 +489,7 @@ schedules:
     startTime: '10:30'
     endTime: '10:45'
     roomKey: l-hu
-    tileKey: l-hu-21-19
+    tileKey: l-hu-21-18
     activity: anime on her phone
   - dayOfWeek:
     - MONDAY
@@ -509,7 +509,7 @@ schedules:
     startTime: '14:00'
     endTime: '14:45'
     roomKey: ep22
-    tileKey: ep22-16-18
+    tileKey: ep22-16-17
     activity: 'Lesson: E'
   - dayOfWeek:
     - TUESDAY
@@ -529,7 +529,7 @@ schedules:
     startTime: '10:30'
     endTime: '10:45'
     roomKey: l-hu
-    tileKey: l-hu-21-19
+    tileKey: l-hu-21-18
     activity: searching her bag
   - dayOfWeek:
     - TUESDAY
@@ -587,7 +587,7 @@ schedules:
     startTime: '11:35'
     endTime: '13:15'
     roomKey: ep22
-    tileKey: ep22-16-18
+    tileKey: ep22-16-17
     activity: 'Lesson: E'
   - dayOfWeek:
     - THURSDAY
@@ -623,7 +623,7 @@ schedules:
     startTime: 08:50
     endTime: '10:30'
     roomKey: edv2
-    tileKey: edv2-18-21
+    tileKey: edv2-18-20
     activity: 'Lesson: WMC'
   - dayOfWeek:
     - MONDAY
@@ -652,28 +652,28 @@ schedules:
     startTime: 09:40
     endTime: '10:30'
     roomKey: edv1
-    tileKey: edv1-20-21
+    tileKey: edv1-20-20
     activity: 'Lesson: POS'
   - dayOfWeek:
     - TUESDAY
     startTime: '10:30'
     endTime: '10:45'
     roomKey: l-lr
-    tileKey: l-lr-19-19
+    tileKey: l-lr-19-18
     activity: musical soundtrack
   - dayOfWeek:
     - TUESDAY
     startTime: '10:45'
     endTime: '11:35'
     roomKey: edv1
-    tileKey: edv1-20-21
+    tileKey: edv1-20-20
     activity: 'Lesson: POS'
   - dayOfWeek:
     - TUESDAY
     startTime: '11:35'
     endTime: '12:25'
     roomKey: ep21
-    tileKey: ep21-14-18
+    tileKey: ep21-14-17
     activity: 'Lesson: SYP'
   - dayOfWeek:
     - TUESDAY
@@ -687,7 +687,7 @@ schedules:
     startTime: '10:45'
     endTime: '12:25'
     roomKey: edv2
-    tileKey: edv2-18-21
+    tileKey: edv2-18-20
     activity: 'Lesson: DBI'
   - dayOfWeek:
     - THURSDAY
@@ -736,7 +736,7 @@ schedules:
     startTime: '13:15'
     endTime: '14:45'
     roomKey: edv2
-    tileKey: edv2-18-21
+    tileKey: edv2-18-20
     activity: 'Lesson: POS'
 - key: gg-weekday
   npcKey: teacher-gg
@@ -746,7 +746,7 @@ schedules:
     startTime: 09:40
     endTime: '10:30'
     roomKey: gg
-    tileKey: gg-45-19
+    tileKey: gg-45-18
     activity: Mails & phone calls
   - dayOfWeek:
     - MONDAY
@@ -762,14 +762,14 @@ schedules:
     startTime: '10:45'
     endTime: '11:35'
     roomKey: sekretariat
-    tileKey: sekretariat-41-19
+    tileKey: sekretariat-41-18
     activity: Signing documents
   - dayOfWeek:
     - MONDAY
     startTime: '11:35'
     endTime: '12:25'
     roomKey: besprechung
-    tileKey: besprechung-44-19
+    tileKey: besprechung-44-18
     activity: Meeting w/ department heads
   - dayOfWeek:
     - MONDAY
@@ -784,14 +784,14 @@ schedules:
     startTime: '14:00'
     endTime: '14:45'
     roomKey: gg
-    tileKey: gg-45-19
+    tileKey: gg-45-18
     activity: Camping
   - dayOfWeek:
     - TUESDAY
     startTime: 08:00
     endTime: 08:50
     roomKey: gg
-    tileKey: gg-45-19
+    tileKey: gg-45-18
     activity: Mails & phone calls
   - dayOfWeek:
     - TUESDAY
@@ -813,14 +813,14 @@ schedules:
     startTime: '10:30'
     endTime: '10:45'
     roomKey: gg
-    tileKey: gg-45-19
+    tileKey: gg-45-18
     activity: camping
   - dayOfWeek:
     - TUESDAY
     startTime: '10:45'
     endTime: '11:35'
     roomKey: admin
-    tileKey: admin-39-21
+    tileKey: admin-39-20
     activity: Budget planning
   - dayOfWeek:
     - TUESDAY
@@ -829,14 +829,14 @@ schedules:
     startTime: '11:35'
     endTime: '12:25'
     roomKey: gg
-    tileKey: gg-45-19
+    tileKey: gg-45-18
     activity: Camping
   - dayOfWeek:
     - TUESDAY
     startTime: '13:15'
     endTime: '14:00'
     roomKey: besprechung
-    tileKey: besprechung-44-19
+    tileKey: besprechung-44-18
     activity: Parent meeting
   - dayOfWeek:
     - TUESDAY
@@ -864,14 +864,14 @@ schedules:
     startTime: 08:00
     endTime: 08:50
     roomKey: gg
-    tileKey: gg-45-19
+    tileKey: gg-45-18
     activity: Call with Bildungsdirektion
   - dayOfWeek:
     - WEDNESDAY
     startTime: 08:50
     endTime: 09:40
     roomKey: sekretariat
-    tileKey: sekretariat-41-19
+    tileKey: sekretariat-41-18
     activity: Signing documents
   - dayOfWeek:
     - WEDNESDAY
@@ -899,14 +899,14 @@ schedules:
     startTime: '13:15'
     endTime: '14:00'
     roomKey: konferenzsaal
-    tileKey: konferenzsaal-31-22
+    tileKey: konferenzsaal-32-20
     activity: Prepares staff conference
   - dayOfWeek:
     - WEDNESDAY
     startTime: '14:00'
     endTime: '14:45'
     roomKey: gg
-    tileKey: gg-45-19
+    tileKey: gg-45-18
     activity: Writes conference agenda
   - dayOfWeek:
     - THURSDAY
@@ -921,7 +921,7 @@ schedules:
     startTime: '10:45'
     endTime: '11:35'
     roomKey: archiv
-    tileKey: archiv-41-21
+    tileKey: archiv-41-20
     activity: Searching old records
   - dayOfWeek:
     - THURSDAY
@@ -935,21 +935,21 @@ schedules:
     startTime: '14:00'
     endTime: '14:45'
     roomKey: gg
-    tileKey: gg-45-19
+    tileKey: gg-45-18
     activity: Mails & phone calls
   - dayOfWeek:
     - FRIDAY
     startTime: 08:00
     endTime: 08:50
     roomKey: sekretariat
-    tileKey: sekretariat-41-19
+    tileKey: sekretariat-41-18
     activity: Signing documents
   - dayOfWeek:
     - FRIDAY
     startTime: 08:50
     endTime: 09:40
     roomKey: gg
-    tileKey: gg-45-19
+    tileKey: gg-45-18
     activity: Meeting w/ Arnfels site lead (phone)
   - dayOfWeek:
     - FRIDAY
@@ -1060,5 +1060,5 @@ schedules:
     startTime: 08:00
     endTime: '16:20'
     roomKey: cafe
-    tileKey: cafe-31-19
+    tileKey: cafe-31-18
     activity: running the cafeteria, stressed

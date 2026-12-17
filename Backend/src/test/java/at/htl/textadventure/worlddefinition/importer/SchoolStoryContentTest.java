@@ -41,25 +41,36 @@ class SchoolStoryContentTest {
         try(var files=Files.list(path)) { for(var file:files.filter(p -> p.toString().endsWith(".yaml")).toList()) source.put(file.getFileName().toString(),Files.readString(file)); }
         var world=WorldStoryBindings.apply(new WorldYamlLoader().load(path),at.htl.textadventure.config.StoryIntegrationProperties.defaults());
         var definitions=new GameplayYamlLoader().load(path,world);
-        assertThat(world.tiles()).hasSizeGreaterThanOrEqualTo(433);assertThat(world.rooms()).hasSizeGreaterThanOrEqualTo(145);
-        assertThat(world.world().startTileKey()).isEqualTo("eg-hallway-29-20");
+        assertThat(world.tiles()).hasSizeGreaterThanOrEqualTo(408);assertThat(world.rooms()).hasSizeGreaterThanOrEqualTo(145);
+        assertThat(world.world().startTileKey()).isEqualTo("main-hall-25-21");
         var map=Files.readString(Path.of("../Story/map/Map.md"));
         var eg=map.split("## Erdgeschoss \\(EG\\)",2)[1].split("```text",2)[1].split("```",2)[0];
         var og=map.split("## Obergeschoss \\(OG\\)",2)[1].split("```text",2)[1].split("```",2)[0];
         var xHeader=eg.lines().filter(line -> line.contains("00 01 02 03")).findFirst().orElseThrow();
-        var startRow=eg.lines().filter(line -> line.matches("^\\s*20\\s{2,}.*")).findFirst().orElseThrow();
-        assertThat(startRow.charAt(xHeader.indexOf("00")+29*3)).isEqualTo('@');
-        assertThat((eg+og).chars().filter(character -> character=='@').count()).isEqualTo(1);
+        var startRow=eg.lines().filter(line -> line.matches("^\\s*21\\s{2,}.*")).findFirst().orElseThrow();
+        assertThat(startRow.charAt(xHeader.indexOf("00")+25*3)).isEqualTo('@');
+        // The configured EG/OG stair landings are marked as portals (==) on both floors.
+        var stairRow=eg.lines().filter(line -> line.matches("^\\s*20\\s{2,}.*")).findFirst().orElseThrow();
+        assertThat(stairRow.substring(xHeader.indexOf("00")+30*3,xHeader.indexOf("00")+30*3+2)).isEqualTo("==");
+        var ogHeader=og.lines().filter(line -> line.contains("00 01 02 03")).findFirst().orElseThrow();
+        var ogStairRow=og.lines().filter(line -> line.matches("^\\s*2\\s{2,}.*")).findFirst().orElseThrow();
+        assertThat(ogStairRow.substring(ogHeader.indexOf("00")+31*3,ogHeader.indexOf("00")+31*3+2)).isEqualTo("==");
+        // Main Hall OG sits east of the upper landing and carries the OG @.
+        assertThat(ogStairRow.charAt(ogHeader.indexOf("00")+32*3)).isEqualTo('@');
+        assertThat(world.tiles()).anyMatch(tile -> tile.tileKey().equals("og-main-hall-32-2") && tile.roomKey().equals("og-main-hall") && tile.z()==1);
+        assertThat((eg+og).split("==",-1)).hasSize(3);
+        assertThat(eg.chars().filter(character -> character=='@').count()).isEqualTo(1);
+        assertThat(og.chars().filter(character -> character=='@').count()).isEqualTo(1);
         assertThat(world.rooms().stream().filter(room -> room.roomKey().equals("wv")).findFirst())
                 .hasValueSatisfying(room -> {
                     assertThat(room.name()).isEqualTo("WU");
                     assertThat(room.description()).isEqualTo("WU - WU");
                 });
-        assertThat(world.tiles()).anyMatch(tile -> tile.tileKey().equals("wv-39-22") && tile.roomKey().equals("wv"));
+        assertThat(world.tiles()).anyMatch(tile -> tile.tileKey().equals("wv-38-20") && tile.roomKey().equals("wv"));
         assertThat(definitions.npcs()).hasSizeGreaterThanOrEqualTo(9);assertThat(definitions.quests()).hasSizeGreaterThanOrEqualTo(1);assertThat(definitions.schedules()).hasSizeGreaterThanOrEqualTo(9);
         for(var entry:source.entrySet()) assertThat(Files.readString(path.resolve(entry.getKey()))).isEqualTo(entry.getValue());
         var seen=new HashSet<String>(); var queue=new ArrayDeque<String>(); queue.add(world.world().startTileKey());
         while(!queue.isEmpty()) { var tile=queue.remove(); if(!seen.add(tile)) continue;world.connections().stream().filter(c -> c.fromTileKey().equals(tile)).forEach(c -> queue.add(c.toTileKey())); }
-        assertThat(seen).contains("og14-30-1","l-wl-38-3","bunker-44-2","cafe-31-19");
+        assertThat(seen).contains("og14-30-1","l-wl-38-3","bunker-44-2","cafe-31-18");
     }
 }

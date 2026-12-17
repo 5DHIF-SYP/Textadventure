@@ -99,7 +99,7 @@ export const uiText = {
     placeholder: 'Try “look” or “go north”',
     mapPanelTitle: 'School map',
     mapFloors: { eg: 'Ground floor (EG)', og: 'Upper floor (OG)' },
-    mapUnavailable: 'You can open the map in Main Hall or before leaving your starting room.',
+    mapUnavailable: 'You can open the map in Main Hall, in Main Hall OG or before leaving your starting room.',
     send: 'Send',
     sending: 'Processing command…',
     loading: 'Loading the game…',

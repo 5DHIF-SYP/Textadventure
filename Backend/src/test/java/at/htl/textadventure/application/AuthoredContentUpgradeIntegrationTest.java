@@ -60,12 +60,12 @@ class AuthoredContentUpgradeIntegrationTest {
             app.getBean(GameStartService.class).start(player);
             var relocated=app.getBean(PlayerStateRepository.class).findById(player.id()).orElseThrow();
             assertThat(relocated.playerId()).isEqualTo(saved.playerId());
-            assertThat(relocated.currentTileKey()).isEqualTo("main-hall-29-24");
+            assertThat(relocated.currentTileKey()).isEqualTo("main-hall-25-21");
             assertThat(relocated.version()).isEqualTo(saved.version()+1);
             var newcomer = app.getBean(PlayerSessionService.class).create("New player").player();
             app.getBean(GameStartService.class).start(newcomer);
             assertThat(app.getBean(PlayerStateRepository.class).findById(newcomer.id()).orElseThrow().currentTileKey())
-                    .isEqualTo("eg-hallway-29-20");
+                    .isEqualTo("main-hall-25-21");
             assertThat(app.getBean(GameClockStore.class).find("main-world")).contains(anchor);
             assertThat(app.getBean(WorldDefinitionRepository.class).findWorld("main-world").orElseThrow().name())
                     .isEqualTo(new WorldYamlLoader().load(authored).world().name());
