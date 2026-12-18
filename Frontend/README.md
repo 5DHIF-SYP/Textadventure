@@ -181,19 +181,25 @@ for the supported sample commands. The frontend does not fetch `/api/help` or
 append developer API documentation to the player's conversation (`E13-02`,
 `E13-11`). Verify with `npm test`, `npm run lint` and `npm run build`.
 
-Before leaving the starting room or on any visit to Main Hall, type `map`,
-`show map` or `open map` to open the school grid beside the console output.
-Use `map eg` or `map og` to choose a floor and `hide map` to close it.
-Changing rooms also closes the map. The ground-floor grid labels Wurzinger’s
-office `WU`. New players start in Main Hall, the marked EG field `@` (x=25, y=21);
-`==` marks the EG/OG stair landings. Main Hall OG (room `og-main-hall`, the OG
-`@` east of the upper landing) also allows the map, and `map` there opens the
-upper floor (Main Hall opens the ground floor; `map eg|og` still picks either). Players
-can open the map before changing rooms. The panel loads the selected diagram from
-`Story/map/Map.md` through `GET /api/game/map?floor=eg|og` every two seconds.
-Closing the panel or signing out stops the requests. If a request fails, the
-panel keeps the last successful diagram or uses the bundled copy. Demo mode
-uses the bundled copy. Verify with `npm test -- tests/help-command.test.tsx`.
+The school grid is always shown beside the console output once a game view is
+loaded, in every room (no command needed). **Requirement deviation:** `E13-03` (Must) says there is no permanently visible map. The always-visible map was explicitly requested and deliberately deviates from that row; `functional-requirements.md` is unchanged, so the team must confirm or reprioritize `E13-03`. A highlighted `●` (`playerMarker` in
+`src/content/map.en.ts`) replaces the first character of the player's own field.
+Its position comes from the view's `location.position` `{x,y,z}`: the header row
+`00 01 02 …` defines column zero, each x field is three characters wide and each
+interior row is labelled with its y number (`splitAtPlayer`). z `0` shows the
+ground floor, `1` the upper floor; the panel follows floor changes and scrolls the
+marker into view. `map eg` / `map og` look at another floor (notice: you are on
+another floor) until the player changes floors; `map` / `show map` follow the
+player again. `hide map` only shows a notice because the map stays visible.
+Positions outside both grids (for example z `-1`) or views without `position`
+show the map without a marker. The ground-floor grid labels Wurzinger’s office
+`WU`. New players start in Main Hall, the EG field `@` (x=25, y=21); `==` marks
+the EG/OG stair landings, and Main Hall OG is the OG `@`. The panel loads the
+shown diagram from `Story/map/Map.md` through `GET /api/game/map?floor=eg|og`
+every two seconds; signing out removes the panel and stops the requests. If a
+request fails, the panel keeps the last successful diagram or uses the bundled
+copy. Demo mode uses the bundled copy (without a marker, since the demo views have
+no position). Verify with `npm test -- tests/map-panel.test.tsx`.
 Edit the fenced ASCII diagram in that file to change the display without rebuilding
 the frontend or restarting the backend. Keep the EG design consistent with
 `Story/map/grid_map_sketch.md` lines 34–115. Map.md changes presentation only.
@@ -209,7 +215,8 @@ submissions are blocked; reduced-motion settings disable the loading animation.
 
 Client labels, placeholders, error fallbacks and formatting live in
 `src/content/en.ts`; help is in `src/content/help.en.ts`. Game narrative comes from
-the backend. The UI is text/ASCII without a permanent map.
+the backend. The UI is text/ASCII; its always-visible map is an ASCII text diagram
+with a single-character player marker.
 
 ## Laufzeitdiagnose
 

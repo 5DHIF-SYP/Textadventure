@@ -30,7 +30,8 @@ public class GameViewProjector {
     public GameView location(String worldKey, String tileKey) {
         var tile = definitions.findTile(worldKey, tileKey)
                 .orElseThrow(() -> new GameBoundaryException(WORLD_UNAVAILABLE));
-        return new GameView(new GameView.Location(roomName(worldKey, tileKey), tile.description()), Map.of(), time(worldKey));
+        return new GameView(new GameView.Location(roomName(worldKey, tileKey), tile.description(),
+                new GameView.Position(tile.x(), tile.y(), tile.z())), Map.of(), time(worldKey));
     }
 
     /** The engine owns visibility; only its view's descriptions pass through this boundary. */
@@ -49,7 +50,10 @@ public class GameViewProjector {
         if (directions.size() != Direction.values().length) {
             throw new GameBoundaryException(WORLD_UNAVAILABLE);
         }
-        return new GameView(new GameView.Location(roomName(worldKey, expectedTileKey), view.currentTile().description()), directions, time(worldKey));
+        var tile = definitions.findTile(worldKey, expectedTileKey)
+                .orElseThrow(() -> new GameBoundaryException(WORLD_UNAVAILABLE));
+        return new GameView(new GameView.Location(roomName(worldKey, expectedTileKey), view.currentTile().description(),
+                new GameView.Position(tile.x(), tile.y(), tile.z())), directions, time(worldKey));
     }
 
     private GameView.CalendarTime time(String worldKey) {

@@ -7,8 +7,8 @@ export const helpText = {
         'Explore',
         'look — describe your location, directions, and visible objects and characters.',
         'players — list the other players in your current location.',
-        'map / show map — open the school grid in Main Hall (EG) or Main Hall OG, or before leaving your starting room.',
-        'map eg / map og — choose a floor. hide map — close the grid. Changing rooms closes the grid.',
+        'The school map is always shown next to the game. ● marks where you are; it follows you between floors.',
+        'map eg / map og — look at another floor. map / show map — follow your own position again.',
         'go north / go east / go south / go west — move one tile in that direction. You can also use n, e, s, or w.',
         'look at <object> — examine an object or item more closely.',
         'open <object> — open a nearby object if it allows this; some doors require a key you carry.',
@@ -46,6 +46,6 @@ export const helpText = {
         'In the demo, “go north” leads from the entrance to the corridor and “go south” leads back.',
         'Use “inventory” to show the sample backpack, “show quests” for the sample quest, and “time” for the demo date and time.',
         'Type “help” to show these instructions again.',
-        'Type “map” or “show map” at the starting room to open the school grid; use “map eg” or “map og” to choose a floor.',
+        'The school map is always visible; ● marks your position. Use “map eg” or “map og” to look at a floor and “map” to follow yourself again.',
     ].join('\n'),
 } as const;

@@ -25,8 +25,15 @@ public record GameView(Location location, Map<Direction, String> directions, Cal
         interactions = interactions == null ? null : List.copyOf(interactions);
     }
 
-    public record Location(String name, String description) {
+    /** {@code position} is the player's own tile coordinate for the map marker; null when unknown. */
+    public record Location(String name, String description, Position position) {
+        public Location(String name, String description) {
+            this(name, description, null);
+        }
     }
+
+    /** Authored tile coordinate: x/y on the floor grid, z selects the floor (0 = EG, 1 = OG). */
+    public record Position(int x, int y, int z) { }
 
     public record CalendarTime(long day, String date, String time) { }
     public record VisibleEntity(String name, String description) { }

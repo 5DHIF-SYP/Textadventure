@@ -44,6 +44,16 @@ describe('Game HTTP client', () => {
         const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ location: view.location, ...extra }));
         await expect(createHttpGameApi(request).getView()).rejects.toThrow();
     });
+    it("accepts the player's own map position in the view (E13-03)", async () => {
+        const positioned = { location: { ...view.location, position: { x: 25, y: 21, z: 0 } } };
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json(positioned));
+        await expect(createHttpGameApi(request).getView()).resolves.toEqual(positioned);
+    });
+    it.each([{ x: 1.5, y: 2, z: 0 }, { x: '1', y: 2, z: 0 }, { x: 1, y: 2 }, 'here', null])
+    ('rejects a malformed map position: %o', async (position) => {
+        const request = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ location: { ...view.location, position } }));
+        await expect(createHttpGameApi(request).getView()).rejects.toThrow();
+    });
     it('forwards free text unchanged to the command endpoint (E01-01)', async () => {
         const text = '  Could I walk north, please?  ';
         const signal = new AbortController().signal;

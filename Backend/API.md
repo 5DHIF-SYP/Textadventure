@@ -54,7 +54,8 @@ Liefert die aktuelle Ansicht des Spielers. Das Frontend ruft das beim Laden auf 
 {
   "location": {
     "name": "Entrance Hall",
-    "description": "You are standing inside the school entrance."
+    "description": "You are standing inside the school entrance.",
+    "position": { "x": 25, "y": 21, "z": 0 }
   },
   "directions": {
     "north": "A corridor stretches ahead.",
@@ -67,6 +68,7 @@ Liefert die aktuelle Ansicht des Spielers. Das Frontend ruft das beim Laden auf 
 ```
 
 - `location.description`: Beschreibung der aktuellen Kachel. `location.name` ist der Name des Raums, zu dem die Kachel gehört (E03-01). Solange es im Code noch keine Räume gibt, steht dort der Tile-Key.
+- `location.position`: Koordinate der **eigenen** Kachel des Spielers aus `rooms.yaml` (`x`/`y` im Etagenraster von `Story/map/Map.md`, `z` = Etage: `0` EG, `1` OG). Das Frontend setzt damit den Spielermarker `●` auf der immer sichtbaren Karte (E13-04; bewusste, noch vom Team zu bestätigende Abweichung von E13-03). Fehlt das Feld, zeigt das Frontend die Karte ohne Marker.
 - `directions`: Alle vier Richtungen sind **immer** gesetzt. Gibt es in einer Richtung eine Kachel, steht dort deren Beschreibung. Sonst kommt ein fester Text aus `messages.properties` (z. B. `There is a wall.`) (E04-04, E13-05).
 - `gameTime`: `day` ist eine ganze Zahl ab 1, `time` hat das Format `HH:mm`. Beides kommt aus der Spieluhr des Backends (E08-01, E08-03).
 - Ist der Spieler noch nicht in der Welt, setzt ihn das Backend beim ersten Aufruf auf die Startkachel aus `world.yaml` (E02-06). Wer zurückkommt, steht wieder dort, wo er aufgehört hat, mit seinem Inventar (E11-05).

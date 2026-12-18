@@ -126,13 +126,15 @@ test-only and does not replace `Story/content-yaml` in production. Run
   trusted-identity operation initializes absent player/backpack records only.
   Repeating it preserves saved position, inventory, dialogue, quests and version.
   GET/session authentication never spawns players or initializes missing state.
-- GET `/api/game/view` is read-only and returns location, four permitted direction
+- GET `/api/game/view` is read-only and returns location (including `position`
+  `{x,y,z}`, the requesting player's own authored tile coordinate used for the map
+  marker; command results carry the same view), four permitted direction
   descriptions, `{day,date,time}` and current-tile visible `objects`, `npcs` and
   `players`. No internal IDs, hidden targets or other players' inventories pass
   through. Current-tile fixed objects and ground items share the objects list.
 - GET `/api/game/map?floor=eg|og` returns the matching fenced diagram from
   `APP_MAP_CONTENT_PATH` as `{floor,content}`. The file is read on every request;
-  an open frontend map panel refreshes every two seconds, so edits appear without
+  the always-visible frontend map panel refreshes every two seconds, so edits appear without
   rebuilding or restarting. This changes the displayed diagram only; gameplay
   tile connections remain authored in `rooms.yaml`.
 - POST `/api/game/commands` and `/api/commands` share the unchanged-text, typed
