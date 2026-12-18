@@ -47,7 +47,7 @@ advance through the same persisted command pipeline.
 New players start on the ground floor in Main Hall, `main-hall-25-21` in `world.yaml`
 (`E02-06`). The school map marks that tile with `@` at x=25, y=21 and the EG/OG
 stair landings with `==`. Main Hall OG, east of the upper landing at OG x=32, y=2,
-carries the OG `@`; typing `map` there opens the upper-floor map.
+carries the OG `@`.
 Returning players keep their saved positions and progress (`E11-05`).
 
 The ground-floor tiles, rooms and exits in `rooms.yaml` follow the EG diagram in
@@ -181,12 +181,16 @@ controls (`E13-02`, `E13-11`). It works without fetching server help and also ba
 the offline `Game help` panel. Demo mode provides instructions for its sample
 commands. Verify with the frontend tests, lint and build commands below.
 
-Use `map` before leaving the starting room or on any visit to Main Hall to open
-the ASCII school grid beside the console (`E13-03`, `E13-04`). Select a floor with
-`map eg` or `map og`. The panel closes on `hide map`, a room change or logout.
-While open it refreshes the selected diagram from [`Story/map/Map.md`](Story/map/Map.md)
-through the backend every two seconds. Walkable tiles and exits still come from
-`Story/content-yaml/rooms.yaml`.
+The ASCII school grid is always shown beside the console in every room, as if
+`map` had been typed (`E13-04`). **Requirement deviation:** `E13-03` (Must) says there is no permanently visible map. The always-visible map was explicitly requested and deliberately deviates from that row; `functional-requirements.md` is unchanged, so the team must confirm or reprioritize `E13-03`. A highlighted `●` marks the player's own
+tile; the backend sends that coordinate as `location.position` `{x,y,z}` in every
+view, and the panel follows the player's floor (z `0` = EG, `1` = OG). `map eg` or
+`map og` shows another floor until the player changes floors; `map` follows the
+player again. `hide map` only explains that the map stays visible. The panel
+refreshes the diagram from [`Story/map/Map.md`](Story/map/Map.md) through the
+backend every two seconds and closes only on logout. Walkable tiles and exits still
+come from `Story/content-yaml/rooms.yaml`. Verify with
+`npm test -- tests/map-panel.test.tsx` and the backend `GameViewControllerTest`.
 
 Type `debug` to toggle diagnostics. Signed-in players can check their own saved
 room, tile and coordinates through the read-only `GET /api/debug/location` endpoint.

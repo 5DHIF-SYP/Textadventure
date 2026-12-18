@@ -3,7 +3,7 @@ import type { InventoryView } from '../game/inventory';
 import type { Quest } from '../game/quests';
 
 export interface GameView {
-    location: { name: string; description: string; roomKey?: string };
+    location: { name: string; description: string; roomKey?: string; position?: MapPosition };
     directions?: Partial<Record<'north' | 'east' | 'south' | 'west', string>>;
     gameTime?: { day: number; date?: string; time: string };
     /** Optional view extensions; the current server contract may send visible items in command text instead. */
@@ -11,6 +11,13 @@ export interface GameView {
     npcs?: VisibleEntity[];
     interactions?: string[];
     players?: VisiblePlayer[];
+}
+
+/** The player's own tile: x/y on the floor grid, z = floor level (0 = EG, 1 = OG). */
+export interface MapPosition {
+    x: number;
+    y: number;
+    z: number;
 }
 
 export interface VisibleEntity {

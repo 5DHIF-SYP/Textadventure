@@ -55,6 +55,18 @@ class GameViewControllerTest {
     }
 
     @Test
+    @DisplayName("E13-04: view carries only the player's own tile coordinate for the map marker")
+    void mapsOwnPositionForMapMarker() throws Exception {
+        when(views.view(player)).thenReturn(new GameView(new GameView.Location("Main Hall", "Start",
+                new GameView.Position(25, 21, 0)), Map.of()));
+        mvc.perform(get("/api/game/view"))
+                .andExpect(status().isOk())
+                .andExpect(content().json("""
+                        {"location":{"name":"Main Hall","description":"Start","position":{"x":25,"y":21,"z":0}}}
+                        """, org.springframework.test.json.JsonCompareMode.STRICT));
+    }
+
+    @Test
     @DisplayName("NFR-05: missing session denies view without loading state")
     void rejectsUnauthenticatedView() throws Exception {
         when(currentPlayer.resolve(any())).thenThrow(new InvalidPlayerSessionException());

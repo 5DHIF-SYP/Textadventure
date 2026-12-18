@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import { createHttpGameApi } from '../src/api/client';
@@ -149,6 +149,8 @@ it('logs out to the welcome screen and keeps the previous session out of the nex
     await vi.waitFor(() => expect(gameRequest).toHaveBeenCalledTimes(2));
     expect(log.queryByText(views.corridor.location.name)).toBeNull();
     expect(gameRequest.mock.calls[1]?.[1]?.headers).toMatchObject({ Authorization: 'Bearer second-session' });
+    // Let React commit the new guest session (and its pagehide listener) before the page is hidden.
+    await act(async () => {});
     fireEvent(window, new Event('pagehide'));
     expect(getPlayerSessionToken(storage)).toBeUndefined();
     expect(sessionRequest).toHaveBeenCalledWith('/api/sessions/current', expect.objectContaining({

@@ -138,7 +138,17 @@ body { margin: 0; }
 .ta-map-panel h2 { flex: 0 0 auto; margin: 0 0 .3rem; font-size: 1.1rem; }
 .ta-map-floor-label { flex: 0 0 auto; margin: 0 0 .65rem; color: #a8d9c5; font-size: .8rem; }
 .ta-map-notice { margin: 0; color: #f2cd95; font-size: .85rem; }
+.ta-map-legend { flex: 0 0 auto; margin: 0 0 .5rem; color: #ffd166; font-size: .8rem; }
+.ta-map-panel .ta-map-notice { flex: 0 0 auto; margin-block-end: .5rem; }
+.ta-map-player {
+    color: #ffd166;
+    font-weight: 700;
+    background: #6b3d00;
+    border-radius: 2px;
+    outline: 1px solid #ffd166;
+}
 .ta-map-panel pre {
+    position: relative;
     flex: 1 1 auto;
     min-height: 0;
     margin: 0;

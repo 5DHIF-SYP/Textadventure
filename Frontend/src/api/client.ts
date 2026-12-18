@@ -42,6 +42,10 @@ function isDebugLocation(value: unknown): value is DebugLocation {
       [value.x, value.y, value.z].every((coordinate) => Number.isInteger(coordinate));
 }
 
+function isMapPosition(value: unknown): boolean {
+  return isRecord(value) && [value.x, value.y, value.z].every((coordinate) => Number.isSafeInteger(coordinate));
+}
+
 function isGameView(value: unknown): value is GameView {
   if (!isRecord(value)) return false;
   const { location, directions, gameTime } = value;
@@ -50,6 +54,7 @@ function isGameView(value: unknown): value is GameView {
       isRecord(location) &&
       typeof location.name === 'string' &&
       typeof location.description === 'string' &&
+      (location.position === undefined || isMapPosition(location.position)) &&
       (directions === undefined || (isRecord(directions) &&
       Object.entries(directions).every(([key, description]) =>
         ['north', 'east', 'south', 'west'].includes(key) && typeof description === 'string'))) &&

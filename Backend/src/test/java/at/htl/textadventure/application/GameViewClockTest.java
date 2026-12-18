@@ -27,4 +27,17 @@ class GameViewClockTest {
         assertThat(response.gameTime().time()).isEqualTo("00:01");
         verify(clock).current("world");
     }
+
+    @Test
+    void e1304ProjectsOwnTileCoordinateForThePersistentMapMarker() {
+        var definitions = mock(WorldDefinitionRepository.class);
+        var clock = mock(GameClockService.class);
+        when(definitions.findTile("world", "og-tile")).thenReturn(Optional.of(
+                new TileDefinition("world", "og-tile", "room", 32, 2, 1, "Upper hall", true)));
+        when(definitions.findRoom("world", "room")).thenReturn(Optional.of(new RoomDefinition("world", "room", "Main Hall OG", "")));
+        when(clock.current("world")).thenReturn(new GameTime(LocalDate.of(2000, 9, 1), LocalTime.of(8, 0), 1,
+                Duration.ofDays(1), 1));
+        var response = GameViewResponse.from(new GameViewProjector(definitions, new StaticMessageSource(), clock).location("world", "og-tile"));
+        assertThat(response.location().position()).isEqualTo(new at.htl.textadventure.application.game.GameView.Position(32, 2, 1));
+    }
 }

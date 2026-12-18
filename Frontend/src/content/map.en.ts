@@ -11,6 +11,56 @@ export const asciiMapFloorLabels: Record<MapFloor, string> = {
     og: 'Upper floor (OG)',
 };
 
+/** Single-column marker drawn over the player's own tile. */
+export const playerMarker = '●';
+
+/** Authored tile z level to the floor diagram that shows it. */
+export function floorForLevel(z: number | undefined): MapFloor | undefined {
+    if (z === 0) return 'eg';
+    if (z === 1) return 'og';
+    return undefined;
+}
+
+export interface PlayerMarkerSplit {
+    before: string;
+    after: string;
+}
+
+const maxGridCoordinate = 999;
+
+/**
+ * Finds the drawing cell for grid coordinate x/y and splits the diagram around its first character,
+ * so the caller can render the marker there. The header row ("00 01 02 …") defines column zero and
+ * each x field is three characters wide; interior rows are labelled with their y number.
+ * Returns undefined when the coordinate is not part of the diagram.
+ */
+export function splitAtPlayer(content: string, x: number, y: number): PlayerMarkerSplit | undefined {
+    if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 ||
+        x > maxGridCoordinate || y > maxGridCoordinate) return undefined;
+    const parts = content.split(/(\r?\n)/);
+    const lines = parts.filter((_, index) => index % 2 === 0);
+    const header = lines.find((line) => /^ *00(?: \d\d)+ *$/.test(line));
+    if (header === undefined) return undefined;
+    const origin = header.indexOf('00');
+    const columns = header.trim().split(/ +/).length;
+    if (x >= columns) return undefined;
+
+    const rowIndex = lines.findIndex((line) => {
+        const label = /^( *)(\d+)(?= |$)/.exec(line);
+        return label !== null && label[1].length + label[2].length <= origin - 1 && Number(label[2]) === y;
+    });
+    if (rowIndex < 0) return undefined;
+
+    const cells = Array.from(lines[rowIndex]);
+    const column = origin + x * 3;
+    while (cells.length <= column) cells.push(' ');
+    const partIndex = rowIndex * 2;
+    return {
+        before: parts.slice(0, partIndex).join('') + cells.slice(0, column).join(''),
+        after: cells.slice(column + 1).join('') + parts.slice(partIndex + 1).join(''),
+    };
+}
+
 export type MapCommand =
     | { action: 'show'; floor?: MapFloor }
     | { action: 'hide' };

@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent } from 'react';
-import { maxCommandLength, type DebugLocation, type GameView } from '../api/types';
+import { maxCommandLength, type DebugLocation, type GameView, type MapPosition } from '../api/types';
 import { viewDeadlineMs, withinRequestDeadline } from '../api/requestDeadline';
 import type { DiagnosticIssue, GamePhase, HistoryEntry } from '../game/useGame';
 import type { PlayerSession } from '../api/session';
 import { helpText } from '../content/help.en';
-import { asciiMapFloorLabels, asciiMapFloors, parseMapCommand, type MapFloor } from '../content/map.en';
+import { asciiMapFloorLabels, asciiMapFloors, floorForLevel, parseMapCommand, playerMarker, splitAtPlayer, type MapFloor } from '../content/map.en';
 import { uiText } from './uiText';
 import HistoryReply from '../game/HistoryReply';
 import { buildTerminalPages } from '../game/terminalPages';
@@ -90,25 +90,25 @@ interface CommandRecall {
     draft: string;
 }
 
-function mapLockStorageKey(playerName: string | undefined): string {
-    return `textadventure-map-unavailable:${playerName?.trim().toLowerCase() || 'demo'}`;
-}
-
-function readMapLock(key: string): boolean {
-    try { return window.sessionStorage.getItem(key) === 'true'; }
-    catch { return false; }
-}
-
-function writeMapLock(key: string): void {
-    try { window.sessionStorage.setItem(key, 'true'); }
-    catch { /* The map still locks for the current render session. */ }
-}
-
 const mainHallFloorsByKey = new Map<string, MapFloor>([['main-hall', 'eg'], ['og-main-hall', 'og']]);
 const mainHallFloorsByName = new Map<string, MapFloor>([['main hall', 'eg'], ['main hall og', 'og']]);
 
-function MapDiagram({ floor, fixtureMode }: { floor: MapFloor; fixtureMode: boolean }) {
+function MapDiagram({ floor, fixtureMode, position }: { floor: MapFloor; fixtureMode: boolean; position?: MapPosition }) {
     const [content, setContent] = useState<string>(asciiMapFloors[floor]);
+    const diagram = useRef<HTMLPreElement>(null);
+    const marker = useRef<HTMLSpanElement>(null);
+    const positionFloor = position && floorForLevel(position.z);
+    const onThisFloor = position !== undefined && positionFloor === floor;
+    const split = onThisFloor ? splitAtPlayer(content, position.x, position.y) : undefined;
+    const markerShown = split !== undefined;
+    // Keep the marker in view when the player moves, without scrolling the page itself.
+    useLayoutEffect(() => {
+        const pre = diagram.current;
+        const span = marker.current;
+        if (!markerShown || !pre || !span) return;
+        pre.scrollLeft = Math.max(0, span.offsetLeft - pre.clientWidth / 2);
+        pre.scrollTop = Math.max(0, span.offsetTop - pre.clientHeight / 2);
+    }, [markerShown, position?.x, position?.y, floor]);
     useEffect(() => {
         if (fixtureMode) return;
         const controller = new AbortController();
@@ -136,7 +136,23 @@ function MapDiagram({ floor, fixtureMode }: { floor: MapFloor; fixtureMode: bool
             window.clearTimeout(timer);
         };
     }, [floor, fixtureMode]);
-    return <pre aria-label={asciiMapFloorLabels[floor]}>{content}</pre>;
+    return (
+        <>
+            {positionFloor !== undefined && !onThisFloor && <p className="ta-map-notice">{uiText.mapPlayerOtherFloor}</p>}
+            {position !== undefined && (positionFloor === undefined || (onThisFloor && !markerShown)) &&
+                <p className="ta-map-notice">{uiText.mapPlayerUnknown}</p>}
+            <pre ref={diagram} aria-label={asciiMapFloorLabels[floor]}>
+                {split ? (
+                    <>
+                        {split.before}
+                        <span ref={marker} className="ta-map-player" role="img" aria-label={uiText.mapPlayerMarker}
+                            title={uiText.mapPlayerMarker}>{playerMarker}</span>
+                        {split.after}
+                    </>
+                ) : content}
+            </pre>
+        </>
+    );
 }
 
 function LocationEntry({ view }: { view: GameView }) {
@@ -164,33 +180,19 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
     const [composing, setComposing] = useState(false);
     const [debugOpen, setDebugOpen] = useState(false);
     const [localCommandPage, setLocalCommandPage] = useState<number>();
-    const [mapOpen, setMapOpen] = useState(false);
-    const mapStorageKey = session?.guest ? 'guest' : mapLockStorageKey(session?.playerName);
-    const [mapLockState, setMapLockState] = useState(() => ({ key: mapStorageKey, locked: readMapLock(mapStorageKey) }));
     const [mapNotice, setMapNotice] = useState<string>();
-    const [mapFloor, setMapFloor] = useState<MapFloor>('eg');
-    const previousRoom = useRef<string | null>(null);
+    // A floor the player chose with "map eg"/"map og"; undefined follows the player's own floor.
+    const [chosenFloor, setChosenFloor] = useState<{ floor: MapFloor; followedFloor?: MapFloor }>();
+    const position = view?.location.position;
     const currentRoomKey = view?.location.roomKey?.trim();
     const currentRoom = currentRoomKey || view?.location.name.trim().toLowerCase();
-    // Each floor has a Main Hall; the map opens on that hall's floor unless the player names one.
+    // Each floor has a Main Hall; views without coordinates fall back to that hall's floor.
     const mainHallFloor = currentRoomKey ? mainHallFloorsByKey.get(currentRoomKey) : mainHallFloorsByName.get(currentRoom ?? '');
-    const inMainHall = mainHallFloor !== undefined;
-    const startingMapLocked = mapLockState.key === mapStorageKey ? mapLockState.locked : readMapLock(mapStorageKey);
-    const mapAvailable = inMainHall || !startingMapLocked;
-    useEffect(() => {
-        if (currentRoom === undefined) return;
-        if (previousRoom.current === null) {
-            previousRoom.current = currentRoom;
-            return;
-        }
-        if (previousRoom.current !== currentRoom) {
-            setMapLockState({ key: mapStorageKey, locked: true });
-            if (!session?.guest) writeMapLock(mapStorageKey);
-            setMapOpen(false);
-            setMapNotice(undefined);
-        }
-        previousRoom.current = currentRoom;
-    }, [currentRoom, mapStorageKey, session?.guest]);
+    const playerFloor = floorForLevel(position?.z) ?? mainHallFloor;
+    // Changing floors (e.g. via the stairs) drops a manual choice so the map follows the player again.
+    const activeChoice = chosenFloor && chosenFloor.followedFloor === playerFloor ? chosenFloor.floor : undefined;
+    const mapFloor: MapFloor = activeChoice ?? playerFloor ?? 'eg';
+    const mapOpen = Boolean(view) && !sessionRequired;
     useEffect(() => {
         function toggleDebug(event: globalThis.KeyboardEvent) {
             if (event.repeat || event.isComposing || !event.altKey || !event.shiftKey ||
@@ -298,11 +300,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
         updateCommand('');
         setSelectedPage(null);
         setLocalCommandPage(undefined);
-        setMapOpen(false);
-        setMapFloor('eg');
+        setChosenFloor(undefined);
         setMapNotice(undefined);
-        previousRoom.current = null;
-        if (session?.guest) setMapLockState({ key: mapStorageKey, locked: false });
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {
@@ -310,18 +309,11 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
         const mapCommand = parseMapCommand(command);
         if (canEdit && !composing && !tooLong && mapCommand) {
             setLocalCommandPage(currentPage?.id);
+            updateCommand('');
             if (mapCommand.action === 'hide') {
-                setMapOpen(false);
-                updateCommand('');
-                setMapNotice(undefined);
-            } else if (!mapAvailable) {
-                updateCommand('');
-                setMapNotice(uiText.mapUnavailable);
+                setMapNotice(uiText.mapAlwaysVisible);
             } else {
-                const floor = mapCommand.floor ?? mainHallFloor;
-                if (floor) setMapFloor(floor);
-                setMapOpen(true);
-                updateCommand('');
+                setChosenFloor(mapCommand.floor && { floor: mapCommand.floor, followedFloor: playerFloor });
                 setMapNotice(undefined);
             }
             input.current?.focus();
@@ -526,7 +518,8 @@ export function GameScreen({ view, entries, phase, fixtureMode, session, session
                         <section id="ta-map-panel" className="ta-map-panel" aria-label={uiText.mapPanelTitle}>
                             <h2>{uiText.mapPanelTitle}</h2>
                             <p className="ta-map-floor-label">{uiText.mapFloors[mapFloor]}</p>
-                            <MapDiagram key={mapFloor} floor={mapFloor} fixtureMode={fixtureMode} />
+                            <p className="ta-map-legend">{uiText.mapPlayerLegend(playerMarker)}</p>
+                            <MapDiagram key={mapFloor} floor={mapFloor} fixtureMode={fixtureMode} position={position} />
                         </section>
                     )}
                     {debugOpen && (
